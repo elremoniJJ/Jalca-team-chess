@@ -11,12 +11,14 @@ import { createPortal } from "react-dom";
 import { clearGuidePending } from "../lib/guide-preference";
 
 /**
- * GuidedTour — an 8-step, non-blocking walkthrough of the /game windows and
- * the header's OpenChat wizard icon.
+ * GuidedTour — an 8-step, non-blocking walkthrough of the /game screen: the
+ * header wordmark, the game style selector, the status header, the board, the
+ * button bar (Vote / Spells / Bet / Story / Leaderboard) and the header's
+ * OpenChat wizard icon.
  *
  * Each step targets an existing element by its `data-ocid` marker (never by
- * editing the window component). The tour never expands a window or touches a
- * window's localStorage keys — it only highlights the collapsed window card.
+ * editing the window component). The tour never opens a window or touches a
+ * window's localStorage keys — it only highlights the target element.
  *
  * Rendering — the card is portaled to `document.body` at z-[80] so it sits
  * above every window and overlay. The dimmed backdrop (`bg-background/70`) at
@@ -66,48 +68,47 @@ export const GUIDED_TOUR_STEPS: GuidedTourStep[] = [
     ],
   },
   {
-    targetOcid: "window.voting",
-    title: "Vote on next game",
+    targetOcid: "game_mode_selector.panel",
+    title: "Game style",
     lines: [
-      "Choose whether spells should used or not, and if you prefer Standard Opening or a Random Opening",
+      "Choose how you want to play: Just for Fun, Exercise Game or Drinking Game.",
     ],
   },
   {
-    targetOcid: "window.status",
+    targetOcid: "board_status_header",
     title: "Game status",
-    lines: ["See whose turn it is and how long they have to move."],
+    lines: [
+      "See whose turn it is and how long they have to move. Tap the small i for more.",
+    ],
   },
   {
-    targetOcid: "window.board",
+    targetOcid: "chess.board",
     title: "Board",
     lines: ["Play your moves here when it's your turn."],
   },
   {
-    targetOcid: "window.wallet",
-    title: "NFT Spell burning",
+    targetOcid: "viewbar",
+    title: "More windows",
+    lines: [
+      "Everything else is one tap away. Each button opens a window over the board; tap it again to close it.",
+      "Vote: choose whether spells are used in the next game, and Standard or Random Opening.",
+      "Story and Leaderboard: read the story, and if you are signed in with Internet Identity, vote to keep or delete pieces and get ranked on wins. Watch out for prize competitions.",
+      "Also on the IC: other apps on the Internet Computer.",
+    ],
+  },
+  {
+    targetOcid: "viewbar.spells.button",
+    title: "Spells",
     lines: [
       "Connect your Oisy wallet before a game ends for a chance to win NFTs.",
-      "Place a bet for a guaranteed NFT, win or lose, once your ICP reaches escrow (bets are in Prediction Bet, below).",
-      "Connect Oisy to burn spells and cast them. Only the Move Maker can cast. Tap the info icon for more.",
+      "Connect Oisy to burn spells and cast them. Only the Move Maker can cast. Tap the info icon in the window for more.",
     ],
   },
   {
-    targetOcid: "window.players",
-    title: "Players",
-    lines: ["See who's in the game and vote to kick."],
-  },
-  {
-    targetOcid: "window.story",
-    title: "Story",
+    targetOcid: "viewbar.bet.button",
+    title: "Bet",
     lines: [
-      "Read and, if signed in with Internet Identity, choose which pieces should be kept or deleted",
-    ],
-  },
-  {
-    targetOcid: "window.leaderboard",
-    title: "Leaderboard",
-    lines: [
-      "Sign in with Internet Identity and get ranked with accumulated wins. Watch out for prize competitions.",
+      "Place a bet for a guaranteed NFT, win or lose, once your ICP reaches escrow.",
     ],
   },
   {

@@ -24,8 +24,8 @@ configure({ testIdAttribute: "data-ocid" });
  *   - step 8 shows the exact "Leaderboard" copy;
  *   - a step highlights the header wizard/OpenChat icon and its line
  *     explains that clicking it opens the JALCA OpenChat channel;
- *   - the tour has 9 steps, the counter reads "1 of 9" on the first step and
- *     "9 of 9" on the last, and the last step's Next reads "Finish and play";
+ *   - the tour has 9 steps, the counter reads "1 of 8" on the first step and
+ *     "8 of 8" on the last, and the last step's Next reads "Finish and play";
  *   - the backdrop dims the page and blocks clicks but does NOT blur it, so the
  *     highlighted window stays sharp.
  *
@@ -100,9 +100,9 @@ describe("GuidedTour new first step (JALCA)", () => {
       "This is a multiplayer chess game with spells. A game can begin with two or more players logged in, or with one player and Jalca, the bot, who joins every new game.",
     ]);
 
-    // The card opens on it: counter reads "1 of 9" and the heading is "JALCA".
+    // The card opens on it: counter reads "1 of 8" and the heading is "JALCA".
     expect(screen.getByTestId("guided_tour.step_counter")).toHaveTextContent(
-      "1 of 9",
+      "1 of 8",
     );
     const card = screen.getByTestId("guided_tour.card");
     expect(
@@ -126,57 +126,57 @@ describe("GuidedTour new first step (JALCA)", () => {
     expect(heading.className).toContain("ring-1");
   });
 
-  it("advances once to the previous first step ('Vote on next game') with its text unchanged", async () => {
+  it("advances once to the second step ('Game style')", async () => {
     const user = userEvent.setup();
     renderTour();
 
     await user.click(screen.getByTestId("guided_tour.next_button"));
 
     expect(screen.getByTestId("guided_tour.step_counter")).toHaveTextContent(
-      "2 of 9",
+      "2 of 8",
     );
     const card = screen.getByTestId("guided_tour.card");
     expect(
-      within(card).getByRole("heading", { name: "Vote on next game" }),
+      within(card).getByRole("heading", { name: "Game style" }),
     ).toBeInTheDocument();
     expect(
       within(card).getByText(
-        "Choose whether spells should used or not, and if you prefer Standard Opening or a Random Opening",
+        "Choose how you want to play: Just for Fun, Exercise Game or Drinking Game.",
       ),
     ).toBeInTheDocument();
   });
 });
 
 describe("GuidedTour accepted step copy", () => {
-  it("shows the exact 'Vote on next game' copy on step 2", async () => {
+  it("shows the exact 'Game style' copy on step 2", async () => {
     const user = userEvent.setup();
     renderTour();
     await goToStep(user, 2);
     expect(
       screen.getByText(
-        "Choose whether spells should used or not, and if you prefer Standard Opening or a Random Opening",
+        "Choose how you want to play: Just for Fun, Exercise Game or Drinking Game.",
       ),
     ).toBeInTheDocument();
   });
 
-  it("shows the exact 'Story' copy on step 7", async () => {
+  it("shows the exact 'Spells' copy on step 6", async () => {
+    const user = userEvent.setup();
+    renderTour();
+    await goToStep(user, 6);
+    expect(
+      screen.getByText(
+        "Connect your Oisy wallet before a game ends for a chance to win NFTs.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the exact 'Bet' copy on step 7", async () => {
     const user = userEvent.setup();
     renderTour();
     await goToStep(user, 7);
     expect(
       screen.getByText(
-        "Read and, if signed in with Internet Identity, choose which pieces should be kept or deleted",
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("shows the exact 'Leaderboard' copy on step 8", async () => {
-    const user = userEvent.setup();
-    renderTour();
-    await goToStep(user, 8);
-    expect(
-      screen.getByText(
-        "Sign in with Internet Identity and get ranked with accumulated wins. Watch out for prize competitions.",
+        "Place a bet for a guaranteed NFT, win or lose, once your ICP reaches escrow.",
       ),
     ).toBeInTheDocument();
   });
@@ -220,29 +220,29 @@ describe("GuidedTour wizard/OpenChat step", () => {
 });
 
 describe("GuidedTour step count and last-step label", () => {
-  it("has exactly 9 steps", () => {
-    expect(GUIDED_TOUR_STEPS).toHaveLength(9);
+  it("has exactly 8 steps", () => {
+    expect(GUIDED_TOUR_STEPS).toHaveLength(8);
   });
 
-  it("reads '1 of 9' on the first step and '9 of 9' on the last", async () => {
+  it("reads '1 of 8' on the first step and '8 of 8' on the last", async () => {
     const user = userEvent.setup();
     renderTour();
 
     expect(screen.getByTestId("guided_tour.step_counter")).toHaveTextContent(
-      "1 of 9",
+      "1 of 8",
     );
 
-    await goToStep(user, 9);
+    await goToStep(user, 8);
 
     expect(screen.getByTestId("guided_tour.step_counter")).toHaveTextContent(
-      "9 of 9",
+      "8 of 8",
     );
   });
 
   it("shows 'Finish and play' on the last step's Next button", async () => {
     const user = userEvent.setup();
     renderTour();
-    await goToStep(user, 9);
+    await goToStep(user, 8);
 
     expect(screen.getByTestId("guided_tour.next_button")).toHaveTextContent(
       "Finish and play",

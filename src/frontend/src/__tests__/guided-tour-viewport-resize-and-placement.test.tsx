@@ -73,7 +73,7 @@ import { GUIDED_TOUR_STEPS, GuidedTour } from "@/components/GuidedTour";
 
 // The tour targets windows by their data-ocid markers. The Players window is
 // the tall target the requirement calls out explicitly.
-const PLAYERS_TARGET_OCID = "window.players";
+const PLAYERS_TARGET_OCID = "chess.board";
 
 // Records every window.scrollTo call so a test can assert the page scrolled at
 // most once per step change.
