@@ -10,7 +10,7 @@
  */
 import { isAudioUnlocked } from "./audio-unlock";
 
-export type VoiceEvent = "move" | "capture" | "captured";
+export type VoiceEvent = "move" | "worried" | "fact" | "capture" | "captured";
 export interface VoiceClip {
   id: string;
   event: VoiceEvent;
@@ -76,6 +76,30 @@ export function setVoiceMuted(value: boolean): void {
   for (const l of listeners) l();
 }
 
+/* ------------------------- pawn line variety -------------------------- */
+
+// A pawn has an eager ("move") and a worried line, plus a chess fun fact that
+// is spoken now and then (about one move in four), at most once per game.
+const FACT_CHANCE = 0.25;
+const factsSpoken = new Set<string>();
+
+/** Forget which fun facts were already spoken (call when a new game starts). */
+export function resetVoiceFacts(): void {
+  factsSpoken.clear();
+}
+
+function resolveFile(m: Manifest, id: string, event: VoiceEvent): string | null {
+  const e = m[id];
+  if (!e) return null;
+  if (event !== "move") return e[event] ?? null;
+  if (e.fact && !factsSpoken.has(id) && Math.random() < FACT_CHANCE) {
+    factsSpoken.add(id);
+    return e.fact;
+  }
+  const pool = [e.move, e.worried].filter((f): f is string => !!f);
+  return pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : null;
+}
+
 /* ------------------------------- player ------------------------------- */
 
 let current: HTMLAudioElement | null = null;
@@ -124,7 +148,7 @@ export function playVoices(clips: VoiceClip[], interrupt: boolean): void {
     if (myGeneration !== generation) return;
     const files: string[] = [];
     for (const c of clips) {
-      const f = manifest[c.id]?.[c.event];
+      const f = resolveFile(manifest, c.id, c.event);
       if (f) files.push(`${BASE}${f}`);
     }
     if (files.length === 0) return;

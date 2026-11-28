@@ -1,33 +1,33 @@
-Piece,Colour,Type,Actor,Personality,Move line,Capture line,Captured line
-Aldric,White,King,A1,Weary but steady; carries everyone,"""Steady now. I walk among you.""","""Forgive me — it had to end this way.""","""The crown was heavier than I ever said."""
-Malachar,Black,King,A1,"Theatrical, imperious, secretly insecure","""I go unafraid! …Obviously. Watch.""","""You dare? You dare? Down you go.""","""This changes nothing! Nothing, I say!"""
-Isolde,White,Queen,A2,"Warm, sharp, protective","""Make way, darlings — mother's working.""","""You mistook my patience for weakness.""","""Hold the line without me. Please."""
-Jocelyn,Black,Queen,A2,"Brave, bold, swaggering","""I go unafraid — make room.""","""Have at you — and goodbye to that.""","""Enjoy it. It won't happen twice."""
-Charles,White,Rook 1,B1,"Dutiful, reluctantly reliable","""Fine. I'll go. Again. As always.""","""Have at you — sorry, reflex.""","""Tell Brucie he was right about me."""
-Brucie,White,Rook 2,B2,"Courageous, dutiful, braver brother","""Have at you, and stand aside!""","""For the house — and for Charles!""","""Worth it. Tell my brother I said so."""
-Grim,Black,Rook 1,B1,"Grim, deadpan, dutiful","""Moving. As ordered. As ever.""","""Have at you. Briefly. Done.""","""Expected. Carry on without me."""
-Vex,Black,Rook 2,B2,Cocky brawler,"""Have at you, sunshine!""","""Ha! You thought! You thought!""","""Lucky hit. Won't count next time."""
-Father Oswin,White,Bishop 1,A1,"Gentle, nonchalant, quietly brave","""I go unafraid… mostly, I confess.""","""Bless you, friend. And farewell.""","""Ah. So that is how it ends."""
-Sister Maren,White,Bishop 2,A2,"Dry, fearless, deadpan","""Try to keep up, if you can.""","""You thought you had me. Adorable.""","""Noted. Rude. Moving on."""
-Magda,Black,Bishop 1,A1,"Nonchalant, eerie","""I go unafraid. Mostly. Curious.""","""Oh, you had me. Said no one ever.""","""How… ordinary of you."""
-Corvin,Black,Bishop 2,A2,"Afraid, shifty","""I go unafraid! (I am not.)""","""Wait — I got you! Ha!""","""Oh, you got me, you actually got me—"""
-Pip,White,Knight 1,C1,"Afraid, nervy, endearing","""Oh no, oh no — okay, going!""","""I did it?! Somebody saw that, right?""","""Oh, you got me — I knew it."""
-Sir Rowan,White,Knight 2,C2,"Brave, gallant, over-the-top","""I go unafraid, and unbothered!""","""Have at you, villain — and down you go!""","""A noble end. Remember my name!"""
-Rask,Black,Knight 1,C2,"Brave, feral","""I go unafraid — out of my way!""","""Have at you! And stay down!""","""Good… fight… worth the scars…"""
-Sable,Black,Knight 2,C2,"Cocky, sleek","""Try to keep up, darling. Try.""","""Cute. You nearly had me. Nearly.""","""Tch. Fine. Enjoy your moment."""
-Tam,White,Pawn 1,D2,"Eager, young, cocky","""Watch this — watch, watch!""","""Psych! You missed me!""","""I'll be back. Probably. Maybe."""
-Nell,White,Pawn 2,D1,"Nonchalant, unbothered","""Sure. Whatever. Moving.""","""Hm. Okay then. Bye.""","""Took you long enough, honestly."""
-Bram,White,Pawn 3,C1,"Afraid, anxious","""Do I have to? …Okay, okay, going.""","""I— I got you? Sorry! Sorry!""","""Oh no, oh no, oh no—"""
-Sera,White,Pawn 4,D2,"Dutiful, quiet courage","""I go unafraid. For the court.""","""That one was for all of us.""","""Someone hold the line for me."""
-Odo,White,Pawn 5,B2,"Cocky, loud","""Have at you! …What? Too soon?""","""Nope! Not today, friend!""","""Cheap shot. Absolute cheap shot."""
-Wren,White,Pawn 6,C2,"Brave, tiny, fierce","""I go unafraid — try and stop me!""","""Got you! And I'm tiny!""","""…Worth it. Worth it entirely."""
-Hal,White,Pawn 7,D1,"Nonchalant, sleepy","""Yeah, yeah. Moving. Keep your hair on.""","""Oh. You got got. Shame, that.""","""Can I nap now? Finally."""
-Mira,White,Pawn 8,B1,"Reluctantly reliable, dry","""Fine. Going. Don't applaud.""","""Have at you. Reluctantly. There.""","""Tell Charles I tried. He'll understand."""
-Nix,Black,Pawn 1,B2,"Cocky, small but loud","""Have at you, big guys! Watch!""","""Psych! Bet you didn't see that!""","""I meant to do that. Obviously."""
-Dree,Black,Pawn 2,C1,"Afraid, whiny","""Do I gotta? Ugh. Fine. Going.""","""I got you? I got you! I GOT YOU!""","""Oh, you got me… of course you did."""
-Mott,Black,Pawn 3,D1,Nonchalant,"""Sure. Moving. Thrilling stuff.""","""Hm. Okay. That happened.""","""Whatever. It's fine. It's fine."""
-Kesh,Black,Pawn 4,D2,"Brave, loyal","""I go unafraid — for the house!""","""That's one for the house!""","""Hold… the line… for me…"""
-Lyra,Black,Pawn 5,B1,"Dutiful, sharp","""Moving. Don't get in my way.""","""Have at you. Don't take it personally.""","""Finish it, then. Go on."""
-Bogle,Black,Pawn 6,D2,"Cocky, goofy","""Have at you! …Was that good? That was good.""","""Nope! You got got instead!""","""Aw, beans. Aw, beans."""
-Tansy,Black,Pawn 7,C1,Afraid but trying,"""Okay. Okay. I go unafraid. Ish. Going.""","""I did it! I actually did it!""","""Oh, you got me… I tried, though."""
-Rook (the pawn),Black,Pawn 8,D1,"Nonchalant, deadpan","""Moving. Riveting. Truly.""","""Oh. You got got. Shame, that.""","""Call me Rook. Everyone does. Even now."""
+Piece,Colour,Type,Actor,Accent,Personality,Move line,Worried line,Fact line,Capture line,Captured line
+Aldric,White,King,A1,,Weary but steady; carries everyone,"""Steady now. I walk among you.""",,,"""Forgive me — it had to end this way.""","""The crown was heavier than I ever said."""
+Malachar,Black,King,A1,,"Theatrical, imperious, secretly insecure","""I go unafraid! …Obviously. Watch.""",,,"""You dare? You dare? Down you go.""","""This changes nothing! Nothing, I say!"""
+Isolde,White,Queen,A2,,"Warm, sharp, protective","""Make way, darlings — mother's working.""",,,"""You mistook my patience for weakness.""","""Hold the line without me. Please."""
+Jocelyn,Black,Queen,A2,,"Brave, bold, swaggering","""I go unafraid — make room.""",,,"""Have at you — and goodbye to that.""","""Enjoy it. It won't happen twice."""
+Charles,White,Rook 1,B1,,"Dutiful, reluctantly reliable","""Fine. I'll go. Again. As always.""",,,"""Have at you — sorry, reflex.""","""Tell Brucie he was right about me."""
+Brucie,White,Rook 2,B2,,"Courageous, dutiful, braver brother","""Have at you, and stand aside!""",,,"""For the house — and for Charles!""","""Worth it. Tell my brother I said so."""
+Grim,Black,Rook 1,B1,,"Grim, deadpan, dutiful","""Moving. As ordered. As ever.""",,,"""Have at you. Briefly. Done.""","""Expected. Carry on without me."""
+Vex,Black,Rook 2,B2,,Cocky brawler,"""Have at you, sunshine!""",,,"""Ha! You thought! You thought!""","""Lucky hit. Won't count next time."""
+Father Oswin,White,Bishop 1,A1,,"Gentle, nonchalant, quietly brave","""I go unafraid… mostly, I confess.""",,,"""Bless you, friend. And farewell.""","""Ah. So that is how it ends."""
+Sister Maren,White,Bishop 2,A2,,"Dry, fearless, deadpan","""Try to keep up, if you can.""",,,"""You thought you had me. Adorable.""","""Noted. Rude. Moving on."""
+Magda,Black,Bishop 1,A1,,"Nonchalant, eerie","""I go unafraid. Mostly. Curious.""",,,"""Oh, you had me. Said no one ever.""","""How… ordinary of you."""
+Corvin,Black,Bishop 2,A2,,"Afraid, shifty","""I go unafraid! (I am not.)""",,,"""Wait — I got you! Ha!""","""Oh, you got me, you actually got me—"""
+Pip,White,Knight 1,C1,,"Afraid, nervy, endearing","""Oh no, oh no — okay, going!""",,,"""I did it?! Somebody saw that, right?""","""Oh, you got me — I knew it."""
+Sir Rowan,White,Knight 2,C2,,"Brave, gallant, over-the-top","""I go unafraid, and unbothered!""",,,"""Have at you, villain — and down you go!""","""A noble end. Remember my name!"""
+Rask,Black,Knight 1,C2,,"Brave, feral","""I go unafraid — out of my way!""",,,"""Have at you! And stay down!""","""Good… fight… worth the scars…"""
+Sable,Black,Knight 2,C2,,"Cocky, sleek","""Try to keep up, darling. Try.""",,,"""Cute. You nearly had me. Nearly.""","""Tch. Fine. Enjoy your moment."""
+Tam,White,Pawn 1,P1,Scottish,"Eager, young, cocky","Watch me go, watch me go!","Och, is it safe? I'm no sure.","The oldest chess pieces we know, the Lewis chessmen, were carved from walrus ivory about 850 years ago.","Och aye, that's you done, pal!",
+Nell,White,Pawn 2,P2,Australian,"Nonchalant, unbothered","Too easy, mate. Watch this!","Strewth, that looks dodgy.",There are more possible chess games than atoms in the universe.,"Gotcha, mate. No worries!",
+Bram,White,Pawn 3,P3,Irish,"Afraid, anxious","Ah go on, I'll do it so!","Ah no, ah no, are we sure about this?",The knight is the only piece that can jump over the others.,"Ah sure, that's you sorted!",
+Sera,White,Pawn 4,P4,Welsh,"Dutiful, quiet courage","Tidy! Off I go, for the court!","Oh, I don't like the look of this, mind.","In 1997 a computer called Deep Blue beat the world champion, Garry Kasparov.","That's tidy, that is. Now you're gone, lovely.",
+Odo,White,Pawn 5,P5,Cockney (London),"Cocky, loud","Oi oi! Watch this, guv'nor!","Blimey, that's a bit dodgy, innit?","The word checkmate comes from the Persian shah mat, meaning the king is helpless.","Cor, gotcha, guv'nor! Bosh!",
+Wren,White,Pawn 6,P6,Nigerian,"Brave, tiny, fierce","Let's go! I am ready, watch me!","Ehh, this one is dangerous o.","A pawn that reaches the far side can become any piece, usually a queen.","No wahala, my friend. I have got you!",
+Hal,White,Pawn 7,P7,New Zealand,"Nonchalant, sleepy","Sweet as! Off we go, bro.","Ah nah, that's not looking good, bro.",The shortest possible checkmate takes just two moves. It's called fool's mate.,"Sweet as, bro. You're out!",
+Mira,White,Pawn 8,P8,Indian,"Reluctantly reliable, dry","Arre, okay, I will go, no problem!","Arre baba, this is risky, no?","Chess began in India about fifteen hundred years ago, as a game called chaturanga.","Arre wah! Got you, yaar!",
+Nix,Black,Pawn 1,P9,Jamaican,"Cocky, small but loud","Mi ready, mi ready! Watch mi go!","Eh eh, mi nuh like how dis look.","The queen was once the weakest piece, until she gained her power over five hundred years ago.","Mi get yuh, mi friend! Easy now.",
+Dree,Black,Pawn 2,P10,Singaporean,"Afraid, whiny","Okay lah, I go, I go!","Aiyo, this one scary leh.","Alan Turing wrote the first chess program, and he ran it by hand on paper.","Wah, can lah! Got you already!",
+Mott,Black,Pawn 3,P11,Yorkshire,Nonchalant,"Right then, I'll have a go.","Eh up, I don't like the look o' that.",The rook's name comes from the Persian word for chariot.,"Eh up! That's thee done, love.",
+Kesh,Black,Pawn 4,P12,South African,"Brave, loyal","Ja, let's go! For the house!","Eish, this looks dodgy, hey.","The bishop was once an elephant, in the very first versions of the game.","Ag, sorted, hey! Shame, man.",
+Lyra,Black,Pawn 5,P13,Russian,"Dutiful, sharp","Da, I go. Is no problem.",Hmm. This is not good. Not good at all.,The longest possible chess game can last nearly six thousand moves.,"Ha! Is mine now, my friend.",
+Bogle,Black,Pawn 6,P14,Canadian,"Cocky, goofy","Okay, here we go, eh! Watch this!","Oh boy, oh boy, this seems rough, eh.",Castling is the only move that moves two pieces at once.,"Sorry, eh! Got you, though!",
+Tansy,Black,Pawn 7,P15,Texan,Afraid but trying,"Alright, y'all, here goes nothing!","Well, shoot, I don't like this one bit.","Stalemate is a draw, even if one player is far ahead.","Well, howdy and goodbye, partner!",
+Rook (the pawn),Black,Pawn 8,P16,"Brooklyn, New York","Nonchalant, deadpan","Yeah, yeah, I'm movin'. Relax.","Ey, this ain't lookin' good, I'm just sayin'.","En passant is French for ""in passing"". It's a capture only pawns can make.","Boom. Got you, pal.",

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { EndState, GameResult__1 } from "../backend";
 import { recordedOpeningToMove } from "../lib/opening-moves";
-import { loadManifest, playVoices } from "../lib/piece-voices";
+import { loadManifest, playVoices, resetVoiceFacts } from "../lib/piece-voices";
 import type { VoiceClip } from "../lib/piece-voices";
 import { trackMoves } from "../lib/piece-voices-logic";
 import type { GameRecord } from "../types/chess";
@@ -37,6 +37,7 @@ export function usePieceVoices(record: GameRecord | null): void {
     if (seenCount.current === null || count < seenCount.current) {
       seenCount.current = count;
       conclusionHandled.current = record.concluded;
+      resetVoiceFacts();
       return;
     }
 

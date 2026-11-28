@@ -20,7 +20,7 @@ OUT_DIR = os.environ.get("VOICE_OUT_DIR", os.path.join(HERE, "..", "..", "src", 
 BASE = os.environ.get("HEYGEN_BASE", "https://api.heygen.com")
 MODEL = "heygen-voice-1-turbo-free"
 PAUSE = float(os.environ.get("VOICE_PAUSE", "2.3"))   # free tier: 30 requests/minute
-EVENTS = [("Move line", "move"), ("Capture line", "capture"), ("Captured line", "captured")]
+EVENTS = [("Move line", "move"), ("Worried line", "worried"), ("Fact line", "fact"), ("Capture line", "capture"), ("Captured line", "captured")]
 
 
 def starting_square(colour, ptype):
@@ -52,7 +52,8 @@ def load_rows():
             rows.append({
                 "name": r["Piece"].strip(), "colour": colour, "type": ptype, "square": square,
                 "actor": r["Actor"].strip(),
-                "lines": {ev: r[col].strip().strip('"').strip() for col, ev in EVENTS},
+                "accent": (r.get("Accent") or "").strip(),
+                "lines": {ev: v for col, ev in EVENTS for v in [(r.get(col) or "").strip().strip('"').strip()] if v},
             })
     return rows
 
@@ -126,8 +127,8 @@ def cmd_plan():
     rows = load_rows()
     n = 0
     for r in rows:
-        for _, ev in EVENTS:
-            print(f"{stem(r, ev)}   [{r['actor']}]  \"{r['lines'][ev]}\"")
+        for ev in r["lines"]:
+            print(f"{stem(r, ev)}   [{r['actor']} {r['accent']}]  \"{r['lines'][ev]}\"")
             n += 1
     print(f"\n{n} clips, {sum(len(t) for r in rows for t in r['lines'].values())} characters")
 
@@ -146,19 +147,21 @@ def cmd_voices(args):
             break
     for it in items:
         vid = it.get("voice_id") or it.get("id")
-        print(f"{vid} | {it.get('name')} | {it.get('gender')} | {it.get('language')} | {it.get('preview_audio_url')}")
+        line = f"{vid} | {it.get('name')} | {it.get('gender')} | {it.get('locale')} | {','.join(it.get('tags') or [])}"
+        if all(w.lower() in line.lower() for w in args):
+            print(line)
     print(f"\n{len(items)} voices in total.")
 
 
 def cmd_assign(args):
     need = sorted({r["actor"] for r in load_rows()})
-    got = dict(a.split("=", 1) for a in args if "=" in a)
-    missing = [a for a in need if a not in got]
-    if missing:
-        sys.exit(f"Missing voices for: {', '.join(missing)}. Give all of: {', '.join(need)}")
+    got = json.load(open(VOICES_PATH)) if os.path.exists(VOICES_PATH) else {}
+    got.update({k: v.strip() for k, v in (a.split("=", 1) for a in args if "=" in a)})
     with open(VOICES_PATH, "w") as f:
-        json.dump({a: got[a].strip() for a in need}, f, indent=1)
-    print("Saved voice choices:", {a: got[a][:8] + "..." for a in need})
+        json.dump(got, f, indent=1)
+    missing = [a for a in need if a not in got]
+    print("Saved voices for:", ", ".join(sorted(got)))
+    print("Still to choose:", ", ".join(missing) if missing else "nothing")
 
 
 def cmd_make(args):
@@ -172,7 +175,10 @@ def cmd_make(args):
     for r in load_rows():
         if only and r["name"].lower() != only.lower():
             continue
-        for _, ev in EVENTS:
+        if r["actor"] not in voices:
+            print(f"no voice chosen yet for {r['actor']} ({r['name']}): skipping")
+            continue
+        for ev in r["lines"]:
             if limit is not None and made >= limit:
                 break
             if existing_file(r, ev):
@@ -211,14 +217,15 @@ def cmd_manifest():
     out = {}
     for r in load_rows():
         entry = {"name": r["name"], "colour": r["colour"], "type": r["type"], "square": r["square"]}
-        for _, ev in EVENTS:
+        for ev in r["lines"]:
             entry[ev] = existing_file(r, ev)
         out[f"{r['colour']}_{r['type']}_{r['square']}"] = entry
     os.makedirs(OUT_DIR, exist_ok=True)
     with open(os.path.join(OUT_DIR, "manifest.json"), "w") as f:
         json.dump(out, f, indent=1)
-    have = sum(1 for e in out.values() for ev in ("move", "capture", "captured") if e[ev])
-    print(f"manifest.json written ({have} of 96 clips present)")
+    have = sum(1 for e in out.values() for ev in ("move", "worried", "fact", "capture", "captured") if e.get(ev))
+    total = sum(len(r["lines"]) for r in load_rows())
+    print(f"manifest.json written ({have} of {total} clips present)")
 
 
 if __name__ == "__main__":
