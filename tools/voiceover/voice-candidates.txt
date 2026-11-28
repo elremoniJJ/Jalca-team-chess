@@ -1,0 +1,182 @@
+31001ed1e3e54c79a88458cb03ca123a | Leanne - Expressive & Earthy | female | en-AU | Mature,Warm,Rich
+80b17a1be1594e578b92c0ddf4a37fc8 | Lewis - Imaginative & Expressive | male | en-GB | Young,Warm,Breathy,Rich
+84bc506c91674034aa1d32e22903f627 | Deirdre - Gentle & Instructive | female | en-IE | Old,Soft
+c30ecab014cb4a8d816d07f6b2b625c8 | Brodie - Breezy & Genuine | male | en-GB | Young,Soft,Crisp
+b5c5b28db1ea408abc7d851202983bdb | Roderic - Authoritative & Refined | male | en-GB | Old,Deep,Rich,Full
+f264d09b4320461b9873abbe9283b505 | Prudence - Cultivated & Precise | female | en-GB | Old,Clear
+9252544abbc04ed48ecb2e7394cdf5f3 | Braith - Evocative & Natural | male | en-AU | Young,Warm,Breathy
+e0f19302aa394eea8090b45ba677fcbc | Tarni - Gentle & Expressive | female | en-AU | Young,Clear,Bright
+f9a2c5a6b6be456a8ed59dac8a319f2a | Lachie - Direct & Reassuring | male | en-AU | Mature,Warm,Clear
+776f9d2ff401499a8f1f2bcb4ca46004 | Joanna - Warm & Conversational | female | en-GB | Mature,Warm
+129cbbad06554f28a7351d192221cb1e | Devansh - Expressive & Poetic | male | en-IN | Young,Warm,Rich
+fd9050d8553349daa13a36a5a3f2fe49 | Bronwyn - Knowledgeable & Direct | female | en-AU | Mature,Clear
+b50db2127b854791b6e16815c3e9b824 | Alistaire - Authoritative & Articulate | male | en-GB | Old,Deep,Resonant,Smooth
+707bf8ae1794471f9126e12310a16dff | Morven - Lyrical & Immersive | female | en-GB | Young,Bright,Warm,Crisp
+96b762a3f37e44a78f3faf4d3490f96a | Neville - Warm & Easygoing | male | en-AU | Old,Warm
+5fdd89567b6d4ccfacc94b143367ea63 | Bryher - Melodic & Imaginative | female | en-GB | Mature,Clear,Resonant
+3a9207e83f88414699ef99a007c4c550 | Jolyon - Rich & Imaginative | male | en-GB | Mature,Rich,Clear,Deep
+8cbf663786c64ab689f5899956990789 | Tushar - Relaxed & Friendly | male | en-IN | Young,Warm,Smooth
+4845602c87bc4a3892908ec0c49f509c | Henrietta - Clear & Engaging | female | en-GB | Mature,Clear,Bright,Smooth
+eae6fca42aae4b78b992533e96ab43c9 | Craig - Warm & Approachable | male | en-GB | Mature,Warm,Rich,Clear
+910d15fbaf0c43edb2df86d64c4dfeff | Raghavan - Scholarly & Calm | male | en-IN | Old,Crisp,Deep,Warm
+49a8e7dda6a049f490f888546abee4bf | Chidi - Warm & Easygoing | male | en-NG | Young,Warm,Rich,Smooth
+da9659970e9d4250be76c3f628565bc7 | Priti - Composed & Direct | female | en-IN | Mature,Clear,Warm,Crisp
+7a155d5e64ba4ef2867c3341d75f3598 | Jemmy - Bold & Upbeat | male | en-AU | Mature,Resonant
+527463ee4b2b458dafa661419d1846a6 | Penelope - Scholarly & Graceful | female | en-GB | Old,Warm,Velvety
+0c104eaa19e649b898057beef0094997 | Willoughby - Distinguished & Patient | male | en-GB | Old,Rich,Deep,Clear
+48c9761b1fdb48678e5f351ffc464253 | Aman - Crisp & Methodical | male | en-IN | Young,Crisp,Clear,Bright
+314e57d116b64159b40907ddaea4015e | Orlaith - Lively & Informative | female | en-IE | Mature,Crisp,Bright
+9cc364c4dadc444b87b4230e1923b151 | Keeva - Bright & Sparky | female | en-GB | Young,Bright,Crisp,Airy
+0e9125f141ad4c94a79fbed1db8160ee | Gordon - Wise & Reassuring | male | en-CA | Old,Warm,Clear,Full
+c318a6b1bab142849041019f58c97a6b | Janine - Composed & Insightful | female | en-AU | Mature,Velvety
+bd24de5f981543f1a03dfbee6d4db375 | Callan - Bright & Articulate | male | en-GB | Mature,Bright,Crisp
+d114bc5e92584f9e9b38988b2263ba5f | Ishan - Sharp & Motivated | male | en-IN | Young,Clear
+3b34260d825f4f3391a0dfe32dd0bfe5 | Sonia - Chic & Persuasive | female | en-GB | Mature,Bright
+dff185982cf84b91a246dace28badb71 | Joelle - Upbeat & Persuasive | female | en-CA | Mature,Clear,Crisp,Bright
+f3318f83c10547dba19f61533d80e258 | Antonia - Calm & Articulate | female | en-GB | Mature,Smooth
+490b479583d5478a8c8b4cdc95ad6c3e | Warwick - Seasoned & Wise | male | en-AU | Old,Deep,Gravelly,Rich
+55e722394d154366a157a518d2d0d4dc | Nicola - Sharp & Sophisticated | female | en-GB | Mature,Crisp,Bright
+2a50d70e96ff44518780c5d150127cce | Liam - Bright & Warm | male | en-GB | Young,Bright,Warm,Clear
+e6627d0b5b114c208d4e531fc006c8bf | Neha - Bright & Expressive | female | en-IN | Young,Bright,Clear
+6dab2ac5784c4a27af705f119232d20d | Adam - Husky & Expressive | male | en-AU | Mature,Husky,Deep
+a7ab5a1d74f444c9862c5e3ca163f258 | Nicola - Smooth & Warm | female | en-GB | Mature,Smooth,Warm,Full
+67a1aebae3dd45ebb41eb7cb2c16f4f4 | Toby - Upbeat & Charismatic | male | en-AU | Young,Crisp
+f088c7e82db1421191bf9edf920e1f47 | Kirstie - Warm & Approachable | female | en-GB | Mature,Warm,Soft
+080227efd3874821a1328e1b5ff1620f | Rahul - Bright & Warm | male | en-IN | Young,Bright,Warm
+3d99ad74a1ca43d191d2247926488ff2 | Sharon - Soft & Warm | female | en-AU | Mature,Soft,Warm
+5b041e2f0b2a446c9e8e1a08f26de235 | Craig - Husky & Smooth | male | en-GB | Mature,Husky,Smooth,Warm
+5223d565e3e94839931b53d3931ec931 | Ananya - Articulate & Bright | female | en-IN | Young,Bright,Crisp,Clear
+4868dc3d11d5473488559b793bded4ea | Verity - Sleek & Compelling | female | en-GB | Mature,Resonant
+f2255bc5c44246a28a99a86b4285a90d | Ambrose - Calm & Scholarly | male | en-GB | Old,Warm,Resonant,Crisp
+33dd019e1ae140c483e58cf38377b24c | Bonaventure - Grand & Poetic | male | en-GB | Old,Rich,Velvety,Gravelly
+4f90f3c16ec3499095446f4db77b4521 | Morwenna - Poised & Insightful | female | en-GB | Mature,Clear
+40b1b244f893491ca6ce52369b10277a | Nigel - Casual & Witty | male | en-GB | Mature,Airy
+5a5e9d2b30814ea7b636a0b7d3b0ba40 | Kavita - Structured & Reassuring | female | en-IN | Mature,Crisp
+f349e0c112724b9ca22f4cf781bc82b5 | Jackson - Smooth & Warm | male | en-AU | Young,Smooth,Warm,Full
+f0c6bb40fb8d4d13b7f63ded67581d4e | Vasundhara - Lyrical & Soulful | female | en-IN | Mature,Crisp
+af688ebdaad4484592b3ca4c4f5166bb | Huw - Soft & Warm | male | en-GB | Mature,Soft,Warm,Smooth
+969c67b1ebdb416c94fb1113cf8bcc86 | Darren - Soft & Expressive | male | en-AU | Mature,Soft,Smooth
+42861daa7af747beb13ab1f3c28fd5e3 | Nerida - Grounded & Evocative | female | en-AU | Mature,Warm,Rich
+677fb08da5de48aa88e1443fc0cf0253 | Reyansh - Dynamic & Punchy | male | en-IN | Young,Bright,Crisp,Clear
+79139bdcd5e34edd87868803f77b1570 | Keira - Bubbly & Direct | female | en-AU | Young,Bright
+04f5e7c61b664654923e8f644e5c5d07 | Garry - Gravelly & Charismatic | male | en-AU | Old,Gravelly,Warm,Rich
+a1f50b615e9f49b8b0abc31312cb3f1c | Jacquetta - Cheery & Relatable | female | en-GB | Mature,Crisp
+5ecd2f096aab4cacb3a7c922c2bcecc5 | Calum - Warm & Resonant | male | en-GB | Mature,Warm,Resonant,Full
+1ac556ee67df4d8b8fdbdd8b32f0bb02 | Jack - Warm & Husky | male | en-GB | Young,Warm,Husky,Full
+6c4128c891054a13b58efafad40db2f3 | Shalini - Soulful & Expressive | female | en-IN | Mature,Rich,Velvety,Smooth
+0b8c54d3c3a8425e9fdb2ee545983135 | Richard - Smooth & Clear | male | en-GB | Mature,Smooth,Clear
+b844b8f6b4344e11bf1dc9239e2e0be5 | Bindi - Clear & Bright | female | en-AU | Young,Clear,Bright,Crisp
+b09f03cc2bd94c4a940be73434fac0f8 | Darcy - Engaging & Vivid | male | en-AU | Young,Smooth,Resonant,Warm
+5c85f6bf2dcb4b428961cd3c3c6f1b9a | Amaka - Bubbly & Cheerful | female | en-NG | Young,Warm
+7b82c0058bd24f2d830877769fea119d | Tanmay - Relaxed & Approachable | male | en-IN | Young,Smooth,Warm,Clear
+8542b4d891b04257ac680ffa92e97f12 | Prunella - Stately & Evocative | female | en-GB | Old,Rich,Smooth
+031aebe7fb174b478c9406d9ed280fda | Freddie - Sharp & Engaging | male | en-GB | Young,Clear,Crisp,Bright
+9607ad23280244459035c61d74589633 | Connor - Soft & Warm | male | en-GB | Young,Soft,Warm,Full
+fac6219a0fa94262b319000b2f43c0d6 | Moira - Refined & Clear | female | en-GB | Mature,Clear,Velvety
+b0cffb37ec9446e1b89397444d1bd909 | Devendra - Punchy & Persuasive | male | en-IN | Old,Bright,Crisp
+3195f3da04c94984a0a77a4b757c8119 | Elowen - Warm & Soothing | female | en-GB | Mature,Resonant,Warm,Clear
+a0321c4213d842e99c1f4d31b5006a47 | Cian - Punchy & Spirited | male | en-IE | Young,Crisp
+35b564e4e62849be876d7249e1a82067 | Oliver - Rich & Clear | male | en-GB | Young,Rich,Clear
+96e9b2c012644ff29339bc0cfca9de31 | Usha - Gentle & Authoritative | female | en-IN | Old,Warm,Soft,Resonant
+41f17b4ebd334ac99a91c2aada5f86d7 | Cecily - Warm & Friendly | female | en-GB | Mature,Warm,Resonant,Crisp
+5f9c155f4108437f970c308c95b06e11 | Ewan - Bright & Energetic | male | en-GB | Mature,Warm,Crisp,Resonant
+e6ef8d43eba34cd49db540c5a7339196 | Shubha - Nurturing & Knowledgeable | female | en-IN | Mature,Deep,Full,Clear
+0f315dd6e78945fdad25a703467b34ad | Fenella - Rich & Thematic | female | en-GB | Mature,Rich,Warm,Crisp
+7bb4df56d7714d33bb88ed1dde8128f6 | Rory - Upbeat & Lively | male | en-GB | Mature,Smooth,Resonant,Warm
+f0a90b84b4d64d059b31b22410a8bcdc | Indira - Spirited & Celebratory | female | en-IN | Mature,Bright,Clear
+5b80f77e671848498b1bf2ab28bfacf8 | Themba - Warm & Expressive | male | en-ZA | Old,Warm,Resonant
+b2c4baeef998470a9c5ee682e311daaf | Barneby - Articulate & Engaging | male | en-GB | Mature,Crisp
+c57b2d05dbbd47e388d60ab3512f4a67 | Ishita - Sharp & Encouraging | female | en-IN | Mature,Clear,Crisp,Bright
+3290499e0f974497a4662b726b83ff06 | Kingsley - Measured & Scholarly | male | en-GB | Old,Warm
+bdb61798cd9c47f080d6de7a10aa5cd3 | Pooja - Lyrical & Evocative | female | en-IN | Mature,Soft,Warm
+a6752292cd204ac4a80a25fb575b1327 | Tabitha - Conversational & Easygoing | female | en-GB | Mature,Clear,Bright
+da00f48b687d437abc39dde1540a46b0 | Crispian - Refined & Scholarly | male | en-GB | Mature,Velvety,Resonant,Smooth
+7cbb8c7a15ab40f894512cd41df2b5c3 | Harvey - Expressive & Engaging | male | en-GB | Mature,Smooth,Resonant,Rich
+eafb9433d28347abbbfec9001c1e20af | Gemma - Composed & Direct | female | en-GB | Mature,Airy,Crisp
+f07a9d5398b348d493f38c120af8f4ba | Natalie - Clear & Reassuring | female | en-AU | Mature,Clear,Warm
+d9667c3706054640952b619658172dbf | Niall - Measured & Scholarly | male | en-GB | Mature,Rich,Smooth,Clear
+69b871e5770542cba2312098d46f7718 | Chelsey - Friendly & Casual | female | en-CA | Young,Smooth
+6ab7f456be114a109f8c8006567f638c | Felicity - Upbeat & Lively | female | en-GB | Mature,Resonant,Clear,Warm
+b69cd4d88f0745d190005a1899684d5f | Aliston - Articulate & Composed | male | en-GB | Mature,Warm,Mellow
+9b71011176ac49ee8d0936c36566d665 | Hugh - Firm & Measured | male | en-GB | Mature,Rich,Warm,Resonant
+660022d4c7ff428cbb5787685e8df571 | Iona - Bright & Energetic | female | en-GB | Mature,Smooth
+826be797681d4b1a92042b54b3c75c64 | Gareth - Conversational & Easygoing | male | en-GB | Mature,Warm,Resonant,Mellow
+83548de556df48ba8c09c42a57c51d85 | Nadine - Calm & Gentle | female | en-GB | Mature,Warm,Mellow,Smooth
+2e4028aa7afb4948aa776546aa349c96 | Alastor - Articulate & Direct | male | en-GB | Mature,Smooth
+33b391fd9ced4f8b93a1868fd3a865fb | Felicia - Crisp & Professional | female | en-GB | Mature,Crisp,Clear,Bright
+fca00394b42949c2a939acd456e3291f | Bram - Calm & Gentle | male | en-GB | Mature,Smooth,Warm,Resonant
+43242ecbb86842d7b5af1c2dad0dbd16 | Lowenna - Clear & Reassuring | female | en-GB | Young,Clear,Bright
+d322a996ccc54505a170d5f9db7fd7dd | Kieran - Warm & Friendly | male | en-GB | Mature,Rich,Resonant,Warm
+52e4548361fa4555acc785169dfc7d9e | Hendrik - Relaxed & Genial | male | en-ZA | Old,Smooth,Crisp
+fe333747c7d04a7188d20a8ea2a222d9 | Claire - Rich & Expressive | female | en-GB | Mature,Rich,Full,Clear
+0f7bdc5d6f9045d3b960eeb0b28d107a | Conor - Rich & Expressive | male | en-IE | Young,Rich,Full,Clear
+41a6a6c0275c4fcea46cfb72d7dd8b35 | Chloe - Bright & Clear | female | en-AU | Young,Bright,Clear,Crisp
+d0e760bf2b66480395c8abaf951edd22 | Lawrence - Calm & Trustworthy | male | en-GB | Old,Clear,Smooth
+15efa10eaa754aa1945cbd9d21fb3a06 | Harrison - Smooth & Clear | male | en-AU | Young,Smooth,Clear
+e4ae3ca6a56c49f18338314f2182b109 | Catrin - Energetic & Fresh | female | en-GB | Young,Bright,Clear,Full
+f0c0977f549441d8b9e0a25642564048 | Kunal - Amiable & Easygoing | male | en-IN | Young,Bright,Smooth,Clear
+7fec4aef11e745b6b99d6ec456153d87 | Sophie - Smooth & Warm | female | en-GB | Young,Smooth,Warm,Full
+ee072f82ee394bf7985dfa3b5a12f7d8 | Paul - Rich & Warm | male | en-GB | Mature,Rich,Warm,Full
+4b1581263fd14d3694fb01b1ed8ba5fa | Sian - Crisp & Informative | female | en-GB | Mature,Crisp,Airy
+1f025b7b52a74900b1d3160cf434a83e | Thomas - Smooth & Clear | male | en-GB | Young,Smooth,Clear
+d097e222015344598c4561b5e33af0cd | Maree - Clear & Trustworthy | female | en-AU | Mature,Clear,Full
+1739d71a372341c89477fd5abc69db74 | Victoria - Rich & Clear | female | en-GB | Mature,Rich,Clear,Full
+47b29ded9efd488a84c03c9674ea80c9 | Kirrily - Friendly & Articulate | female | en-AU | Young,Clear,Smooth,Bright
+2df34afb57d34dd290c86d895e1fb9ba | Kyliee - Clear & Friendly | female | en-AU | Young,Clear,Bright,Smooth
+ac24e3880d3b4c39add58eacd11e84d7 | Alkira - Approachable & Focused | female | en-AU | Young,Crisp,Clear
+8de36637103f4f858dc9938432411388 | Gwyneth - Approachable & Thorough | female | en-GB | Mature,Clear
+673db5158de7476bbc787687009bc39c | Vadim - Calm & Professional | male | ru-RU | Mature,Full,Resonant,Crisp
+655364e79506483a8f768ba50199cbb4 | Polina - Bright & Articulate | female | ru-RU | Young,Bright,Clear,Smooth
+2cc79ea86d244d5f8116c86151f8d756 | Danila - Casual & Friendly | male | ru-RU | Young,Warm,Clear
+e73c775c2e6f4400a125dd6ee2f07e2e | Svetlana - Clear & Composed | female | ru-RU | Mature,Clear,Smooth
+9df4585a838b4cafa49498bd01f60fe4 | Anatoly - Wise & Authoritative | male | ru-RU | Old,Deep,Full,Crisp
+cb404f2d35334184839c66cbab7937b2 | Alisa - Vibrant & Punchy | female | ru-RU | Young,Bright,Crisp
+b94b0dda433d40c38b92290eba94484a | Artyom - Energetic & Modern | male | ru-RU | Young,Resonant
+86c8273fd10b407092f725aa3d9ebb4a | Galina - Warm & Expressive | female | ru-RU | Old,Warm,Smooth,Mellow
+d7c91f5e68db45c180f555f5e3b8552f | Grigory - Warm & Expressive | male | ru-RU | Mature,Warm,Deep,Smooth
+cc484a0bd95445c589a86316513cc64c | Evgeniya - Confident & Persuasive | female | ru-RU | Mature,Smooth,Crisp
+0029fa65c1ee45a68c76261cf0573eb2 | Minseo | female | en-SG | Mature,Clear,Crisp
+06b68c4dbb544935b9af984e80efa4fb | Pippa | female | en-CA | Young,Airy,Crisp,Clear
+09c3d65e44e247dd8b78a97a903feb58 | Aditya | male | en-IN | Mature,Smooth,Warm,Clear
+0a82bb7441ca46eb8ec3f20b88249ebe | Ida - Lifelike | female | en-GB | Mature,Clear,Crisp,Audiobooks,Natural
+123ff78821c543a7a32a50570919590b | Reginald Hawke | male | en-GB | Old,Deep
+228a1ef7fa084938b55503904ed8e723 | Leif | male | en-GB | Mature,Smooth,Rich,Resonant,Social Media
+232a89926fca44fc9c8ba2e0f90064f4 | Kavya - Natural | female | en-AU | Mature,Warm,Raspy,Natural
+2469fb23114e44a8b1074bb95a98d927 | Juan - Natural | male | en-CA | Mature,Raspy,Throaty,Natural
+24f17f42c557477faa14c21920ad0713 | Baraka Mwangi | male | en-KE | Mature,Smooth,Husky,Warm, Conversational
+276e4179af2e4926a6e95b4de5b7227a | Araj - Thoughtful | male | en-GB | Mature,Warm,Smooth,Resonant
+284f88405a2b4134b18f674fb96529c1 | Leyla | female | en-GB | Mature,Deep
+3442e0be4e9d46f9aed560f649979938 | Neil - Composed | male | en-GB | Young,Smooth,Warm,Clear
+3682592b135445539f3c190a6fb7de60 | Catherine - Friendly 😊 | female | en-GB | Old,Smooth,Warm,Clear,  Narrative Story
+3787b4ab93174952a3ad649209f1029a | Brandon - Public | male | en-GB | Mature,Clear,Warm,Mellow,Natural,Ads,E-learning
+38ec4023f14448feb01f76bb7822efc7 | Wendy | female | en-GB | Mature,Smooth,Clear
+3ab53e08884448d3b196d78a606a5708 | Esmond | male | en-GB | Young,Warm,Audio Books
+3de22924a0054e289530c84dec486045 | Adair | female | en-CA | Young,Airy,Clear,Bright
+40df3636aed84a72a585fc9fb170aa16 | Malik | male | en-GB | Mature,Warm,Mellow,Velvety,E-learning
+41332f3d53e148aab6956b92d3e5503e | Caroline - Public | female | en-GB | Young,Breathy,Airy,Crisp,Natural,Ads,E-learning
+42423245eb4f4c1586c396bbd035b922 | Obi - Broadcaster 🎙️ | male | en-NG | Old,Deep, Narrative story
+466986b2ee27456bbf9757b7ed72c177 | Amit | male | en-IN | Old,Gravelly,Dark,Chesty, Narrative Story
+49340a0250a442a8888cbb5a474d2a8b | Elder Ambrose | male | en-GB | Old,Bright,Warm,Gravelly, Narrative story
+4d7fe569a30a42c0b213d788aa0dd411 | Eleanor Grey | female | en-GB | Old,Smooth,Warm,Rich, Narrative story
+4ec6f467a8044b3493d12f7d22b9bd86 | Maisha - Cheerful | female | en-IN | Young,Bright,Warm,Full
+536fee878bef49ca96bda0c2fdb0e68b | Bryce | male | en-GB | Mature,Smooth,E-learning
+5d1d803507ff48e58303c33491061388 | Barnaby Thorne - Excited 🤩 | male | en-GB | Mature,Dark,Resonant,Full, Narrative story
+5d4b765209dc42ddb52e043040679569 | Oliver Hart - Excited 🤩 | male | en-GB | Mature,Chesty,Smooth,Bright, Social media
+5d5761cb66df4523a049a429f15cf769 | Niamh | female | en-CA | Young,Bright,Clear,Crisp
+5e5fbce5cc31442b9fc784f33514dbf8 | Ren - Natural | male | en-AU | Mature,Raspy,Mellow,Natural
+613f8304431144918ed6a83d4b3e3196 | Elenora - Professional | female | en-AU | Mature,Warm,Smooth,Soft,E-learning,Audiobooks
+65a30d5c760d489b883d06e4f12f8ee4 | Ariana - Cool | female | en-GB | Young,Airy,Breathy,Soft
+6HiVdeiuBdZbtcnukrQn | Luca | male | en-AU | Mature,Chesty,Smooth,Soft
+6a011878654742a59b20d9566ea9c1c6 | Tom - Articulate | male | en-GB | Young,Warm,Smooth
+72a90016199b4a31bd6d8a003eef8ee2 | Masha - Lifelike | female | en-AU | Mature,Bright,Crisp,Clear
+72d2193247b94efaa367b0895308e0ed | Brandon - Public | male | en-GB | Mature,Breathy,Mellow,Soft,Natural,Ads,E-learning
+76d38d2180e74bf29baf916be2578bac | Nik Public | male | en-GB | Mature,Rich,Crisp,Bright
+78a549b20fb04af4883d307fd09bb343 | Romane | female | en-GB | Young,Mellow,Soft,Clear
+85abb54de6a04f449e77933eb9a02d10 | Ida - Natural | female | en-GB | Young,Bright,Clear,Crisp,Natural
+86ffd4a968fe4e7989cc532d56d3d025 | Elisabetta | female | en-GB | Old,Rich,Full,Resonant
+877eff766937423cb690fd0b697acd2f | Finlay | male | en-GB | Mature,Deep,Social Media
+8a40415037f54e9c8f9a834f24d3296e | Cecil | male | en-GB | Old,Rich,Full,Smooth,Advertising
+8e9f22384c5f4892815090d2f010d155 | Javier | male | en-AU | Mature,Rich,Dark,Resonant,Conversational
+9542b02f456a428ab0328cd94f687de7 | Optimist Ollie  | male | en-GB | Young,Mellow,Soft,Warm, Social media
+97aa1eae5090419fa7b60acf2583c760 | Chike Obi | male | en-NG | Old,Deep, Narrative story
+9d84ef09cb4e4b6aa29c7dcf4d655859 | Barnaby Thorne - Serious 😐 | male | en-GB | Mature,Full,Rich,Warm, Narrative story
