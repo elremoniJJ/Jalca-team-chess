@@ -164,13 +164,20 @@ const SPELL_EFFECT_BALLS: Record<string, string> = {
 /** Spells whose effect is a short low-resolution video instead of the burning
  * pre-roll and the still image. The video covers the whole board, plays once,
  * silent. If the video cannot load, the board falls back to the usual images. */
-const SPELL_VIDEOS: Record<string, string> = {
-  Lazarus: "/assets/videos/summon-bishop.mp4",
-  "Hipsy Titam": "/assets/videos/summon-knight.mp4",
+const SPELL_VIDEOS: Record<string, string[]> = {
+  // Each list plays in order: the grainy pre-roll, then the piece itself.
+  Lazarus: [
+    "/assets/videos/summon-bishop.mp4",
+    "/assets/videos/summon-bishop-piece.mp4",
+  ],
+  "Hipsy Titam": [
+    "/assets/videos/summon-knight.mp4",
+    "/assets/videos/summon-knight-piece.mp4",
+  ],
 };
 
 /** The video for a fired cast, or null when the cast has none. */
-function spellVideoFor(burn: BurnAndPlayResult): string | null {
+function spellVideoFor(burn: BurnAndPlayResult): string[] | null {
   if (burn.kind === SpellKind.SubaoVe) return null;
   if (burn.resolution?.outcome !== SpellResolutionOutcome.fired) return null;
   return SPELL_VIDEOS[burn.spellName] ?? null;
@@ -617,19 +624,22 @@ export function Chessboard({
   // The video for the latched cast, if it has one and it has not failed.
   const spellVideo = useMemo(() => {
     if (!latchedBurn || videoFailed) return null;
-    const src = spellVideoFor(latchedBurn);
-    if (!src) return null;
-    return { id: burnIdentity(latchedBurn), src };
+    const srcs = spellVideoFor(latchedBurn);
+    if (!srcs) return null;
+    return { id: burnIdentity(latchedBurn), srcs };
   }, [latchedBurn, videoFailed]);
   const spellVideoPlaying = !!spellVideo && spellVideo.id !== videoDoneId;
+  // Which clip of the list is playing (counted per cast).
+  const [videoStep, setVideoStep] = useState<{ id: string; n: number }>({ id: "", n: 0 });
+  const clipIndex = spellVideo && videoStep.id === spellVideo.id ? videoStep.n : 0;
 
-  // Safety net: if the clip never reports that it ended, clear it after 8s.
+  // Safety net: if a clip never reports that it ended, clear the video after 8s.
   useEffect(() => {
     if (!spellVideo) return;
     const id = spellVideo.id;
     const t = window.setTimeout(() => setVideoDoneId(id), 8000);
     return () => window.clearTimeout(t);
-  }, [spellVideo]);
+  }, [spellVideo, clipIndex]);
 
   /* ---------------------------------------------------------------- */
   /* Burning-wizard pre-roll (burn pending)                           */
@@ -1563,16 +1573,27 @@ export function Chessboard({
               to the usual images if it cannot load. */}
           {spellVideo && spellVideoPlaying && cellSize > 0 && (
             <video
-              key={spellVideo.id}
+              key={`${spellVideo.id}-${clipIndex}`}
               className="spell-video-overlay"
-              src={spellVideo.src}
+              src={spellVideo.srcs[clipIndex]}
               style={{ width: `${cellSize * 8}px`, height: `${cellSize * 8}px` }}
               autoPlay
               muted
               playsInline
               preload="auto"
-              onEnded={() => setVideoDoneId(spellVideo.id)}
-              onError={() => setVideoFailed(true)}
+              onEnded={() => {
+                if (clipIndex + 1 < spellVideo.srcs.length) {
+                  setVideoStep({ id: spellVideo.id, n: clipIndex + 1 });
+                } else {
+                  setVideoDoneId(spellVideo.id);
+                }
+              }}
+              onError={() => {
+                // The first clip failing falls back to the images; a later clip
+                // failing just ends the video.
+                if (clipIndex > 0) setVideoDoneId(spellVideo.id);
+                else setVideoFailed(true);
+              }}
               data-ocid="chess.spell_video"
               aria-hidden="true"
             />
