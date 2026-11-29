@@ -232,6 +232,10 @@ function spellImageFor(spellName: string | null | undefined): string | null {
       return "/assets/spells/24.png";
     case "Anne Boleyn":
       return "/assets/spells/25.png";
+    case "Thayma":
+      return "/assets/spells/thayma.png";
+    case "Hipsy Titam":
+      return "/assets/spells/hipsy-titam.png";
     default:
       return null;
   }

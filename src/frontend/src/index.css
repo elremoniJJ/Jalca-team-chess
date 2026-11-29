@@ -4826,6 +4826,9 @@
 .spell-effect-25 {
   background-image: url("/assets/spells/25.png");
 }
+.spell-effect-thayma {
+  background-image: url("/assets/spells/thayma.png");
+}
 
 /* Reserved blocked image — shown when a cast is cancelled by a shield. */
 .spell-effect-blocked {

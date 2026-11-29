@@ -599,10 +599,14 @@ export function Chessboard({
       if (ballsSlug !== undefined) {
         return { id: burnId, className: `spell-effect-balls-${ballsSlug}` };
       }
-      const spellId = SPELL_EFFECT_IDS[latchedBurn.spellName];
-      if (spellId === undefined) return null;
       // A spell with a video shows the video instead of the image.
       if (SPELL_VIDEOS[latchedBurn.spellName] && !videoFailed) return null;
+      // Thayma has no video yet, so it shows its image until it gets one.
+      if (latchedBurn.spellName === "Thayma") {
+        return { id: burnId, className: "spell-effect-thayma" };
+      }
+      const spellId = SPELL_EFFECT_IDS[latchedBurn.spellName];
+      if (spellId === undefined) return null;
       return { id: burnId, className: `spell-effect-${spellId}` };
     }
     if (resolution?.outcome === SpellResolutionOutcome.cancelled) {

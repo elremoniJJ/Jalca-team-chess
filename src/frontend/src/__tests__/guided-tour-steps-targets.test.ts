@@ -13,10 +13,11 @@ function sources(dir: string): string[] {
 
 describe("guided tour steps", () => {
   const all = sources(join(__dirname, ".."));
-  it("has 8 steps starting with JALCA and ending with the wizard", () => {
-    expect(GUIDED_TOUR_STEPS).toHaveLength(8);
+  it("has 9 steps starting with JALCA, with Sound before the wizard", () => {
+    expect(GUIDED_TOUR_STEPS).toHaveLength(9);
     expect(GUIDED_TOUR_STEPS[0].title).toBe("JALCA");
-    expect(GUIDED_TOUR_STEPS[7].title).toBe("OpenChat wizard");
+    expect(GUIDED_TOUR_STEPS[7].title).toBe("Sound");
+    expect(GUIDED_TOUR_STEPS[8].title).toBe("OpenChat wizard");
   });
   it("every step targets an element that exists in the app", () => {
     for (const step of GUIDED_TOUR_STEPS) {

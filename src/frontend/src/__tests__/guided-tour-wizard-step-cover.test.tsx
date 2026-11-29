@@ -24,8 +24,8 @@ configure({ testIdAttribute: "data-ocid" });
  *   - step 8 shows the exact "Leaderboard" copy;
  *   - a step highlights the header wizard/OpenChat icon and its line
  *     explains that clicking it opens the JALCA OpenChat channel;
- *   - the tour has 9 steps, the counter reads "1 of 8" on the first step and
- *     "8 of 8" on the last, and the last step's Next reads "Finish and play";
+ *   - the tour has 9 steps, the counter reads "1 of 9" on the first step and
+ *     "9 of 9" on the last, and the last step's Next reads "Finish and play";
  *   - the backdrop dims the page and blocks clicks but does NOT blur it, so the
  *     highlighted window stays sharp.
  *
@@ -100,9 +100,9 @@ describe("GuidedTour new first step (JALCA)", () => {
       "This is a multiplayer chess game with spells. A game can begin with two or more players logged in, or with one player and Jalca, the bot, who joins every new game.",
     ]);
 
-    // The card opens on it: counter reads "1 of 8" and the heading is "JALCA".
+    // The card opens on it: counter reads "1 of 9" and the heading is "JALCA".
     expect(screen.getByTestId("guided_tour.step_counter")).toHaveTextContent(
-      "1 of 8",
+      "1 of 9",
     );
     const card = screen.getByTestId("guided_tour.card");
     expect(
@@ -133,7 +133,7 @@ describe("GuidedTour new first step (JALCA)", () => {
     await user.click(screen.getByTestId("guided_tour.next_button"));
 
     expect(screen.getByTestId("guided_tour.step_counter")).toHaveTextContent(
-      "2 of 8",
+      "2 of 9",
     );
     const card = screen.getByTestId("guided_tour.card");
     expect(
@@ -220,29 +220,29 @@ describe("GuidedTour wizard/OpenChat step", () => {
 });
 
 describe("GuidedTour step count and last-step label", () => {
-  it("has exactly 8 steps", () => {
-    expect(GUIDED_TOUR_STEPS).toHaveLength(8);
+  it("has exactly 9 steps", () => {
+    expect(GUIDED_TOUR_STEPS).toHaveLength(9);
   });
 
-  it("reads '1 of 8' on the first step and '8 of 8' on the last", async () => {
+  it("reads '1 of 9' on the first step and '9 of 9' on the last", async () => {
     const user = userEvent.setup();
     renderTour();
 
     expect(screen.getByTestId("guided_tour.step_counter")).toHaveTextContent(
-      "1 of 8",
+      "1 of 9",
     );
 
-    await goToStep(user, 8);
+    await goToStep(user, 9);
 
     expect(screen.getByTestId("guided_tour.step_counter")).toHaveTextContent(
-      "8 of 8",
+      "9 of 9",
     );
   });
 
   it("shows 'Finish and play' on the last step's Next button", async () => {
     const user = userEvent.setup();
     renderTour();
-    await goToStep(user, 8);
+    await goToStep(user, 9);
 
     expect(screen.getByTestId("guided_tour.next_button")).toHaveTextContent(
       "Finish and play",

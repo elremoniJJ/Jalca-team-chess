@@ -1,4 +1,5 @@
 import { Eye, EyeOff, RotateCcw } from "lucide-react";
+import { MusicToggle } from "./MusicToggle";
 import { VoiceToggle } from "./VoiceToggle";
 
 /**
@@ -71,6 +72,9 @@ export function BoardToolbar({
 
       {/* 3. Piece voices on/off */}
       <VoiceToggle />
+
+      {/* 4. Background music on/off + track list and credits */}
+      <MusicToggle />
     </div>
   );
 }

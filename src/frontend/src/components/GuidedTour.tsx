@@ -11,10 +11,10 @@ import { createPortal } from "react-dom";
 import { clearGuidePending } from "../lib/guide-preference";
 
 /**
- * GuidedTour — an 8-step, non-blocking walkthrough of the /game screen: the
+ * GuidedTour — a 9-step, non-blocking walkthrough of the /game screen: the
  * header wordmark, the game style selector, the status header, the board, the
- * button bar (Vote / Spells / Bet / Story / Leaderboard) and the header's
- * OpenChat wizard icon.
+ * button bar (Vote / Spells / Bet / Story / Leaderboard), the sound controls
+ * (piece voices + background music) and the header's OpenChat wizard icon.
  *
  * Each step targets an existing element by its `data-ocid` marker (never by
  * editing the window component). The tour never opens a window or touches a
@@ -109,6 +109,14 @@ export const GUIDED_TOUR_STEPS: GuidedTourStep[] = [
     title: "Bet",
     lines: [
       "Place a bet for a guaranteed NFT, win or lose, once your ICP reaches escrow.",
+    ],
+  },
+  {
+    targetOcid: "board_toolbar.panel",
+    title: "Sound",
+    lines: [
+      "Voices: the chess pieces speak as they move. Switch them on or off.",
+      "Music: turn background music on or off, and use Tracks to pick a song, see the artist and read the music credits.",
     ],
   },
   {
