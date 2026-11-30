@@ -43,7 +43,7 @@ module {
   // Mirrors the chess Piece shape without importing chess-game (which would
   // create a circular import), so the removal helpers can name a board cell.
   public type BoardPiece = {
-    pieceType : { #Pawn; #Rook; #Knight; #Bishop; #Queen; #King };
+    pieceType : { #Pawn; #Rook; #Knight; #Bishop; #Queen; #King; #Paladin };
     color : Team;
     summoned : Bool;
   };

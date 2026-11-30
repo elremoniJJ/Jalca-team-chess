@@ -39,6 +39,7 @@ const PIECE_LETTER: Record<PieceType, string> = {
   Rook: "R",
   Bishop: "B",
   Knight: "N",
+  Paladin: "A",
   Pawn: "",
 };
 

@@ -12,7 +12,7 @@ module {
   // PieceType shapes so the create-call site can pass them through without
   // conversion. This mirrors the exercise domain's decoupling pattern.
   public type Team = { #White; #Black };
-  public type PieceType = { #Pawn; #Rook; #Knight; #Bishop; #Queen; #King };
+  public type PieceType = { #Pawn; #Rook; #Knight; #Bishop; #Queen; #King; #Paladin };
 
   // A single drinking assignment, stored in capture sequence. One of these
   // is appended each time a piece is captured.

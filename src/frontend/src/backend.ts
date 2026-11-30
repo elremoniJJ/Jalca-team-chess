@@ -839,7 +839,8 @@ export enum PieceType {
     Pawn = "Pawn",
     Rook = "Rook",
     Knight = "Knight",
-    Queen = "Queen"
+    Queen = "Queen",
+    Paladin = "Paladin"
 }
 export enum Pot {
     One = "One",
@@ -866,6 +867,9 @@ export enum RecipientRole {
 }
 export enum SpellCastOutcome {
     noEffect = "noEffect",
+    noKnight = "noKnight",
+    noBishop = "noBishop",
+    noSquare = "noSquare",
     prevented = "prevented",
     succeeded = "succeeded"
 }
@@ -2827,7 +2831,7 @@ function from_candid_PastWinnerRow_n176(_uploadFile: (file: ExternalBlob) => Pro
     return from_candid_record_n177(_uploadFile, _downloadFile, value);
 }
 function from_candid_PieceType_n43(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _PieceType): PieceType {
-    return "Bishop" in value ? PieceType.Bishop : "King" in value ? PieceType.King : "Pawn" in value ? PieceType.Pawn : "Rook" in value ? PieceType.Rook : "Knight" in value ? PieceType.Knight : "Queen" in value ? PieceType.Queen : value;
+    return "Bishop" in value ? PieceType.Bishop : "King" in value ? PieceType.King : "Pawn" in value ? PieceType.Pawn : "Rook" in value ? PieceType.Rook : "Knight" in value ? PieceType.Knight : "Queen" in value ? PieceType.Queen : "Paladin" in value ? PieceType.Paladin : value;
 }
 function from_candid_Piece_n41(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _Piece): Piece {
     return from_candid_record_n42(_uploadFile, _downloadFile, value);
@@ -2899,7 +2903,7 @@ function from_candid_SpellBoardView_n198(_uploadFile: (file: ExternalBlob) => Pr
     return from_candid_record_n199(_uploadFile, _downloadFile, value);
 }
 function from_candid_SpellCastOutcome_n56(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _SpellCastOutcome): SpellCastOutcome {
-    return "noEffect" in value ? SpellCastOutcome.noEffect : "prevented" in value ? SpellCastOutcome.prevented : "succeeded" in value ? SpellCastOutcome.succeeded : value;
+    return "noEffect" in value ? SpellCastOutcome.noEffect : "noKnight" in value ? SpellCastOutcome.noKnight : "noBishop" in value ? SpellCastOutcome.noBishop : "noSquare" in value ? SpellCastOutcome.noSquare : "prevented" in value ? SpellCastOutcome.prevented : "succeeded" in value ? SpellCastOutcome.succeeded : value;
 }
 function from_candid_SpellCategory_n210(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _SpellCategory): SpellCategory {
     return "Balls" in value ? SpellCategory.Balls : "Block" in value ? SpellCategory.Block : "Major" in value ? SpellCategory.Major : "Minor" in value ? SpellCategory.Minor : value;
@@ -4812,6 +4816,8 @@ function to_candid_PieceType_n16(_uploadFile: (file: ExternalBlob) => Promise<Ui
         Knight: null
     } : value == PieceType.Queen ? {
         Queen: null
+    } : value == PieceType.Paladin ? {
+        Paladin: null
     } : value;
 }
 function to_candid_PlaceBetArgs_n225(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: PlaceBetArgs): _PlaceBetArgs {

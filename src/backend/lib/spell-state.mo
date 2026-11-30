@@ -126,7 +126,7 @@ module {
   // state is returned unchanged.
   public func blockBouvetHondao(
     state : SpellBoardState,
-    board : [?{ pieceType : { #Pawn; #Rook; #Knight; #Bishop; #Queen; #King }; color : Team; summoned : Bool }],
+    board : [?{ pieceType : { #Pawn; #Rook; #Knight; #Bishop; #Queen; #King; #Paladin }; color : Team; summoned : Bool }],
     team : Team,
     roll : Nat,
   ) : SpellBoardState {

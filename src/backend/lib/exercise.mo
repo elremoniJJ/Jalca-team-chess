@@ -34,6 +34,7 @@ module {
       case (#Rook) 3;
       case (#Queen) 4;
       case (#King) 0;
+      case (#Paladin) 3;
     };
   };
 

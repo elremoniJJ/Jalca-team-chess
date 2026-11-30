@@ -209,6 +209,146 @@ module {
     };
   };
 
+  // ---------- Paladin merge ----------
+  //
+  // The Paladin spell merges one friendly Knight and one friendly Bishop into a
+  // single Paladin. Rules:
+  //   - Pair: the knight and bishop that are closest to each other (king-step
+  //     distance). Ties go to the pair nearer the caster's back rank, then the
+  //     lowest bishop square, then the lowest knight square.
+  //   - Both pieces are removed and the Paladin appears on the empty square
+  //     nearest the caster's own king (king-step rings; lowest square number
+  //     first within a ring), as if the king had promoted them.
+  //   - A square is skipped when the finished board would leave the ENEMY king
+  //     in check (so the spell can never end the game as a "spell check"), when
+  //     it would leave the caster's own king in check, or when it is blocked by
+  //     Bouvet Hondao.
+  //   - Fails (the NFT is still burned by the caller) with #noKnight, #noBishop
+  //     or #noSquare.
+  public type PaladinMerge = {
+    #merged : { board : [?Piece]; placedSquare : Nat };
+    #noKnight;
+    #noBishop;
+    #noSquare;
+  };
+
+  func absDiff(a : Nat, b : Nat) : Nat {
+    if (a > b) { a - b } else { b - a };
+  };
+
+  // Number of king moves between two squares.
+  func kingDistance(a : Nat, b : Nat) : Nat {
+    let df = absDiff(file(a), file(b));
+    let dr = absDiff(rank(a), rank(b));
+    if (df > dr) { df } else { dr };
+  };
+
+  // How many ranks a square is from `team`'s own back rank.
+  func backRankDistance(sq : Nat, team : Team) : Nat {
+    switch (team) {
+      case (#White) { rank(sq) };
+      case (#Black) { 7 - rank(sq) };
+    };
+  };
+
+  // Lexicographic "a is smaller than b" for the 4-part pair key.
+  func pairKeyLess(a : (Nat, Nat, Nat, Nat), b : (Nat, Nat, Nat, Nat)) : Bool {
+    if (a.0 != b.0) { return a.0 < b.0 };
+    if (a.1 != b.1) { return a.1 < b.1 };
+    if (a.2 != b.2) { return a.2 < b.2 };
+    a.3 < b.3;
+  };
+
+  public func mergePaladin(
+    board : [?Piece],
+    team : Team,
+    blockedSquares : [Nat],
+  ) : PaladinMerge {
+    let enemy = opponent(team);
+    let knights = List.empty<Nat>();
+    let bishops = List.empty<Nat>();
+    var i = 0;
+    while (i < 64) {
+      switch (board[i]) {
+        case (?p) {
+          if (p.color == team) {
+            if (p.pieceType == #Knight) { knights.add(i) } else if (p.pieceType == #Bishop) { bishops.add(i) };
+          };
+        };
+        case null {};
+      };
+      i += 1;
+    };
+    if (knights.size() == 0) { return #noKnight };
+    if (bishops.size() == 0) { return #noBishop };
+    let kingSq = switch (kingSquare(board, team)) {
+      case (?k) k;
+      case null { return #noSquare };
+    };
+
+    // Choose the pair.
+    let ks = knights.toArray();
+    let bs = bishops.toArray();
+    var bestK = ks[0];
+    var bestB = bs[0];
+    var bestKey : (Nat, Nat, Nat, Nat) = (
+      kingDistance(bestB, bestK),
+      backRankDistance(bestB, team) + backRankDistance(bestK, team),
+      bestB,
+      bestK,
+    );
+    for (b in bs.values()) {
+      for (k in ks.values()) {
+        let key : (Nat, Nat, Nat, Nat) = (
+          kingDistance(b, k),
+          backRankDistance(b, team) + backRankDistance(k, team),
+          b,
+          k,
+        );
+        if (pairKeyLess(key, bestKey)) {
+          bestKey := key;
+          bestK := k;
+          bestB := b;
+        };
+      };
+    };
+    let removeK = bestK;
+    let removeB = bestB;
+    let cleared : [?Piece] = Array.tabulate(
+      64,
+      func(j) {
+        if (j == removeK or j == removeB) { null } else { board[j] };
+      },
+    );
+
+    // Walk the rings around the caster's king, nearest first.
+    var ring = 1;
+    while (ring <= 7) {
+      var sq = 0;
+      while (sq < 64) {
+        if (kingDistance(sq, kingSq) == ring and cleared[sq] == null and not blockedSquares.contains(sq)) {
+          let target = sq;
+          let candidate : [?Piece] = Array.tabulate(
+            64,
+            func(j) {
+              if (j == target) {
+                ?{ pieceType = #Paladin; color = team; summoned = true };
+              } else {
+                cleared[j];
+              };
+            },
+          );
+          if (not isInCheck(candidate, enemy) and not isInCheck(candidate, team)) {
+            return #merged({ board = candidate; placedSquare = target });
+          };
+        };
+        sq += 1;
+      };
+      ring += 1;
+    };
+    #noSquare;
+  };
+
   // ---------- Summon placement ----------
   // The fixed square order used by summonPiece: every square sorted by its
   // squared distance from the board centre (d4, e4, d5, e5 first, then
@@ -512,6 +652,31 @@ module {
         dests.toArray();
       };
       case (#Bishop) slideMoves(board, from, f, r, color, [(1, 1), (1, -1), (-1, 1), (-1, -1)]);
+      // Paladin: the bishop's diagonal slides plus the knight's jumps.
+      case (#Paladin) {
+        let dests = List.empty<Nat>();
+        for (sq in slideMoves(board, from, f, r, color, [(1, 1), (1, -1), (-1, 1), (-1, -1)]).values()) {
+          dests.add(sq);
+        };
+        let offsets = [
+          (1, 2), (2, 1), (2, -1), (1, -2),
+          (-1, -2), (-2, -1), (-2, 1), (-1, 2),
+        ];
+        for ((df, dr) in offsets.values()) {
+          let cf = f + df;
+          let cr = r + dr;
+          if (onBoard(cf, cr)) {
+            let sq = square(Int.abs(cf), Int.abs(cr));
+            switch (board[sq]) {
+              case (?target) {
+                if (target.color != color) dests.add(sq);
+              };
+              case null dests.add(sq);
+            };
+          };
+        };
+        dests.toArray();
+      };
       case (#Rook) slideMoves(board, from, f, r, color, [(1, 0), (-1, 0), (0, 1), (0, -1)]);
       case (#Queen) slideMoves(board, from, f, r, color, [
         (1, 1), (1, -1), (-1, 1), (-1, -1),
@@ -606,7 +771,7 @@ module {
         let ksq = square(Int.abs(cf), Int.abs(cr));
         switch (board[ksq]) {
           case (?p) {
-            if (p.color == byColor and p.pieceType == #Knight) return true;
+            if (p.color == byColor and (p.pieceType == #Knight or p.pieceType == #Paladin)) return true;
           };
           case null {};
         };
@@ -659,7 +824,7 @@ module {
         let rsq = square(Int.abs(cf), Int.abs(cr));
         switch (board[rsq]) {
           case (?p) {
-            if (p.color == byColor and (p.pieceType == #Bishop or p.pieceType == #Queen)) return true;
+            if (p.color == byColor and (p.pieceType == #Bishop or p.pieceType == #Queen or p.pieceType == #Paladin)) return true;
             break ray;
           };
           case null {
@@ -1142,6 +1307,8 @@ module {
       case (#Rook) 5;
       case (#Queen) 9;
       case (#King) 0;
+      // Paladin: worth more than a knight plus a bishop merged (3 + 3).
+      case (#Paladin) 7;
     };
   };
 
@@ -1254,6 +1421,8 @@ module {
             case (#Pawn) return false;
             case (#Rook) return false;
             case (#Queen) return false;
+            // A Paladin is enough material to keep playing.
+            case (#Paladin) return false;
             case (#Bishop) {
               nonKingCount += 1;
               bishopCount += 1;

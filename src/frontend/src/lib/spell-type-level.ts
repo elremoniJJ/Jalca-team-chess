@@ -21,6 +21,7 @@ const SPELL_TYPE_LEVEL: Record<string, string> = {
   "Lazarus": "Conjuring · Skilled",
   "Cuoclot Sac Wonmuc Rook": "Conjuring · Advanced",
   "Anne Boleyn": "Conjuring · Mastery",
+  "Paladin": "Conjuring · Advanced",
   "Hairy Balls": "Hex · Skilled",
   "Veiny Balls": "Hex · Advanced",
   "Shiny Balls": "Hex · Basic",

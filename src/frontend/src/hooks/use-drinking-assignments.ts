@@ -53,6 +53,7 @@ function mapPieceType(piece: BackendPieceType): PieceType {
     case "Pawn":
       return "pawn";
     case "Knight":
+    case "Paladin":
       return "knight";
     case "Bishop":
       return "bishop";

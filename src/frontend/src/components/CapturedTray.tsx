@@ -120,8 +120,15 @@ function countBoardPieces(
   };
   for (const square of board) {
     if (!square) continue;
-    counts[square.color][square.pieceType] =
-      (counts[square.color][square.pieceType] ?? 0) + 1;
+    // A Paladin stands in for the knight and bishop it was merged from, so
+    // the merge does not show up as two captured pieces.
+    const kinds =
+      square.pieceType === PieceType.Paladin
+        ? [PieceType.Knight, PieceType.Bishop]
+        : [square.pieceType];
+    for (const kind of kinds) {
+      counts[square.color][kind] = (counts[square.color][kind] ?? 0) + 1;
+    }
   }
   return counts;
 }

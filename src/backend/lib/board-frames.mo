@@ -40,6 +40,7 @@ module {
       case (#Rook) ("R", "r");
       case (#Queen) ("Q", "q");
       case (#King) ("K", "k");
+      case (#Paladin) ("A", "a");
     };
     switch (p.color) {
       case (#White) w;

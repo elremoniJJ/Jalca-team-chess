@@ -380,7 +380,8 @@ export type PieceType = { 'Bishop' : null } |
   { 'Pawn' : null } |
   { 'Rook' : null } |
   { 'Knight' : null } |
-  { 'Queen' : null };
+  { 'Queen' : null } |
+  { 'Paladin' : null };
 export interface PlaceBetArgs {
   'username' : string,
   'player' : Principal,
@@ -527,6 +528,9 @@ export interface SpellBoardView {
   'whiteOpponentImage' : [] | [OpponentBoardImage],
 }
 export type SpellCastOutcome = { 'noEffect' : null } |
+  { 'noKnight' : null } |
+  { 'noBishop' : null } |
+  { 'noSquare' : null } |
   { 'prevented' : null } |
   { 'succeeded' : null };
 export type SpellCategory = { 'Balls' : null } |

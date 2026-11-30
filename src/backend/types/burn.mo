@@ -31,6 +31,11 @@ module {
     #succeeded;
     #prevented;
     #noEffect;
+    // Paladin spell failures (the NFT is still burned): no friendly knight,
+    // no friendly bishop, or no safe square near the caster's king.
+    #noKnight;
+    #noBishop;
+    #noSquare;
   };
 
   // A single burned spell entry recorded in a team's window. Carries the

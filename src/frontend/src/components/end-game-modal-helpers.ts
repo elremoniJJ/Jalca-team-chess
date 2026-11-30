@@ -204,6 +204,9 @@ function decodePieceToken(token: string): Piece | null {
     case "K":
       pieceType = PieceTypeEnum.King;
       break;
+    case "A":
+      pieceType = PieceTypeEnum.Paladin;
+      break;
     default:
       pieceType = null;
       break;

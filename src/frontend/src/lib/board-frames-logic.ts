@@ -7,6 +7,7 @@ const LETTER_TO_TYPE: Record<string, PieceType> = {
   r: PieceType.Rook,
   q: PieceType.Queen,
   k: PieceType.King,
+  a: PieceType.Paladin,
 };
 
 /**

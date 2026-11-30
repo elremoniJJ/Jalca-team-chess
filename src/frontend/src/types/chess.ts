@@ -138,6 +138,8 @@ export const STARTING_COUNTS: Record<PieceType, number> = {
   Rook: 2,
   Queen: 1,
   King: 1,
+  // A Paladin is counted as one knight + one bishop (see CapturedTray).
+  Paladin: 0,
 };
 
 /** Relative piece values for sorting captured trays (higher first). */
@@ -148,6 +150,7 @@ export const PIECE_VALUE: Record<PieceType, number> = {
   Rook: 5,
   Queen: 9,
   King: 0,
+  Paladin: 7,
 };
 
 /** File letters a-h, indexed by file number 0-7. */

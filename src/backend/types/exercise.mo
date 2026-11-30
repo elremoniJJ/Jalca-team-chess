@@ -12,7 +12,7 @@ module {
   // PieceType shapes so the create-call site can pass them through without
   // conversion.
   public type Team = { #White; #Black };
-  public type PieceType = { #Pawn; #Rook; #Knight; #Bishop; #Queen; #King };
+  public type PieceType = { #Pawn; #Rook; #Knight; #Bishop; #Queen; #King; #Paladin };
 
   // The exercises the backend randomly assigns on a capture. The team that
   // LOST the captured piece performs the chosen exercise for the computed

@@ -32,6 +32,8 @@ module {
     #Bishop;
     #Queen;
     #King;
+    // Paladin: the merged knight + bishop (moves and attacks like both).
+    #Paladin;
   };
 
   // A chess piece with its color.

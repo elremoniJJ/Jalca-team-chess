@@ -263,7 +263,7 @@ module {
         category = #Minor;
         dropChance = 10;
         complexity = #Moderate;
-        nftEligible = false;
+        nftEligible = true;
         magicCategory = ?#Conjuring;
         level = ?#Basic;
       },
@@ -275,7 +275,7 @@ module {
         category = #Minor;
         dropChance = 10;
         complexity = #Moderate;
-        nftEligible = false;
+        nftEligible = true;
         magicCategory = ?#Conjuring;
         level = ?#Skilled;
       },
@@ -314,6 +314,18 @@ module {
         nftEligible = true;
         magicCategory = ?#Conjuring;
         level = ?#Mastery;
+      },
+      {
+        id = 26;
+        name = "Paladin";
+        meaning = "Paladin";
+        spell = "Merges the caster's closest Knight and Bishop into 1 Paladin, which moves like both, on the free square nearest the caster's king. Fails if the caster has no Knight or no Bishop.";
+        category = #Minor;
+        dropChance = 10;
+        complexity = #Moderate;
+        nftEligible = false;
+        magicCategory = ?#Conjuring;
+        level = ?#Advanced;
       },
     ];
     balls = [

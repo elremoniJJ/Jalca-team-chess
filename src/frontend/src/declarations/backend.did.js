@@ -73,6 +73,7 @@ export const PieceType = IDL.Variant({
   'Rook' : IDL.Null,
   'Knight' : IDL.Null,
   'Queen' : IDL.Null,
+  'Paladin' : IDL.Null,
 });
 export const Team = IDL.Variant({ 'Black' : IDL.Null, 'White' : IDL.Null });
 export const BlockedSquare = IDL.Record({ 'owner' : Team, 'square' : IDL.Nat });
@@ -167,6 +168,9 @@ export const BurnAndPlayRequest = IDL.Record({
 });
 export const SpellCastOutcome = IDL.Variant({
   'noEffect' : IDL.Null,
+  'noKnight' : IDL.Null,
+  'noBishop' : IDL.Null,
+  'noSquare' : IDL.Null,
   'prevented' : IDL.Null,
   'succeeded' : IDL.Null,
 });
@@ -1105,6 +1109,7 @@ export const idlFactory = ({ IDL }) => {
     'Rook' : IDL.Null,
     'Knight' : IDL.Null,
     'Queen' : IDL.Null,
+    'Paladin' : IDL.Null,
   });
   const Team = IDL.Variant({ 'Black' : IDL.Null, 'White' : IDL.Null });
   const BlockedSquare = IDL.Record({ 'owner' : Team, 'square' : IDL.Nat });
@@ -1196,6 +1201,9 @@ export const idlFactory = ({ IDL }) => {
   });
   const SpellCastOutcome = IDL.Variant({
     'noEffect' : IDL.Null,
+    'noKnight' : IDL.Null,
+    'noBishop' : IDL.Null,
+    'noSquare' : IDL.Null,
     'prevented' : IDL.Null,
     'succeeded' : IDL.Null,
   });

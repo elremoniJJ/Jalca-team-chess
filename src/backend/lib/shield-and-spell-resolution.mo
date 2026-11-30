@@ -421,6 +421,8 @@ module {
         // one enemy queen destroyed or transformed). When it did not, the
         // post-spell insufficient-material check does not run for that cast.
         var newkaiDodanApplied = false;
+        // Why a Paladin cast did nothing (null when it worked or was another spell).
+        var paladinFailure : ?SpellCastOutcome = null;
         if (firesOnBoard) {
           // Balls colour spells paint the CASTER's board.
           switch (ballsColourFor(spellName)) {
@@ -541,6 +543,17 @@ module {
             };
             case null {};
           };
+          // Paladin merges the caster's closest knight and bishop into one
+          // Paladin beside the caster's king. When it cannot, the cast is
+          // still burned and the reason is reported in the toast.
+          if (spellName == "Paladin") {
+            switch (ChessGame.mergePaladin(gameState.board, team, gameState.spellBoardState.blockedSquares)) {
+              case (#merged(m)) { gameState.board := m.board };
+              case (#noKnight) { paladinFailure := ?#noKnight };
+              case (#noBishop) { paladinFailure := ?#noBishop };
+              case (#noSquare) { paladinFailure := ?#noSquare };
+            };
+          };
           // Newkai Dodan turns every enemy queen into an enemy knight on the
           // same square, destroying any queen whose knight would attack the
           // caster's king. Destroyed queens go in removedSquares (skull
@@ -574,9 +587,14 @@ module {
           if (firesOnBoard and ChessGame.isInCheck(gameState.board, defender)) { ?team }
           else { null };
         // The per-spell cast outcome recorded on the burn state.
-        let castOutcome : SpellCastOutcome = switch (resolution) {
-          case null #noEffect;
-          case (?res) castOutcomeForResolution(res);
+        let castOutcome : SpellCastOutcome = switch (paladinFailure) {
+          case (?failure) failure;
+          case null {
+            switch (resolution) {
+              case null #noEffect;
+              case (?res) castOutcomeForResolution(res);
+            };
+          };
         };
         let result : BurnAndPlayResult = {
           tokenId = tokenId;

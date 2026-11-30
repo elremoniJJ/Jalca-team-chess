@@ -682,6 +682,7 @@ actor {
                 case (#Bishop) "Bishop";
                 case (#Queen) "Queen";
                 case (#King) "King";
+                case (#Paladin) "Paladin";
               };
           }
         })
@@ -697,6 +698,7 @@ actor {
                 case (#Bishop) "Bishop";
                 case (#Queen) "Queen";
                 case (#King) "King";
+                case (#Paladin) "Paladin";
               };
           }
         })
@@ -782,6 +784,7 @@ actor {
             case (#Bishop) "Bishop";
             case (#Queen) "Queen";
             case (#King) "King";
+            case (#Paladin) "Paladin";
           }
         })
         .payload("reps", func(a : ExerciseTypes.ExerciseAssignment) : Nat { a.reps })
@@ -828,6 +831,7 @@ actor {
             case (#Bishop) "Bishop";
             case (#Queen) "Queen";
             case (#King) "King";
+            case (#Paladin) "Paladin";
           }
         })
         .payload("drinks", func(a : DrinkingTypes.DrinkingAssignment) : Nat { a.drinks })
@@ -1253,6 +1257,9 @@ actor {
             case (#succeeded) "succeeded";
             case (#prevented) "prevented";
             case (#noEffect) "noEffect";
+            case (#noKnight) "noKnight";
+            case (#noBishop) "noBishop";
+            case (#noSquare) "noSquare";
           }
         })
         .controllerOnly()
@@ -1508,6 +1515,9 @@ actor {
                 case (#succeeded) "succeeded";
                 case (#prevented) "prevented";
                 case (#noEffect) "noEffect";
+                case (#noKnight) "noKnight";
+                case (#noBishop) "noBishop";
+                case (#noSquare) "noSquare";
               };
           }
         })

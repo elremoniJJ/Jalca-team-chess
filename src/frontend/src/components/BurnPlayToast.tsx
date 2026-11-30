@@ -2,6 +2,7 @@ import { Flame } from "lucide-react";
 
 import {
   type BurnAndPlayResult,
+  SpellCastOutcome,
   SpellKind,
   SpellResolutionOutcome,
   Team,
@@ -116,6 +117,23 @@ function legacyReasonOf(result: BurnAndPlayResult): string | null {
  * burn was classified against a real game (Subao Ve shield contribution),
  * while a null game number means a true legacy burn.
  */
+/**
+ * Why a fired Paladin cast changed nothing on the board (the NFT is still
+ * burned). Empty for every other cast.
+ */
+function castFailureText(result: BurnAndPlayResult): string {
+  switch (result.castOutcome) {
+    case SpellCastOutcome.noKnight:
+      return " Paladin failed: no knight to merge.";
+    case SpellCastOutcome.noBishop:
+      return " Paladin failed: no bishop to merge.";
+    case SpellCastOutcome.noSquare:
+      return " Paladin failed: no safe square near your king.";
+    default:
+      return "";
+  }
+}
+
 function resolutionText(result: BurnAndPlayResult): string {
   const resolution = result.resolution;
   if (!resolution) {
@@ -130,7 +148,7 @@ function resolutionText(result: BurnAndPlayResult): string {
   const after = resolution.shieldAfter.toString();
   switch (resolution.outcome) {
     case SpellResolutionOutcome.fired:
-      return `Fired on the board — ${value} vs ${defender} shield ${before} → ${after}.`;
+      return `Fired on the board — ${value} vs ${defender} shield ${before} → ${after}.${castFailureText(result)}`;
     case SpellResolutionOutcome.cancelled:
       return `Cancelled — ${value} vs ${defender} shield ${before} → ${after}.`;
     case SpellResolutionOutcome.legacy:

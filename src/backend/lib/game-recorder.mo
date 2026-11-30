@@ -269,6 +269,7 @@ module {
       case (#Rook) Types.piecePoints.rook;
       case (#Queen) Types.piecePoints.queen;
       case (#King) Types.piecePoints.king;
+      case (#Paladin) Types.piecePoints.knight + Types.piecePoints.bishop + 1;
     };
   };
 };

@@ -14,7 +14,7 @@ module {
 
   // Re-export chess types the recorder depends on.
   public type Team = { #White; #Black };
-  public type PieceType = { #Pawn; #Rook; #Knight; #Bishop; #Queen; #King };
+  public type PieceType = { #Pawn; #Rook; #Knight; #Bishop; #Queen; #King; #Paladin };
 
   // Piece point values for the "highest piece-points captured" leaderboard.
   // pawn=1, knight=3, bishop=3, rook=5, queen=9. King is never captured.

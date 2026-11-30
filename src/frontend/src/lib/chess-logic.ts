@@ -190,7 +190,11 @@ export function isSquareAttacked(
     const f = targetFile + df;
     if (inBounds(r, f)) {
       const p = board[rfToIndex(r, f)];
-      if (p && p.color === byTeam && p.pieceType === PieceType.Knight) {
+      if (
+        p &&
+        p.color === byTeam &&
+        (p.pieceType === PieceType.Knight || p.pieceType === PieceType.Paladin)
+      ) {
         return true;
       }
     }
@@ -225,7 +229,8 @@ export function isSquareAttacked(
     }
     return false;
   };
-  if (scan(BISHOP_DIRS, [PieceType.Bishop, PieceType.Queen])) return true;
+  if (scan(BISHOP_DIRS, [PieceType.Bishop, PieceType.Queen, PieceType.Paladin]))
+    return true;
   if (scan(ROOK_DIRS, [PieceType.Rook, PieceType.Queen])) return true;
 
   return false;
@@ -568,6 +573,36 @@ export function getLegalMoves(
         if (blocked.has(sq)) continue;
         const target = board[sq];
         if (!target || target.color === opponent) pseudo.push(sq);
+      }
+      break;
+    }
+    case PieceType.Paladin: {
+      // Paladin: the knight's jumps plus the bishop's diagonal slides.
+      for (const [dr, df] of KNIGHT_OFFSETS) {
+        const r = rank + dr;
+        const f = file + df;
+        if (!inBounds(r, f)) continue;
+        const sq = rfToIndex(r, f);
+        if (blocked.has(sq)) continue;
+        const target = board[sq];
+        if (!target || target.color === opponent) pseudo.push(sq);
+      }
+      for (const [dr, df] of BISHOP_DIRS) {
+        let r = rank + dr;
+        let f = file + df;
+        while (inBounds(r, f)) {
+          const sq = rfToIndex(r, f);
+          // Bouvet Hondao blocks movement on AND beyond its square.
+          if (blocked.has(sq)) break;
+          const target = board[sq];
+          if (target) {
+            if (target.color === opponent) pseudo.push(sq);
+            break;
+          }
+          pseudo.push(sq);
+          r += dr;
+          f += df;
+        }
       }
       break;
     }

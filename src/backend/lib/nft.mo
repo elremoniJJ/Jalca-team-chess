@@ -196,6 +196,7 @@ module {
           case (#Rook) "R";
           case (#Queen) "Q";
           case (#King) "K";
+          case (#Paladin) "A";
         };
         ?(colorPrefix # pieceLetter);
       };
