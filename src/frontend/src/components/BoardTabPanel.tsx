@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 /**
  * BoardTabPanel — the tabbed panel that sits directly under the board. It
  * replaces the old standalone Players / Captured / Moves windows with three
- * tabs (Moves, Captured, Players), defaulting to Moves.
+ * tabs (Moves, Captured, Players), defaulting to Players, so newcomers see who is playing.
  *
  * The panel has a fixed height of about 18rem and its own scrolling: the
  * active tab's content fills the panel and scrolls internally. The three
@@ -30,7 +30,7 @@ export function BoardTabPanel({
   captured,
   players,
 }: BoardTabPanelProps) {
-  const [active, setActive] = useState<BoardTab>("moves");
+  const [active, setActive] = useState<BoardTab>("players");
 
   return (
     <div

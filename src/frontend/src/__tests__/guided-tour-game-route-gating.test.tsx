@@ -15,6 +15,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // can target them semantically.
 configure({ testIdAttribute: "data-ocid" });
 
+// The route now mounts WizardTour. These tests pin the route's mount/gating
+// rules (and the old card's placement), which are independent of what the
+// tour shows, so they keep running against the original GuidedTour card.
+vi.mock("../components/WizardTour", async () => {
+  const { GuidedTour } = await import("../components/GuidedTour");
+  return { WizardTour: GuidedTour };
+});
+
 /**
  * Game-route gating cover for the guided tour (new coverage only — no existing
  * test file is edited).

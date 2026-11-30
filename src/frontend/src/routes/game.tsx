@@ -30,7 +30,7 @@ import { DrinkingToasts } from "../components/DrinkingToasts";
 import { EndGameModal } from "../components/EndGameModal";
 import { ExerciseToasts } from "../components/ExerciseToasts";
 import { GameModeSelector } from "../components/GameModeSelector";
-import { GuidedTour } from "../components/GuidedTour";
+import { WizardTour } from "../components/WizardTour";
 import { Layout } from "../components/Layout";
 import { LeaderboardWindow } from "../components/LeaderboardWindow";
 import { MoveHistory } from "../components/MoveHistory";
@@ -1632,15 +1632,9 @@ function GameRoute() {
     setTourActive(false);
   };
 
-  // If the end-game modal or the celebration overlay appears mid-tour, end the
-  // tour and clear the pending flag.
-  useEffect(() => {
-    if (!tourActive) return;
-    if (modalVisible || showOverlay) {
-      clearGuidePending();
-      setTourActive(false);
-    }
-  }, [tourActive, modalVisible, showOverlay]);
+  // The wizard tour keeps going when a game concludes: the celebration
+  // overlay and the end-game modal wait (they are not rendered while the tour
+  // is active) and appear as usual once the tour ends.
 
   const handleReplayGuide = () => {
     // A spectator has no guided tour to replay.
@@ -2253,7 +2247,7 @@ function GameRoute() {
                   </div>
                 )}
 
-              {showOverlay && (
+              {showOverlay && !tourActive && (
                 <CelebrationOverlay
                   phase={phase}
                   winner={winner}
@@ -2277,7 +2271,7 @@ function GameRoute() {
                 isGameInProgress={isGameInProgress}
               />
 
-              {modalVisible && (
+              {modalVisible && !tourActive && (
                 <EndGameModal
                   phase={phase}
                   record={pinnedRecord ?? gameRecord.data}
@@ -2361,7 +2355,7 @@ function GameRoute() {
       {/* Guided tour — portaled to document.body, above every window and
        * overlay. Mounted only while active; finishing, skipping, or Escape
        * clears the pending flag via handleTourEnd. */}
-      {tourActive && <GuidedTour onEnd={handleTourEnd} />}
+      {tourActive && <WizardTour onEnd={handleTourEnd} />}
     </>
   );
 }
