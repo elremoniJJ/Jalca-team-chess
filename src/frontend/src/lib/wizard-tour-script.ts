@@ -500,7 +500,7 @@ const nodes: TourNode[] = [
   /* 8. The bot */
   {
     id: "bot",
-    say: "A bot may take a seat among the wizards. In almost every turn, the bot casts a spell first, and only then makes its move. If it is down a lot of material, it casts more powerful spells than if it were down just a pawn.",
+    say: "A bot may take a seat among the wizards. Six bots take turns, one for each game, and each has its own habits. They only play when spells are switched on. In almost every turn, the bot casts a spell first, and only then makes its move. If it is down a lot of material, it casts more powerful spells than if it were down just a pawn.",
     openTab: "players",
     spot: (q) =>
       q('[data-ocid^="player_list.bot_badge"]')
@@ -578,7 +578,55 @@ const nodes: TourNode[] = [
     "@next",
   ).map((n) => ({ ...n, closeWindows: n.id === "bet.check" ? true : undefined })),
 
-  /* 10. Kicking */
+  /* 10. The leaderboard */
+  {
+    id: "leaderboard",
+    say: "One more place deserves your eye before we part: the Leaderboard. This is where wizards are measured. Press the Leaderboard button, and let me show you.",
+    spot: [oc("viewbar.leaderboard.button")],
+    closeWindows: true,
+    wait: {
+      poll: (c) => (c.q(oc("leaderboard_window")) ? "open" : null),
+      outcomes: { open: "leaderboard.window" },
+    },
+    choices: [{ label: "I'll do this later", go: "leaderboard.check" }],
+  },
+  {
+    id: "leaderboard.window",
+    say: "Two rankings live here. All time counts every win a ranked wizard has ever earned. The Comp tab is the competition, and that is the one to watch.",
+    spot: [oc("leaderboard.view_toggle")],
+    choices: [{ label: "Next", go: "leaderboard.comp" }],
+  },
+  {
+    id: "leaderboard.comp",
+    say: "A competition is held on a Sunday, then on a Thursday, taking turns. Each lasts a single day, from midnight to midnight, UTC. Keep an eye open for Thursdays and Sundays!",
+    spot: [oc("leaderboard_window")],
+    choices: [{ label: "Next", go: "leaderboard.rules" }],
+  },
+  {
+    id: "leaderboard.rules",
+    say: "Every ranked wizard on the winning team earns a win. It counts toward a competition only if the game ends within that day. Every win also counts toward All time. Guests earn no competition wins, so sign in with Internet Identity to compete.",
+    spot: [oc("leaderboard_window")],
+    choices: [{ label: "Next", go: "leaderboard.prize" }],
+  },
+  {
+    id: "leaderboard.prize",
+    say: "A competition may carry a prize for its top wizards. When there is one, you will see it at the top of the Comp tab.",
+    spot: [oc("leaderboard_window")],
+    choices: [{ label: "Next", go: "leaderboard.check" }],
+  },
+  ...check(
+    "leaderboard.check",
+    "So the Comp tab is a one-day contest on Sundays and Thursdays, and All time counts every win. Does that make sense?",
+    [
+      "Competitions come on Sundays and Thursdays, one day each. Win games as a ranked wizard on that day and you climb the Comp tab. All time simply counts every win you ever earn.",
+    ],
+    "@next",
+  ).map((n) => ({
+    ...n,
+    closeWindows: n.id === "leaderboard.check" ? true : undefined,
+  })),
+
+  /* 11. Kicking */
   {
     id: "kick",
     openTab: "players",
@@ -607,7 +655,7 @@ const nodes: TourNode[] = [
     "@next",
   ),
 
-  /* 11. Farewell */
+  /* 12. Farewell */
   {
     id: "farewell",
     say: "That is all I have to teach you. The rest, you will learn by casting. Go well, young wizard.",
@@ -626,8 +674,9 @@ export const WIZARD_TOUR_SCRIPT: TourScript = {
     { id: "rules", title: "7. Who casts, and when", start: "rules" },
     { id: "bot", title: "8. The bot", start: "bot" },
     { id: "bet", title: "9. Betting", start: "bet" },
-    { id: "kick", title: "10. Kicking a teammate", start: "kick" },
-    { id: "farewell", title: "11. Farewell", start: "farewell" },
+    { id: "leaderboard", title: "10. The leaderboard", start: "leaderboard" },
+    { id: "kick", title: "11. Kicking a teammate", start: "kick" },
+    { id: "farewell", title: "12. Farewell", start: "farewell" },
   ],
   nodes: Object.fromEntries(nodes.map((n) => [n.id, n])),
 };
@@ -636,4 +685,21 @@ export const WIZARD_TOUR_SCRIPT: TourScript = {
 export function chapterIndexOf(script: TourScript, nodeId: string): number {
   const head = nodeId.split(".")[0];
   return script.chapters.findIndex((c) => c.id === head);
+}
+
+/** What the wizard says first to someone who is only watching. */
+const SPECTATOR_WELCOME_SAY =
+  "Oh, here to have a look around. An observer, eh? You know this isn't just a simple game of chess, right?";
+
+const SPECTATOR_SCRIPT: TourScript = {
+  chapters: WIZARD_TOUR_SCRIPT.chapters,
+  nodes: {
+    ...WIZARD_TOUR_SCRIPT.nodes,
+    welcome: { ...WIZARD_TOUR_SCRIPT.nodes.welcome, say: SPECTATOR_WELCOME_SAY },
+  },
+};
+
+/** The tour script for a player, or for a spectator (only the greeting differs). */
+export function wizardScriptFor(spectator: boolean): TourScript {
+  return spectator ? SPECTATOR_SCRIPT : WIZARD_TOUR_SCRIPT;
 }

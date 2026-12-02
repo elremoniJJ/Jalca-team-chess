@@ -4,6 +4,7 @@ import { createRoute, useNavigate } from "@tanstack/react-router";
 import { Eye, Loader2, LogIn, Swords } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { type GameStateSnapshot, WalletSource } from "../backend";
+import { MusicToggle } from "../components/MusicToggle";
 import { OpenChatIcon } from "../components/OpenChatIcon";
 import { Wordmark } from "../components/Wordmark";
 import {
@@ -153,15 +154,17 @@ function LoginRoute() {
   const rankedStartedRef = useRef(false);
 
   // Spectator entry point. Persists the spectator flag plus a stable suffix
-  // and navigates straight to /game — no actor.login, no cache seeding, no
-  // guide arming. The /game route reads the flag and renders the live game
-  // read-only.
+  // and navigates straight to /game — no actor.login, no cache seeding. The
+  // guide is armed when the tour toggle is on. The /game route reads the flag
+  // and renders the live game read-only.
   const handleSpectate = () => {
     unlockAudio();
     if (loading) return;
     setError(null);
     setSpectating(true);
     startSpectating();
+    // The wizard greets a spectator too when the tour toggle is on.
+    if (showGuide) writeGuidePending(true);
     navigate({ to: "/game" });
   };
 
@@ -443,6 +446,14 @@ function LoginRoute() {
             />
             {onlineCount} {onlineCount === 1 ? "wizard" : "wizards"} inside
           </span>
+          {/* Music on/off and track list, so players can start or stop
+           * the music outside the game too. */}
+          <div
+            className="mt-3 flex flex-wrap items-center justify-center gap-2"
+            data-ocid="login.music_controls"
+          >
+            <MusicToggle />
+          </div>
         </div>
 
         <div className="space-y-4">

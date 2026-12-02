@@ -89,7 +89,7 @@ const VERBATIM_TEXT =
 
 /** The sole writer/editor principal, hardcoded in the backend and frontend. */
 const WRITER_PRINCIPAL =
-  "bejgi-icebs-xhnvn-bqcpt-tx23r-ubev7-bm6mq-uonbp-mpsg7-rstfj-6ae";
+  "mug2e-ne3bu-dufld-gas5s-eje2d-7us6u-ptxoa-uhtkr-ouqhq-ankex-hqe";
 
 /** A signed-out hook state. */
 function signedOutState() {

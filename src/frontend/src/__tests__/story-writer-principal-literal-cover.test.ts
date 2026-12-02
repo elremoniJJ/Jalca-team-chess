@@ -32,7 +32,7 @@ import { describe, expect, it } from "vitest";
  */
 
 const WRITER_PRINCIPAL =
-  "bejgi-icebs-xhnvn-bqcpt-tx23r-ubev7-bm6mq-uonbp-mpsg7-rstfj-6ae";
+  "mug2e-ne3bu-dufld-gas5s-eje2d-7us6u-ptxoa-uhtkr-ouqhq-ankex-hqe";
 const PREVIOUS_WRITER_PRINCIPAL =
   "uxbdn-wxhzx-x7rx5-4dgoz-znnxe-x3fqi-mrgbz-wwal5-stftm-3ejsu-xae";
 

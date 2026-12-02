@@ -180,7 +180,7 @@ describe("getActor reuses one actor per identity", () => {
 
     // Sign in as principal A: a distinct cache entry and a distinct actor.
     const identityA = signedInIdentity(
-      "bejgi-icebs-xhnvn-bqcpt-tx23r-ubev7-bm6mq-uonbp-mpsg7-rstfj-6ae",
+      "mug2e-ne3bu-dufld-gas5s-eje2d-7us6u-ptxoa-uhtkr-ouqhq-ankex-hqe",
     );
     useInternetIdentity.mockReturnValue({ identity: identityA });
     const actorA = { getGameState: vi.fn() };
@@ -213,7 +213,7 @@ describe("getActor reuses one actor per identity", () => {
 
     // Sign in as principal A: the identity changes and a new actor is built.
     const identityA = signedInIdentity(
-      "bejgi-icebs-xhnvn-bqcpt-tx23r-ubev7-bm6mq-uonbp-mpsg7-rstfj-6ae",
+      "mug2e-ne3bu-dufld-gas5s-eje2d-7us6u-ptxoa-uhtkr-ouqhq-ankex-hqe",
     );
     useInternetIdentity.mockReturnValue({ identity: identityA });
     const newActor = { getGameState: vi.fn() };
@@ -243,7 +243,7 @@ describe("getActor reuses one actor per identity", () => {
     // Sign in as a fresh principal whose first construction rejects, then
     // succeeds on the next attempt.
     const identityA = signedInIdentity(
-      "bejgi-icebs-xhnvn-bqcpt-tx23r-ubev7-bm6mq-uonbp-mpsg7-rstfj-6ae",
+      "mug2e-ne3bu-dufld-gas5s-eje2d-7us6u-ptxoa-uhtkr-ouqhq-ankex-hqe",
     );
     useInternetIdentity.mockReturnValue({ identity: identityA });
     createActorWithConfig.mockRejectedValueOnce(

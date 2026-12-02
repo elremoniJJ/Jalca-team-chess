@@ -22,7 +22,7 @@ module {
   // Computed inside a function because a module top-level `let` must be a
   // static expression and `Principal.fromText(...)` is a call (M0014).
   public func adminPrincipal() : Principal {
-    Principal.fromText("bejgi-icebs-xhnvn-bqcpt-tx23r-ubev7-bm6mq-uonbp-mpsg7-rstfj-6ae");
+    Principal.fromText("mug2e-ne3bu-dufld-gas5s-eje2d-7us6u-ptxoa-uhtkr-ouqhq-ankex-hqe");
   };
 
   // True when `caller` is the hardcoded compile-time admin principal.

@@ -5,6 +5,7 @@ import type { KickState, PlayerInfo, Team } from "../backend";
 import { Team as TeamEnum } from "../backend";
 import { useWindowTheme } from "../hooks/use-window-theme";
 import { getActor } from "../lib/backend-actor";
+import { BotIcon, SlainIcons, botSlotForName } from "./BotIcons";
 import { usePanelCollapseContext } from "./Layout";
 import { WindowThemeDots } from "./WindowThemeDots";
 
@@ -27,6 +28,9 @@ interface PlayerListProps {
    * is embedded in a tab under the board. When absent, the component
    * behaves exactly as before. */
   embedded?: boolean;
+  /** Roster key -> checkmate counts per Jalca bot (rotation order). Optional:
+   * when absent no slain icons are shown. */
+  slainByPlayer?: Record<string, number[]>;
 }
 
 function teamLabel(team: Team): string {
@@ -75,10 +79,10 @@ function InfoContent() {
           only when more than 50% of the entire team agrees.
         </p>
         <p className="text-sm leading-relaxed text-foreground">
-          Jalca, the computer player, can be kicked by any player on either
-          team, and one press is enough. He leaves for the rest of that game
-          and joins again in the next one. He cannot be kicked when he is the
-          only player on his team.
+          A Jalca bot, the computer player, can be kicked by any player on either
+          team, and one press is enough. It leaves for the rest of that game
+          and joins again in the next one. It cannot be kicked when it is the
+          only player on its team.
         </p>
       </div>
 
@@ -223,7 +227,9 @@ function PlayerRow({
   onActivate,
   rowRef,
   kickProps,
+  slain,
 }: {
+  slain?: number[];
   player: PlayerInfo;
   isCurrent: boolean;
   index: number;
@@ -268,6 +274,13 @@ function PlayerRow({
         </span>
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
           <span className="truncate font-medium">{player.username}</span>
+          {player.isBot && botSlotForName(player.username) >= 0 && (
+            <BotIcon
+              slot={botSlotForName(player.username)}
+              className="size-4 shrink-0 text-primary"
+            />
+          )}
+          {!player.isBot && <SlainIcons counts={slain} />}
           {player.isBot && (
             <span
               data-ocid={`player_list.bot_badge.${index}`}
@@ -321,6 +334,7 @@ export function PlayerList({
   onCastKickVote,
   onWithdrawKickVote,
   embedded = false,
+  slainByPlayer,
 }: PlayerListProps) {
   // Only fresh players (isFresh === true) appear in the roster. Stale
   // players persist in the backend's logged-in list so "New game" can
@@ -530,6 +544,7 @@ export function PlayerList({
                     if (isActive) activeRowRef.current = el;
                   }}
                   kickProps={kickProps}
+                  slain={slainByPlayer?.[p.principal]}
                 />
               );
             })

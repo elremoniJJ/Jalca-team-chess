@@ -25,12 +25,14 @@ import { createPortal } from "react-dom";
 import {
   type SpotSpec,
   type TourNode,
-  WIZARD_TOUR_SCRIPT,
+  wizardScriptFor,
   chapterIndexOf,
 } from "../lib/wizard-tour-script";
 
 export interface WizardTourProps {
   onEnd: () => void;
+  /** True for a visitor who is only watching; changes the greeting. */
+  spectator?: boolean;
 }
 
 const FONT_LINK_ID = "wizard-tour-fonts";
@@ -265,11 +267,12 @@ function Inked({
   );
 }
 
-const VIEWS = ["vote", "spells", "bet"] as const;
+const VIEWS = ["vote", "spells", "bet", "leaderboard"] as const;
 const VIEW_PANELS: Record<(typeof VIEWS)[number], string> = {
   vote: '[data-ocid="voting_window.panel"]',
   spells: '[data-ocid="wallet_connection_window"]',
   bet: '[data-ocid="prediction_bet_window"]',
+  leaderboard: '[data-ocid="leaderboard_window"]',
 };
 
 function closeOpenWindows(): void {
@@ -282,8 +285,11 @@ function closeOpenWindows(): void {
   }
 }
 
-export function WizardTour({ onEnd }: WizardTourProps): ReactElement | null {
-  const script = WIZARD_TOUR_SCRIPT;
+export function WizardTour({
+  onEnd,
+  spectator = false,
+}: WizardTourProps): ReactElement | null {
+  const script = wizardScriptFor(spectator);
   const [nodeId, setNodeId] = useState<string>(script.chapters[0].start);
   const [mainDone, setMainDone] = useState(false);
   const [finishNonce, setFinishNonce] = useState(0);

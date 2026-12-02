@@ -242,7 +242,7 @@ import { VotingWindow } from "@/components/VotingWindow";
 import { WalletConnectionWindow } from "@/components/WalletConnectionWindow";
 
 const WRITER_PRINCIPAL =
-  "bejgi-icebs-xhnvn-bqcpt-tx23r-ubev7-bm6mq-uonbp-mpsg7-rstfj-6ae";
+  "mug2e-ne3bu-dufld-gas5s-eje2d-7us6u-ptxoa-uhtkr-ouqhq-ankex-hqe";
 const OTHER_PRINCIPAL = "aaaaa-aa-aaaaa-aa-aaaaa-aa-aaaaa-aa-aaaaa-aa";
 
 const FOREVER_TEXT = "Forever placeholder text.";

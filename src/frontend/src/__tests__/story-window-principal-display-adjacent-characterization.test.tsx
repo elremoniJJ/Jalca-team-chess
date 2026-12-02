@@ -86,7 +86,7 @@ import type { StoryRow } from "@/backend";
 import { StoryWindow } from "@/components/StoryWindow";
 
 const WRITER_PRINCIPAL =
-  "bejgi-icebs-xhnvn-bqcpt-tx23r-ubev7-bm6mq-uonbp-mpsg7-rstfj-6ae";
+  "mug2e-ne3bu-dufld-gas5s-eje2d-7us6u-ptxoa-uhtkr-ouqhq-ankex-hqe";
 // A long, non-writer principal — longer than the current truncation window, so
 // the full value is only recoverable from the title.
 const OTHER_PRINCIPAL =

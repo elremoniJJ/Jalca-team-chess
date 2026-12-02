@@ -118,6 +118,10 @@ export const PlayerInfo = IDL.Record({
   'isBot' : IDL.Bool,
   'isInactive' : IDL.Bool,
 });
+export const PlayerSlain = IDL.Record({
+  'principal' : PseudoPrincipal,
+  'slain' : IDL.Vec(IDL.Nat),
+});
 export const Piece = IDL.Record({
   'pieceType' : PieceType,
   'color' : Team,
@@ -966,6 +970,7 @@ export const idlService = IDL.Service({
       ],
       ['query'],
     ),
+  'getPlayerSlain' : IDL.Func([], [IDL.Vec(PlayerSlain)], ['query']),
   'getWinnerRanking' : IDL.Func(
       [IDL.Nat],
       [IDL.Vec(WinnerRankingRow)],
@@ -1150,6 +1155,10 @@ export const idlFactory = ({ IDL }) => {
     'isFresh' : IDL.Bool,
     'isBot' : IDL.Bool,
     'isInactive' : IDL.Bool,
+  });
+  const PlayerSlain = IDL.Record({
+    'principal' : PseudoPrincipal,
+    'slain' : IDL.Vec(IDL.Nat),
   });
   const Piece = IDL.Record({
     'pieceType' : PieceType,
@@ -1999,6 +2008,7 @@ export const idlFactory = ({ IDL }) => {
         ],
         ['query'],
       ),
+    'getPlayerSlain' : IDL.Func([], [IDL.Vec(PlayerSlain)], ['query']),
     'getWinnerRanking' : IDL.Func(
         [IDL.Nat],
         [IDL.Vec(WinnerRankingRow)],

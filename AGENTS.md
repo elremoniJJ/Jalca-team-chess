@@ -302,7 +302,7 @@
 - Frontend applies a yellow drop-shadow, not a square border and not an outline
 - No timers, no local UI state
 - Remove the unconditional mint of an NFT to the fixed principal g2pdm-hmunr-5miqy-43zdt-fxmqu-yrqli-kqsjh-pusdw-gctym-kzi5w-4qe that happens after every game conclusion
-- Do not touch the separate principal bejgi-icebs-xhnvn-bqcpt-tx23r-ubev7-bm6mq-uonbp-mpsg7-rstfj-6ae used for story writer and prize admin
+- Do not touch the separate principal mug2e-ne3bu-dufld-gas5s-eje2d-7us6u-ptxoa-uhtkr-ouqhq-ankex-hqe used for story writer and prize admin
 - Fix the off-by-one so the NFT minted at the end of a game is stamped with the game number just played, not the incremented next game number
 - Story content, voting and the writer composer behavior stay unchanged
 - The Forever section gets its own page

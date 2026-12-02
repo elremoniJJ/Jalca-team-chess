@@ -93,6 +93,7 @@ import { useSoundEffects } from "../hooks/use-sound-effects";
 import { usePieceVoices } from "../hooks/use-piece-voices";
 import { useSpellBoardState } from "../hooks/use-spell-board-state";
 import { useCastVote } from "../hooks/use-voting";
+import { useBotSlain } from "../hooks/use-bot-slain";
 import { getActor, useActorState } from "../lib/backend-actor";
 import { clearGuidePending, readGuidePending } from "../lib/guide-preference";
 import { useOisyBurn } from "../oisy-burn/use-oisy-burn";
@@ -331,6 +332,7 @@ function GameRoute() {
   const isRanked = useRankedSession();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const slainByPlayer = useBotSlain();
   const {
     actor,
     isLoading: actorLoading,
@@ -521,7 +523,7 @@ function GameRoute() {
   // celebration-transition effect.
   const [spellUse, setSpellUse] = useState<SpellUse>(SpellUse.On);
   const [startingPosition, setStartingPosition] = useState<StartingPosition>(
-    StartingPosition.Random,
+    StartingPosition.Standard,
   );
   const [turnDuration, setTurnDuration] = useState<TurnDuration>(
     TurnDuration.TwoMinutes,
@@ -1485,7 +1487,7 @@ function GameRoute() {
     // position, 2 minutes per turn) and the player makes a fresh selection
     // for that game.
     setSpellUse(SpellUse.On);
-    setStartingPosition(StartingPosition.Random);
+    setStartingPosition(StartingPosition.Standard);
     setTurnDuration(TurnDuration.TwoMinutes);
   }, [phase]);
 
@@ -1588,8 +1590,6 @@ function GameRoute() {
 
   useEffect(() => {
     if (typeof document === "undefined") return;
-    // The guided tour never auto-starts for a spectator.
-    if (isSpectator) return;
     // A replay request always starts the tour at step 1.
     if (tourReplayNonce > 0) {
       setTourActive(true);
@@ -1622,7 +1622,7 @@ function GameRoute() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [tourReplayNonce, isSpectator]);
+  }, [tourReplayNonce]);
 
   // End the tour: clear the pending flag and hide the overlay. The GuidedTour
   // component already clears the flag on finish/skip/escape; this is the
@@ -1637,10 +1637,30 @@ function GameRoute() {
   // is active) and appear as usual once the tour ends.
 
   const handleReplayGuide = () => {
-    // A spectator has no guided tour to replay.
-    if (isSpectator) return;
     setTourReplayNonce((n) => n + 1);
   };
+
+  // Being the Move_Maker matters more than reading a story or browsing a
+  // window. The moment the local player BECOMES the Move_Maker, close the open
+  // board view (Vote, Spells, Bet, Story, Leaderboard, Also on the IC) and the
+  // music track list so the board is in plain sight. Skipped while the wizard
+  // tour is running (it manages the windows itself) and while a bet is being
+  // placed (that must not be interrupted). Fires once per becoming Move_Maker,
+  // so the player can still open a window again during the turn.
+  const wasMoveMakerForCloseRef = useRef(false);
+  useEffect(() => {
+    const was = wasMoveMakerForCloseRef.current;
+    wasMoveMakerForCloseRef.current = isLocalMoveMaker;
+    if (!isLocalMoveMaker || was) return;
+    if (tourActive || viewBusy) return;
+    setSpellTableOpen(false);
+    setOpenView(null);
+    (
+      document.querySelector(
+        '[data-ocid="music.close_button"]',
+      ) as HTMLElement | null
+    )?.click();
+  }, [isLocalMoveMaker, tourActive, viewBusy]);
 
   // Logout for the EndGameModal's "Log out" button. Mirrors handleLogout:
   // best-effort backend actor.logout(principal) raced against a 2s timeout
@@ -1968,7 +1988,7 @@ function GameRoute() {
 
       <Layout
         onLogout={handleLogout}
-        onReplayGuide={isSpectator ? undefined : handleReplayGuide}
+        onReplayGuide={handleReplayGuide}
         spectator={isSpectator}
         ranked={isRanked}
         onLeaveSpectating={handleLeaveSpectating}
@@ -2321,6 +2341,7 @@ function GameRoute() {
                     kickState={kickState}
                     currentUsername={currentPlayer?.username}
                     spectator={isSpectator}
+                    slainByPlayer={slainByPlayer}
                     onCastKickVote={(target) => {
                       // Jalca (the computer player) can be kicked by anyone,
                       // on either team, with a single press.
@@ -2355,7 +2376,9 @@ function GameRoute() {
       {/* Guided tour — portaled to document.body, above every window and
        * overlay. Mounted only while active; finishing, skipping, or Escape
        * clears the pending flag via handleTourEnd. */}
-      {tourActive && <WizardTour onEnd={handleTourEnd} />}
+      {tourActive && (
+        <WizardTour onEnd={handleTourEnd} spectator={isSpectator} />
+      )}
     </>
   );
 }

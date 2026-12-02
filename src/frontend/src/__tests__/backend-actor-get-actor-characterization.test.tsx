@@ -162,7 +162,7 @@ describe("getActor imperative accessor contract", () => {
 
   it("attaches the mirrored signed-in identity so imperative mutations sign as that principal", async () => {
     const identity = signedInIdentity(
-      "bejgi-icebs-xhnvn-bqcpt-tx23r-ubev7-bm6mq-uonbp-mpsg7-rstfj-6ae",
+      "mug2e-ne3bu-dufld-gas5s-eje2d-7us6u-ptxoa-uhtkr-ouqhq-ankex-hqe",
     );
     useInternetIdentity.mockReturnValue({ identity });
     const signedActor = { getGameState: vi.fn() };
@@ -196,7 +196,7 @@ describe("getActor imperative accessor contract", () => {
 
     // Sign in as principal A: the mirrored identity updates.
     const identityA = signedInIdentity(
-      "bejgi-icebs-xhnvn-bqcpt-tx23r-ubev7-bm6mq-uonbp-mpsg7-rstfj-6ae",
+      "mug2e-ne3bu-dufld-gas5s-eje2d-7us6u-ptxoa-uhtkr-ouqhq-ankex-hqe",
     );
     useInternetIdentity.mockReturnValue({ identity: identityA });
     const actorA = { getGameState: vi.fn() };

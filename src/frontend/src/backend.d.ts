@@ -905,6 +905,10 @@ export interface ResignState {
     voters: Array<string>;
     resignedTeam: string;
 }
+export interface PlayerSlain {
+    principal: PseudoPrincipal;
+    slain: Array<bigint>;
+}
 export interface backendInterface {
     adminBackfillCompetition(entry: BackfillEntry, winnerPrincipal: Principal): Promise<void>;
     adminBackfillPrizeAllocation(sunday: Timestamp, poolE8s: bigint): Promise<AllocationResult>;
@@ -957,6 +961,7 @@ export interface backendInterface {
     getCompFinalizeState(): Promise<CompFinalizeState>;
     getCurrentPrizePool(): Promise<PrizePool>;
     getDrinkingAssignments(): Promise<Array<DrinkingAssignment>>;
+    getPlayerSlain(): Promise<Array<PlayerSlain>>;
     getExerciseAssignments(): Promise<Array<ExerciseAssignment>>;
     getFirstPrizeForSunday(sunday: Timestamp): Promise<bigint | null>;
     getGameNumber(): Promise<bigint>;

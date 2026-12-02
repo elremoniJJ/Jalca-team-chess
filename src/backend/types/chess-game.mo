@@ -456,6 +456,20 @@ module {
   // PlayerStore/VoteStore. NOT exposed through any OQL entity.
   public type WinnerStore = { var items : Map.Map<Principal, WinnerEntry> };
 
+  // Jalca-bot slayers, keyed by the bound Internet Identity principal. The
+  // array has six slots, one per Jalca bot in rotation order (0 unchained,
+  // 1 Sir, 2 Juggernaut, 3 Saint, 4 Lady, 5 Peon); each slot counts how many
+  // times the player delivered CHECKMATE to that bot. Spell wins, resignations
+  // and timeouts never count. NOT exposed through any OQL entity.
+  public type BotSlayerStore = { var items : Map.Map<Principal, [Nat]> };
+
+  // One row of the public slayer list: a logged-in player's roster key and
+  // the per-bot checkmate counts. Carries no Internet Identity principal.
+  public type PlayerSlain = {
+    principal : PseudoPrincipal;
+    slain : [Nat];
+  };
+
   // One row of the public winner ranking. Carries no principals: `rank` is the
   // 1-based position, `displayName` the bound typed name, `wins` the win
   // count, and `isMe` whether the row belongs to the calling principal

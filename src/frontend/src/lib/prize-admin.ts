@@ -20,7 +20,7 @@ import { useActorState } from "./backend-actor";
 
 /** The hardcoded admin principal, mirrored from the backend. */
 export const ADMIN_PRINCIPAL =
-  "bejgi-icebs-xhnvn-bqcpt-tx23r-ubev7-bm6mq-uonbp-mpsg7-rstfj-6ae";
+  "mug2e-ne3bu-dufld-gas5s-eje2d-7us6u-ptxoa-uhtkr-ouqhq-ankex-hqe";
 
 /**
  * Whether the given signed-in principal text is the admin principal. Returns

@@ -952,12 +952,24 @@ function RecordBody({
  * visual language: a bordered card with a small uppercase section label,
  * primary-tinted accents, and the same row rhythm as the leaderboards.
  */
+const JALCA_BOT_NAMES = [
+  "Jalca",
+  "Jalca unchained",
+  "Sir Jalca",
+  "Juggernaut Jalca",
+  "Saint Jalca",
+  "Lady Jalca",
+  "Peon Jalca",
+];
+
 function MintStatusSection({
   attempts: allAttempts,
 }: { attempts: MintAttempt[] }) {
   // The bot ("Jalca" is a reserved name, so no human can have it) never
   // receives NFTs, so it is left out of the mint results list.
-  const attempts = allAttempts.filter((a) => a.recipientUsername !== "Jalca");
+  const attempts = allAttempts.filter(
+    (a) => !JALCA_BOT_NAMES.includes(a.recipientUsername),
+  );
   const rows: MintStatusRow[] = attempts.map(toMintStatusRow);
   const summary: MintStatusSummary = summarizeMintAttempts(attempts);
 

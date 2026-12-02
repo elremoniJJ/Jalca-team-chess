@@ -196,7 +196,7 @@ export function Layout({
             >
               i
             </button>
-            {onReplayGuide && !spectator && (
+            {onReplayGuide && (
               <button
                 type="button"
                 onClick={onReplayGuide}

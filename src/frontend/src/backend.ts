@@ -955,6 +955,10 @@ export interface ResignState {
     voters: Array<string>;
     resignedTeam: string;
 }
+export interface PlayerSlain {
+    principal: PseudoPrincipal;
+    slain: Array<bigint>;
+}
 export interface backendInterface {
     _initialize_access_control(): Promise<void>;
     _internet_identity_sign_in_finish(): Promise<Result__1>;
@@ -1010,6 +1014,7 @@ export interface backendInterface {
     getCompFinalizeState(): Promise<CompFinalizeState>;
     getCurrentPrizePool(): Promise<PrizePool>;
     getDrinkingAssignments(): Promise<Array<DrinkingAssignment>>;
+    getPlayerSlain(): Promise<Array<PlayerSlain>>;
     getExerciseAssignments(): Promise<Array<ExerciseAssignment>>;
     getFirstPrizeForSunday(sunday: Timestamp): Promise<bigint | null>;
     getGameNumber(): Promise<bigint>;
@@ -1771,6 +1776,20 @@ export class Backend implements backendInterface {
         } else {
             const result = await this.actor.getDrinkingAssignments();
             return from_candid_vec_n132(this._uploadFile, this._downloadFile, result);
+        }
+    }
+    async getPlayerSlain(): Promise<Array<PlayerSlain>> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getPlayerSlain();
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getPlayerSlain();
+            return result;
         }
     }
     async getExerciseAssignments(): Promise<Array<ExerciseAssignment>> {

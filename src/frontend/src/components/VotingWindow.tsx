@@ -287,9 +287,9 @@ export function VotingWindow({
   const spellUseLabel = winningSpellUse === SpellUse.On ? "YES" : "OFF";
 
   // Winning starting-position option recorded in the snapshot. An absent
-  // snapshot falls back to the default Random.
+  // snapshot falls back to the default Standard.
   const winningStartingPosition =
-    snapshot?.startingPosition ?? StartingPosition.Random;
+    snapshot?.startingPosition ?? StartingPosition.Standard;
   const startingPositionLabel =
     winningStartingPosition === StartingPosition.Random ? "Random" : "Standard";
 

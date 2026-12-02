@@ -140,7 +140,7 @@ const CLAIMABLE_PRIZE: MyPrize = {
  * accepts it.
  */
 const RECIPIENT_TEXT =
-  "bejgi-icebs-xhnvn-bqcpt-tx23r-ubev7-bm6mq-uonbp-mpsg7-rstfj-6ae";
+  "mug2e-ne3bu-dufld-gas5s-eje2d-7us6u-ptxoa-uhtkr-ouqhq-ankex-hqe";
 
 /** The paid result: the place is paid with a ledger block index. */
 const PAID_RESULT: ClaimResult = {

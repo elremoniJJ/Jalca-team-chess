@@ -81,7 +81,7 @@ import type { StoryRow } from "@/backend";
 import { StoryWindow } from "@/components/StoryWindow";
 
 const WRITER_PRINCIPAL =
-  "bejgi-icebs-xhnvn-bqcpt-tx23r-ubev7-bm6mq-uonbp-mpsg7-rstfj-6ae";
+  "mug2e-ne3bu-dufld-gas5s-eje2d-7us6u-ptxoa-uhtkr-ouqhq-ankex-hqe";
 // A long, non-writer principal — longer than any truncation window, so a
 // shortened rendering would be observable.
 const OTHER_PRINCIPAL =

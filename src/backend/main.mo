@@ -248,6 +248,11 @@ actor {
   // any OQL entity. Initialized by the migration chain to an empty store.
   let winnerStore : Types.WinnerStore;
 
+  // Jalca-bot slayers: per Internet Identity principal, how many times the
+  // player checkmated each of the six Jalca bots. NOT exposed through any OQL
+  // entity. Initialized by the migration chain to an empty store.
+  let botSlayerStore : Types.BotSlayerStore;
+
   // Sunday-competition stable state: the current competition's per-principal
   // win records, keyed by the bound Internet Identity principal. Each entry
   // carries the most recent display name, the competition win count, and the
@@ -333,7 +338,7 @@ actor {
   // move-completion path can reset the per-turn burn flags when the turn
   // advances. No other exercise, drinking, NFT, or burn coupling exists in
   // the chess mixin.
-  include ChessGameApi(gameState, players, recorder, exerciseStore, drinkingStore, nftStore, voteStore, voteSnapshotStore, burnStore, kickStore, shieldResolutionStore, guaranteedStore, rosterBindings, winnerStore, compWinStore, compArchiveStore, compFinalizeMarker, compArchive10Store, compFinalize10Marker, prizeAllocationStore, prizeClaimStore, func() : async () { await wakeHook() }, boardFrames);
+  include ChessGameApi(gameState, players, recorder, exerciseStore, drinkingStore, nftStore, voteStore, voteSnapshotStore, burnStore, kickStore, shieldResolutionStore, guaranteedStore, rosterBindings, winnerStore, botSlayerStore, compWinStore, compArchiveStore, compFinalizeMarker, compArchive10Store, compFinalize10Marker, prizeAllocationStore, prizeClaimStore, func() : async () { await wakeHook() }, boardFrames);
 
   // Install the recurring maintenance timer on the install path. In Motoko,
   // top-level actor-body initialization expressions run once on install; on

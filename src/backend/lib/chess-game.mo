@@ -1614,7 +1614,7 @@ module {
 
   // Count the votes in the store and return the winning settings for the next
   // game. A strict majority wins; ties (including zero votes) resolve to the
-  // default (#Random starting position, #On spell use, #TwoMinutes turn
+  // default (#Standard starting position, #On spell use, #TwoMinutes turn
   // duration). Returns the winning starting position, spell-use setting, and
   // turn duration.
   public func tallyVotes(voteStore : VoteStore) : { startingPosition : StartingPosition; spellUse : SpellUse; turnDuration : TurnDuration } {
@@ -1643,12 +1643,13 @@ module {
       };
     };
     // A strict majority (> half of all votes) wins; ties and zero votes fall
-    // back to the defaults (#Random, #On, #TwoMinutes).
+    // back to the defaults (#Standard, #On, #TwoMinutes). A Standard/Random
+    // tie therefore plays the Standard opening.
     let majority = total / 2 + 1;
     let startingPosition : StartingPosition =
       if (standardCount >= majority) #Standard
       else if (randomCount >= majority) #Random
-      else #Random;
+      else #Standard;
     let spellUse : SpellUse =
       if (spellOnCount >= majority) #On
       else if (spellOffCount >= majority) #Off
@@ -1671,7 +1672,7 @@ module {
   // winning options resolved by tallyVotes plus the counts that produced them.
   // Called once at next-game start (startNewGame) BEFORE the store is cleared,
   // so the snapshot reflects the tally that decided the new game's settings.
-  // Zero votes yield the defaults (#Random, #On) with all counts 0.
+  // Zero votes yield the defaults (#Standard, #On) with all counts 0.
   public func snapshotFromVotes(voteStore : VoteStore) : GameSettingsSnapshot {
     var standardCount = 0;
     var randomCount = 0;

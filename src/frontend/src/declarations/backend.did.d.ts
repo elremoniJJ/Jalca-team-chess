@@ -393,6 +393,10 @@ export interface PlaceBetArgs {
 }
 export type PlaceBetResult = { 'ok' : bigint } |
   { 'err' : EscrowError };
+export interface PlayerSlain {
+  'principal' : PseudoPrincipal,
+  'slain' : Array<bigint>,
+}
 export interface PlayerInfo {
   'principal' : PseudoPrincipal,
   'username' : string,
@@ -812,6 +816,7 @@ export interface _SERVICE {
       'gameNumber' : bigint,
     }
   >,
+  'getPlayerSlain' : ActorMethod<[], Array<PlayerSlain>>,
   'getWinnerRanking' : ActorMethod<[bigint], Array<WinnerRankingRow>>,
   'heartbeat' : ActorMethod<
     [PseudoPrincipal],

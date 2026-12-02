@@ -63,6 +63,7 @@ module {
     if (name == "Mayban Dadoy Tron" or name == "Bamburgh") {
       return countOf(board, enemy, #Rook) > 0;
     };
+    if (name == "Newkai Dodan") { return countOf(board, enemy, #Queen) > 0 };
     if (name == "Chila Cao") { return countOf(board, enemy, #Knight) > 0 };
     if (name == "Handom Zitie Zumuc") { return countOf(board, enemy, #Bishop) > 0 };
     switch (summonType(name)) {
@@ -141,5 +142,99 @@ module {
   // The spell's power: 2 to 6.
   public func powerFor(r : Nat) : Nat {
     2 + ((r / 100_000) % 5);
+  };
+
+  // ---------- The Jalca family ----------
+  // Six computer players take turns, one per game, in this fixed order. The
+  // bot is still ONE player in the lobby; only its name and its spell habits
+  // change from game to game.
+  //   kill         - the spell it casts FIRST whenever it would have an effect
+  //                  (removes or changes the opponent's pieces of its kind).
+  //   summon       - the spell it casts otherwise, when its rhythm says so.
+  //   everyTurn    - summons on every turn, whatever the material.
+  public type Persona = {
+    name : Text;
+    kill : ?Text;
+    summon : Text;
+    everyTurn : Bool;
+    unchained : Bool;
+  };
+
+  public let personas : [Persona] = [
+    { name = "Jalca unchained"; kill = null; summon = "Anne Boleyn"; everyTurn = false; unchained = true },
+    { name = "Sir Jalca"; kill = ?"Chila Cao"; summon = "Hipsy Titam"; everyTurn = false; unchained = false },
+    { name = "Juggernaut Jalca"; kill = ?"Bamburgh"; summon = "Cuoclot Sac Wonmuc Rook"; everyTurn = false; unchained = false },
+    { name = "Saint Jalca"; kill = ?"Handom Zitie Zumuc"; summon = "Lazarus"; everyTurn = false; unchained = false },
+    { name = "Lady Jalca"; kill = ?"Newkai Dodan"; summon = "Anne Boleyn"; everyTurn = false; unchained = false },
+    { name = "Peon Jalca"; kill = ?"Bendika"; summon = "Thayma"; everyTurn = true; unchained = false },
+  ];
+
+  // Game number 1 is Jalca unchained, game 2 is Sir Jalca, and so on round
+  // the circle. The game number is fixed for the whole of a game.
+  public func personaIndexFor(gameNumber : Nat) : Nat {
+    (gameNumber + personas.size() - 1) % personas.size();
+  };
+
+  public func personaFor(gameNumber : Nat) : Persona {
+    personas[personaIndexFor(gameNumber)];
+  };
+
+  // Every name a player may not take (compared without regard to case).
+  public func isReservedName(name : Text) : Bool {
+    let lower = name.toLower();
+    if (lower == "jalca") { return true };
+    for (p in personas.values()) {
+      if (p.name.toLower() == lower) { return true };
+    };
+    false;
+  };
+
+  // Look a spell up by name and describe it the way the bot needs it.
+  func spellNamed(name : Text) : ?BotSpell {
+    for (e in Spells.spellTable.minor.concat(Spells.spellTable.major).values()) {
+      if (e.name == name) {
+        let kind : ShieldTypes.SpellKind = switch (e.category) {
+          case (#Major) #Major;
+          case _ #Minor;
+        };
+        let necro = switch (e.magicCategory) {
+          case (?#Necromancy) true;
+          case _ false;
+        };
+        let lv = switch (e.level) {
+          case (?l) levelNumber(l);
+          case null 0;
+        };
+        return ?{ name; kind; necromancy = necro; level = lv };
+      };
+    };
+    null;
+  };
+
+  // The persona's first-choice spell: the one that removes the opponent's
+  // pieces of its kind, when it would actually do something.
+  public func killSpell(p : Persona, board : [?Types.Piece], team : Types.Team) : ?BotSpell {
+    switch (p.kill) {
+      case (?k) { if (hasEffect(board, team, k)) { spellNamed(k) } else { null } };
+      case null null;
+    };
+  };
+
+  // The persona's summon, when a piece can be placed.
+  public func summonSpell(p : Persona, board : [?Types.Piece], team : Types.Team) : ?BotSpell {
+    if (hasEffect(board, team, p.summon)) { spellNamed(p.summon) } else { null };
+  };
+
+  // Material bands: 0 = behind, 1 = level up to 6 points ahead, 2 = 7 or more
+  // points ahead.
+  public func bandOf(mine : Nat, theirs : Nat) : Nat {
+    if (mine < theirs) { 0 } else if (mine - theirs <= 6) { 1 } else { 2 };
+  };
+
+  // How many of its own turns, counted from the moment the band began, make
+  // one summon: every turn, every 2nd turn, or every 3rd turn.
+  public func summonDue(band : Nat, turnsInBand : Nat) : Bool {
+    let period = if (band == 0) { 1 } else if (band == 1) { 2 } else { 3 };
+    turnsInBand % period == 0;
   };
 };

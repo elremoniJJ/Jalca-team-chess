@@ -124,7 +124,7 @@ describe("useActorState consumer contract", () => {
 
   it("attaches the signed-in identity to the actor so mutations sign as that principal", async () => {
     const identity = signedInIdentity(
-      "bejgi-icebs-xhnvn-bqcpt-tx23r-ubev7-bm6mq-uonbp-mpsg7-rstfj-6ae",
+      "mug2e-ne3bu-dufld-gas5s-eje2d-7us6u-ptxoa-uhtkr-ouqhq-ankex-hqe",
     );
     useInternetIdentity.mockReturnValue({ identity });
     const fakeActor = { getGameState: vi.fn() };
@@ -161,7 +161,7 @@ describe("useActorState consumer contract", () => {
     // Sign in as principal A: the identity changes, so the query key changes
     // and a fresh actor is built with the signed-in identity attached.
     const identityA = signedInIdentity(
-      "bejgi-icebs-xhnvn-bqcpt-tx23r-ubev7-bm6mq-uonbp-mpsg7-rstfj-6ae",
+      "mug2e-ne3bu-dufld-gas5s-eje2d-7us6u-ptxoa-uhtkr-ouqhq-ankex-hqe",
     );
     useInternetIdentity.mockReturnValue({ identity: identityA });
     const actorA = { getGameState: vi.fn() };
