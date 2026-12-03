@@ -67,7 +67,7 @@ const CSS = `
 .wz-choices button:hover{background:#2b2216;border-color:#e2b45f}
 .wz-box button:focus-visible,.wz-bar button:focus-visible,.wz-menu button:focus-visible{outline:2px solid #e2b45f;outline-offset:2px}
 @keyframes wz-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@media (max-width:520px){.wz-box{grid-template-columns:1fr;gap:8px;padding:12px 14px}.wz-avatar{display:none}.wz-speech{min-height:6.2em}}
+@media (max-width:520px){.wz-box{grid-template-columns:56px minmax(0,1fr);gap:10px;padding:12px}.wz-avatar{width:56px;height:56px;border-radius:10px}.wz-speech{min-height:6.2em;font-size:clamp(16px,4.6vw,18px)}}
 @media (prefers-reduced-motion:reduce){.wz-veil,.wz-ring,.wz-w,.wz-quill,.wz-quill svg,.wz-flame,.wz-choices button{animation:none!important;transition-duration:.01ms!important}}
 `;
 
