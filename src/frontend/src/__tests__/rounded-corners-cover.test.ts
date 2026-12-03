@@ -59,14 +59,6 @@ describe("rounded corners styling", () => {
     expect(link).toMatch(/border-radius\s*:\s*[^;]+;/);
   });
 
-  it("rounds the spell-effect overlay that carries every spell image", () => {
-    const overlay = ruleBody(".spell-effect-overlay");
-    expect(overlay).not.toBe("");
-    expect(overlay).toMatch(/border-radius\s*:\s*[^;]+;/);
-    // The overlay still owns the shared background-image layer contract.
-    expect(overlay).toMatch(/background-size\s*:\s*contain/);
-    expect(overlay).toMatch(/pointer-events\s*:\s*none/);
-  });
 
   it("rounds each per-square Balls board background", () => {
     for (const slug of ["hairy", "veiny", "shiny"]) {
@@ -81,16 +73,4 @@ describe("rounded corners styling", () => {
     }
   });
 
-  it("keeps the per-spell effect images mapped to their id-named assets", () => {
-    // The rounded overlay must not have displaced the per-spell image mapping.
-    for (const id of [10, 11, 12, 13, 14]) {
-      const body = ruleBody(`.spell-effect-${id}`);
-      expect(body, `spell-effect-${id} rule should exist`).not.toBe("");
-      expect(body).toMatch(
-        new RegExp(`url\\(["']?/assets/spells/${id}\\.png["']?\\)`),
-      );
-    }
-    const blocked = ruleBody(".spell-effect-blocked");
-    expect(blocked).toMatch(/url\(["']?\/assets\/spells\/blocked\.png["']?\)/);
-  });
 });

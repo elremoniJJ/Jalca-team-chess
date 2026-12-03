@@ -2104,6 +2104,7 @@ function GameRoute() {
                         replaying ? null : (shieldSnapshot?.lastBurnAndPlay ?? null)
                       }
                       movePending={movePending || replaying}
+                      kingAura={!replaying && phase === GamePhaseEnum.Playing}
                     />
 
                     {/* Board view overlay — covers ONLY the board squares

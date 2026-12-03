@@ -4820,3 +4820,93 @@
   25% { opacity: 1; }
   100% { transform: translate(var(--dx, 0%), -150%) rotate(180deg); opacity: 0; }
 }
+
+/* === King as caster ===
+ * Aura: the king of the team to play breathes softly, with one ring now and
+ * then. It sits behind the piece (z-index -1 inside the piece wrapper's own
+ * stacking context). Flare: a short crown glow, tinted by the spell's school,
+ * that plays on the casting king just before the spell's own effect. */
+.king-aura {
+  --aura: oklch(0.88 0.15 90);
+}
+.king-aura-black {
+  --aura: oklch(0.72 0.2 295);
+}
+.king-aura::before {
+  content: "";
+  position: absolute;
+  inset: -4%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--aura) 75%, transparent) 0%,
+    transparent 68%
+  );
+  z-index: -1;
+  pointer-events: none;
+  animation: king-breathe 2.6s ease-in-out infinite;
+}
+.king-aura::after {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  border: 2px solid var(--aura);
+  opacity: 0;
+  z-index: -1;
+  pointer-events: none;
+  animation: king-ring 3.2s ease-out infinite;
+}
+@keyframes king-breathe {
+  0%, 100% { opacity: 0.55; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+@keyframes king-ring {
+  0% { transform: scale(0.7); opacity: 0.8; }
+  70%, 100% { transform: scale(1.12); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .king-aura::before { animation: none; opacity: 0.8; }
+  .king-aura::after { animation: none; opacity: 0; }
+}
+.fx-school-necromancy { --fl: oklch(0.68 0.24 25); }
+.fx-school-conjuring { --fl: oklch(0.88 0.17 90); }
+.fx-school-hex { --fl: oklch(0.7 0.22 305); }
+.fx-school-other { --fl: oklch(0.92 0.08 90); }
+.fx-flare-beam {
+  left: 42%;
+  width: 16%;
+  top: 0;
+  bottom: 50%;
+  background: linear-gradient(
+    to top,
+    color-mix(in oklab, var(--fl) 85%, white),
+    transparent
+  );
+  transform-origin: 50% 100%;
+  opacity: 0;
+  filter: blur(1px);
+  animation: fx-beam 0.75s ease-in-out both;
+  animation-delay: var(--fx-delay, 0s);
+}
+.fx-flare-crown {
+  left: 30%;
+  top: 6%;
+  width: 40%;
+  height: 34%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, var(--fl) 38%, transparent 72%);
+  opacity: 0;
+  animation: fx-crown 0.75s ease-in-out both;
+  animation-delay: var(--fx-delay, 0s);
+}
+@keyframes fx-beam {
+  0% { opacity: 0; transform: scaleY(0.1); }
+  45% { opacity: 1; transform: scaleY(1); }
+  100% { opacity: 0; transform: scaleY(1); }
+}
+@keyframes fx-crown {
+  0% { opacity: 0; transform: scale(0.5); }
+  45% { opacity: 1; transform: scale(1.4); }
+  100% { opacity: 0; transform: scale(1.7); }
+}

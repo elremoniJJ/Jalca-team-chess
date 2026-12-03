@@ -114,3 +114,6 @@ export const FIRE_STAGGER_MS = 90;
 export const FX_LIFETIME_MS = 4800;
 /** How recent a board change must be for a late spell result to use it. */
 export const FX_PAIRING_WINDOW_MS = 5000;
+
+/** How long the caster's crown glows before the spell's own effect starts. */
+export const FLARE_LEAD_MS = 700;

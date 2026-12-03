@@ -22,6 +22,7 @@ import {
   FIRE_STAGGER_MS,
   FX_LIFETIME_MS,
   FX_PAIRING_WINDOW_MS,
+  FLARE_LEAD_MS,
   type FireParticles,
   classifyBoardChange,
   makeFireParticles,
@@ -29,6 +30,7 @@ import {
   summonedSquares,
 } from "../lib/spell-fx";
 import { MedievalPiece } from "./MedievalPieces";
+import { spellTypeLevel } from "../lib/spell-type-level";
 
 /**
  * useReducedMotion — JS-side matchMedia hook for
@@ -136,6 +138,9 @@ export interface ChessboardProps {
    * (`removedSquares`) and light where one was transformed
    * (`transformedSquares`). */
   lastBurnAndPlay?: BurnAndPlayResult | null;
+  /** When true, the king of the team whose turn it is wears a calm aura (the
+   * team to play). The route turns it off when no game is being played. */
+  kingAura?: boolean;
 }
 
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
@@ -230,6 +235,7 @@ export function Chessboard({
   openingName = null,
   spellContext,
   lastBurnAndPlay = null,
+  kingAura = false,
   movePending = false,
 }: ChessboardProps) {
   // All selection state is lifted + persisted by the route so the
@@ -500,8 +506,9 @@ export function Chessboard({
   type FxEntry = {
     id: number;
     square: number;
-    kind: "fire" | "light" | "rise";
+    kind: "fire" | "light" | "rise" | "flare";
     delayMs: number;
+    school?: "necromancy" | "conjuring" | "hex" | "other";
     piece?: Piece;
     particles?: FireParticles;
   };
@@ -519,6 +526,17 @@ export function Chessboard({
   );
   const lastBoardChangeAtRef = useRef(0);
   const fxIdRef = useRef(0);
+  // Crown flare lead-in: spell effects wait this long so the opponent sees the
+  // caster's crown glow first. `burnNewRef` is true while a spell result has
+  // arrived but not yet been handled; `leadUntilRef` keeps the lead for a late
+  // board change.
+  const burnNewRef = useRef(false);
+  const leadUntilRef = useRef(0);
+  const pendingFlareRef = useRef<{
+    team: Team;
+    school: "necromancy" | "conjuring" | "hex" | "other";
+    at: number;
+  } | null>(null);
   const lastFxBurnIdRef = useRef<string | null>(null);
   const lastLightAtRef = useRef<Map<number, number>>(new Map());
   const pendingFxRef = useRef<{
@@ -526,6 +544,9 @@ export function Chessboard({
     light: Set<number>;
     at: number;
   } | null>(null);
+  burnNewRef.current =
+    lastBurnAndPlay !== null &&
+    burnIdentity(lastBurnAndPlay) !== lastFxBurnIdRef.current;
 
   const pushFx = useCallback(
     (entries: Array<Omit<FxEntry, "id">>) => {
@@ -549,8 +570,22 @@ export function Chessboard({
     [prefersReducedMotion],
   );
 
+  const playFlare = useCallback(
+    (
+      team: Team,
+      school: "necromancy" | "conjuring" | "hex" | "other",
+    ) => {
+      const kingSq = latestBoardRef.current.findIndex(
+        (p) => p && p.pieceType === PieceType.King && p.color === team,
+      );
+      if (kingSq < 0) return;
+      pushFx([{ square: kingSq, kind: "flare", delayMs: 0, school }]);
+    },
+    [pushFx],
+  );
+
   const markPieceFx = useCallback(
-    (squares: number[], kind: "appear" | "rise") => {
+    (squares: number[], kind: "appear" | "rise", lead = 0) => {
       if (prefersReducedMotion || squares.length === 0) return;
       setPieceFx((prev) => {
         const next = new Map(prev);
@@ -563,19 +598,23 @@ export function Chessboard({
           for (const sq of squares) next.delete(sq);
           return next;
         });
-      }, 1500);
+      }, 1500 + lead);
     },
     [prefersReducedMotion],
   );
 
   const burnSquares = useCallback(
-    (squares: number[], vanished: Map<number, { piece: Piece }>) => {
+    (
+      squares: number[],
+      vanished: Map<number, { piece: Piece }>,
+      lead = 0,
+    ) => {
       const sorted = [...squares].sort((a, b) => a - b);
       pushFx(
         sorted.map((square, i) => ({
           square,
           kind: "fire" as const,
-          delayMs: i * FIRE_STAGGER_MS,
+          delayMs: lead + i * FIRE_STAGGER_MS,
           piece: vanished.get(square)?.piece,
           particles: makeFireParticles(),
         })),
@@ -609,6 +648,19 @@ export function Chessboard({
       }
     }
 
+    const pendingFlare = pendingFlareRef.current;
+    const flareWaiting =
+      pendingFlare !== null && now - pendingFlare.at <= FX_PAIRING_WINDOW_MS;
+    if (pendingFlare && flareWaiting) {
+      playFlare(pendingFlare.team, pendingFlare.school);
+      leadUntilRef.current = now + FX_PAIRING_WINDOW_MS;
+    }
+    pendingFlareRef.current = null;
+    const lead =
+      !prefersReducedMotion &&
+      (burnNewRef.current || flareWaiting || now < leadUntilRef.current)
+        ? FLARE_LEAD_MS
+        : 0;
     const revived = revivedSquares(prev, board, change);
     const summoned = summonedSquares(board, change).filter(
       (sq) => !revived.includes(sq),
@@ -622,7 +674,7 @@ export function Chessboard({
         .filter((sq) => pending.fire.has(sq));
       if (fireNow.length > 0) {
         for (const sq of fireNow) pending.fire.delete(sq);
-        burnSquares(fireNow, recentVanishedRef.current);
+        burnSquares(fireNow, recentVanishedRef.current, lead);
       }
       for (const sq of [...change.appeared, ...change.changed]) {
         if (pending.light.has(sq)) {
@@ -636,19 +688,19 @@ export function Chessboard({
       ...[...lightSquares].map((square) => ({
         square,
         kind: "light" as const,
-        delayMs: 0,
+        delayMs: lead,
         piece: board[square] ?? undefined,
       })),
       ...revived.map((square) => ({
         square,
         kind: "rise" as const,
-        delayMs: 0,
+        delayMs: lead,
         piece: board[square] ?? undefined,
       })),
     ]);
-    markPieceFx([...lightSquares], "appear");
-    markPieceFx(revived, "rise");
-  }, [board, burnSquares, markPieceFx, pushFx]);
+    markPieceFx([...lightSquares], "appear", lead);
+    markPieceFx(revived, "rise", lead);
+  }, [board, burnSquares, markPieceFx, playFlare, prefersReducedMotion, pushFx]);
 
   // (2) A new spell result: fire on the squares it removed, light on the
   // squares it transformed. If the board change is already known, play at
@@ -658,7 +710,31 @@ export function Chessboard({
     const id = burnIdentity(lastBurnAndPlay);
     if (id === lastFxBurnIdRef.current) return;
     lastFxBurnIdRef.current = id;
+    burnNewRef.current = false;
     const now = Date.now();
+    // The caster's crown flares first, tinted by the spell's school.
+    const typeLevel = spellTypeLevel(lastBurnAndPlay.spellName) ?? "";
+    const school: "necromancy" | "conjuring" | "hex" | "other" =
+      typeLevel.startsWith("Necromancy")
+        ? "necromancy"
+        : typeLevel.startsWith("Conjuring")
+          ? "conjuring"
+          : typeLevel.startsWith("Hex")
+            ? "hex"
+            : "other";
+    const boardJustChanged =
+      now - lastBoardChangeAtRef.current <= FX_PAIRING_WINDOW_MS;
+    let lead = 0;
+    if (!prefersReducedMotion) {
+      if (boardJustChanged) {
+        playFlare(lastBurnAndPlay.team, school);
+        leadUntilRef.current = now + FX_PAIRING_WINDOW_MS;
+        lead = FLARE_LEAD_MS;
+      } else {
+        // The board has not caught up yet: flare when it does.
+        pendingFlareRef.current = { team: lastBurnAndPlay.team, school, at: now };
+      }
+    }
     const toSquares = (raw: Array<bigint> | undefined) =>
       Array.from(
         new Set(
@@ -674,7 +750,8 @@ export function Chessboard({
       const v = recentVanishedRef.current.get(sq);
       return v !== undefined && now - v.at <= FX_PAIRING_WINDOW_MS;
     });
-    if (fireNow.length > 0) burnSquares(fireNow, recentVanishedRef.current);
+    if (fireNow.length > 0)
+      burnSquares(fireNow, recentVanishedRef.current, lead);
 
     const lightNow =
       now - lastBoardChangeAtRef.current <= FX_PAIRING_WINDOW_MS
@@ -685,11 +762,11 @@ export function Chessboard({
         lightNow.map((square) => ({
           square,
           kind: "light" as const,
-          delayMs: 0,
+          delayMs: lead,
           piece: latestBoardRef.current[square] ?? undefined,
         })),
       );
-      markPieceFx(lightNow, "appear");
+      markPieceFx(lightNow, "appear", lead);
     }
 
     // Anything the board has not shown yet waits for the next board change.
@@ -698,7 +775,14 @@ export function Chessboard({
       light: new Set(transformed.filter((sq) => !lightNow.includes(sq))),
       at: now,
     };
-  }, [lastBurnAndPlay, burnSquares, markPieceFx, pushFx]);
+  }, [
+    lastBurnAndPlay,
+    burnSquares,
+    markPieceFx,
+    playFlare,
+    prefersReducedMotion,
+    pushFx,
+  ]);
 
   /* ---------------------------------------------------------------- */
   /* Transformed-piece glow                                           */
@@ -1220,6 +1304,12 @@ export function Chessboard({
                           ? "piece-glow-white"
                           : "piece-glow-black"
                       }${piece.summoned || latchedTransformed.includes(square) ? " piece-glow-summoned" : ""}${
+                        kingAura &&
+                        piece.pieceType === PieceType.King &&
+                        piece.color === turn
+                          ? ` king-aura ${piece.color === Team.White ? "king-aura-white" : "king-aura-black"}`
+                          : ""
+                      }${
                         pieceFx.has(square) ? " invisible" : ""
                       }`}
                       aria-hidden="true"
@@ -1390,6 +1480,12 @@ export function Chessboard({
                       }
                     />
                   ))}
+                </>
+              )}
+              {entry.kind === "flare" && (
+                <>
+                  <i className={`fx-flare-beam fx-school-${entry.school ?? "other"}`} />
+                  <i className={`fx-flare-crown fx-school-${entry.school ?? "other"}`} />
                 </>
               )}
               {entry.kind === "light" && (
