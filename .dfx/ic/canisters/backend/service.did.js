@@ -62,6 +62,7 @@ export const idlFactory = ({ IDL }) => {
     'King' : IDL.Null,
     'Pawn' : IDL.Null,
     'Rook' : IDL.Null,
+    'Paladin' : IDL.Null,
     'Knight' : IDL.Null,
     'Queen' : IDL.Null,
   });
@@ -154,7 +155,10 @@ export const idlFactory = ({ IDL }) => {
     'gameNumber' : IDL.Opt(IDL.Nat),
   });
   const SpellCastOutcome = IDL.Variant({
+    'noSquare' : IDL.Null,
     'noEffect' : IDL.Null,
+    'noKnight' : IDL.Null,
+    'noBishop' : IDL.Null,
     'prevented' : IDL.Null,
     'succeeded' : IDL.Null,
   });
@@ -548,6 +552,10 @@ export const idlFactory = ({ IDL }) => {
     'winnerWins' : IDL.Opt(IDL.Nat),
     'sunday' : Timestamp,
   });
+  const PlayerSlain = IDL.Record({
+    'principal' : PseudoPrincipal,
+    'slain' : IDL.Vec(IDL.Nat),
+  });
   const PrizeCanisterBalances = IDL.Record({
     'icpE8s' : IDL.Nat,
     'cycles' : IDL.Nat,
@@ -923,6 +931,7 @@ export const idlFactory = ({ IDL }) => {
     'getNftsForOwner' : IDL.Func([IDL.Text], [IDL.Vec(IDL.Nat)], []),
     'getPastWinners' : IDL.Func([], [IDL.Vec(PastWinnerRow)], []),
     'getPbppInformation' : IDL.Func([], [IDL.Vec(PbppInformationEntry)], []),
+    'getPlayerSlain' : IDL.Func([], [IDL.Vec(PlayerSlain)], ['query']),
     'getPrizeCanisterBalances' : IDL.Func([], [PrizeBalancesResult], []),
     'getRealBets' : IDL.Func([], [IDL.Vec(RealBetRecord)], ['query']),
     'getResignState' : IDL.Func([], [ResignState], ['query']),

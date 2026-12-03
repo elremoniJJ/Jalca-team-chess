@@ -383,6 +383,7 @@ export type PieceType = { 'Bishop' : null } |
   { 'King' : null } |
   { 'Pawn' : null } |
   { 'Rook' : null } |
+  { 'Paladin' : null } |
   { 'Knight' : null } |
   { 'Queen' : null };
 export interface PlaceBetArgs {
@@ -418,6 +419,10 @@ export interface PlayerListEntry {
   'listPosition' : bigint,
   'team' : Team,
   'walletAddress' : [] | [string],
+}
+export interface PlayerSlain {
+  'principal' : PseudoPrincipal,
+  'slain' : Array<bigint>,
 }
 export type Pot = { 'One' : null } |
   { 'Ten' : null } |
@@ -538,7 +543,10 @@ export interface SpellBoardView {
   'blackOpponentImage' : [] | [OpponentBoardImage],
   'whiteOpponentImage' : [] | [OpponentBoardImage],
 }
-export type SpellCastOutcome = { 'noEffect' : null } |
+export type SpellCastOutcome = { 'noSquare' : null } |
+  { 'noEffect' : null } |
+  { 'noKnight' : null } |
+  { 'noBishop' : null } |
   { 'prevented' : null } |
   { 'succeeded' : null };
 export type SpellCategory = { 'Balls' : null } |
@@ -770,6 +778,7 @@ export interface _SERVICE {
   'getNftsForOwner' : ActorMethod<[string], Array<bigint>>,
   'getPastWinners' : ActorMethod<[], Array<PastWinnerRow>>,
   'getPbppInformation' : ActorMethod<[], Array<PbppInformationEntry>>,
+  'getPlayerSlain' : ActorMethod<[], Array<PlayerSlain>>,
   'getPrizeCanisterBalances' : ActorMethod<[], PrizeBalancesResult>,
   'getRealBets' : ActorMethod<[], Array<RealBetRecord>>,
   'getResignState' : ActorMethod<[], ResignState>,

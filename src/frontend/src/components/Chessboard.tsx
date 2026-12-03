@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   BallsColourFamily,
   type BurnAndPlayResult,
@@ -6,13 +13,21 @@ import {
   type Piece,
   PieceType,
   type PlayerInfo,
-  SpellKind,
-  SpellResolutionOutcome,
   Team,
 } from "../backend";
 import { getLegalMoves, planAnimation } from "../lib/chess-logic";
 import type { SpellContext } from "../lib/chess-logic";
 import type { AnimationPlan, AnimationTrigger, Move } from "../types/chess";
+import {
+  FIRE_STAGGER_MS,
+  FX_LIFETIME_MS,
+  FX_PAIRING_WINDOW_MS,
+  type FireParticles,
+  classifyBoardChange,
+  makeFireParticles,
+  revivedSquares,
+  summonedSquares,
+} from "../lib/spell-fx";
 import { MedievalPiece } from "./MedievalPieces";
 
 /**
@@ -116,65 +131,14 @@ export interface ChessboardProps {
    * the move resolves (success or failure). */
   movePending?: boolean;
   /** The most recent burn-and-play result, or null. When a NEW result arrives
-   * (identified by token id + spell name + game number), the board shows the
-   * spell's effect image over the fixed b6-g3 block for 4 seconds. A cast
-   * cancelled by a shield shows the reserved blocked image instead; a cast
-   * with no board effect for any other reason (legacy, or cancelled for a
-   * non-shield reason) shows no image. When the result carries removedSquares,
-   * a small death-square skull marker is shown on each of those squares for 6
-   * seconds, in addition to the spell image. */
+   * (identified by token id + spell name + game number), the board plays its
+   * spell effects on the affected squares: fire where a spell removed a piece
+   * (`removedSquares`) and light where one was transformed
+   * (`transformedSquares`). */
   lastBurnAndPlay?: BurnAndPlayResult | null;
 }
 
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
-
-/** The supplied fire-spell effect images, keyed by the backend spell name.
- * The value is the spell id used in the public asset filename
- * (`/assets/spells/<id>.png`) and the `.spell-effect-<id>` class. The three
- * Balls spells map to their own named assets (hairy/veiny/shiny-balls.png)
- * via the `.spell-effect-balls-*` classes rather than a numeric id. */
-const SPELL_EFFECT_IDS: Record<string, number> = {
-  "Newkai Dodan": 1,
-  Bendika: 3,
-  "Bendika Tah": 4,
-  "Mayban Dadoy Tron": 6,
-  "Tia Lua": 10,
-  "Cau Lua": 11,
-  "Hoa Boc": 12,
-  "Buc Tung Lua": 13,
-  "Mua Lua": 14,
-  "Chila Cao": 15,
-  "Handom Zitie Zumuc": 16,
-  Bamburgh: 17,
-  Lazarus: 23,
-  "Cuoclot Sac Wonmuc Rook": 24,
-  "Anne Boleyn": 25,
-};
-
-/** The three Balls spells, keyed by the backend spell name. The value is the
- * slug used in the `.spell-effect-balls-<slug>` class, which points at the
- * matching `/assets/spells/<slug>-balls.png` image. A fired Balls cast hands
- * off from the burning pre-roll to this image instead of looping forever. */
-const SPELL_EFFECT_BALLS: Record<string, string> = {
-  "Hairy Balls": "hairy",
-  "Veiny Balls": "veiny",
-  "Shiny Balls": "shiny",
-};
-
-/** Spells whose effect is a short low-resolution video instead of the burning
- * pre-roll and the still image. The video covers the whole board, plays once,
- * silent. If the video cannot load, the board falls back to the usual images. */
-const SPELL_VIDEOS: Record<string, string> = {
-  Lazarus: "/assets/videos/summon-bishop.mp4",
-  "Hipsy Titam": "/assets/videos/summon-knight.mp4",
-};
-
-/** The video for a fired cast, or null when the cast has none. */
-function spellVideoFor(burn: BurnAndPlayResult): string | null {
-  if (burn.kind === SpellKind.SubaoVe) return null;
-  if (burn.resolution?.outcome !== SpellResolutionOutcome.fired) return null;
-  return SPELL_VIDEOS[burn.spellName] ?? null;
-}
 
 /** The stable identity of a burn-and-play result: token id + spell name +
  * game number. A repeated poll of the same burn yields the same identity, so
@@ -187,16 +151,6 @@ function burnIdentity(burn: BurnAndPlayResult): string {
     burn.gameNumber !== undefined ? burn.gameNumber.toString() : "legacy",
   ].join("|");
 }
-
-/** The fixed spell-effect region: files b through g, ranks 6 down to 3
- * (b6-g3) — 6 squares across, 4 down. It does not follow the target piece
- * and does not depend on which side cast. Expressed as board coordinates so
- * it can be positioned from the board's own measured geometry and mirrored
- * with the board's effective flip. */
-const SPELL_EFFECT_FILE_START = 1; // b
-const SPELL_EFFECT_FILE_END = 6; // g
-const SPELL_EFFECT_RANK_START = 3; // rank 3 (0-indexed)
-const SPELL_EFFECT_RANK_END = 6; // rank 6 (0-indexed)
 
 /** Map a Balls colour family to the design agent's `.board-balls-<family>`
  * family-switch class (which sets the --balls-light/-dark/-flat tokens the
@@ -534,282 +488,226 @@ export function Chessboard({
   const prefersReducedMotion = useReducedMotion();
 
   /* ---------------------------------------------------------------- */
-  /* Spell-effect overlay                                             */
+  /* Spell effects: fire (kill), light (summon), rise (revive)         */
   /* ---------------------------------------------------------------- */
-  // When a NEW burn-and-play result arrives, show the cast spell's effect
-  // image over the fixed b6-g3 block for 2 seconds. The image is chosen from
-  // the cast's resolution:
-  //   - fired on the board  -> the spell's own effect image (spell ids 10-14)
-  //   - cancelled by shield -> the reserved blocked image
-  //   - legacy / no board effect for any other reason -> no image
-  // Only one spell per turn, so no queueing or replacement logic is needed.
-  // The overlay is purely visual: it never intercepts clicks and never
-  // touches board state, piece positions, or legal moves.
-  // The burn result latched locally when it first arrived. The backend clears
-  // `lastBurnAndPlay` on turn advance, so the polled prop can go null within
-  // the 2s window; the latch keeps the overlay mounted for its full duration
-  // instead of unmounting as soon as the prop goes null. A genuinely new burn
-  // (different identity) replaces the latch and restarts the window.
-  const [latchedBurn, setLatchedBurn] = useState<BurnAndPlayResult | null>(
-    null,
+  // Purely visual. Each effect plays inside its own square and never touches
+  // board state, piece positions, or legal moves. Where an effect plays is
+  // decided by comparing the board before and after each poll, so every
+  // viewer (both players and spectators) sees it. Fire needs the burn-and-play
+  // result too (its `removedSquares`), so a plain capture never burns; the
+  // result and the board change can arrive in either order, and the two are
+  // paired within a short window so a page reload never replays old spells.
+  type FxEntry = {
+    id: number;
+    square: number;
+    kind: "fire" | "light" | "rise";
+    delayMs: number;
+    piece?: Piece;
+    particles?: FireParticles;
+  };
+  const [fxEntries, setFxEntries] = useState<FxEntry[]>([]);
+  // Squares whose piece plays an arrival animation (fade in, or rise).
+  const [pieceFx, setPieceFx] = useState<Map<number, "appear" | "rise">>(
+    new Map(),
   );
-  // The identity of the burn most recently latched. A repeated poll of the
-  // same lastBurnAndPlay is suppressed so the image does not restart on every
-  // 1500ms poll.
-  const lastSpellEffectIdRef = useRef<string | null>(null);
-  // Video spells: set when the clip cannot load (then the images are used),
-  // and the identity of the cast whose clip has finished playing.
-  const [videoFailed, setVideoFailed] = useState(false);
-  const [videoDoneId, setVideoDoneId] = useState<string | null>(null);
+  const prevFxBoardRef = useRef<Array<Piece | null> | null>(null);
+  // The newest board, so a late spell result can look up the piece now there.
+  const latestBoardRef = useRef<Array<Piece | null>>(board);
+  latestBoardRef.current = board;
+  const recentVanishedRef = useRef<Map<number, { piece: Piece; at: number }>>(
+    new Map(),
+  );
+  const lastBoardChangeAtRef = useRef(0);
+  const fxIdRef = useRef(0);
+  const lastFxBurnIdRef = useRef<string | null>(null);
+  const lastLightAtRef = useRef<Map<number, number>>(new Map());
+  const pendingFxRef = useRef<{
+    fire: Set<number>;
+    light: Set<number>;
+    at: number;
+  } | null>(null);
 
-  useEffect(() => {
-    if (!lastBurnAndPlay) return;
-    const burnId = burnIdentity(lastBurnAndPlay);
-    if (burnId === lastSpellEffectIdRef.current) return;
-    lastSpellEffectIdRef.current = burnId;
-    // Latch the new burn. The overlay is derived from this latch, so it
-    // survives the polled prop going null mid-window.
-    setLatchedBurn(lastBurnAndPlay);
-  }, [lastBurnAndPlay]);
-
-  // Derive the overlay from the latched burn. The image is chosen from the
-  // cast's kind and resolution:
-  //   - defensive Subao Ve cast -> the supplied Subao Ve image (the cast
-  //     contributes a shield to the caster and carries no offensive
-  //     resolution, so it is identified by its kind, not its resolution)
-  //   - fired on the board      -> the spell's own effect image (spell ids 10-14)
-  //   - cancelled by a shield   -> the supplied Spell blocked image
-  //   - legacy / no board effect for any other reason -> no image
-  const spellEffect = useMemo(() => {
-    if (!latchedBurn) return null;
-    const burnId = burnIdentity(latchedBurn);
-    // A defensive Subao Ve cast grants protection to the caster. The backend
-    // returns it with resolution === null (there is no offensive resolution to
-    // report), so it is identified by its kind. Show the supplied Subao Ve
-    // image over the board for the same 2s window as every other effect.
-    if (latchedBurn.kind === SpellKind.SubaoVe) {
-      return { id: burnId, className: "spell-effect-subao-ve" };
-    }
-    const resolution = latchedBurn.resolution;
-    if (resolution?.outcome === SpellResolutionOutcome.fired) {
-      // A fired Balls cast (Hairy/Veiny/Shiny Balls) shows its own named
-      // image. Checked only inside the fired branch so a cancelled Balls cast
-      // still falls through to the blocked image below.
-      const ballsSlug = SPELL_EFFECT_BALLS[latchedBurn.spellName];
-      if (ballsSlug !== undefined) {
-        return { id: burnId, className: `spell-effect-balls-${ballsSlug}` };
-      }
-      // A spell with a video shows the video instead of the image.
-      if (SPELL_VIDEOS[latchedBurn.spellName] && !videoFailed) return null;
-      // Thayma has no video yet, so it shows its image until it gets one.
-      if (latchedBurn.spellName === "Thayma") {
-        return { id: burnId, className: "spell-effect-thayma" };
-      }
-      const spellId = SPELL_EFFECT_IDS[latchedBurn.spellName];
-      if (spellId === undefined) return null;
-      return { id: burnId, className: `spell-effect-${spellId}` };
-    }
-    if (resolution?.outcome === SpellResolutionOutcome.cancelled) {
-      // An offensive spell cancelled by the defending team's Subao Ve shield
-      // shows the supplied Spell blocked image.
-      return { id: burnId, className: "spell-effect-spell-blocked" };
-    }
-    // Legacy (or any other no-board-effect cast) shows no image.
-    return null;
-  }, [latchedBurn, videoFailed]);
-
-  // The video for the latched cast, if it has one and it has not failed.
-  const spellVideo = useMemo(() => {
-    if (!latchedBurn || videoFailed) return null;
-    const src = spellVideoFor(latchedBurn);
-    if (!src) return null;
-    return { id: burnIdentity(latchedBurn), src };
-  }, [latchedBurn, videoFailed]);
-  const spellVideoPlaying = !!spellVideo && spellVideo.id !== videoDoneId;
-
-  // Safety net: if the clip never reports that it ended, clear it after 8s.
-  useEffect(() => {
-    if (!spellVideo) return;
-    const id = spellVideo.id;
-    const t = window.setTimeout(() => setVideoDoneId(id), 8000);
-    return () => window.clearTimeout(t);
-  }, [spellVideo]);
-
-  /* ---------------------------------------------------------------- */
-  /* Burning-wizard pre-roll (burn pending)                           */
-  /* ---------------------------------------------------------------- */
-  // While an NFT burn (spell cast) is pending, the three-frame "Something is
-  // burning" wizard animation plays FIRST as a pre-roll over the SAME fixed
-  // b6-g3 block as the spell-effect overlay. The spell image and effect do not
-  // appear until the initial 3-frame pre-roll (one frame per second, order
-  // 1 -> 2 -> 3) has completed; if the spell image has not taken over by then
-  // the frames loop 1 -> 2 -> 3 -> 1 until it does.
-  //
-  // The pending signal is the shared polled `lastBurnAndPlay` prop
-  // (backend-global, so every user watching the game sees it, not only the
-  // Move_Maker). The sequence is latched locally: once a genuine pending burn
-  // starts it, it finishes its pre-roll and keeps looping even if the polled
-  // prop clears mid-sequence. On handoff the spell image wins the render (the
-  // burning overlay sits beneath it at z-index 19 vs 20) so no stale burning
-  // frame is shown.
-  //
-  // Failure exit: a genuinely failed burn returns `#err` and writes no
-  // lastBurnAndPlay, so nothing is pending. A Legacy cast (resolution null +
-  // legacyReason set) is a resolved no-op, not a pending burn, so the sequence
-  // is never shown for it. A Subao Ve cast is NOT a failure: it still resolves
-  // and still reduces the shield, so it plays the same pre-roll as every other
-  // spell and then hands off to its own spell image.
-  const burningPending = useMemo(() => {
-    if (!lastBurnAndPlay) return false;
-    // Legacy (resolution null + legacyReason set) is a resolved no-op, not a
-    // pending burn — never show the sequence for it.
-    if (!lastBurnAndPlay.resolution && lastBurnAndPlay.legacyReason)
-      return false;
-    return true;
-  }, [lastBurnAndPlay]);
-
-  // Whether the burning sequence is currently active. Latched locally: once a
-  // genuine pending burn starts it, it stays active through its pre-roll and
-  // any looping even if the polled prop clears mid-sequence.
-  const [burningActive, setBurningActive] = useState(false);
-  // Whether the initial 3-frame pre-roll has completed for the active
-  // sequence. Defaults true so a burn that never starts a sequence (legacy)
-  // is never suppressed.
-  const [prerollDone, setPrerollDone] = useState(true);
-  // The current frame index (0..2) of the burning sequence. Advanced one frame
-  // per second, looping 1 -> 2 -> 3 -> 1.
-  const [burningFrame, setBurningFrame] = useState(0);
-  // The identity of the burn currently driving the sequence. A repeated poll of
-  // the same burn is suppressed so the pre-roll does not restart every poll.
-  const burningBurnIdRef = useRef<string | null>(null);
-
-  // Start a fresh sequence when a NEW genuine pending burn arrives.
-  useEffect(() => {
-    if (!burningPending || !lastBurnAndPlay) return;
-    const burnId = burnIdentity(lastBurnAndPlay);
-    if (burnId === burningBurnIdRef.current) return;
-    burningBurnIdRef.current = burnId;
-    // A video spell skips the burning pre-roll: the video is the whole effect.
-    if (!videoFailed && spellVideoFor(lastBurnAndPlay)) return;
-    setBurningActive(true);
-    setPrerollDone(false);
-    setBurningFrame(0);
-  }, [burningPending, lastBurnAndPlay, videoFailed]);
-
-  // Advance one frame per second while the sequence is active, looping
-  // 1 -> 2 -> 3 -> 1.
-  useEffect(() => {
-    if (!burningActive) return;
-    const intervalId = window.setInterval(() => {
-      setBurningFrame((prev) => (prev + 1) % 3);
-    }, 1000);
-    return () => window.clearInterval(intervalId);
-  }, [burningActive]);
-
-  // Complete the initial 3-frame pre-roll after three frames (3 seconds).
-  useEffect(() => {
-    if (!burningActive || prerollDone) return;
-    const timeoutId = window.setTimeout(() => setPrerollDone(true), 3000);
-    return () => window.clearTimeout(timeoutId);
-  }, [burningActive, prerollDone]);
-
-  // Handoff / stop. Once the pre-roll is done the spell image takes over and
-  // the sequence stops; if the spell image is not available yet the sequence
-  // keeps looping until it is (or until the pending state clears).
-  useEffect(() => {
-    if (!burningActive || !prerollDone) return;
-    if (spellEffect || !burningPending) {
-      setBurningActive(false);
-    }
-  }, [burningActive, prerollDone, spellEffect, burningPending]);
-
-  // The spell image is suppressed until the pre-roll completes so the burning
-  // sequence plays first. The element stays mounted (same b6-g3 rect) so the
-  // handoff never jumps between two different regions.
-  const spellVisible = !!spellEffect && prerollDone;
-
-  // Auto-clear the effect after 4 seconds (fade in, hold, fade out). The timer
-  // starts when the image becomes VISIBLE (after the pre-roll) so the spell
-  // gets its full window once it takes over. It is keyed on the effect id so a
-  // new cast restarts the window and an unmount clears it. Clearing the latch
-  // is what unmounts the overlay — the polled prop going null mid-window does
-  // not.
-  useEffect(() => {
-    if (!spellVisible || !spellEffect) return;
-    const id = spellEffect.id;
-    const timeoutId = window.setTimeout(() => {
-      setLatchedBurn((prev) => {
-        if (!prev) return prev;
-        return burnIdentity(prev) === id ? null : prev;
+  const pushFx = useCallback(
+    (entries: Array<Omit<FxEntry, "id">>) => {
+      if (prefersReducedMotion || entries.length === 0) return;
+      const now = Date.now();
+      const fresh = entries.filter((e) => {
+        if (e.kind !== "light") return true;
+        const last = lastLightAtRef.current.get(e.square) ?? 0;
+        if (now - last < 1500) return false;
+        lastLightAtRef.current.set(e.square, now);
+        return true;
       });
-    }, 4000);
-    return () => window.clearTimeout(timeoutId);
-  }, [spellVisible, spellEffect]);
+      if (fresh.length === 0) return;
+      const withIds = fresh.map((e) => ({ ...e, id: ++fxIdRef.current }));
+      setFxEntries((prev) => [...prev, ...withIds]);
+      window.setTimeout(() => {
+        const ids = new Set(withIds.map((e) => e.id));
+        setFxEntries((prev) => prev.filter((e) => !ids.has(e.id)));
+      }, FX_LIFETIME_MS);
+    },
+    [prefersReducedMotion],
+  );
 
-  /* ---------------------------------------------------------------- */
-  /* Per-square death-square skull markers                            */
-  /* ---------------------------------------------------------------- */
-  // When a removal spell removes pieces, the burn-and-play result carries the
-  // board square index of every removed piece in `removedSquares`. Each such
-  // square gets a small skull marker image, IN ADDITION to the spell image
-  // overlay. The markers are latched locally (like the spell effect) so they
-  // survive the polled prop going null mid-window, and they last 6 seconds —
-  // outlasting the 4s spell image. A genuinely new burn replaces the latch and
-  // restarts the window. The markers are purely visual: they never intercept
-  // clicks and never touch board state, piece positions, or legal moves.
-  const [latchedRemovedSquares, setLatchedRemovedSquares] = useState<
-    Array<bigint>
-  >([]);
-  // The identity of the burn whose removed squares are currently latched. A
-  // repeated poll of the same lastBurnAndPlay is suppressed so the markers do
-  // not restart on every 1500ms poll.
-  const lastMarkerBurnIdRef = useRef<string | null>(null);
+  const markPieceFx = useCallback(
+    (squares: number[], kind: "appear" | "rise") => {
+      if (prefersReducedMotion || squares.length === 0) return;
+      setPieceFx((prev) => {
+        const next = new Map(prev);
+        for (const sq of squares) next.set(sq, kind);
+        return next;
+      });
+      window.setTimeout(() => {
+        setPieceFx((prev) => {
+          const next = new Map(prev);
+          for (const sq of squares) next.delete(sq);
+          return next;
+        });
+      }, 1500);
+    },
+    [prefersReducedMotion],
+  );
 
+  const burnSquares = useCallback(
+    (squares: number[], vanished: Map<number, { piece: Piece }>) => {
+      const sorted = [...squares].sort((a, b) => a - b);
+      pushFx(
+        sorted.map((square, i) => ({
+          square,
+          kind: "fire" as const,
+          delayMs: i * FIRE_STAGGER_MS,
+          piece: vanished.get(square)?.piece,
+          particles: makeFireParticles(),
+        })),
+      );
+    },
+    [pushFx],
+  );
+
+  // (1) Board change: light for summons, rise for revivals, and fire for a
+  // removal whose spell result has already arrived.
+  useEffect(() => {
+    const prev = prevFxBoardRef.current;
+    prevFxBoardRef.current = board;
+    if (!prev || prev === board) return;
+    const change = classifyBoardChange(prev, board);
+    if (
+      change.vanished.length === 0 &&
+      change.appeared.length === 0 &&
+      change.changed.length === 0
+    ) {
+      return;
+    }
+    const now = Date.now();
+    lastBoardChangeAtRef.current = now;
+    for (const v of change.vanished) {
+      recentVanishedRef.current.set(v.square, { piece: v.piece, at: now });
+    }
+    for (const [sq, v] of recentVanishedRef.current) {
+      if (now - v.at > FX_PAIRING_WINDOW_MS) {
+        recentVanishedRef.current.delete(sq);
+      }
+    }
+
+    const revived = revivedSquares(prev, board, change);
+    const summoned = summonedSquares(board, change).filter(
+      (sq) => !revived.includes(sq),
+    );
+    const lightSquares = new Set<number>(summoned);
+
+    const pending = pendingFxRef.current;
+    if (pending && now - pending.at <= FX_PAIRING_WINDOW_MS) {
+      const fireNow = change.vanished
+        .map((v) => v.square)
+        .filter((sq) => pending.fire.has(sq));
+      if (fireNow.length > 0) {
+        for (const sq of fireNow) pending.fire.delete(sq);
+        burnSquares(fireNow, recentVanishedRef.current);
+      }
+      for (const sq of [...change.appeared, ...change.changed]) {
+        if (pending.light.has(sq)) {
+          pending.light.delete(sq);
+          lightSquares.add(sq);
+        }
+      }
+    }
+
+    pushFx([
+      ...[...lightSquares].map((square) => ({
+        square,
+        kind: "light" as const,
+        delayMs: 0,
+        piece: board[square] ?? undefined,
+      })),
+      ...revived.map((square) => ({
+        square,
+        kind: "rise" as const,
+        delayMs: 0,
+        piece: board[square] ?? undefined,
+      })),
+    ]);
+    markPieceFx([...lightSquares], "appear");
+    markPieceFx(revived, "rise");
+  }, [board, burnSquares, markPieceFx, pushFx]);
+
+  // (2) A new spell result: fire on the squares it removed, light on the
+  // squares it transformed. If the board change is already known, play at
+  // once; otherwise wait (briefly) for the board to catch up.
   useEffect(() => {
     if (!lastBurnAndPlay) return;
-    const burnId = [
-      lastBurnAndPlay.tokenId.toString(),
-      lastBurnAndPlay.spellName,
-      lastBurnAndPlay.gameNumber !== undefined
-        ? lastBurnAndPlay.gameNumber.toString()
-        : "legacy",
-    ].join("|");
-    if (burnId === lastMarkerBurnIdRef.current) return;
-    lastMarkerBurnIdRef.current = burnId;
-    // Latch the removed squares for this burn. A cast that removed no pieces
-    // latches an empty array, so no markers render (the spell image overlay
-    // still shows).
-    setLatchedRemovedSquares(lastBurnAndPlay.removedSquares ?? []);
-  }, [lastBurnAndPlay]);
+    const id = burnIdentity(lastBurnAndPlay);
+    if (id === lastFxBurnIdRef.current) return;
+    lastFxBurnIdRef.current = id;
+    const now = Date.now();
+    const toSquares = (raw: Array<bigint> | undefined) =>
+      Array.from(
+        new Set(
+          (raw ?? [])
+            .map((v) => Number(v))
+            .filter((n) => Number.isInteger(n) && n >= 0 && n <= 63),
+        ),
+      );
+    const removed = toSquares(lastBurnAndPlay.removedSquares);
+    const transformed = toSquares(lastBurnAndPlay.transformedSquares);
 
-  // Auto-clear the markers after 6 seconds. The timer is keyed on the latched
-  // squares so a new cast restarts the window and an unmount clears it.
-  useEffect(() => {
-    if (latchedRemovedSquares.length === 0) return;
-    const timeoutId = window.setTimeout(() => {
-      setLatchedRemovedSquares([]);
-    }, 6000);
-    return () => window.clearTimeout(timeoutId);
-  }, [latchedRemovedSquares]);
+    const fireNow = removed.filter((sq) => {
+      const v = recentVanishedRef.current.get(sq);
+      return v !== undefined && now - v.at <= FX_PAIRING_WINDOW_MS;
+    });
+    if (fireNow.length > 0) burnSquares(fireNow, recentVanishedRef.current);
+
+    const lightNow =
+      now - lastBoardChangeAtRef.current <= FX_PAIRING_WINDOW_MS
+        ? transformed
+        : [];
+    if (lightNow.length > 0) {
+      pushFx(
+        lightNow.map((square) => ({
+          square,
+          kind: "light" as const,
+          delayMs: 0,
+          piece: latestBoardRef.current[square] ?? undefined,
+        })),
+      );
+      markPieceFx(lightNow, "appear");
+    }
+
+    // Anything the board has not shown yet waits for the next board change.
+    pendingFxRef.current = {
+      fire: new Set(removed.filter((sq) => !fireNow.includes(sq))),
+      light: new Set(transformed.filter((sq) => !lightNow.includes(sq))),
+      at: now,
+    };
+  }, [lastBurnAndPlay, burnSquares, markPieceFx, pushFx]);
 
   /* ---------------------------------------------------------------- */
-  /* Per-square transformed-knight summoned glow                      */
+  /* Transformed-piece glow                                           */
   /* ---------------------------------------------------------------- */
-  // The Newkai Dodan spell turns each enemy queen into an enemy knight on the
-  // same square. The burn-and-play result carries those squares in
-  // `transformedSquares`; each such square gets the SAME yellow summoned glow
-  // used for summoned pieces, so a freshly transformed knight reads as a
-  // summoned piece. The glow is latched locally (like the skull markers) so it
-  // survives the polled prop going null mid-window, and it lasts 6 seconds —
-  // matching the skull markers. A genuinely new burn replaces the latch and
-  // restarts the window. The glow is purely visual: it never intercepts clicks
-  // and never touches board state, piece positions, or legal moves.
-  const [latchedTransformedSquares, setLatchedTransformedSquares] = useState<
-    Array<bigint>
-  >([]);
-  // The identity of the burn whose transformed squares are currently latched.
-  // A repeated poll of the same lastBurnAndPlay is suppressed so the glow does
-  // not restart on every 1500ms poll.
+  // A piece a spell transformed (e.g. a queen turned into a knight) wears the
+  // same yellow summoned glow for 6 seconds, so it reads as a summoned piece
+  // even before the next poll carries its `summoned` marker. Latched locally so
+  // it survives the polled prop going null; purely visual.
+  const [latchedTransformed, setLatchedTransformed] = useState<number[]>([]);
   const lastTransformBurnIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -817,21 +715,16 @@ export function Chessboard({
     const burnId = burnIdentity(lastBurnAndPlay);
     if (burnId === lastTransformBurnIdRef.current) return;
     lastTransformBurnIdRef.current = burnId;
-    // Latch the transformed squares for this burn. A cast that transformed no
-    // queens latches an empty array, so no glow renders.
-    setLatchedTransformedSquares(lastBurnAndPlay.transformedSquares ?? []);
+    setLatchedTransformed(
+      (lastBurnAndPlay.transformedSquares ?? []).map((n) => Number(n)),
+    );
   }, [lastBurnAndPlay]);
 
-  // Auto-clear the transformed glow after 6 seconds, matching the skull
-  // markers. The timer is keyed on the latched squares so a new cast restarts
-  // the window and an unmount clears it.
   useEffect(() => {
-    if (latchedTransformedSquares.length === 0) return;
-    const timeoutId = window.setTimeout(() => {
-      setLatchedTransformedSquares([]);
-    }, 6000);
-    return () => window.clearTimeout(timeoutId);
-  }, [latchedTransformedSquares]);
+    if (latchedTransformed.length === 0) return;
+    const id = window.setTimeout(() => setLatchedTransformed([]), 6000);
+    return () => window.clearTimeout(id);
+  }, [latchedTransformed]);
 
   // The active animation: a resolved AnimationPlan plus the reverse flag
   // and the trigger id. null when no animation is running. We copy the
@@ -1062,88 +955,18 @@ export function Chessboard({
     [effectiveFlipped, cellSize],
   );
 
-  // Spell-effect overlay geometry — the fixed b6-g3 block, positioned from
-  // the board's own measured geometry (cellSize = boardPx / 8) and mirrored
-  // with the board's effective flip. In the standard orientation the block
-  // spans columns 1..6 (b..g) and rows 1..4 from the top (rank 6 down to
-  // rank 3); when flipped, both axes mirror so the block still covers the
-  // same physical squares. The overlay is a child of the .chess-board grid
-  // div, so it scales with the board automatically.
-  const spellEffectRect = useMemo(() => {
-    if (cellSize <= 0) return null;
-    const colStart = effectiveFlipped
-      ? 7 - SPELL_EFFECT_FILE_END
-      : SPELL_EFFECT_FILE_START;
-    const rowStart = effectiveFlipped
-      ? SPELL_EFFECT_RANK_START
-      : 7 - SPELL_EFFECT_RANK_END;
-    const widthCells = SPELL_EFFECT_FILE_END - SPELL_EFFECT_FILE_START + 1;
-    const heightCells = SPELL_EFFECT_RANK_END - SPELL_EFFECT_RANK_START + 1;
-    return {
-      left: colStart * cellSize,
-      top: rowStart * cellSize,
-      width: widthCells * cellSize,
-      height: heightCells * cellSize,
-    };
-  }, [cellSize, effectiveFlipped]);
-
-  // Death-square skull marker geometry — one entry per removed square, each
-  // positioned as an absolutely-positioned child of the .chess-board grid,
-  // sized cellSize x cellSize and offset by (col * cellSize, row * cellSize)
-  // from the board's top-left. This is the SAME coordinate system the spell
-  // overlay and the animation overlay use, so the markers mirror with the
-  // board's effective flip and scale with the board automatically. The marker
-  // image itself carries the ~6% inset (matching the board's piece glyphs), so
-  // the box is the full cell. Duplicate squares are collapsed so a spell that
-  // reports the same square twice never double-renders a marker.
-  const spellMarkerRects = useMemo(() => {
-    if (cellSize <= 0 || latchedRemovedSquares.length === 0) return [];
-    const seen = new Set<number>();
-    const rects: Array<{ square: number; left: number; top: number }> = [];
-    for (const raw of latchedRemovedSquares) {
-      const square = Number(raw);
-      if (!Number.isInteger(square) || square < 0 || square > 63) continue;
-      if (seen.has(square)) continue;
-      seen.add(square);
-      const rank = Math.floor(square / 8);
-      const file = square % 8;
+  // Spell effect geometry: one clipped box per effect, placed exactly like the
+  // skull markers (same coordinate system and effective-flip mirroring).
+  const fxRects = useMemo(() => {
+    if (cellSize <= 0 || fxEntries.length === 0) return [];
+    return fxEntries.map((entry) => {
+      const rank = Math.floor(entry.square / 8);
+      const file = entry.square % 8;
       const col = effectiveFlipped ? 7 - file : file;
       const row = effectiveFlipped ? rank : 7 - rank;
-      rects.push({
-        square,
-        left: col * cellSize,
-        top: row * cellSize,
-      });
-    }
-    return rects;
-  }, [cellSize, effectiveFlipped, latchedRemovedSquares]);
-
-  // Transformed-knight summoned-glow geometry — one entry per transformed
-  // square, positioned exactly like the skull markers (same coordinate system,
-  // same effective-flip mirroring, same cellSize box). Duplicate squares are
-  // collapsed so a spell that reports the same square twice never
-  // double-renders a glow.
-  const transformedGlowRects = useMemo(() => {
-    if (cellSize <= 0 || latchedTransformedSquares.length === 0) return [];
-    const seen = new Set<number>();
-    const rects: Array<{ square: number; left: number; top: number }> = [];
-    for (const raw of latchedTransformedSquares) {
-      const square = Number(raw);
-      if (!Number.isInteger(square) || square < 0 || square > 63) continue;
-      if (seen.has(square)) continue;
-      seen.add(square);
-      const rank = Math.floor(square / 8);
-      const file = square % 8;
-      const col = effectiveFlipped ? 7 - file : file;
-      const row = effectiveFlipped ? rank : 7 - rank;
-      rects.push({
-        square,
-        left: col * cellSize,
-        top: row * cellSize,
-      });
-    }
-    return rects;
-  }, [cellSize, effectiveFlipped, latchedTransformedSquares]);
+      return { entry, left: col * cellSize, top: row * cellSize };
+    });
+  }, [cellSize, effectiveFlipped, fxEntries]);
 
   // Render order: standard (White at bottom): rank 7 (top) -> rank 0
   // (bottom), file 0 (left) -> file 7 (right). Flipped: rank 0 (top) ->
@@ -1396,7 +1219,9 @@ export function Chessboard({
                         piece.color === Team.White
                           ? "piece-glow-white"
                           : "piece-glow-black"
-                      }${piece.summoned ? " piece-glow-summoned" : ""}`}
+                      }${piece.summoned || latchedTransformed.includes(square) ? " piece-glow-summoned" : ""}${
+                        pieceFx.has(square) ? " invisible" : ""
+                      }`}
                       aria-hidden="true"
                     >
                       <MedievalPiece
@@ -1506,134 +1331,112 @@ export function Chessboard({
             </div>
           )}
 
-          {/* Burning-wizard pre-roll — the three-frame "Something is burning"
-              sequence shown while an NFT burn (spell cast) is pending. It is a
-              SIBLING child of the .chess-board grid, over the SAME fixed b6-g3
-              block as the spell-effect overlay, and layered BENEATH it
-              (z-index 19 vs the overlay's 20) so the real spell image wins the
-              render on handoff. The frame advances one per second, looping
-              1 -> 2 -> 3 -> 1, driven by the latched burn-pending state (not a
-              fixed timer). It plays as a pre-roll before the spell image and
-              keeps looping until the spell takes over. pointer-events-none so
-              the board stays fully clickable, and it produces no sound.
-              Reduced-motion users get the frame with no fade. */}
-          {burningActive && spellEffectRect && (
+          {/* Spell effects: fire, light and rise. Each is a clipped box the
+              size of one square, placed like the skull markers, so an effect
+              never leaves its square. pointer-events-none keeps the board
+              fully clickable. */}
+          {fxRects.map(({ entry, left, top }) => (
             <div
-              key={`burning-wizard-frame-${burningFrame + 1}`}
-              className={`burning-wizard-overlay burning-wizard-frame-${
-                burningFrame + 1
-              } ${prefersReducedMotion ? "" : "burning-wizard-overlay-fade"}`}
-              style={{
-                left: `${spellEffectRect.left}px`,
-                top: `${spellEffectRect.top}px`,
-                width: `${spellEffectRect.width}px`,
-                height: `${spellEffectRect.height}px`,
-              }}
-              data-ocid="chess.burning_wizard"
+              key={`spell-fx-${entry.id}`}
+              className="spell-fx-cell"
+              style={
+                {
+                  transform: `translate(${left}px, ${top}px)`,
+                  width: `${cellSize}px`,
+                  height: `${cellSize}px`,
+                  "--fx-delay": `${entry.delayMs}ms`,
+                } as CSSProperties
+              }
+              data-ocid={`chess.spell_fx.${entry.square}`}
               aria-hidden="true"
-            />
-          )}
-
-          {/* Spell-effect overlay — the cast spell's line-art image over the
-              fixed b6-g3 block for 4 seconds, fading in and out. A child of
-              the .chess-board grid div (the same layer used for piece
-              movement), so it scales with the board and mirrors with the
-              board's effective flip. The element stays mounted during the
-              burning pre-roll (same b6-g3 rect) but is suppressed until the
-              pre-roll completes, so the burning sequence plays first and the
-              handoff never jumps. pointer-events-none so the board stays fully
-              clickable while the image is shown. Reduced-motion users get the
-              image with no fade (the CSS animation is disabled). */}
-          {spellEffect && spellEffectRect && (
-            <div
-              className={`spell-effect-overlay ${
-                prefersReducedMotion ? "" : "spell-effect-overlay-fade"
-              } ${spellEffect.className}${
-                spellVisible ? "" : " spell-effect-overlay-suppressed"
-              }`}
-              style={{
-                left: `${spellEffectRect.left}px`,
-                top: `${spellEffectRect.top}px`,
-                width: `${spellEffectRect.width}px`,
-                height: `${spellEffectRect.height}px`,
-              }}
-              data-ocid="chess.spell_effect"
-              aria-hidden="true"
-            />
-          )}
-
-          {/* Spell video — a short, silent, low-resolution clip covering the
-              whole board (cropped to fill the square). Plays once. Falls back
-              to the usual images if it cannot load. */}
-          {spellVideo && spellVideoPlaying && cellSize > 0 && (
-            <video
-              key={spellVideo.id}
-              className="spell-video-overlay"
-              src={spellVideo.src}
-              style={{ width: `${cellSize * 8}px`, height: `${cellSize * 8}px` }}
-              autoPlay
-              muted
-              playsInline
-              preload="auto"
-              onEnded={() => setVideoDoneId(spellVideo.id)}
-              onError={() => setVideoFailed(true)}
-              data-ocid="chess.spell_video"
-              aria-hidden="true"
-            />
-          )}
-
-          {/* Per-square death-square skull markers — one small skull image on
-              each square where a removal spell removed a piece, IN ADDITION to
-              the spell image overlay above. Each marker is an
-              absolutely-positioned child of the .chess-board grid, sized
-              cellSize x cellSize and offset by (col * cellSize, row *
-              cellSize) from the board's top-left, matching the spell overlay
-              coordinate system and mirroring with the board's effective flip.
-              The marker image carries the same ~6% inset as the board's piece
-              glyphs. pointer-events-none so the board stays fully clickable.
-              The markers fade on their own and clear 6 seconds after the cast,
-              outlasting the 4s spell image. Reduced-motion users get the
-              markers with no fade (the CSS animation is disabled). */}
-          {spellMarkerRects.map((rect) => (
-            <div
-              key={`spell-marker-${rect.square}`}
-              className={`spell-marker ${
-                prefersReducedMotion ? "" : "spell-marker-fade"
-              }`}
-              style={{
-                transform: `translate(${rect.left}px, ${rect.top}px)`,
-                width: `${cellSize}px`,
-                height: `${cellSize}px`,
-              }}
-              data-ocid={`chess.spell_marker.${rect.square}`}
-              aria-hidden="true"
-            />
-          ))}
-
-          {/* Per-square transformed-knight summoned glow — one yellow glow on
-              each square where the Newkai Dodan spell turned an enemy queen
-              into an enemy knight. Driven by the burn-and-play result's
-              `transformedSquares` list, positioned exactly like the skull
-              markers (same coordinate system, same effective-flip mirroring).
-              The glow is the SAME yellow summoned glow used for summoned
-              pieces, so a freshly transformed knight reads as a summoned piece.
-              pointer-events-none so the board stays fully clickable. The glow
-              clears 6 seconds after the cast, matching the skull markers.
-              Reduced-motion users get the glow with no fade. */}
-          {transformedGlowRects.map((rect) => (
-            <div
-              key={`spell-transformed-${rect.square}`}
-              className={`spell-transformed-glow ${
-                prefersReducedMotion ? "" : "spell-marker-fade"
-              }`}
-              style={{
-                transform: `translate(${rect.left}px, ${rect.top}px)`,
-                width: `${cellSize}px`,
-                height: `${cellSize}px`,
-              }}
-              data-ocid={`chess.spell_transformed.${rect.square}`}
-              aria-hidden="true"
-            />
+            >
+              {entry.kind === "fire" && (
+                <>
+                  {entry.piece && (
+                    <i className="fx-ghost">
+                      <span>
+                        <MedievalPiece
+                          pieceType={entry.piece.pieceType}
+                          color={entry.piece.color}
+                        />
+                      </span>
+                    </i>
+                  )}
+                  {entry.particles?.flames.map((f, i) => (
+                    <i
+                      // biome-ignore lint/suspicious/noArrayIndexKey: fixed list made once per effect
+                      key={`f${i}`}
+                      className="fx-flame"
+                      style={
+                        {
+                          left: `${f.left}%`,
+                          height: `${f.height}%`,
+                          "--d": `${f.delay}s`,
+                        } as CSSProperties
+                      }
+                    />
+                  ))}
+                  {entry.particles?.embers.map((e, i) => (
+                    <i
+                      // biome-ignore lint/suspicious/noArrayIndexKey: fixed list made once per effect
+                      key={`e${i}`}
+                      className="fx-ember"
+                      style={
+                        {
+                          left: `${e.left}%`,
+                          "--dx": `${e.dx}%`,
+                          "--d": `${e.delay}s`,
+                        } as CSSProperties
+                      }
+                    />
+                  ))}
+                </>
+              )}
+              {entry.kind === "light" && (
+                <>
+                  <i className="fx-burst" />
+                  <i className="fx-ring" />
+                  {entry.piece && (
+                    <i className="fx-frontpiece fx-appear">
+                      <span>
+                        <MedievalPiece
+                          pieceType={entry.piece.pieceType}
+                          color={entry.piece.color}
+                        />
+                      </span>
+                    </i>
+                  )}
+                </>
+              )}
+              {entry.kind === "rise" && (
+                <>
+                  {entry.piece && (
+                    <i className="fx-frontpiece fx-rise">
+                      <span>
+                        <MedievalPiece
+                          pieceType={entry.piece.pieceType}
+                          color={entry.piece.color}
+                        />
+                      </span>
+                    </i>
+                  )}
+                  <i className="fx-mound" />
+                  {[0, 1, 2, 3, 4, 5].map((n) => (
+                    <i
+                      key={`d${n}`}
+                      className="fx-dirt"
+                      style={
+                        {
+                          left: `${25 + n * 8}%`,
+                          "--dx": `${(n - 2.5) * 14}%`,
+                          "--d": `${n * 0.05}s`,
+                        } as CSSProperties
+                      }
+                    />
+                  ))}
+                </>
+              )}
+            </div>
           ))}
         </div>
       </div>
