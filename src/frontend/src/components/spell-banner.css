@@ -1,0 +1,111 @@
+/* === Spell banner — themed spell lettering over the middle of the board ===
+ * Fades in and out three times (1.5 s each), then stays invisible. The title
+ * lettering follows the palette; the small line below stays plain and
+ * readable. The scrim is a faint soft shadow so the lettering reads over
+ * both light and dark squares without hiding the pieces. */
+.spell-banner {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0 0.75rem;
+  text-align: center;
+  pointer-events: none;
+}
+.spell-banner-scrim {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 90%;
+  height: 34%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    ellipse at center,
+    oklch(var(--background) / 0.55) 0%,
+    transparent 70%
+  );
+  opacity: 0;
+  animation: spell-banner-pulse 1.5s ease-in-out 3 both;
+}
+.spell-banner-title,
+.spell-banner-sub {
+  position: relative;
+  opacity: 0;
+  animation: spell-banner-pulse 1.5s ease-in-out 3 both;
+}
+.spell-banner-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.5rem, 7.5vw, 3rem);
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  color: oklch(var(--foreground));
+  text-wrap: balance;
+}
+.spell-banner-sub {
+  max-width: 92%;
+  padding: 0.2rem 0.6rem;
+  border-radius: 0.5rem;
+  font-size: clamp(0.7rem, 2.6vw, 0.9rem);
+  line-height: 1.3;
+  color: oklch(var(--foreground));
+  background: oklch(var(--background) / 0.7);
+}
+@keyframes spell-banner-pulse {
+  0% { opacity: 0; transform: scale(0.94); }
+  35%, 60% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.03); }
+}
+@keyframes spell-banner-flicker {
+  50% { text-shadow: 0 0 2px #fff, 0 0 6px #ff2bd6; }
+}
+/* Dark — ghostly, drifting letters */
+.dark .spell-banner-title {
+  color: #dfeeff;
+  text-shadow: 0 0 14px #9cf, 0 0 34px #6af;
+  filter: url(#sb-ghost);
+}
+.dark .spell-banner-sub { font-style: italic; }
+/* Neon — 70s tube lettering */
+.dark-neon .spell-banner-title {
+  color: #fff;
+  text-shadow: 0 0 4px #fff, 0 0 10px #ff2bd6, 0 0 22px #ff2bd6,
+    0 0 44px #ff2bd6, 0 0 80px #b0f;
+  animation: spell-banner-pulse 1.5s ease-in-out 3 both,
+    spell-banner-flicker 0.18s steps(2) 8;
+}
+.dark-neon .spell-banner-sub {
+  color: #7ff;
+  text-shadow: 0 0 6px #0ff, 0 0 14px #0ff;
+}
+/* Fire — flame gradient with licking edges */
+.theme-fire .spell-banner-title {
+  background: linear-gradient(#fff6b0 0%, #ffcf3a 30%, #ff7a1a 65%, #d3220a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: url(#sb-flame) drop-shadow(0 0 8px #ff6a00);
+}
+/* Deep blue — rippling water */
+.theme-water .spell-banner-title {
+  background: linear-gradient(#e8f8ff, #6cc7ff 55%, #1a6fd0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: url(#sb-wave) drop-shadow(0 2px 6px #1b7fff);
+}
+/* Bubblegum — pastel green, rounded, white outline */
+.theme-bubblegum .spell-banner-title {
+  color: #a8ecc4;
+  -webkit-text-stroke: 3px #fff;
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 #5cc48c, 0 7px 16px rgba(60, 170, 110, 0.6);
+  letter-spacing: 0.08em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spell-banner-title { filter: none; }
+}

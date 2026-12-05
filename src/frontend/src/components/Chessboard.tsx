@@ -30,6 +30,7 @@ import {
   summonedSquares,
 } from "../lib/spell-fx";
 import { MedievalPiece } from "./MedievalPieces";
+import { MoveTrail } from "./MoveTrail";
 import { spellTypeLevel } from "../lib/spell-type-level";
 
 /**
@@ -925,9 +926,10 @@ export function Chessboard({
   useEffect(() => {
     if (!activeAnim || activeAnim.phase !== "end") return;
     const id = activeAnim.id;
+    // Must outlast the 700ms slide transition (see .piece-slide-end).
     const timeoutId = window.setTimeout(() => {
       setActiveAnim((prev) => (prev && prev.id === id ? null : prev));
-    }, 250);
+    }, 1100);
     return () => window.clearTimeout(timeoutId);
   }, [activeAnim]);
 
@@ -937,9 +939,18 @@ export function Chessboard({
   // is visual-only and always yields to polled state.
   useEffect(() => {
     if (!activeAnim) return;
-    if (animBoardRef.current !== null && animBoardRef.current !== board) {
-      setActiveAnim(null);
-      lastAnimIdRef.current = null;
+    // A poll that brings a new board reference does not cancel the slide (the
+    // slide lasts 700ms and polls arrive every 1.5s). It is cancelled only
+    // when the board stops showing the moved piece where the slide ends, for
+    // example because something captured it.
+    for (const sl of activeAnim.plan.slides) {
+      const endSq = activeAnim.reverse ? sl.from : sl.to;
+      const here = board[endSq];
+      if (!here || here.color !== sl.piece.color) {
+        setActiveAnim(null);
+        lastAnimIdRef.current = null;
+        return;
+      }
     }
   }, [board, activeAnim]);
 
@@ -1419,6 +1430,16 @@ export function Chessboard({
                 </span>
               ))}
             </div>
+          )}
+
+          {lastMove && cellSize > 0 && (
+            <MoveTrail
+              key={`trail-${lastMove.from}-${lastMove.to}`}
+              from={lastMove.from}
+              to={lastMove.to}
+              flipped={effectiveFlipped}
+              sizePx={boardPx}
+            />
           )}
 
           {/* Spell effects: fire, light and rise. Each is a clipped box the

@@ -19,10 +19,8 @@ import {
 import { BoardStatusHeader } from "../components/BoardStatusHeader";
 import { BoardTabPanel } from "../components/BoardTabPanel";
 import { BoardViewOverlay } from "../components/BoardViewOverlay";
-import {
-  BurnPlayToast,
-  type BurnPlayToastEntry,
-} from "../components/BurnPlayToast";
+import type { BurnPlayToastEntry } from "../components/BurnPlayToast";
+import { SpellBanner } from "../components/SpellBanner";
 import { CapturedTray } from "../components/CapturedTray";
 import { CelebrationOverlay } from "../components/CelebrationOverlay";
 import { Chessboard } from "../components/Chessboard";
@@ -621,11 +619,9 @@ function GameRoute() {
       // authoritative board renders.
       optimisticBaseRef.current = null;
       setOptimisticBoard(null);
-      // A new poll also cancels any in-flight animation so the board
-      // snaps to the authoritative state. The Chessboard's own cancel
-      // effect (animBoardRef !== board) handles this too, but clearing
-      // the trigger here ensures the prop is null on the next render.
-      setAnimation(null);
+      // A new poll no longer cancels an in-flight slide (it lasts 700ms and
+      // polls arrive every 1.5s). The Chessboard cancels it itself if the
+      // board stops showing the moved piece.
     }
   }, [polledBoard]);
 
@@ -1953,19 +1949,6 @@ function GameRoute() {
         />
       )}
 
-      {/* Burn-and-play toasts — a distinct alert for the burn-and-play
-       * event, mounted on the BOTTOM edge of the screen so it never
-       * collides with the exercise / drinking / opening toast containers
-       * (which all own the top edge). Driven by the backend's
-       * getShieldResolutionSnapshot().lastBurnAndPlay result, polled every
-       * 1500ms. Not gated on the game mode — a burn-and-play is a distinct
-       * event from the capture challenges. Mounted as a sibling of Layout
-       * (and of the other toast containers) so the Board card's
-       * overflow-hidden never clips the fixed container. */}
-      <BurnPlayToast
-        toasts={burnPlayToasts}
-        onClose={handleCloseBurnPlayToast}
-      />
 
       {/* "You were removed, tap to rejoin" banner. Shown only when the
        * backend reports the principal is not a logged-in player (a
@@ -2106,6 +2089,11 @@ function GameRoute() {
                       movePending={movePending || replaying}
                       kingAura={!replaying && phase === GamePhaseEnum.Playing}
                     />
+
+                    {/* Themed spell lettering over the middle of the board.
+                     * Replaces the old bottom-of-screen burn-and-play toast;
+                     * the toast state above still drives it. */}
+                    {!replaying && <SpellBanner toasts={burnPlayToasts} />}
 
                     {/* Board view overlay — covers ONLY the board squares
                      * (this `relative` wrapper is the same box as the board

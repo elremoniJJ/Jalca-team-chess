@@ -134,7 +134,7 @@ function castFailureText(result: BurnAndPlayResult): string {
   }
 }
 
-function resolutionText(result: BurnAndPlayResult): string {
+export function resolutionText(result: BurnAndPlayResult): string {
   const resolution = result.resolution;
   if (!resolution) {
     if (result.gameNumber !== undefined) {

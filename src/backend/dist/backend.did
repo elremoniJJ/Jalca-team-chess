@@ -184,7 +184,10 @@ type SpellCategory =
  };
 type SpellCastOutcome = 
  variant {
+   noBishop;
    noEffect;
+   noKnight;
+   noSquare;
    prevented;
    succeeded;
  };
@@ -357,6 +360,11 @@ type Pot =
    Ten;
    Thousand;
  };
+type PlayerSlain = 
+ record {
+   "principal": PseudoPrincipal;
+   slain: vec nat;
+ };
 type PlayerListEntry = 
  record {
    listPosition: nat;
@@ -403,6 +411,7 @@ type PieceType =
    Bishop;
    King;
    Knight;
+   Paladin;
    Pawn;
    Queen;
    Rook;
@@ -997,6 +1006,7 @@ service : {
   getNftsForOwner: (owner: text) -> (vec nat);
   getPastWinners: () -> (vec PastWinnerRow);
   getPbppInformation: () -> (vec PbppInformationEntry);
+  getPlayerSlain: () -> (vec PlayerSlain) query;
   getPrizeCanisterBalances: () -> (PrizeBalancesResult);
   getRealBets: () -> (vec RealBetRecord) query;
   getResignState: () -> (ResignState) query;

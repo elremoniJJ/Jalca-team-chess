@@ -490,6 +490,15 @@ type ApprovalState__688018647 =
     player : PseudoPrincipal__975791071;
     spender : Text
   };
+type ApprovalState__692956075 =
+  {
+    collection : Text;
+    granted : Bool;
+    grantedAt : Timestamp__627271647;
+    lastConsentError : ?Text;
+    player : PseudoPrincipal__724920232;
+    spender : Text
+  };
 type ApprovalState__727287754 =
   {
     collection : Text;
@@ -580,6 +589,15 @@ type ApprovalState__922109113 =
     player : PseudoPrincipal__599431897;
     spender : Text
   };
+type ApprovalState__92272655 =
+  {
+    collection : Text;
+    granted : Bool;
+    grantedAt : Timestamp__975007899;
+    lastConsentError : ?Text;
+    player : PseudoPrincipal__996042002;
+    spender : Text
+  };
 type ApprovalState__949610900 =
   {
     collection : Text;
@@ -612,10 +630,14 @@ type ApprovalStore__109241355 =
   {var states : [(PseudoPrincipal__822072467, ApprovalState__949610900)]};
 type ApprovalStore__134223827 =
   {var states : [(PseudoPrincipal__103809779, ApprovalState__1055188375)]};
+type ApprovalStore__152706404 =
+  {var states : [(PseudoPrincipal__996042002, ApprovalState__92272655)]};
 type ApprovalStore__162176420 =
   {var states : [(PseudoPrincipal__702707136, ApprovalState__455081860)]};
 type ApprovalStore__176193014 =
   {var states : [(PseudoPrincipal__72572427, ApprovalState__90707254)]};
+type ApprovalStore__206825435 =
+  {var states : [(PseudoPrincipal__724920232, ApprovalState__692956075)]};
 type ApprovalStore__226414903 =
   {var states : [(PseudoPrincipal__582238904, ApprovalState__746355735)]};
 type ApprovalStore__236621822 =
@@ -684,6 +706,11 @@ type ArchivedCompetition10__15203522 =
     placements : [ArchivedPlacement10__399631143];
     sunday : Timestamp__179660054
   };
+type ArchivedCompetition10__272946111 =
+  {
+    placements : [ArchivedPlacement10__591998870];
+    sunday : Timestamp__975007899
+  };
 type ArchivedCompetition10__302347535 =
   {
     placements : [ArchivedPlacement10__901734474];
@@ -723,6 +750,11 @@ type ArchivedCompetition10__761180469 =
   {
     placements : [ArchivedPlacement10__478771537];
     sunday : Timestamp__294070631
+  };
+type ArchivedCompetition10__769255310 =
+  {
+    placements : [ArchivedPlacement10__748900220];
+    sunday : Timestamp__627271647
   };
 type ArchivedCompetition10__935535086 =
   {
@@ -800,6 +832,12 @@ type ArchivedCompetition__732869546 =
     sunday : Timestamp__822161067;
     winner : ?ArchivedPlacement__166623193
   };
+type ArchivedCompetition__768028377 =
+  {
+    runnerUp : ?ArchivedPlacement__222623486;
+    sunday : Timestamp__975007899;
+    winner : ?ArchivedPlacement__222623486
+  };
 type ArchivedCompetition__856361157 =
   {
     runnerUp : ?ArchivedPlacement__485719964;
@@ -811,6 +849,12 @@ type ArchivedCompetition__869164811 =
     runnerUp : ?ArchivedPlacement__756764784;
     sunday : Timestamp__672896390;
     winner : ?ArchivedPlacement__756764784
+  };
+type ArchivedCompetition__917335273 =
+  {
+    runnerUp : ?ArchivedPlacement__649219539;
+    sunday : Timestamp__627271647;
+    winner : ?ArchivedPlacement__649219539
   };
 type ArchivedCompetition__924846013 =
   {
@@ -855,6 +899,22 @@ type ArchivedPlacement10__399631143 =
 type ArchivedPlacement10__478771537 =
   {displayName : Text; principal : Principal; rank : Nat; wins : Nat};
 type ArchivedPlacement10__494427821 =
+  {
+    displayName : Text;
+    principal : Principal;
+    prizeE8s : Nat;
+    rank : Nat;
+    wins : Nat
+  };
+type ArchivedPlacement10__591998870 =
+  {
+    displayName : Text;
+    principal : Principal;
+    prizeE8s : Nat;
+    rank : Nat;
+    wins : Nat
+  };
+type ArchivedPlacement10__748900220 =
   {
     displayName : Text;
     principal : Principal;
@@ -918,6 +978,8 @@ type ArchivedPlacement__166623193 =
   {displayName : Text; principal : Principal; wins : Nat};
 type ArchivedPlacement__193352325 =
   {displayName : Text; principal : Principal; wins : Nat};
+type ArchivedPlacement__222623486 =
+  {displayName : Text; principal : Principal; wins : Nat};
 type ArchivedPlacement__245140741 =
   {displayName : Text; principal : Principal; wins : Nat};
 type ArchivedPlacement__31482536 =
@@ -935,6 +997,8 @@ type ArchivedPlacement__485719964 =
 type ArchivedPlacement__601209406 =
   {displayName : Text; principal : Principal; wins : Nat};
 type ArchivedPlacement__621092877 =
+  {displayName : Text; principal : Principal; wins : Nat};
+type ArchivedPlacement__649219539 =
   {displayName : Text; principal : Principal; wins : Nat};
 type ArchivedPlacement__666879194 =
   {displayName : Text; principal : Principal; wins : Nat};
@@ -959,6 +1023,10 @@ type BallsColourFamily__210734394 =
 type BallsColourFamily__224085942 =
   {#Cloudy; #Fiery; #Grassy; #Sandy; #Wooden};
 type BallsColourFamily__22517448 =
+  {#Cloudy; #Fiery; #Grassy; #Sandy; #Wooden};
+type BallsColourFamily__229047781 =
+  {#Cloudy; #Fiery; #Grassy; #Sandy; #Wooden};
+type BallsColourFamily__242748060 =
   {#Cloudy; #Fiery; #Grassy; #Sandy; #Wooden};
 type BallsColourFamily__284917714 =
   {#Cloudy; #Fiery; #Grassy; #Sandy; #Wooden};
@@ -1007,6 +1075,7 @@ type BetGameResult__100542187 = {#Black; #Draw; #White};
 type BetGameResult__1023966504 = {#Black; #Draw; #White};
 type BetGameResult__1029732285 = {#Black; #Draw; #White};
 type BetGameResult__1035741832 = {#Black; #Draw; #White};
+type BetGameResult__125836812 = {#Black; #Draw; #White};
 type BetGameResult__132822470 = {#Black; #Draw; #White};
 type BetGameResult__222653713 = {#Black; #Draw; #White};
 type BetGameResult__233814987 = {#Black; #Draw; #White};
@@ -1030,6 +1099,7 @@ type BetGameResult__550528104 = {#Black; #Draw; #White};
 type BetGameResult__583263694 = {#Black; #Draw; #White};
 type BetGameResult__588724331 = {#Black; #Draw; #White};
 type BetGameResult__652826771 = {#Black; #Draw; #White};
+type BetGameResult__688587066 = {#Black; #Draw; #White};
 type BetGameResult__696167859 = {#Black; #Draw; #White};
 type BetGameResult__713431315 = {#Black; #Draw; #White};
 type BetGameResult__714322213 = {#Black; #Draw; #White};
@@ -1074,6 +1144,12 @@ type BetRecord__121094047 =
   };
 type BetRecord__139632010 =
   {bet : BetSubmission__76180095; id : Nat; timestamp : Timestamp__395156637};
+type BetRecord__189370614 =
+  {
+    bet : BetSubmission__755608846;
+    id : Nat;
+    timestamp : Timestamp__975007899
+  };
 type BetRecord__218513853 =
   {bet : BetSubmission__310002545; id : Nat; timestamp : Timestamp__37359645};
 type BetRecord__247816552 =
@@ -1191,6 +1267,12 @@ type BetRecord__639466722 =
     bet : BetSubmission__210587301;
     id : Nat;
     timestamp : Timestamp__136956946
+  };
+type BetRecord__650322437 =
+  {
+    bet : BetSubmission__211472028;
+    id : Nat;
+    timestamp : Timestamp__627271647
   };
 type BetRecord__701124915 =
   {
@@ -1436,6 +1518,15 @@ type BetStore__489076633 =
     var pbppCanisterPrincipal : Principal;
     var results : [var ResultRecord__47197217]
   };
+type BetStore__490922931 =
+  {
+    var bets : [var BetRecord__650322437];
+    var jalcaPrincipal : Principal;
+    var nextBetId : Nat;
+    var nextResultId : Nat;
+    var pbppCanisterPrincipal : Principal;
+    var results : [var ResultRecord__536792048]
+  };
 type BetStore__523726330 =
   {
     var bets : [var BetRecord__113699230];
@@ -1534,6 +1625,15 @@ type BetStore__684826018 =
     var nextResultId : Nat;
     var pbppCanisterPrincipal : Principal;
     var results : [var ResultRecord__948317978]
+  };
+type BetStore__72115280 =
+  {
+    var bets : [var BetRecord__189370614];
+    var jalcaPrincipal : Principal;
+    var nextBetId : Nat;
+    var nextResultId : Nat;
+    var pbppCanisterPrincipal : Principal;
+    var results : [var ResultRecord__619088281]
   };
 type BetStore__73356458 =
   {
@@ -1733,6 +1833,14 @@ type BetSubmission__210587301 =
     pot : Pot__691920971;
     prediction : Prediction__944138748
   };
+type BetSubmission__211472028 =
+  {
+    anonymous : Bool;
+    displayUsername : Text;
+    playerPrincipal : PseudoPrincipal__724920232;
+    pot : Pot__447358474;
+    prediction : Prediction__398532186
+  };
 type BetSubmission__221353731 =
   {
     anonymous : Bool;
@@ -1917,6 +2025,14 @@ type BetSubmission__74331058 =
     pot : Pot__546381074;
     prediction : Prediction__487667233
   };
+type BetSubmission__755608846 =
+  {
+    anonymous : Bool;
+    displayUsername : Text;
+    playerPrincipal : PseudoPrincipal__996042002;
+    pot : Pot__1064917795;
+    prediction : Prediction__820602611
+  };
 type BetSubmission__756935383 =
   {
     anonymous : Bool;
@@ -2034,6 +2150,7 @@ type BlockedSquare__515225367 = {owner : Team__339923660; square : Nat};
 type BlockedSquare__539338457 = {owner : Team__1050964374; square : Nat};
 type BlockedSquare__573327683 = {owner : Team__288167710; square : Nat};
 type BlockedSquare__573385965 = {owner : Team__853726795; square : Nat};
+type BlockedSquare__583221682 = {owner : Team__408216318; square : Nat};
 type BlockedSquare__597618639 = {owner : Team__464075009; square : Nat};
 type BlockedSquare__650562259 = {owner : Team__45076373; square : Nat};
 type BlockedSquare__706404410 = {owner : Team__48983588; square : Nat};
@@ -2043,8 +2160,11 @@ type BlockedSquare__796072695 = {owner : Team__827360850; square : Nat};
 type BlockedSquare__84804017 = {owner : Team__216220455; square : Nat};
 type BlockedSquare__901710355 = {owner : Team__556020933; square : Nat};
 type BlockedSquare__903468769 = {owner : Team__994747756; square : Nat};
+type BlockedSquare__913673887 = {owner : Team__883481337; square : Nat};
 type BlockedSquare__936829352 = {owner : Team__368651909; square : Nat};
 type BlockedSquare__961092418 = {owner : Team__667244466; square : Nat};
+type BotSlayerStore__304421882 =
+  {var items : Map__175655829<Principal, [Nat]>};
 type BurnAndPlayResultOld__169416956 =
   {
     appliedColour : ?BallsColourFamily__649568909;
@@ -2058,6 +2178,23 @@ type BurnAndPlayResultOld__169416956 =
     spellName : Text;
     team : Team__862464478;
     tokenId : Nat
+  };
+type BurnAndPlayResultOld__348150587 =
+  {
+    appliedColour : ?BallsColourFamily__229047781;
+    appliedOpponentImage : ?OpponentBoardImage__695895183;
+    castOutcome : ?SpellCastOutcomeOld__273838584;
+    gameNumber : ?Nat;
+    insufficientMaterial : Bool;
+    kind : SpellKind__236334727;
+    legacyReason : ?LegacyReason__668418988;
+    removedSquares : [Nat];
+    resolution : ?SpellResolution__872875891;
+    spellCheckWin : ?Team__408216318;
+    spellName : Text;
+    team : Team__408216318;
+    tokenId : Nat;
+    transformedSquares : [Nat]
   };
 type BurnAndPlayResultOld__596230062 =
   {
@@ -2229,6 +2366,23 @@ type BurnAndPlayResult__478700709 =
     spellName : Text;
     team : Team__637924588;
     tokenId : Nat
+  };
+type BurnAndPlayResult__492209422 =
+  {
+    appliedColour : ?BallsColourFamily__242748060;
+    appliedOpponentImage : ?OpponentBoardImage__687672735;
+    castOutcome : ?SpellCastOutcome__302294318;
+    gameNumber : ?Nat;
+    insufficientMaterial : Bool;
+    kind : SpellKind__852524969;
+    legacyReason : ?LegacyReason__120771878;
+    removedSquares : [Nat];
+    resolution : ?SpellResolution__688233867;
+    spellCheckWin : ?Team__883481337;
+    spellName : Text;
+    team : Team__883481337;
+    tokenId : Nat;
+    transformedSquares : [Nat]
   };
 type BurnAndPlayResult__507974254 =
   {
@@ -2409,6 +2563,23 @@ type BurnAndPlayResult__801094628 =
     tokenId : Nat;
     transformedSquares : [Nat]
   };
+type BurnAndPlayResult__806846084 =
+  {
+    appliedColour : ?BallsColourFamily__229047781;
+    appliedOpponentImage : ?OpponentBoardImage__695895183;
+    castOutcome : ?SpellCastOutcome__195352379;
+    gameNumber : ?Nat;
+    insufficientMaterial : Bool;
+    kind : SpellKind__236334727;
+    legacyReason : ?LegacyReason__668418988;
+    removedSquares : [Nat];
+    resolution : ?SpellResolution__872875891;
+    spellCheckWin : ?Team__408216318;
+    spellName : Text;
+    team : Team__408216318;
+    tokenId : Nat;
+    transformedSquares : [Nat]
+  };
 type BurnAndPlayResult__825448181 =
   {
     appliedColour : ?BallsColourFamily__140565470;
@@ -2456,6 +2627,13 @@ type BurnEffect__227837347 = {#major; #minor; #none};
 type BurnEffect__423806615 = {#major; #minor; #none};
 type BurnEffect__79474054 = {#major; #minor; #none};
 type BurnEffect__908709390 = {#major; #minor; #none};
+type BurnStateOld__950778439 =
+  {
+    var blackWindow : TeamWindowOld__654606247;
+    var burnOccurredThisTurn : Bool;
+    var burnedByTeam : ?Team__408216318;
+    var whiteWindow : TeamWindowOld__654606247
+  };
 type BurnState__1055633235 =
   {
     var blackWindow : TeamWindow__1041946711;
@@ -2603,6 +2781,13 @@ type BurnState__597745004 =
     var burnedByTeam : ?Team__954024912;
     var whiteWindow : TeamWindow__5866502
   };
+type BurnState__626120993 =
+  {
+    var blackWindow : TeamWindow__1049108778;
+    var burnOccurredThisTurn : Bool;
+    var burnedByTeam : ?Team__408216318;
+    var whiteWindow : TeamWindow__1049108778
+  };
 type BurnState__670972488 =
   {
     var blackWindow : TeamWindow__878031930;
@@ -2630,6 +2815,13 @@ type BurnState__79334434 =
     var burnOccurredThisTurn : Bool;
     var burnedByTeam : ?Team__456071295;
     var whiteWindow : TeamWindow__761014998
+  };
+type BurnState__802944855 =
+  {
+    var blackWindow : TeamWindow__904975582;
+    var burnOccurredThisTurn : Bool;
+    var burnedByTeam : ?Team__883481337;
+    var whiteWindow : TeamWindow__904975582
   };
 type BurnState__817967994 =
   {
@@ -2708,7 +2900,9 @@ type BurnState__977679928 =
     var burnedByTeam : ?Team__216220455;
     var whiteWindow : TeamWindow__824504701
   };
+type BurnStoreOld__536702547 = {var state : BurnStateOld__950778439};
 type BurnStore__1008976298 = {var state : BurnState__154634713};
+type BurnStore__1047128296 = {var state : BurnState__802944855};
 type BurnStore__10525470 = {var state : BurnState__446568779};
 type BurnStore__1058973024 = {var state : BurnState__521770318};
 type BurnStore__126533072 = {var state : BurnState__90020152};
@@ -2728,6 +2922,7 @@ type BurnStore__463531713 = {var state : BurnState__288742061};
 type BurnStore__494544834 = {var state : BurnState__974156119};
 type BurnStore__552221516 = {var state : BurnState__355269964};
 type BurnStore__579924043 = {var state : BurnState__597745004};
+type BurnStore__695262634 = {var state : BurnState__626120993};
 type BurnStore__740351556 = {var state : BurnState__163577595};
 type BurnStore__774696763 = {var state : BurnState__282473255};
 type BurnStore__809088619 = {var state : BurnState__670972488};
@@ -2749,11 +2944,13 @@ type BurnedSpellCategory__1060919765 = {#Balls; #Major; #Minor; #SubaoVe};
 type BurnedSpellCategory__168289406 = {#Balls; #Major; #Minor; #SubaoVe};
 type BurnedSpellCategory__196642777 = {#Major; #Minor; #SubaoVe};
 type BurnedSpellCategory__243516297 = {#Major; #Minor; #SubaoVe};
+type BurnedSpellCategory__2451665 = {#Balls; #Major; #Minor; #SubaoVe};
 type BurnedSpellCategory__250429904 = {#Balls; #Major; #Minor; #SubaoVe};
 type BurnedSpellCategory__281480601 = {#Balls; #Major; #Minor; #SubaoVe};
 type BurnedSpellCategory__313085111 = {#Balls; #Major; #Minor; #SubaoVe};
 type BurnedSpellCategory__324240539 = {#Major; #Minor; #SubaoVe};
 type BurnedSpellCategory__325420096 = {#Balls; #Major; #Minor; #SubaoVe};
+type BurnedSpellCategory__369205971 = {#Balls; #Major; #Minor; #SubaoVe};
 type BurnedSpellCategory__385512737 = {#Major; #Minor; #SubaoVe};
 type BurnedSpellCategory__394178974 = {#Balls; #Major; #Minor; #SubaoVe};
 type BurnedSpellCategory__404278453 = {#Balls; #Major; #Minor; #SubaoVe};
@@ -2780,6 +2977,14 @@ type BurnedSpellCategory__928281274 = {#Balls; #Major; #Minor; #SubaoVe};
 type BurnedSpellCategory__934224453 = {#Balls; #Major; #Minor; #SubaoVe};
 type BurnedSpellCategory__957177497 = {#Balls; #Major; #Minor; #SubaoVe};
 type BurnedSpellCategory__962881544 = {#Balls; #Major; #Minor; #SubaoVe};
+type BurnedSpellOld__472810931 =
+  {
+    category : BurnedSpellCategory__369205971;
+    gameNumber : Nat;
+    outcome : SpellCastOutcomeOld__273838584;
+    spellName : Text;
+    team : Team__408216318
+  };
 type BurnedSpell__1037043454 =
   {
     category : BurnedSpellCategory__55465761;
@@ -2875,6 +3080,14 @@ type BurnedSpell__296130559 =
     spellName : Text;
     team : Team__464075009
   };
+type BurnedSpell__312667502 =
+  {
+    category : BurnedSpellCategory__369205971;
+    gameNumber : Nat;
+    outcome : SpellCastOutcome__195352379;
+    spellName : Text;
+    team : Team__408216318
+  };
 type BurnedSpell__318096484 =
   {
     category : BurnedSpellCategory__250429904;
@@ -2933,6 +3146,14 @@ type BurnedSpell__455505959 =
     gameNumber : Nat;
     spellName : Text;
     team : Team__448336671
+  };
+type BurnedSpell__49780715 =
+  {
+    category : BurnedSpellCategory__2451665;
+    gameNumber : Nat;
+    outcome : SpellCastOutcome__302294318;
+    spellName : Text;
+    team : Team__883481337
   };
 type BurnedSpell__528181812 =
   {
@@ -3381,6 +3602,7 @@ type ChatStore__924806208 = {var items : [var ChatMessage__319697884]};
 type ChatStore__92708930 = {var items : [var ChatMessage__77907272]};
 type ChatStore__969160457 = {var items : [var ChatMessage__121533891]};
 type ChatStore__971549332 = {var items : [var ChatMessage__212374698]};
+type ClaimState__1071058400 = {#claimable; #paid; #paying};
 type ClaimState__309962512 = {#claimable; #paid; #paying};
 type ClaimState__315890458 = {#claimable; #paid; #paying};
 type ClaimState__428396808 = {#claimable; #paid; #paying};
@@ -3389,6 +3611,7 @@ type ClaimState__645405981 = {#claimable; #paid; #paying};
 type ClaimState__653943007 = {#claimable; #paid; #paying};
 type ClaimState__711970252 = {#claimable; #paid; #paying};
 type ClaimState__861941132 = {#claimable; #paid; #paying};
+type ClaimState__885523838 = {#claimable; #paid; #paying};
 type ClaimState__890235305 = {#claimable; #paid; #paying};
 type ClaimState__916094744 = {#claimable; #paid; #paying};
 type ClaimState__957097192 = {#claimable; #paid; #paying};
@@ -3407,6 +3630,8 @@ type CompArchive10Store__293196204 =
   {var items : [var ArchivedCompetition10__682236808]};
 type CompArchive10Store__320131767 =
   {var items : [var ArchivedCompetition10__935535086]};
+type CompArchive10Store__329297155 =
+  {var items : [var ArchivedCompetition10__272946111]};
 type CompArchive10Store__382085742 =
   {var items : [var ArchivedCompetition10__939024214]};
 type CompArchive10Store__497727810 =
@@ -3417,6 +3642,8 @@ type CompArchive10Store__808557831 =
   {var items : [var ArchivedCompetition10__361559436]};
 type CompArchive10Store__827130124 =
   {var items : [var ArchivedCompetition10__15203522]};
+type CompArchive10Store__92669076 =
+  {var items : [var ArchivedCompetition10__769255310]};
 type CompArchive10Store__970756204 =
   {var items : [var ArchivedCompetition10__302347535]};
 type CompArchiveStore__1018400030 =
@@ -3429,12 +3656,16 @@ type CompArchiveStore__14935829 =
   {var items : [var ArchivedCompetition__323518948]};
 type CompArchiveStore__238883923 =
   {var items : [var ArchivedCompetition__461230761]};
+type CompArchiveStore__272800107 =
+  {var items : [var ArchivedCompetition__917335273]};
 type CompArchiveStore__421559519 =
   {var items : [var ArchivedCompetition__1024099918]};
 type CompArchiveStore__42375172 =
   {var items : [var ArchivedCompetition__129622082]};
 type CompArchiveStore__482105071 =
   {var items : [var ArchivedCompetition__559726111]};
+type CompArchiveStore__490201073 =
+  {var items : [var ArchivedCompetition__768028377]};
 type CompArchiveStore__491919185 =
   {var items : [var ArchivedCompetition__368992811]};
 type CompArchiveStore__557253608 =
@@ -3465,6 +3696,10 @@ type CompFinalize10Marker__532658017 =
   {var lastFinalizedSunday : Timestamp__597014062};
 type CompFinalize10Marker__540968174 =
   {var lastFinalizedSunday : Timestamp__294070631};
+type CompFinalize10Marker__585593502 =
+  {var lastFinalizedSunday : Timestamp__627271647};
+type CompFinalize10Marker__643242043 =
+  {var lastFinalizedSunday : Timestamp__975007899};
 type CompFinalize10Marker__797544623 =
   {var lastFinalizedSunday : Timestamp__543537598};
 type CompFinalize10Marker__908640915 =
@@ -3485,8 +3720,12 @@ type CompFinalizeMarker__236105521 =
   {var lastFinalizedSunday : Timestamp__908579785};
 type CompFinalizeMarker__310596287 =
   {var lastFinalizedSunday : Timestamp__507838382};
+type CompFinalizeMarker__397193249 =
+  {var lastFinalizedSunday : Timestamp__627271647};
 type CompFinalizeMarker__446517358 =
   {var lastFinalizedSunday : Timestamp__672896390};
+type CompFinalizeMarker__458037539 =
+  {var lastFinalizedSunday : Timestamp__975007899};
 type CompFinalizeMarker__472610842 =
   {var lastFinalizedSunday : Timestamp__574889372};
 type CompFinalizeMarker__610686194 =
@@ -3499,6 +3738,7 @@ type CompFinalizeMarker__750791961 =
   {var lastFinalizedSunday : Timestamp__179660054};
 type CompFinalizeMarker__850165678 =
   {var lastFinalizedSunday : Timestamp__597014062};
+type CompWinEntry__153411018 = {displayName : Text; order : Nat; wins : Nat};
 type CompWinEntry__155668404 = {displayName : Text; order : Nat; wins : Nat};
 type CompWinEntry__261572083 = {displayName : Text; order : Nat; wins : Nat};
 type CompWinEntry__334452859 = {displayName : Text; order : Nat; wins : Nat};
@@ -3508,6 +3748,7 @@ type CompWinEntry__600424773 = {displayName : Text; order : Nat; wins : Nat};
 type CompWinEntry__632932871 = {displayName : Text; order : Nat; wins : Nat};
 type CompWinEntry__641618957 = {displayName : Text; order : Nat; wins : Nat};
 type CompWinEntry__696071431 = {displayName : Text; order : Nat; wins : Nat};
+type CompWinEntry__703419063 = {displayName : Text; order : Nat; wins : Nat};
 type CompWinEntry__750408170 = {displayName : Text; order : Nat; wins : Nat};
 type CompWinEntry__80005339 = {displayName : Text; order : Nat; wins : Nat};
 type CompWinEntry__870430479 = {displayName : Text; order : Nat; wins : Nat};
@@ -3539,6 +3780,11 @@ type CompWinStore__241194679 =
     var items : Map__175655829<Principal, CompWinEntry__995681516>;
     var nextOrder : Nat
   };
+type CompWinStore__249115680 =
+  {
+    var items : Map__175655829<Principal, CompWinEntry__703419063>;
+    var nextOrder : Nat
+  };
 type CompWinStore__249817822 =
   {
     var items : Map__175655829<Principal, CompWinEntry__80005339>;
@@ -3552,6 +3798,11 @@ type CompWinStore__327389945 =
 type CompWinStore__449701259 =
   {
     var items : Map__175655829<Principal, CompWinEntry__261572083>;
+    var nextOrder : Nat
+  };
+type CompWinStore__722973976 =
+  {
+    var items : Map__175655829<Principal, CompWinEntry__153411018>;
     var nextOrder : Nat
   };
 type CompWinStore__732010278 =
@@ -3586,6 +3837,16 @@ type CompWinStore__965359916 =
   };
 type Data__1061330525<K, V> =
   {var count : Nat__565224867; kvs : [var ?(K, V)]};
+type DrinkingAssignmentOld__102649356 =
+  {
+    capturedPiece : PieceTypeOld__1025899309;
+    drinks : Nat;
+    index : Nat;
+    lostTeam : Team__408216318;
+    moveIndex : Nat;
+    timestamp : Timestamp__627271647;
+    trigger : ?TriggerType__428325363
+  };
 type DrinkingAssignment__1003014842 =
   {
     capturedPiece : PieceType__811147121;
@@ -4043,6 +4304,16 @@ type DrinkingAssignment__719328177 =
     timestamp : Timestamp__796185484;
     trigger : ?TriggerType__1006224119
   };
+type DrinkingAssignment__750051202 =
+  {
+    capturedPiece : PieceType__549281373;
+    drinks : Nat;
+    index : Nat;
+    lostTeam : Team__408216318;
+    moveIndex : Nat;
+    timestamp : Timestamp__627271647;
+    trigger : ?TriggerType__428325363
+  };
 type DrinkingAssignment__760733179 =
   {
     capturedPiece : PieceType__1013202353;
@@ -4171,6 +4442,16 @@ type DrinkingAssignment__94481515 =
     timestamp : Timestamp__484678676;
     trigger : ?TriggerType__549708885
   };
+type DrinkingAssignment__946474133 =
+  {
+    capturedPiece : PieceType__274668513;
+    drinks : Nat;
+    index : Nat;
+    lostTeam : Team__883481337;
+    moveIndex : Nat;
+    timestamp : Timestamp__975007899;
+    trigger : ?TriggerType__957987173
+  };
 type DrinkingAssignment__947141564 =
   {
     capturedPiece : PieceType__753962950;
@@ -4191,8 +4472,12 @@ type DrinkingAssignment__979018825 =
     timestamp : Timestamp__1045906;
     trigger : ?TriggerType__702684166
   };
+type DrinkingStoreOld__772318560 =
+  {var items : [var DrinkingAssignmentOld__102649356]};
 type DrinkingStore__1015792064 =
   {var items : [var DrinkingAssignment__134439416]};
+type DrinkingStore__1059461134 =
+  {var items : [var DrinkingAssignment__750051202]};
 type DrinkingStore__156156321 =
   {var items : [var DrinkingAssignment__633659235]};
 type DrinkingStore__163275524 =
@@ -4241,6 +4526,8 @@ type DrinkingStore__376754543 =
   {var items : [var DrinkingAssignment__208437345]};
 type DrinkingStore__380426458 =
   {var items : [var DrinkingAssignment__1038797544]};
+type DrinkingStore__40868658 =
+  {var items : [var DrinkingAssignment__946474133]};
 type DrinkingStore__44068071 =
   {var items : [var DrinkingAssignment__848649945]};
 type DrinkingStore__455726315 =
@@ -4326,6 +4613,8 @@ type EndState__173423896 = {#Checkmate; #Draw; #Stalemate; #Timeout};
 type EndState__199514573 = {#Checkmate; #Draw; #Stalemate; #Timeout};
 type EndState__229450240 =
   {#Checkmate; #Draw; #InsufficientMaterial; #Stalemate; #Timeout};
+type EndState__235410297 =
+  {#Checkmate; #Draw; #InsufficientMaterial; #Stalemate; #Timeout};
 type EndState__245324570 = {#Checkmate; #Draw; #Stalemate; #Timeout};
 type EndState__245416473 = {#Checkmate; #Draw; #Stalemate; #Timeout};
 type EndState__251429263 = {#Checkmate; #Draw; #Stalemate; #Timeout};
@@ -4351,6 +4640,8 @@ type EndState__44759625 =
   {#Checkmate; #Draw; #InsufficientMaterial; #Stalemate; #Timeout};
 type EndState__449388283 = {#Checkmate; #Draw; #Stalemate; #Timeout};
 type EndState__472369662 = {#Checkmate; #Draw; #Stalemate; #Timeout};
+type EndState__476405219 =
+  {#Checkmate; #Draw; #InsufficientMaterial; #Stalemate; #Timeout};
 type EndState__481009802 = {#Checkmate; #Draw; #Stalemate; #Timeout};
 type EndState__484731808 = {#Checkmate; #Draw; #Stalemate; #Timeout};
 type EndState__489374206 = {#Checkmate; #Draw; #Stalemate; #Timeout};
@@ -4402,6 +4693,17 @@ type EndState__933572322 =
   {#Checkmate; #Draw; #InsufficientMaterial; #Stalemate; #Timeout};
 type EndState__937710482 = {#Checkmate; #Draw; #Stalemate; #Timeout};
 type EndState__964965899 = {#Checkmate; #Draw; #Stalemate; #Timeout};
+type ExerciseAssignmentOld__539281565 =
+  {
+    capturedPiece : PieceTypeOld__1025899309;
+    exercise : ExerciseKind__1056787476;
+    index : Nat;
+    lostTeam : Team__408216318;
+    moveIndex : Nat;
+    reps : Nat;
+    timestamp : Timestamp__627271647;
+    trigger : ?TriggerType__428325363
+  };
 type ExerciseAssignment__1003191802 =
   {
     capturedPiece : PieceType__960519988;
@@ -4518,6 +4820,17 @@ type ExerciseAssignment__223742216 =
     reps : Nat;
     timestamp : Timestamp__796185484;
     trigger : ?TriggerType__1006224119
+  };
+type ExerciseAssignment__246132667 =
+  {
+    capturedPiece : PieceType__549281373;
+    exercise : ExerciseKind__1056787476;
+    index : Nat;
+    lostTeam : Team__408216318;
+    moveIndex : Nat;
+    reps : Nat;
+    timestamp : Timestamp__627271647;
+    trigger : ?TriggerType__428325363
   };
 type ExerciseAssignment__260985075 =
   {
@@ -4754,6 +5067,17 @@ type ExerciseAssignment__523997869 =
     reps : Nat;
     timestamp : Timestamp__1034516341;
     trigger : ?TriggerType__780249514
+  };
+type ExerciseAssignment__543286572 =
+  {
+    capturedPiece : PieceType__274668513;
+    exercise : ExerciseKind__718163885;
+    index : Nat;
+    lostTeam : Team__883481337;
+    moveIndex : Nat;
+    reps : Nat;
+    timestamp : Timestamp__975007899;
+    trigger : ?TriggerType__957987173
   };
 type ExerciseAssignment__549443806 =
   {
@@ -5099,6 +5423,8 @@ type ExerciseKind__1050520717 =
   {#Cartwheel; #Crunches; #NinjaRoll; #PushUps; #Squats};
 type ExerciseKind__1050810999 =
   {#Cartwheel; #Crunches; #NinjaRoll; #PushUps; #Squats};
+type ExerciseKind__1056787476 =
+  {#Cartwheel; #Crunches; #NinjaRoll; #PushUps; #Squats};
 type ExerciseKind__106661233 =
   {#Cartwheel; #Crunches; #NinjaRoll; #PushUps; #Squats};
 type ExerciseKind__1066974814 =
@@ -5183,6 +5509,8 @@ type ExerciseKind__650691201 =
   {#Cartwheel; #Crunches; #NinjaRoll; #PushUps; #Squats};
 type ExerciseKind__66145011 =
   {#Cartwheel; #Crunches; #NinjaRoll; #PushUps; #Squats};
+type ExerciseKind__718163885 =
+  {#Cartwheel; #Crunches; #NinjaRoll; #PushUps; #Squats};
 type ExerciseKind__735354046 = {#Crunches; #PushUps; #Squats};
 type ExerciseKind__738531351 =
   {#Cartwheel; #Crunches; #NinjaRoll; #PushUps; #Squats};
@@ -5214,6 +5542,8 @@ type ExerciseKind__959768325 =
 type ExerciseKind__980004822 =
   {#Cartwheel; #Crunches; #NinjaRoll; #PushUps; #Squats};
 type ExerciseKind__999285747 = {#Crunches; #PushUps; #Squats};
+type ExerciseStoreOld__796596902 =
+  {var items : [var ExerciseAssignmentOld__539281565]};
 type ExerciseStore__1001954035 =
   {var items : [var ExerciseAssignment__745324899]};
 type ExerciseStore__1019012697 =
@@ -5232,6 +5562,8 @@ type ExerciseStore__185858455 =
   {var items : [var ExerciseAssignment__96442098]};
 type ExerciseStore__187420154 =
   {var items : [var ExerciseAssignment__896796645]};
+type ExerciseStore__225482287 =
+  {var items : [var ExerciseAssignment__246132667]};
 type ExerciseStore__232999303 =
   {var items : [var ExerciseAssignment__759462747]};
 type ExerciseStore__240954416 =
@@ -5332,6 +5664,8 @@ type ExerciseStore__922559478 =
   {var items : [var ExerciseAssignment__48296551]};
 type ExerciseStore__927117414 =
   {var items : [var ExerciseAssignment__65069892]};
+type ExerciseStore__944961913 =
+  {var items : [var ExerciseAssignment__543286572]};
 type ExerciseStore__949900651 =
   {var items : [var ExerciseAssignment__649118737]};
 type ExerciseStore__957864215 =
@@ -5345,6 +5679,7 @@ type ExplosiveSquare__1020154974 = {owner : Team__480052028; square : Nat};
 type ExplosiveSquare__1023752095 = {owner : Team__827360850; square : Nat};
 type ExplosiveSquare__1028020753 = {owner : Team__994747756; square : Nat};
 type ExplosiveSquare__1046786530 = {owner : Team__368651909; square : Nat};
+type ExplosiveSquare__1053434042 = {owner : Team__408216318; square : Nat};
 type ExplosiveSquare__166853418 = {owner : Team__788119337; square : Nat};
 type ExplosiveSquare__225824316 = {owner : Team__45076373; square : Nat};
 type ExplosiveSquare__25341886 = {owner : Team__319445889; square : Nat};
@@ -5359,6 +5694,7 @@ type ExplosiveSquare__385033835 = {owner : Team__376390355; square : Nat};
 type ExplosiveSquare__396544344 = {owner : Team__155693542; square : Nat};
 type ExplosiveSquare__460745245 = {owner : Team__728647715; square : Nat};
 type ExplosiveSquare__503226438 = {owner : Team__448336671; square : Nat};
+type ExplosiveSquare__512760259 = {owner : Team__883481337; square : Nat};
 type ExplosiveSquare__523127476 = {owner : Team__216220455; square : Nat};
 type ExplosiveSquare__526475912 = {owner : Team__307228698; square : Nat};
 type ExplosiveSquare__539521039 = {owner : Team__234895447; square : Nat};
@@ -5396,6 +5732,7 @@ type FinalBoardState__115495088 = [?Text];
 type FinalBoardState__116756349 = [?Text];
 type FinalBoardState__156202845 = [?Text];
 type FinalBoardState__160778431 = [?Text];
+type FinalBoardState__169753992 = [?Text];
 type FinalBoardState__175722321 = [?Text];
 type FinalBoardState__191814909 = [?Text];
 type FinalBoardState__206246960 = [?Text];
@@ -5440,6 +5777,7 @@ type FinalBoardState__740035920 = [?Text];
 type FinalBoardState__745947820 = [?Text];
 type FinalBoardState__792779691 = [?Text];
 type FinalBoardState__793103458 = [?Text];
+type FinalBoardState__798046582 = [?Text];
 type FinalBoardState__828643268 = [?Text];
 type FinalBoardState__851289735 = [?Text];
 type FinalBoardState__854042080 = [?Text];
@@ -5484,10 +5822,12 @@ type GamePhase__393892232 = {#Celebration; #Draw; #Paused; #Playing};
 type GamePhase__40660739 = {#Celebration; #Draw; #Paused; #Playing};
 type GamePhase__407291102 = {#Celebration; #Draw; #Paused; #Playing};
 type GamePhase__416433942 = {#Celebration; #Draw; #Paused; #Playing};
+type GamePhase__425287760 = {#Celebration; #Draw; #Paused; #Playing};
 type GamePhase__430961811 = {#Celebration; #Draw; #Paused; #Playing};
 type GamePhase__433503833 = {#Celebration; #Draw; #Paused; #Playing};
 type GamePhase__454510385 = {#Celebration; #Draw; #Paused; #Playing};
 type GamePhase__505880080 = {#Celebration; #Draw; #Paused; #Playing};
+type GamePhase__511186683 = {#Celebration; #Draw; #Paused; #Playing};
 type GamePhase__521871934 = {#Celebration; #Draw; #Paused; #Playing};
 type GamePhase__526543539 = {#Celebration; #Draw; #Paused; #Playing};
 type GamePhase__537828144 = {#Celebration; #Draw; #Paused; #Playing};
@@ -5557,6 +5897,7 @@ type GameResult__432106381 = {#BlackWin; #Draw; #WhiteWin};
 type GameResult__436062795 = {#BlackWin; #Draw; #WhiteWin};
 type GameResult__450926716 = {#BlackWin; #Draw; #WhiteWin};
 type GameResult__473908831 = {#BlackWin; #Draw; #WhiteWin};
+type GameResult__475693223 = {#BlackWin; #Draw; #WhiteWin};
 type GameResult__484400039 = {#BlackWin; #Draw; #WhiteWin};
 type GameResult__485790262 = {#BlackWin; #Draw; #WhiteWin};
 type GameResult__487683599 = {#BlackWin; #Draw; #WhiteWin};
@@ -5585,6 +5926,7 @@ type GameResult__804413141 = {#BlackWin; #Draw; #WhiteWin};
 type GameResult__807671129 = {#BlackWin; #Draw; #WhiteWin};
 type GameResult__842580079 = {#BlackWin; #Draw; #WhiteWin};
 type GameResult__856013369 = {#BlackWin; #Draw; #WhiteWin};
+type GameResult__861346306 = {#BlackWin; #Draw; #WhiteWin};
 type GameResult__864699708 = {#BlackWin; #Draw; #WhiteWin};
 type GameResult__866623768 = {#BlackWin; #Draw; #WhiteWin};
 type GameResult__866927594 = {#BlackWin; #Draw; #WhiteWin};
@@ -5640,6 +5982,19 @@ type GameSettingsSnapshot__1045971440 =
     spellUse : SpellUse__298518426;
     standardCount : Nat;
     startingPosition : StartingPosition__732828485
+  };
+type GameSettingsSnapshot__22293889 =
+  {
+    ninetySecondCount : Nat;
+    oneMinuteCount : Nat;
+    randomCount : Nat;
+    spellOffCount : Nat;
+    spellOnCount : Nat;
+    spellUse : SpellUse__647715646;
+    standardCount : Nat;
+    startingPosition : StartingPosition__8785950;
+    turnDuration : TurnDuration__628407693;
+    twoMinuteCount : Nat
   };
 type GameSettingsSnapshot__268537322 =
   {
@@ -5747,6 +6102,19 @@ type GameSettingsSnapshot__701718998 =
     spellUse : SpellUse__734448431;
     standardCount : Nat;
     startingPosition : StartingPosition__45905416
+  };
+type GameSettingsSnapshot__713841078 =
+  {
+    ninetySecondCount : Nat;
+    oneMinuteCount : Nat;
+    randomCount : Nat;
+    spellOffCount : Nat;
+    spellOnCount : Nat;
+    spellUse : SpellUse__782400288;
+    standardCount : Nat;
+    startingPosition : StartingPosition__860384637;
+    turnDuration : TurnDuration__1050816633;
+    twoMinuteCount : Nat
   };
 type GameSettingsSnapshot__721195032 =
   {
@@ -5899,6 +6267,23 @@ type GameSettingsSnapshot__973992111 =
     spellUse : SpellUse__593744294;
     standardCount : Nat;
     startingPosition : StartingPosition__918549819
+  };
+type GameStateOld__536321688 =
+  {
+    var board : [?PieceOld__825189129];
+    var celebrationEndTime : ?Timestamp__627271647;
+    var currentTurn : Team__408216318;
+    var gameNumber : Nat;
+    var gamePhase : GamePhase__425287760;
+    var moveMakerPrincipal : ?PseudoPrincipal__724920232;
+    var openingName : ?Text;
+    var spellBoardState : SpellBoardState__465528502;
+    var spellUseEnabled : Bool;
+    var spellWinName : ?Text;
+    var turnDuration : TurnDuration__1050816633;
+    var turnStartTime : Timestamp__627271647;
+    var turnTimeLimitMs : Nat;
+    var winner : ?Team__408216318
   };
 type GameStateOld__740404154 =
   {
@@ -6111,6 +6496,23 @@ type GameState__190154390 =
     var turnTimeLimitMs : Nat;
     var winner : ?Team__331693848
   };
+type GameState__198382389 =
+  {
+    var board : [?Piece__329914510];
+    var celebrationEndTime : ?Timestamp__975007899;
+    var currentTurn : Team__883481337;
+    var gameNumber : Nat;
+    var gamePhase : GamePhase__511186683;
+    var moveMakerPrincipal : ?PseudoPrincipal__996042002;
+    var openingName : ?Text;
+    var spellBoardState : SpellBoardState__723281814;
+    var spellUseEnabled : Bool;
+    var spellWinName : ?Text;
+    var turnDuration : TurnDuration__628407693;
+    var turnStartTime : Timestamp__975007899;
+    var turnTimeLimitMs : Nat;
+    var winner : ?Team__883481337
+  };
 type GameState__216113975 =
   {
     var board : [?Piece__18424002];
@@ -6257,6 +6659,23 @@ type GameState__32142564 =
     var turnStartTime : Timestamp__914412562;
     var turnTimeLimitMs : Nat;
     var winner : ?Team__424341705
+  };
+type GameState__352974345 =
+  {
+    var board : [?Piece__1067585059];
+    var celebrationEndTime : ?Timestamp__627271647;
+    var currentTurn : Team__408216318;
+    var gameNumber : Nat;
+    var gamePhase : GamePhase__425287760;
+    var moveMakerPrincipal : ?PseudoPrincipal__724920232;
+    var openingName : ?Text;
+    var spellBoardState : SpellBoardState__465528502;
+    var spellUseEnabled : Bool;
+    var spellWinName : ?Text;
+    var turnDuration : TurnDuration__1050816633;
+    var turnStartTime : Timestamp__627271647;
+    var turnTimeLimitMs : Nat;
+    var winner : ?Team__408216318
   };
 type GameState__366001183 =
   {
@@ -6849,6 +7268,8 @@ type GuaranteedEntry__334458095 =
   {betVerified : Bool; username : Text; walletAddress : ?Text};
 type GuaranteedEntry__372412550 =
   {betVerified : Bool; username : Text; walletAddress : ?Text};
+type GuaranteedEntry__552141785 =
+  {betVerified : Bool; username : Text; walletAddress : ?Text};
 type GuaranteedEntry__597020388 =
   {betVerified : Bool; username : Text; walletAddress : ?Text};
 type GuaranteedEntry__600151888 =
@@ -6866,6 +7287,8 @@ type GuaranteedEntry__811976364 =
 type GuaranteedEntry__826641789 =
   {betVerified : Bool; username : Text; walletAddress : ?Text};
 type GuaranteedEntry__828555752 =
+  {betVerified : Bool; username : Text; walletAddress : ?Text};
+type GuaranteedEntry__835927685 =
   {betVerified : Bool; username : Text; walletAddress : ?Text};
 type GuaranteedEntry__888040935 =
   {betVerified : Bool; username : Text; walletAddress : ?Text};
@@ -6885,6 +7308,8 @@ type GuaranteedStore__399155734 =
   {var items : Map__175655829<Text, GuaranteedEntry__750428164>};
 type GuaranteedStore__402676968 =
   {var items : Map__175655829<Text, GuaranteedEntry__888040935>};
+type GuaranteedStore__409266159 =
+  {var items : Map__175655829<Text, GuaranteedEntry__835927685>};
 type GuaranteedStore__477699038 =
   {var items : Map__175655829<Text, GuaranteedEntry__372412550>};
 type GuaranteedStore__509862977 =
@@ -6901,6 +7326,8 @@ type GuaranteedStore__781618397 =
   {var items : Map__175655829<Text, GuaranteedEntry__922932221>};
 type GuaranteedStore__787492392 =
   {var items : Map__175655829<Text, GuaranteedEntry__107280893>};
+type GuaranteedStore__807588078 =
+  {var items : Map__175655829<Text, GuaranteedEntry__552141785>};
 type GuaranteedStore__836665774 =
   {var items : Map__175655829<Text, GuaranteedEntry__597020388>};
 type GuaranteedStore__898656703 =
@@ -6921,6 +7348,8 @@ type InviteState__464757981 =
     var invitedPrincipal : ?PseudoPrincipal__892591502;
     var openTeam : ?Team__542983561
   };
+type KickKey__100900191 =
+  {kicker : PseudoPrincipal__724920232; target : PseudoPrincipal__724920232};
 type KickKey__1030810107 =
   {kicker : PseudoPrincipal__259717439; target : PseudoPrincipal__259717439};
 type KickKey__1035225345 =
@@ -6937,6 +7366,8 @@ type KickKey__263608063 =
   {kicker : PseudoPrincipal__793639867; target : PseudoPrincipal__793639867};
 type KickKey__269943051 =
   {kicker : PseudoPrincipal__72572427; target : PseudoPrincipal__72572427};
+type KickKey__368615597 =
+  {kicker : PseudoPrincipal__996042002; target : PseudoPrincipal__996042002};
 type KickKey__424734512 =
   {kicker : PseudoPrincipal__582238904; target : PseudoPrincipal__582238904};
 type KickKey__43404053 =
@@ -7002,12 +7433,16 @@ type KickStore__1021060706 =
   {var votes : Map__175655829<KickKey__73386640, KickVote__1011909741>};
 type KickStore__141916024 =
   {var votes : Map__175655829<KickKey__1030810107, KickVote__752071797>};
+type KickStore__163328219 =
+  {var votes : Map__175655829<KickKey__100900191, KickVote__28638262>};
 type KickStore__163610041 =
   {var votes : Map__175655829<KickKey__5039493, KickVote__406456902>};
 type KickStore__194742868 =
   {var votes : Map__175655829<KickKey__565386700, KickVote__47436323>};
 type KickStore__211537337 =
   {var votes : Map__175655829<KickKey__758970192, KickVote__693828215>};
+type KickStore__276945443 =
+  {var votes : Map__175655829<KickKey__368615597, KickVote__511768615>};
 type KickStore__288535782 =
   {var votes : Map__175655829<KickKey__521731846, KickVote__1051673388>};
 type KickStore__295564106 =
@@ -7086,6 +7521,8 @@ type KickVote__190634019 =
   {kicker : PseudoPrincipal__948224568; target : PseudoPrincipal__948224568};
 type KickVote__285114375 =
   {kicker : PseudoPrincipal__458924693; target : PseudoPrincipal__458924693};
+type KickVote__28638262 =
+  {kicker : PseudoPrincipal__724920232; target : PseudoPrincipal__724920232};
 type KickVote__318347149 =
   {kicker : PseudoPrincipal__158359050; target : PseudoPrincipal__158359050};
 type KickVote__36819208 =
@@ -7115,6 +7552,8 @@ type KickVote__493467575 =
   {kicker : PseudoPrincipal__822072467; target : PseudoPrincipal__822072467};
 type KickVote__506215038 =
   {kicker : PseudoPrincipal__367286748; target : PseudoPrincipal__367286748};
+type KickVote__511768615 =
+  {kicker : PseudoPrincipal__996042002; target : PseudoPrincipal__996042002};
 type KickVote__511812750 =
   {kicker : PseudoPrincipal__582238904; target : PseudoPrincipal__582238904};
 type KickVote__592586675 =
@@ -7156,6 +7595,8 @@ type LegacyReason__1063432988 =
   {#keysAbsent; #keysDisagree; #readFailed; #wrongType};
 type LegacyReason__113899125 =
   {#keysAbsent; #keysDisagree; #readFailed; #wrongType};
+type LegacyReason__120771878 =
+  {#keysAbsent; #keysDisagree; #readFailed; #wrongType};
 type LegacyReason__133825387 =
   {#keysAbsent; #keysDisagree; #readFailed; #wrongType};
 type LegacyReason__164316386 =
@@ -7181,6 +7622,8 @@ type LegacyReason__573082495 =
 type LegacyReason__573143673 =
   {#keysAbsent; #keysDisagree; #readFailed; #wrongType};
 type LegacyReason__643709657 =
+  {#keysAbsent; #keysDisagree; #readFailed; #wrongType};
+type LegacyReason__668418988 =
   {#keysAbsent; #keysDisagree; #readFailed; #wrongType};
 type LegacyReason__72304216 =
   {#keysAbsent; #keysDisagree; #readFailed; #wrongType};
@@ -7461,6 +7904,17 @@ type MintAttempt__357839979 =
     outcome : MintOutcome__108984150;
     recipientRole : RecipientRole__203834430;
     recipientTeam : Team__216220455;
+    recipientUsername : Text;
+    recipientWalletAddress : Text
+  };
+type MintAttempt__381903977 =
+  {
+    attemptedAt : Timestamp__627271647;
+    gameNumber : Nat;
+    id : Nat;
+    outcome : MintOutcome__1052595399;
+    recipientRole : RecipientRole__1065408018;
+    recipientTeam : Team__408216318;
     recipientUsername : Text;
     recipientWalletAddress : Text
   };
@@ -7856,6 +8310,17 @@ type MintAttempt__983385435 =
     recipientUsername : Text;
     recipientWalletAddress : Text
   };
+type MintAttempt__987211116 =
+  {
+    attemptedAt : Timestamp__975007899;
+    gameNumber : Nat;
+    id : Nat;
+    outcome : MintOutcome__555572551;
+    recipientRole : RecipientRole__652891190;
+    recipientTeam : Team__883481337;
+    recipientUsername : Text;
+    recipientWalletAddress : Text
+  };
 type MintMetadata__1005074065 =
   {
     concludedAt : Timestamp__499843640;
@@ -8166,6 +8631,21 @@ type MintMetadata__362143555 =
     recipientUsername : Text;
     recipientWalletAddress : Text
   };
+type MintMetadata__372826572 =
+  {
+    concludedAt : Timestamp__975007899;
+    endState : EndState__476405219;
+    finalBoardState : FinalBoardState__169753992;
+    gameNumber : Nat;
+    gameResult : GameResult__475693223;
+    moveCount : Nat;
+    recipientRole : RecipientRole__652891190;
+    recipientTeam : Team__883481337;
+    recipientUsername : Text;
+    recipientWalletAddress : Text;
+    spellId : Nat;
+    spellName : Text
+  };
 type MintMetadata__398037701 =
   {
     concludedAt : Timestamp__6236420;
@@ -8395,6 +8875,21 @@ type MintMetadata__721486248 =
     moveCount : Nat;
     recipientRole : RecipientRole__361322697;
     recipientTeam : Team__954024912;
+    recipientUsername : Text;
+    recipientWalletAddress : Text;
+    spellId : Nat;
+    spellName : Text
+  };
+type MintMetadata__722769704 =
+  {
+    concludedAt : Timestamp__627271647;
+    endState : EndState__235410297;
+    finalBoardState : FinalBoardState__798046582;
+    gameNumber : Nat;
+    gameResult : GameResult__861346306;
+    moveCount : Nat;
+    recipientRole : RecipientRole__1065408018;
+    recipientTeam : Team__408216318;
     recipientUsername : Text;
     recipientWalletAddress : Text;
     spellId : Nat;
@@ -8717,6 +9212,8 @@ type MintMetadata__996851210 =
   };
 type MintOutcome__1028704422 =
   {#failed : Text; #skipped : Text; #succeeded : {tokenId : Nat}};
+type MintOutcome__1052595399 =
+  {#failed : Text; #skipped : Text; #succeeded : {tokenId : Nat}};
 type MintOutcome__108984150 =
   {#failed : Text; #skipped : Text; #succeeded : {tokenId : Nat}};
 type MintOutcome__110208451 =
@@ -8776,6 +9273,8 @@ type MintOutcome__5328439 =
 type MintOutcome__5356835 =
   {#failed : Text; #skipped : Text; #succeeded : {tokenId : Nat}};
 type MintOutcome__53883227 =
+  {#failed : Text; #skipped : Text; #succeeded : {tokenId : Nat}};
+type MintOutcome__555572551 =
   {#failed : Text; #skipped : Text; #succeeded : {tokenId : Nat}};
 type MintOutcome__575076299 =
   {#failed : Text; #skipped : Text; #succeeded : {tokenId : Nat}};
@@ -9657,6 +10156,38 @@ type NewActor__694455010 =
     voteSnapshotStore : VoteSnapshotStore__330274745;
     voteStore : VoteStore__396683186
   };
+type NewActor__699896734 =
+  {
+    accessControlState : AccessControlState__201339279;
+    approvalStore : ApprovalStore__152706404;
+    betStore : BetStore__72115280;
+    botSlayerStore : BotSlayerStore__304421882;
+    burnStore : BurnStore__1047128296;
+    compArchive10Store : CompArchive10Store__329297155;
+    compArchiveStore : CompArchiveStore__490201073;
+    compFinalize10Marker : CompFinalize10Marker__643242043;
+    compFinalizeMarker : CompFinalizeMarker__458037539;
+    compWinStore : CompWinStore__249115680;
+    drinkingStore : DrinkingStore__40868658;
+    exerciseStore : ExerciseStore__944961913;
+    var gameState : GameState__198382389;
+    guaranteedStore : GuaranteedStore__807588078;
+    kickStore : KickStore__276945443;
+    nftStore : NftStore__736935186;
+    pbppInformationStore : PbppInformationStore__964170594;
+    players : PlayerStore__102131825;
+    prizeAllocationStore : PrizeAllocationStore__275957882;
+    prizeCanisterConfig : PrizeCanisterConfig__1024850403;
+    prizeClaimStore : PrizeClaimStore__342997681;
+    realBetStore : RealBetStore__641634135;
+    recorder : RecorderStore__982613082;
+    rosterBindings : RosterBindingStore__807911603;
+    shieldResolutionStore : ShieldResolutionStore__307160815;
+    storyStore : StoryStore__774740545;
+    voteSnapshotStore : VoteSnapshotStore__548476796;
+    voteStore : VoteStore__534829795;
+    winnerStore : WinnerStore__865508193
+  };
 type NewActor__703055714 =
   {
     chat : ChatStore__835132495;
@@ -9830,6 +10361,37 @@ type NewActor__82153597 =
     players : PlayerStore__10169187;
     recorder : RecorderStore__87168850;
     voteStore : VoteStore__784326473
+  };
+type NewActor__830922635 =
+  {
+    accessControlState : AccessControlState__201339279;
+    approvalStore : ApprovalStore__206825435;
+    betStore : BetStore__490922931;
+    burnStore : BurnStore__695262634;
+    compArchive10Store : CompArchive10Store__92669076;
+    compArchiveStore : CompArchiveStore__272800107;
+    compFinalize10Marker : CompFinalize10Marker__585593502;
+    compFinalizeMarker : CompFinalizeMarker__397193249;
+    compWinStore : CompWinStore__722973976;
+    drinkingStore : DrinkingStore__1059461134;
+    exerciseStore : ExerciseStore__225482287;
+    var gameState : GameState__352974345;
+    guaranteedStore : GuaranteedStore__409266159;
+    kickStore : KickStore__163328219;
+    nftStore : NftStore__247736072;
+    pbppInformationStore : PbppInformationStore__156355839;
+    players : PlayerStore__671820392;
+    prizeAllocationStore : PrizeAllocationStore__806709093;
+    prizeCanisterConfig : PrizeCanisterConfig__878093073;
+    prizeClaimStore : PrizeClaimStore__554858549;
+    realBetStore : RealBetStore__516557376;
+    recorder : RecorderStore__351202194;
+    rosterBindings : RosterBindingStore__964750401;
+    shieldResolutionStore : ShieldResolutionStore__946309539;
+    storyStore : StoryStore__1068244885;
+    voteSnapshotStore : VoteSnapshotStore__1067336751;
+    voteStore : VoteStore__490852892;
+    winnerStore : WinnerStore__634909173
   };
 type NewActor__86843465 =
   {
@@ -10706,6 +11268,13 @@ type NftRecord__32563725 =
     owner : Principal;
     tokenId : Nat
   };
+type NftRecord__339387355 =
+  {
+    metadata : MintMetadata__722769704;
+    mintedAt : Timestamp__627271647;
+    owner : Principal;
+    tokenId : Nat
+  };
 type NftRecord__356298402 =
   {
     metadata : MintMetadata__1071566617;
@@ -10871,6 +11440,13 @@ type NftRecord__805138141 =
   {
     metadata : MintMetadata__1047753141;
     mintedAt : Timestamp__944417201;
+    owner : Principal;
+    tokenId : Nat
+  };
+type NftRecord__805510290 =
+  {
+    metadata : MintMetadata__372826572;
+    mintedAt : Timestamp__975007899;
     owner : Principal;
     tokenId : Nat
   };
@@ -11105,6 +11681,13 @@ type NftStore__231561995 =
     var nextTokenId : Nat;
     var nfts : [var NftRecord__614850710]
   };
+type NftStore__247736072 =
+  {
+    var mintAttempts : [var MintAttempt__381903977];
+    var nextMintAttemptId : Nat;
+    var nextTokenId : Nat;
+    var nfts : [var NftRecord__339387355]
+  };
 type NftStore__248475446 =
   {
     var mintAttempts : [var MintAttempt__875236966];
@@ -11307,6 +11890,13 @@ type NftStore__734624544 =
     var nextMintAttemptId : Nat;
     var nextTokenId : Nat;
     var nfts : [var NftRecord__889799203]
+  };
+type NftStore__736935186 =
+  {
+    var mintAttempts : [var MintAttempt__987211116];
+    var nextMintAttemptId : Nat;
+    var nextTokenId : Nat;
+    var nfts : [var NftRecord__805510290]
   };
 type NftStore__762489728 =
   {
@@ -11674,6 +12264,37 @@ type OldActor__18382205 =
     players : OldPlayerStore__802295374;
     recorder : RecorderStore__41244517
   };
+type OldActor__196791473 =
+  {
+    accessControlState : AccessControlState__201339279;
+    approvalStore : ApprovalStore__206825435;
+    betStore : BetStore__490922931;
+    burnStore : BurnStoreOld__536702547;
+    compArchive10Store : CompArchive10Store__92669076;
+    compArchiveStore : CompArchiveStore__272800107;
+    compFinalize10Marker : CompFinalize10Marker__585593502;
+    compFinalizeMarker : CompFinalizeMarker__397193249;
+    compWinStore : CompWinStore__722973976;
+    drinkingStore : DrinkingStoreOld__772318560;
+    exerciseStore : ExerciseStoreOld__796596902;
+    var gameState : GameStateOld__536321688;
+    guaranteedStore : GuaranteedStore__409266159;
+    kickStore : KickStore__163328219;
+    nftStore : NftStore__247736072;
+    pbppInformationStore : PbppInformationStore__156355839;
+    players : PlayerStore__671820392;
+    prizeAllocationStore : PrizeAllocationStore__806709093;
+    prizeCanisterConfig : PrizeCanisterConfig__878093073;
+    prizeClaimStore : PrizeClaimStore__554858549;
+    realBetStore : RealBetStore__516557376;
+    recorder : RecorderStoreOld__937377550;
+    rosterBindings : RosterBindingStore__964750401;
+    shieldResolutionStore : ShieldResolutionStoreOld__621741180;
+    storyStore : StoryStore__1068244885;
+    voteSnapshotStore : VoteSnapshotStore__1067336751;
+    voteStore : VoteStore__490852892;
+    winnerStore : WinnerStore__634909173
+  };
 type OldActor__196800469 =
   {
     adviceStore : AdviceStore__121085962;
@@ -12033,6 +12654,37 @@ type OldActor__496931928 =
     nftStore : NftStore__645891352;
     players : OldPlayerStore__686814538;
     recorder : RecorderStore__458760746
+  };
+type OldActor__497271115 =
+  {
+    accessControlState : AccessControlState__201339279;
+    approvalStore : ApprovalStore__152706404;
+    betStore : BetStore__72115280;
+    burnStore : BurnStore__1047128296;
+    compArchive10Store : CompArchive10Store__329297155;
+    compArchiveStore : CompArchiveStore__490201073;
+    compFinalize10Marker : CompFinalize10Marker__643242043;
+    compFinalizeMarker : CompFinalizeMarker__458037539;
+    compWinStore : CompWinStore__249115680;
+    drinkingStore : DrinkingStore__40868658;
+    exerciseStore : ExerciseStore__944961913;
+    var gameState : GameState__198382389;
+    guaranteedStore : GuaranteedStore__807588078;
+    kickStore : KickStore__276945443;
+    nftStore : NftStore__736935186;
+    pbppInformationStore : PbppInformationStore__964170594;
+    players : PlayerStore__102131825;
+    prizeAllocationStore : PrizeAllocationStore__275957882;
+    prizeCanisterConfig : PrizeCanisterConfig__1024850403;
+    prizeClaimStore : PrizeClaimStore__342997681;
+    realBetStore : RealBetStore__641634135;
+    recorder : RecorderStore__982613082;
+    rosterBindings : RosterBindingStore__807911603;
+    shieldResolutionStore : ShieldResolutionStore__307160815;
+    storyStore : StoryStore__774740545;
+    voteSnapshotStore : VoteSnapshotStore__548476796;
+    voteStore : VoteStore__534829795;
+    winnerStore : WinnerStore__865508193
   };
 type OldActor__508535367 =
   {
@@ -13350,6 +14002,8 @@ type OpponentBoardImage__536620183 = {#Hairy; #Shiny; #Veiny};
 type OpponentBoardImage__622127631 = {#Hairy; #Shiny; #Veiny};
 type OpponentBoardImage__670736332 = {#Hairy; #Shiny; #Veiny};
 type OpponentBoardImage__686515399 = {#Hairy; #Shiny; #Veiny};
+type OpponentBoardImage__687672735 = {#Hairy; #Shiny; #Veiny};
+type OpponentBoardImage__695895183 = {#Hairy; #Shiny; #Veiny};
 type OpponentBoardImage__705652343 = {#Hairy; #Shiny; #Veiny};
 type OpponentBoardImage__714444683 = {#Hairy; #Shiny; #Veiny};
 type OpponentBoardImage__724514830 = {#Hairy; #Shiny; #Veiny};
@@ -13384,6 +14038,7 @@ type Outcome__417398473 = {#black; #draw; #white};
 type Outcome__422870137 = {#black; #draw; #white};
 type Outcome__425420641 = {#black; #draw; #white};
 type Outcome__489673724 = {#black; #draw; #white};
+type Outcome__529405328 = {#black; #draw; #white};
 type Outcome__545803906 = {#black; #draw; #white};
 type Outcome__553628529 = {#black; #draw; #white};
 type Outcome__568045671 = {#black; #draw; #white};
@@ -13392,6 +14047,7 @@ type Outcome__615253452 = {#black; #draw; #white};
 type Outcome__666089243 = {#black; #draw; #white};
 type Outcome__700267939 = {#black; #draw; #white};
 type Outcome__748084119 = {#black; #draw; #white};
+type Outcome__761528184 = {#black; #draw; #white};
 type Outcome__783651792 = {#black; #draw; #white};
 type Outcome__814196770 = {#black; #draw; #white};
 type Outcome__922148607 = {#black; #draw; #white};
@@ -13400,6 +14056,8 @@ type Outcome__950405340 = {#black; #draw; #white};
 type Outcome__966713691 = {#black; #draw; #white};
 type PbppInformationEntry__1004971027 =
   {content : Text; timestamp : Timestamp__842421839};
+type PbppInformationEntry__1013511118 =
+  {content : Text; timestamp : Timestamp__627271647};
 type PbppInformationEntry__114141196 =
   {content : Text; timestamp : Timestamp__294070631};
 type PbppInformationEntry__12754882 =
@@ -13476,6 +14134,8 @@ type PbppInformationEntry__733134338 =
   {content : Text; timestamp : Timestamp__118973604};
 type PbppInformationEntry__744193945 =
   {content : Text; timestamp : Timestamp__944417201};
+type PbppInformationEntry__840471524 =
+  {content : Text; timestamp : Timestamp__975007899};
 type PbppInformationEntry__913221647 =
   {content : Text; timestamp : Timestamp__396415402};
 type PbppInformationEntry__925322 =
@@ -13500,6 +14160,8 @@ type PbppInformationStore__13192294 =
   {var entries : [var PbppInformationEntry__464816820]};
 type PbppInformationStore__138084085 =
   {var entries : [var PbppInformationEntry__599351050]};
+type PbppInformationStore__156355839 =
+  {var entries : [var PbppInformationEntry__1013511118]};
 type PbppInformationStore__16898400 =
   {var entries : [var PbppInformationEntry__695000932]};
 type PbppInformationStore__209463482 =
@@ -13568,18 +14230,29 @@ type PbppInformationStore__938432480 =
   {var entries : [var PbppInformationEntry__342127210]};
 type PbppInformationStore__94012255 =
   {var entries : [var PbppInformationEntry__483412305]};
+type PbppInformationStore__964170594 =
+  {var entries : [var PbppInformationEntry__840471524]};
 type PbppInformationStore__989256388 =
   {var entries : [var PbppInformationEntry__33135714]};
 type PbppInformationStore__994246692 =
   {var entries : [var PbppInformationEntry__1004971027]};
 type PieceOld__763641861 =
   {color : Team__376390355; pieceType : PieceType__945113532};
+type PieceOld__825189129 =
+  {
+    color : Team__408216318;
+    pieceType : PieceTypeOld__1025899309;
+    summoned : Bool
+  };
+type PieceTypeOld__1025899309 =
+  {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__1000633432 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__1013202353 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__1027270184 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__1031701751 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__1042831654 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
-type PieceType__1047742984 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
+type PieceType__1047742984 =
+  {#Bishop; #King; #Knight; #Paladin; #Pawn; #Queen; #Rook};
 type PieceType__1052001786 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__105318806 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__1053871601 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
@@ -13589,18 +14262,22 @@ type PieceType__196347381 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__234391948 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__243918522 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__253053517 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
+type PieceType__274668513 =
+  {#Bishop; #King; #Knight; #Paladin; #Pawn; #Queen; #Rook};
 type PieceType__286796955 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__295753245 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__297543622 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__311401809 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__341288312 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
-type PieceType__347161864 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
+type PieceType__347161864 =
+  {#Bishop; #King; #Knight; #Paladin; #Pawn; #Queen; #Rook};
 type PieceType__364672333 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__382172798 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__382480663 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__39310008 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__417937493 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
-type PieceType__43906903 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
+type PieceType__43906903 =
+  {#Bishop; #King; #Knight; #Paladin; #Pawn; #Queen; #Rook};
 type PieceType__451988831 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__471630894 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__473967800 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
@@ -13612,7 +14289,10 @@ type PieceType__532609966 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__532878253 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__533429411 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__539438511 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
-type PieceType__547651282 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
+type PieceType__547651282 =
+  {#Bishop; #King; #Knight; #Paladin; #Pawn; #Queen; #Rook};
+type PieceType__549281373 =
+  {#Bishop; #King; #Knight; #Paladin; #Pawn; #Queen; #Rook};
 type PieceType__569253067 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__57737434 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
 type PieceType__612887046 = {#Bishop; #King; #Knight; #Pawn; #Queen; #Rook};
@@ -13663,6 +14343,12 @@ type Piece__103586731 =
   };
 type Piece__1041185029 =
   {color : Team__199585349; pieceType : PieceType__1013202353};
+type Piece__1067585059 =
+  {
+    color : Team__408216318;
+    pieceType : PieceType__549281373;
+    summoned : Bool
+  };
 type Piece__108804673 =
   {color : Team__308414325; pieceType : PieceType__767418973};
 type Piece__110850059 =
@@ -13709,6 +14395,12 @@ type Piece__302032798 =
   {color : Team__288167710; pieceType : PieceType__105318806};
 type Piece__304332472 =
   {color : Team__368651909; pieceType : PieceType__85268515};
+type Piece__329914510 =
+  {
+    color : Team__883481337;
+    pieceType : PieceType__274668513;
+    summoned : Bool
+  };
 type Piece__347437892 =
   {color : Team__792742525; pieceType : PieceType__417937493};
 type Piece__356961729 =
@@ -13868,6 +14560,14 @@ type PlayerListEntry__112969029 =
     listPosition : Nat;
     principal : PseudoPrincipal__259717439;
     team : Team__44498014;
+    username : Text;
+    walletAddress : ?Text
+  };
+type PlayerListEntry__114005665 =
+  {
+    listPosition : Nat;
+    principal : PseudoPrincipal__724920232;
+    team : Team__408216318;
     username : Text;
     walletAddress : ?Text
   };
@@ -14222,6 +14922,14 @@ type PlayerListEntry__685882484 =
     username : Text;
     walletAddress : ?Text
   };
+type PlayerListEntry__686780486 =
+  {
+    listPosition : Nat;
+    principal : PseudoPrincipal__996042002;
+    team : Team__883481337;
+    username : Text;
+    walletAddress : ?Text
+  };
 type PlayerListEntry__698860651 =
   {
     listPosition : Nat;
@@ -14409,6 +15117,7 @@ type PlayerStore__1003434071 = {var items : [var Player__489035841]};
 type PlayerStore__1007287868 = {var items : [var Player__680907743]};
 type PlayerStore__1008207733 = {var items : [var Player__543573615]};
 type PlayerStore__10169187 = {var items : [var Player__139075474]};
+type PlayerStore__102131825 = {var items : [var Player__792482467]};
 type PlayerStore__1027722742 = {var items : [var Player__874511019]};
 type PlayerStore__1033173232 = {var items : [var Player__275512201]};
 type PlayerStore__1040289857 = {var items : [var Player__890405540]};
@@ -14451,6 +15160,7 @@ type PlayerStore__573809444 = {var items : [var Player__1022401621]};
 type PlayerStore__579152227 = {var items : [var Player__625559121]};
 type PlayerStore__618798891 = {var items : [var Player__363121026]};
 type PlayerStore__636073498 = {var items : [var Player__290828763]};
+type PlayerStore__671820392 = {var items : [var Player__798771878]};
 type PlayerStore__690302475 = {var items : [var Player__299343052]};
 type PlayerStore__697911878 = {var items : [var Player__968246645]};
 type PlayerStore__723785988 = {var items : [var Player__786137617]};
@@ -15054,6 +15764,34 @@ type Player__786137617 =
     var walletAddress : ?Text;
     var walletSource : WalletSource__381275468
   };
+type Player__792482467 =
+  {
+    var isBot : Bool;
+    var isFresh : Bool;
+    var isInactive : Bool;
+    var isMoveMaker : Bool;
+    var lastPing : Timestamp__975007899;
+    principal : PseudoPrincipal__996042002;
+    var team : Team__883481337;
+    var turnsThisGame : Nat;
+    var username : Text;
+    var walletAddress : ?Text;
+    var walletSource : WalletSource__183943976
+  };
+type Player__798771878 =
+  {
+    var isBot : Bool;
+    var isFresh : Bool;
+    var isInactive : Bool;
+    var isMoveMaker : Bool;
+    var lastPing : Timestamp__627271647;
+    principal : PseudoPrincipal__724920232;
+    var team : Team__408216318;
+    var turnsThisGame : Nat;
+    var username : Text;
+    var walletAddress : ?Text;
+    var walletSource : WalletSource__287550519
+  };
 type Player__826961451 =
   {
     var isFresh : Bool;
@@ -15191,6 +15929,7 @@ type Pot__1034800730 = {#Hundred; #One; #Ten; #Thousand};
 type Pot__1034902299 = {#Hundred; #One; #Ten; #Thousand};
 type Pot__1043497059 = {#Hundred; #One; #Ten; #Thousand};
 type Pot__1060323119 = {#Hundred; #One; #Ten; #Thousand};
+type Pot__1064917795 = {#Hundred; #One; #Ten; #Thousand};
 type Pot__109236918 = {#Hundred; #One; #Ten; #Thousand};
 type Pot__151605903 = {#Hundred; #One; #Ten; #Thousand};
 type Pot__162458775 = {#Hundred; #One; #Ten; #Thousand};
@@ -15208,6 +15947,7 @@ type Pot__414035108 = {#Hundred; #One; #Ten; #Thousand};
 type Pot__426335698 = {#Hundred; #One; #Ten; #Thousand};
 type Pot__430770212 = {#Hundred; #One; #Ten; #Thousand};
 type Pot__433509862 = {#Hundred; #One; #Ten; #Thousand};
+type Pot__447358474 = {#Hundred; #One; #Ten; #Thousand};
 type Pot__514986052 = {#Hundred; #One; #Ten; #Thousand};
 type Pot__544724524 = {#Hundred; #One; #Ten; #Thousand};
 type Pot__546381074 = {#Hundred; #One; #Ten; #Thousand};
@@ -15248,6 +15988,7 @@ type Prediction__314526880 = {#Black; #Draw; #White};
 type Prediction__352946764 = {#Black; #Draw; #White};
 type Prediction__379581117 = {#Black; #Draw; #White};
 type Prediction__389475652 = {#Black; #Draw; #White};
+type Prediction__398532186 = {#Black; #Draw; #White};
 type Prediction__421261477 = {#Black; #Draw; #White};
 type Prediction__487667233 = {#Black; #Draw; #White};
 type Prediction__502578696 = {#Black; #Draw; #White};
@@ -15268,6 +16009,7 @@ type Prediction__702624221 = {#Black; #Draw; #White};
 type Prediction__706497940 = {#Black; #Draw; #White};
 type Prediction__814067552 = {#Black; #Draw; #White};
 type Prediction__819592405 = {#Black; #Draw; #White};
+type Prediction__820602611 = {#Black; #Draw; #White};
 type Prediction__823950475 = {#Black; #Draw; #White};
 type Prediction__824280992 = {#Black; #Draw; #White};
 type Prediction__902828846 = {#Black; #Draw; #White};
@@ -15281,6 +16023,8 @@ type PrizeAllocationStore__115473274 =
   {var items : [(Timestamp__217098674, PrizeAllocation__429244264)]};
 type PrizeAllocationStore__241340965 =
   {var items : [(Timestamp__574889372, PrizeAllocation__330648145)]};
+type PrizeAllocationStore__275957882 =
+  {var items : [(Timestamp__975007899, PrizeAllocation__415808838)]};
 type PrizeAllocationStore__300322113 =
   {var items : [(Timestamp__179660054, PrizeAllocation__810713674)]};
 type PrizeAllocationStore__335809674 =
@@ -15291,6 +16035,8 @@ type PrizeAllocationStore__596841887 =
   {var items : [(Timestamp__597014062, PrizeAllocation__495465741)]};
 type PrizeAllocationStore__672409344 =
   {var items : [(Timestamp__37359645, PrizeAllocation__57053438)]};
+type PrizeAllocationStore__806709093 =
+  {var items : [(Timestamp__627271647, PrizeAllocation__161112547)]};
 type PrizeAllocationStore__883106967 =
   {var items : [(Timestamp__908579785, PrizeAllocation__773969805)]};
 type PrizeAllocationStore__934294204 =
@@ -15303,6 +16049,13 @@ type PrizeAllocation__1058180456 =
     poolE8s : Nat;
     rankPrizesE8s : [Nat];
     sunday : Timestamp__672896390
+  };
+type PrizeAllocation__161112547 =
+  {
+    firstPrizeE8s : Nat;
+    poolE8s : Nat;
+    rankPrizesE8s : [Nat];
+    sunday : Timestamp__627271647
   };
 type PrizeAllocation__330648145 =
   {
@@ -15317,6 +16070,13 @@ type PrizeAllocation__361640243 =
     poolE8s : Nat;
     rankPrizesE8s : [Nat];
     sunday : Timestamp__543537598
+  };
+type PrizeAllocation__415808838 =
+  {
+    firstPrizeE8s : Nat;
+    poolE8s : Nat;
+    rankPrizesE8s : [Nat];
+    sunday : Timestamp__975007899
   };
 type PrizeAllocation__429244264 =
   {
@@ -15381,6 +16141,7 @@ type PrizeAllocation__810713674 =
     rankPrizesE8s : [Nat];
     sunday : Timestamp__179660054
   };
+type PrizeCanisterConfig__1024850403 = {var principal : Principal};
 type PrizeCanisterConfig__151368904 = {var principal : Principal};
 type PrizeCanisterConfig__174423404 = {var principal : Principal};
 type PrizeCanisterConfig__303346262 = {var principal : Principal};
@@ -15391,6 +16152,7 @@ type PrizeCanisterConfig__664729744 = {var principal : Principal};
 type PrizeCanisterConfig__707454238 = {var principal : Principal};
 type PrizeCanisterConfig__709396707 = {var principal : Principal};
 type PrizeCanisterConfig__85756453 = {var principal : Principal};
+type PrizeCanisterConfig__878093073 = {var principal : Principal};
 type PrizeClaimStore__1072043266 =
   {var items : [(Timestamp__543537598, Nat, PrizeClaim__469759635)]};
 type PrizeClaimStore__244237156 =
@@ -15399,6 +16161,10 @@ type PrizeClaimStore__3099969 =
   {var items : [(Timestamp__6236420, Nat, PrizeClaim__297604165)]};
 type PrizeClaimStore__31848748 =
   {var items : [(Timestamp__574889372, Nat, PrizeClaim__1053007590)]};
+type PrizeClaimStore__342997681 =
+  {var items : [(Timestamp__975007899, Nat, PrizeClaim__946333331)]};
+type PrizeClaimStore__554858549 =
+  {var items : [(Timestamp__627271647, Nat, PrizeClaim__698830926)]};
 type PrizeClaimStore__605272473 =
   {var items : [(Timestamp__396415402, Nat, PrizeClaim__676109415)]};
 type PrizeClaimStore__606848519 =
@@ -15481,6 +16247,16 @@ type PrizeClaim__676109415 =
     recipient : ?Principal;
     state : ClaimState__639187905
   };
+type PrizeClaim__698830926 =
+  {
+    amountE8s : Nat;
+    blockIndex : ?Nat;
+    competition : Timestamp__627271647;
+    manualCheck : Bool;
+    rank : Nat;
+    recipient : ?Principal;
+    state : ClaimState__885523838
+  };
 type PrizeClaim__722535443 =
   {
     amountE8s : Nat;
@@ -15520,6 +16296,16 @@ type PrizeClaim__93415166 =
     rank : Nat;
     recipient : ?Principal;
     state : ClaimState__645405981
+  };
+type PrizeClaim__946333331 =
+  {
+    amountE8s : Nat;
+    blockIndex : ?Nat;
+    competition : Timestamp__975007899;
+    manualCheck : Bool;
+    rank : Nat;
+    recipient : ?Principal;
+    state : ClaimState__1071058400
   };
 type PseudoPrincipal__103809779 = Text;
 type PseudoPrincipal__1040261354 = Text;
@@ -15569,6 +16355,7 @@ type PseudoPrincipal__688808723 = Text;
 type PseudoPrincipal__702707136 = Text;
 type PseudoPrincipal__718035651 = Text;
 type PseudoPrincipal__72333311 = Text;
+type PseudoPrincipal__724920232 = Text;
 type PseudoPrincipal__72572427 = Text;
 type PseudoPrincipal__755439839 = Text;
 type PseudoPrincipal__772190300 = Text;
@@ -15596,6 +16383,7 @@ type PseudoPrincipal__975791071 = Text;
 type PseudoPrincipal__978193927 = Text;
 type PseudoPrincipal__985380337 = Text;
 type PseudoPrincipal__99079886 = Text;
+type PseudoPrincipal__996042002 = Text;
 type RealBetRecord__1020429075 =
   {bet : RealBet__867951322; id : Nat; timestamp : Timestamp__118973604};
 type RealBetRecord__1023117797 =
@@ -15618,6 +16406,8 @@ type RealBetRecord__361498207 =
   {bet : RealBet__865756598; id : Nat; timestamp : Timestamp__507838382};
 type RealBetRecord__365114259 =
   {bet : RealBet__806015619; id : Nat; timestamp : Timestamp__294070631};
+type RealBetRecord__366399261 =
+  {bet : RealBet__4452248; id : Nat; timestamp : Timestamp__627271647};
 type RealBetRecord__372561854 =
   {bet : RealBet__897389408; id : Nat; timestamp : Timestamp__197945655};
 type RealBetRecord__391900121 =
@@ -15656,6 +16446,8 @@ type RealBetRecord__786359352 =
   {bet : RealBet__423282560; id : Nat; timestamp : Timestamp__350182076};
 type RealBetRecord__787765331 =
   {bet : RealBet__426346470; id : Nat; timestamp : Timestamp__543537598};
+type RealBetRecord__822525376 =
+  {bet : RealBet__156662746; id : Nat; timestamp : Timestamp__975007899};
 type RealBetRecord__845374521 =
   {bet : RealBet__786566418; id : Nat; timestamp : Timestamp__574889372};
 type RealBetRecord__88137781 =
@@ -15789,6 +16581,13 @@ type RealBetStore__502651444 =
     var nextSettlementId : Nat;
     var settlements : [var SettlementRecord__277701030]
   };
+type RealBetStore__516557376 =
+  {
+    var bets : [var RealBetRecord__366399261];
+    var nextBetId : Nat;
+    var nextSettlementId : Nat;
+    var settlements : [var SettlementRecord__1007018056]
+  };
 type RealBetStore__56914253 =
   {
     var bets : [var RealBetRecord__67687120];
@@ -15823,6 +16622,13 @@ type RealBetStore__618832384 =
     var nextBetId : Nat;
     var nextSettlementId : Nat;
     var settlements : [var SettlementRecord__603093761]
+  };
+type RealBetStore__641634135 =
+  {
+    var bets : [var RealBetRecord__822525376];
+    var nextBetId : Nat;
+    var nextSettlementId : Nat;
+    var settlements : [var SettlementRecord__179282084]
   };
 type RealBetStore__658263273 =
   {
@@ -15981,6 +16787,19 @@ type RealBet__151401805 =
     block_index : Nat;
     game_id : Text;
     outcome : Outcome__489673724;
+    placed_at : Nat;
+    player : Principal;
+    pot_tier : Nat;
+    username : Text;
+    wallet_address : Text
+  };
+type RealBet__156662746 =
+  {
+    amount_e8s : Nat;
+    anonymous : Bool;
+    block_index : Nat;
+    game_id : Text;
+    outcome : Outcome__761528184;
     placed_at : Nat;
     player : Principal;
     pot_tier : Nat;
@@ -16149,6 +16968,19 @@ type RealBet__426346470 =
     block_index : Nat;
     game_id : Text;
     outcome : Outcome__553628529;
+    placed_at : Nat;
+    player : Principal;
+    pot_tier : Nat;
+    username : Text;
+    wallet_address : Text
+  };
+type RealBet__4452248 =
+  {
+    amount_e8s : Nat;
+    anonymous : Bool;
+    block_index : Nat;
+    game_id : Text;
+    outcome : Outcome__529405328;
     placed_at : Nat;
     player : Principal;
     pot_tier : Nat;
@@ -16406,6 +17238,7 @@ type RecipientRole__102813651 = {#Drawer; #Winner};
 type RecipientRole__103341964 = {#Drawer; #Winner};
 type RecipientRole__1040847145 = {#Drawer; #Winner};
 type RecipientRole__1056603593 = {#Drawer; #Winner};
+type RecipientRole__1065408018 = {#Drawer; #Winner};
 type RecipientRole__1070461133 = {#Drawer; #Winner};
 type RecipientRole__110182291 = {#Drawer; #Winner};
 type RecipientRole__116553104 = {#Drawer; #Winner};
@@ -16452,6 +17285,7 @@ type RecipientRole__614812314 = {#Drawer; #Winner};
 type RecipientRole__62304296 = {#Drawer; #Winner};
 type RecipientRole__62515723 = {#Drawer; #Winner};
 type RecipientRole__638031402 = {#Drawer; #Winner};
+type RecipientRole__652891190 = {#Drawer; #Winner};
 type RecipientRole__660163832 = {#Drawer; #Winner};
 type RecipientRole__702383293 = {#Drawer; #Winner};
 type RecipientRole__717644608 = {#Drawer; #Winner};
@@ -16465,6 +17299,21 @@ type RecipientRole__893498959 = {#Drawer; #Winner};
 type RecipientRole__893690633 = {#Drawer; #Winner};
 type RecipientRole__962913778 = {#Drawer; #Winner};
 type RecipientRole__99102132 = {#Drawer; #Winner};
+type RecordedMoveOld__773233617 =
+  {
+    capturedPiece : ?PieceTypeOld__1025899309;
+    fromSquare : Nat;
+    gaveCheck : Bool;
+    index : Nat;
+    isCastling : Bool;
+    isEnPassant : Bool;
+    notation : Text;
+    promotion : ?PieceTypeOld__1025899309;
+    team : Team__408216318;
+    timestamp : Timestamp__627271647;
+    toSquare : Nat;
+    username : Text
+  };
 type RecordedMove__103476562 =
   {
     capturedPiece : ?PieceType__612887046;
@@ -16960,6 +17809,21 @@ type RecordedMove__451931797 =
     toSquare : Nat;
     username : Text
   };
+type RecordedMove__47392467 =
+  {
+    capturedPiece : ?PieceType__549281373;
+    fromSquare : Nat;
+    gaveCheck : Bool;
+    index : Nat;
+    isCastling : Bool;
+    isEnPassant : Bool;
+    notation : Text;
+    promotion : ?PieceType__549281373;
+    team : Team__408216318;
+    timestamp : Timestamp__627271647;
+    toSquare : Nat;
+    username : Text
+  };
 type RecordedMove__489621198 =
   {
     capturedPiece : ?PieceType__471630894;
@@ -17152,6 +18016,21 @@ type RecordedMove__577258695 =
     promotion : ?PieceType__869553639;
     team : Team__211518991;
     timestamp : Timestamp__181902488;
+    toSquare : Nat;
+    username : Text
+  };
+type RecordedMove__602364903 =
+  {
+    capturedPiece : ?PieceType__274668513;
+    fromSquare : Nat;
+    gaveCheck : Bool;
+    index : Nat;
+    isCastling : Bool;
+    isEnPassant : Bool;
+    notation : Text;
+    promotion : ?PieceType__274668513;
+    team : Team__883481337;
+    timestamp : Timestamp__975007899;
     toSquare : Nat;
     username : Text
   };
@@ -17515,6 +18394,22 @@ type RecorderStoreOld__727381388 =
     var spellWinName : ?Text;
     var stalePlayerList : [PlayerListEntry__78581516]
   };
+type RecorderStoreOld__937377550 =
+  {
+    var active : Bool;
+    var concluded : Bool;
+    var endState : ?EndState__235410297;
+    var finalBoard : FinalBoardState__798046582;
+    var finalMovePlayerOnTimeout : ?Text;
+    var moves : [var RecordedMoveOld__773233617];
+    var openingMoveCount : Nat;
+    var openingName : Text;
+    var playerList : [PlayerListEntry__114005665];
+    var result : ?GameResult__861346306;
+    var rosters : [TeamRoster__56869782];
+    var spellWinName : ?Text;
+    var stalePlayerList : [PlayerListEntry__114005665]
+  };
 type RecorderStore__1050204618 =
   {
     var active : Bool;
@@ -17763,6 +18658,22 @@ type RecorderStore__343406334 =
     var result : ?GameResult__766833110;
     var rosters : [TeamRoster__603070081];
     var stalePlayerList : [PlayerListEntry__215461623]
+  };
+type RecorderStore__351202194 =
+  {
+    var active : Bool;
+    var concluded : Bool;
+    var endState : ?EndState__235410297;
+    var finalBoard : FinalBoardState__798046582;
+    var finalMovePlayerOnTimeout : ?Text;
+    var moves : [var RecordedMove__47392467];
+    var openingMoveCount : Nat;
+    var openingName : Text;
+    var playerList : [PlayerListEntry__114005665];
+    var result : ?GameResult__861346306;
+    var rosters : [TeamRoster__56869782];
+    var spellWinName : ?Text;
+    var stalePlayerList : [PlayerListEntry__114005665]
   };
 type RecorderStore__362850364 =
   {
@@ -18321,6 +19232,22 @@ type RecorderStore__977833708 =
     var result : ?GameResult__177482712;
     var rosters : [TeamRoster__137234447]
   };
+type RecorderStore__982613082 =
+  {
+    var active : Bool;
+    var concluded : Bool;
+    var endState : ?EndState__476405219;
+    var finalBoard : FinalBoardState__169753992;
+    var finalMovePlayerOnTimeout : ?Text;
+    var moves : [var RecordedMove__602364903];
+    var openingMoveCount : Nat;
+    var openingName : Text;
+    var playerList : [PlayerListEntry__686780486];
+    var result : ?GameResult__475693223;
+    var rosters : [TeamRoster__543930078];
+    var spellWinName : ?Text;
+    var stalePlayerList : [PlayerListEntry__686780486]
+  };
 type RecorderStore__986820965 =
   {
     var active : Bool;
@@ -18557,6 +19484,12 @@ type ResultRecord__510374003 =
     result : BetGameResult__550528104;
     timestamp : Timestamp__41724193
   };
+type ResultRecord__536792048 =
+  {
+    id : Nat;
+    result : BetGameResult__125836812;
+    timestamp : Timestamp__627271647
+  };
 type ResultRecord__571087135 =
   {
     id : Nat;
@@ -18586,6 +19519,12 @@ type ResultRecord__614315518 =
     id : Nat;
     result : BetGameResult__718716097;
     timestamp : Timestamp__986053788
+  };
+type ResultRecord__619088281 =
+  {
+    id : Nat;
+    result : BetGameResult__688587066;
+    timestamp : Timestamp__975007899
   };
 type ResultRecord__637403808 =
   {
@@ -18655,21 +19594,27 @@ type RosterBindingStore__584906487 =
   {var items : Map__175655829<Text, RosterBinding__708006161>};
 type RosterBindingStore__667602615 =
   {var items : Map__175655829<Text, RosterBinding__822435937>};
+type RosterBindingStore__807911603 =
+  {var items : Map__175655829<Text, RosterBinding__1059096213>};
 type RosterBindingStore__816619049 =
   {var items : Map__175655829<Text, RosterBinding__113978883>};
 type RosterBindingStore__850482505 =
   {var items : Map__175655829<Text, RosterBinding__107365118>};
 type RosterBindingStore__937319511 =
   {var items : Map__175655829<Text, RosterBinding__169240434>};
+type RosterBindingStore__964750401 =
+  {var items : Map__175655829<Text, RosterBinding__355804637>};
 type RosterBindingStore__979833602 =
   {var items : Map__175655829<Text, RosterBinding__755291587>};
 type RosterBindingStore__996603047 =
   {var items : Map__175655829<Text, RosterBinding__863667911>};
+type RosterBinding__1059096213 = {displayName : Text; principal : Principal};
 type RosterBinding__107365118 = {displayName : Text; principal : Principal};
 type RosterBinding__113978883 = {displayName : Text; principal : Principal};
 type RosterBinding__120201114 = {displayName : Text; principal : Principal};
 type RosterBinding__133013955 = {displayName : Text; principal : Principal};
 type RosterBinding__169240434 = {displayName : Text; principal : Principal};
+type RosterBinding__355804637 = {displayName : Text; principal : Principal};
 type RosterBinding__380383625 = {displayName : Text; principal : Principal};
 type RosterBinding__464179435 = {displayName : Text; principal : Principal};
 type RosterBinding__467379016 = {displayName : Text; principal : Principal};
@@ -18681,6 +19626,12 @@ type RosterBinding__822435937 = {displayName : Text; principal : Principal};
 type RosterBinding__863667911 = {displayName : Text; principal : Principal};
 type RosterBinding__866495384 = {displayName : Text; principal : Principal};
 type RosterBinding__893307326 = {displayName : Text; principal : Principal};
+type SettlementRecord__1007018056 =
+  {
+    id : Nat;
+    settlement : SettlementResult__372808614;
+    timestamp : Timestamp__627271647
+  };
 type SettlementRecord__1044135770 =
   {
     id : Nat;
@@ -18710,6 +19661,12 @@ type SettlementRecord__178260396 =
     id : Nat;
     settlement : SettlementResult__818074888;
     timestamp : Timestamp__179660054
+  };
+type SettlementRecord__179282084 =
+  {
+    id : Nat;
+    settlement : SettlementResult__626048872;
+    timestamp : Timestamp__975007899
   };
 type SettlementRecord__217100575 =
   {
@@ -18923,6 +19880,8 @@ type SettlementResult__327286987 =
   {game_id : Text; outcome : Outcome__201072710; settled_at : Nat};
 type SettlementResult__348826086 =
   {game_id : Text; outcome : Outcome__700267939; settled_at : Nat};
+type SettlementResult__372808614 =
+  {game_id : Text; outcome : Outcome__529405328; settled_at : Nat};
 type SettlementResult__388130083 =
   {game_id : Text; outcome : Outcome__186280894; settled_at : Nat};
 type SettlementResult__400094613 =
@@ -18943,6 +19902,8 @@ type SettlementResult__563377457 =
   {game_id : Text; outcome : Outcome__202462717; settled_at : Nat};
 type SettlementResult__607411431 =
   {game_id : Text; outcome : Outcome__545803906; settled_at : Nat};
+type SettlementResult__626048872 =
+  {game_id : Text; outcome : Outcome__761528184; settled_at : Nat};
 type SettlementResult__635296322 =
   {
     anonymous_winners : Nat;
@@ -18993,6 +19954,12 @@ type SettlementResult__987680308 =
   {game_id : Text; outcome : Outcome__135120368; settled_at : Nat};
 type SettlementResult__989198421 =
   {game_id : Text; outcome : Outcome__422870137; settled_at : Nat};
+type ShieldResolutionStateOld__412281876 =
+  {
+    var blackShield : Nat;
+    var lastBurnAndPlay : ?BurnAndPlayResultOld__348150587;
+    var whiteShield : Nat
+  };
 type ShieldResolutionStateOld__451873890 =
   {
     var blackShield : Nat;
@@ -19009,6 +19976,12 @@ type ShieldResolutionState__125619562 =
   {
     var blackShield : Nat;
     var lastBurnAndPlay : ?BurnAndPlayResult__425632036;
+    var whiteShield : Nat
+  };
+type ShieldResolutionState__154367220 =
+  {
+    var blackShield : Nat;
+    var lastBurnAndPlay : ?BurnAndPlayResult__806846084;
     var whiteShield : Nat
   };
 type ShieldResolutionState__181477749 =
@@ -19039,6 +20012,12 @@ type ShieldResolutionState__241475504 =
   {
     var blackShield : Nat;
     var lastBurnAndPlay : ?BurnAndPlayResult__825448181;
+    var whiteShield : Nat
+  };
+type ShieldResolutionState__266408464 =
+  {
+    var blackShield : Nat;
+    var lastBurnAndPlay : ?BurnAndPlayResult__492209422;
     var whiteShield : Nat
   };
 type ShieldResolutionState__269643787 =
@@ -19175,6 +20154,8 @@ type ShieldResolutionState__981802943 =
   };
 type ShieldResolutionStoreOld__462038193 =
   {var state : ShieldResolutionStateOld__84966895};
+type ShieldResolutionStoreOld__621741180 =
+  {var state : ShieldResolutionStateOld__412281876};
 type ShieldResolutionStoreOld__699688817 =
   {var state : ShieldResolutionStateOld__451873890};
 type ShieldResolutionStore__1022377562 =
@@ -19187,6 +20168,8 @@ type ShieldResolutionStore__268577607 =
   {var state : ShieldResolutionState__515498581};
 type ShieldResolutionStore__280310268 =
   {var state : ShieldResolutionState__241475504};
+type ShieldResolutionStore__307160815 =
+  {var state : ShieldResolutionState__266408464};
 type ShieldResolutionStore__374319362 =
   {var state : ShieldResolutionState__957992348};
 type ShieldResolutionStore__379567546 =
@@ -19223,6 +20206,8 @@ type ShieldResolutionStore__80407872 =
   {var state : ShieldResolutionState__125619562};
 type ShieldResolutionStore__891081480 =
   {var state : ShieldResolutionState__981802943};
+type ShieldResolutionStore__946309539 =
+  {var state : ShieldResolutionState__154367220};
 type ShieldResolutionStore__97564253 =
   {var state : ShieldResolutionState__820101792};
 type ShieldResolutionStore__978726236 =
@@ -19391,6 +20376,16 @@ type SpellBoardState__460815477 =
     whiteBallsColour : ?BallsColourFamily__813372748;
     whiteOpponentImage : ?OpponentBoardImage__714444683
   };
+type SpellBoardState__465528502 =
+  {
+    blackBallsColour : ?BallsColourFamily__229047781;
+    blackOpponentImage : ?OpponentBoardImage__695895183;
+    blockedSquareOwners : [BlockedSquare__583221682];
+    blockedSquares : [Nat];
+    explosiveSquares : [ExplosiveSquare__1053434042];
+    whiteBallsColour : ?BallsColourFamily__229047781;
+    whiteOpponentImage : ?OpponentBoardImage__695895183
+  };
 type SpellBoardState__520909848 =
   {
     blackBallsColour : ?BallsColourFamily__210734394;
@@ -19480,6 +20475,16 @@ type SpellBoardState__705302288 =
     explosiveSquares : [ExplosiveSquare__523127476];
     whiteBallsColour : ?BallsColourFamily__768456598;
     whiteOpponentImage : ?OpponentBoardImage__724514830
+  };
+type SpellBoardState__723281814 =
+  {
+    blackBallsColour : ?BallsColourFamily__242748060;
+    blackOpponentImage : ?OpponentBoardImage__687672735;
+    blockedSquareOwners : [BlockedSquare__913673887];
+    blockedSquares : [Nat];
+    explosiveSquares : [ExplosiveSquare__512760259];
+    whiteBallsColour : ?BallsColourFamily__242748060;
+    whiteOpponentImage : ?OpponentBoardImage__687672735
   };
 type SpellBoardState__77182379 =
   {
@@ -19571,15 +20576,21 @@ type SpellBoardState__9755110 =
   };
 type SpellBoardState__99805288 =
   {blockedSquares : [Nat]; explosiveSquares : [ExplosiveSquare__986275777]};
+type SpellCastOutcomeOld__273838584 = {#noEffect; #prevented; #succeeded};
 type SpellCastOutcome__1018325272 = {#noEffect; #prevented; #succeeded};
 type SpellCastOutcome__1038600797 = {#noEffect; #prevented; #succeeded};
 type SpellCastOutcome__1069730170 = {#noEffect; #prevented; #succeeded};
+type SpellCastOutcome__195352379 =
+  {#noBishop; #noEffect; #noKnight; #noSquare; #prevented; #succeeded};
 type SpellCastOutcome__213062041 = {#noEffect; #prevented; #succeeded};
 type SpellCastOutcome__289920585 = {#noEffect; #prevented; #succeeded};
+type SpellCastOutcome__302294318 =
+  {#noBishop; #noEffect; #noKnight; #noSquare; #prevented; #succeeded};
 type SpellCastOutcome__333971271 = {#noEffect; #prevented; #succeeded};
 type SpellCastOutcome__403351027 = {#noEffect; #prevented; #succeeded};
 type SpellCastOutcome__490522484 = {#noEffect; #prevented; #succeeded};
-type SpellCastOutcome__632004021 = {#noEffect; #prevented; #succeeded};
+type SpellCastOutcome__632004021 =
+  {#noBishop; #noEffect; #noKnight; #noSquare; #prevented; #succeeded};
 type SpellCastOutcome__68960730 = {#noEffect; #prevented; #succeeded};
 type SpellCastOutcome__746004155 = {#noEffect; #prevented; #succeeded};
 type SpellCastOutcome__849860338 = {#noEffect; #prevented; #succeeded};
@@ -19595,6 +20606,7 @@ type SpellKind__178888102 = {#Balls; #Major; #Minor; #SubaoVe};
 type SpellKind__179029354 = {#Balls; #Major; #Minor; #SubaoVe};
 type SpellKind__192234970 = {#Major; #Minor; #SubaoVe};
 type SpellKind__235321201 = {#Major; #Minor; #SubaoVe};
+type SpellKind__236334727 = {#Balls; #Major; #Minor; #SubaoVe};
 type SpellKind__237546394 = {#Balls; #Major; #Minor; #SubaoVe};
 type SpellKind__264457627 = {#Balls; #Major; #Minor; #SubaoVe};
 type SpellKind__276138938 = {#Balls; #Major; #Minor; #SubaoVe};
@@ -19616,6 +20628,7 @@ type SpellKind__722507663 = {#Major; #Minor; #SubaoVe};
 type SpellKind__777544688 = {#Balls; #Major; #Minor; #SubaoVe};
 type SpellKind__81418012 = {#Balls; #Major; #Minor; #SubaoVe};
 type SpellKind__852152312 = {#Balls; #Major; #Minor; #SubaoVe};
+type SpellKind__852524969 = {#Balls; #Major; #Minor; #SubaoVe};
 type SpellKind__894051033 = {#Balls; #Major; #Minor; #SubaoVe};
 type SpellKind__920113864 = {#Balls; #Major; #Minor; #SubaoVe};
 type SpellResolutionOutcome__1058691783 = {#cancelled; #fired; #legacy};
@@ -19633,6 +20646,7 @@ type SpellResolutionOutcome__298296423 = {#cancelled; #fired; #legacy};
 type SpellResolutionOutcome__317879400 = {#cancelled; #fired; #legacy};
 type SpellResolutionOutcome__339099345 = {#cancelled; #fired; #legacy};
 type SpellResolutionOutcome__383593284 = {#cancelled; #fired; #legacy};
+type SpellResolutionOutcome__420425748 = {#cancelled; #fired; #legacy};
 type SpellResolutionOutcome__44063079 = {#cancelled; #fired; #legacy};
 type SpellResolutionOutcome__448394180 = {#cancelled; #fired; #legacy};
 type SpellResolutionOutcome__509821664 = {#cancelled; #fired; #legacy};
@@ -19651,6 +20665,7 @@ type SpellResolutionOutcome__884443933 = {#cancelled; #fired; #legacy};
 type SpellResolutionOutcome__919681657 = {#cancelled; #fired; #legacy};
 type SpellResolutionOutcome__965235423 = {#cancelled; #fired; #legacy};
 type SpellResolutionOutcome__987391038 = {#cancelled; #fired; #legacy};
+type SpellResolutionOutcome__994416936 = {#cancelled; #fired; #legacy};
 type SpellResolution__1048518892 =
   {
     attacker : Team__421868755;
@@ -19871,6 +20886,16 @@ type SpellResolution__674923802 =
     shieldBefore : Nat;
     spellValue : Nat
   };
+type SpellResolution__688233867 =
+  {
+    attacker : Team__883481337;
+    defender : Team__883481337;
+    firesOnBoard : Bool;
+    outcome : SpellResolutionOutcome__420425748;
+    shieldAfter : Nat;
+    shieldBefore : Nat;
+    spellValue : Nat
+  };
 type SpellResolution__717973975 =
   {
     attacker : Team__191895782;
@@ -19937,6 +20962,16 @@ type SpellResolution__866955205 =
     defender : Team__216220455;
     firesOnBoard : Bool;
     outcome : SpellResolutionOutcome__298296423;
+    shieldAfter : Nat;
+    shieldBefore : Nat;
+    spellValue : Nat
+  };
+type SpellResolution__872875891 =
+  {
+    attacker : Team__408216318;
+    defender : Team__408216318;
+    firesOnBoard : Bool;
+    outcome : SpellResolutionOutcome__994416936;
     shieldAfter : Nat;
     shieldBefore : Nat;
     spellValue : Nat
@@ -20015,6 +21050,7 @@ type SpellUse__590296455 = {#Off; #On};
 type SpellUse__593744294 = {#Off; #On};
 type SpellUse__624618442 = {#Off; #On};
 type SpellUse__627336946 = {#Off; #On};
+type SpellUse__647715646 = {#Off; #On};
 type SpellUse__663176983 = {#Off; #On};
 type SpellUse__671215181 = {#Off; #On};
 type SpellUse__714459535 = {#Off; #On};
@@ -20022,6 +21058,7 @@ type SpellUse__734448431 = {#Off; #On};
 type SpellUse__747894117 = {#Off; #On};
 type SpellUse__770515024 = {#Off; #On};
 type SpellUse__780906959 = {#Off; #On};
+type SpellUse__782400288 = {#Off; #On};
 type SpellUse__797775337 = {#Off; #On};
 type SpellUse__812859778 = {#Off; #On};
 type SpellUse__823847521 = {#Off; #On};
@@ -20071,10 +21108,12 @@ type StartingPosition__732828485 = {#Random; #Standard};
 type StartingPosition__822472883 = {#Random; #Standard};
 type StartingPosition__854067083 = {#Random; #Standard};
 type StartingPosition__857914678 = {#Random; #Standard};
+type StartingPosition__860384637 = {#Random; #Standard};
 type StartingPosition__860853620 = {#Random; #Standard};
 type StartingPosition__870121458 = {#Random; #Standard};
 type StartingPosition__871137721 = {#Random; #Standard};
 type StartingPosition__872521143 = {#Random; #Standard};
+type StartingPosition__8785950 = {#Random; #Standard};
 type StartingPosition__906957266 = {#Random; #Standard};
 type StartingPosition__91239830 = {#Random; #Standard};
 type StartingPosition__918549819 = {#Random; #Standard};
@@ -20195,7 +21234,25 @@ type StorySection__5354711 =
     var keepVoters : [var Principal];
     var text : Text
   };
+type StorySection__632858276 =
+  {
+    var deleteCount : Nat;
+    var deleteVoters : [var Principal];
+    var deleted : Bool;
+    var keepCount : Nat;
+    var keepVoters : [var Principal];
+    var text : Text
+  };
 type StorySection__661260797 =
+  {
+    var deleteCount : Nat;
+    var deleteVoters : [var Principal];
+    var deleted : Bool;
+    var keepCount : Nat;
+    var keepVoters : [var Principal];
+    var text : Text
+  };
+type StorySection__72304743 =
   {
     var deleteCount : Nat;
     var deleteVoters : [var Principal];
@@ -20285,6 +21342,8 @@ type StorySection__982898132 =
     var keepVoters : [var Principal];
     var text : Text
   };
+type StoryStore__1068244885 =
+  {var author : ?Principal; var sections : [var StorySection__632858276]};
 type StoryStore__124018871 =
   {var author : ?Principal; var sections : [var StorySection__862902629]};
 type StoryStore__134182661 =
@@ -20326,6 +21385,8 @@ type StoryStore__755372048 =
   {var author : ?Principal; var sections : [var StorySection__468214511]};
 type StoryStore__756086538 =
   {var author : ?Principal; var sections : [var StorySection__1066476070]};
+type StoryStore__774740545 =
+  {var author : ?Principal; var sections : [var StorySection__72304743]};
 type StoryStore__810936480 =
   {var author : ?Principal; var sections : [var StorySection__5354711]};
 type StoryStore__866460606 =
@@ -20548,6 +21609,12 @@ type TeamRoster__538605488 =
     members : [PlayerListEntry__119760160];
     team : Team__81483156
   };
+type TeamRoster__543930078 =
+  {
+    count : Nat;
+    members : [PlayerListEntry__686780486];
+    team : Team__883481337
+  };
 type TeamRoster__546766707 =
   {
     count : Nat;
@@ -20565,6 +21632,12 @@ type TeamRoster__561115853 =
     count : Nat;
     members : [PlayerListEntry__676560194];
     team : Team__211518991
+  };
+type TeamRoster__56869782 =
+  {
+    count : Nat;
+    members : [PlayerListEntry__114005665];
+    team : Team__408216318
   };
 type TeamRoster__603070081 =
   {
@@ -20736,6 +21809,11 @@ type TeamRoster__962180199 =
     members : [PlayerListEntry__112969029];
     team : Team__44498014
   };
+type TeamWindowOld__654606247 =
+  {
+    minorMajorSpells : [BurnedSpellOld__472810931];
+    subaoVeSpells : [BurnedSpellOld__472810931]
+  };
 type TeamWindow__1018584830 =
   {
     minorMajorSpells : [BurnedSpell__450292165];
@@ -20760,6 +21838,11 @@ type TeamWindow__1048943624 =
   {
     minorMajorSpells : [BurnedSpell__756317716];
     subaoVeSpells : [BurnedSpell__756317716]
+  };
+type TeamWindow__1049108778 =
+  {
+    minorMajorSpells : [BurnedSpell__312667502];
+    subaoVeSpells : [BurnedSpell__312667502]
   };
 type TeamWindow__1050386329 =
   {
@@ -20891,6 +21974,11 @@ type TeamWindow__878031930 =
     minorMajorSpells : [BurnedSpell__662395978];
     subaoVeSpells : [BurnedSpell__662395978]
   };
+type TeamWindow__904975582 =
+  {
+    minorMajorSpells : [BurnedSpell__49780715];
+    subaoVeSpells : [BurnedSpell__49780715]
+  };
 type TeamWindow__906864198 =
   {
     minorMajorSpells : [BurnedSpell__60218276];
@@ -20944,6 +22032,7 @@ type Team__368651909 = {#Black; #White};
 type Team__376390355 = {#Black; #White};
 type Team__392876822 = {#Black; #White};
 type Team__40540445 = {#Black; #White};
+type Team__408216318 = {#Black; #White};
 type Team__421868755 = {#Black; #White};
 type Team__424341705 = {#Black; #White};
 type Team__425981844 = {#Black; #White};
@@ -20988,6 +22077,7 @@ type Team__853726795 = {#Black; #White};
 type Team__862464478 = {#Black; #White};
 type Team__871157780 = {#Black; #White};
 type Team__873390826 = {#Black; #White};
+type Team__883481337 = {#Black; #White};
 type Team__899902587 = {#Black; #White};
 type Team__933845631 = {#Black; #White};
 type Team__934974912 = {#Black; #White};
@@ -21049,6 +22139,7 @@ type Timestamp__58420847 = Int;
 type Timestamp__597014062 = Int;
 type Timestamp__605599695 = Int;
 type Timestamp__6236420 = Int;
+type Timestamp__627271647 = Int;
 type Timestamp__634226867 = Int;
 type Timestamp__63740194 = Timestamp__301639476;
 type Timestamp__654707097 = Int;
@@ -21074,6 +22165,7 @@ type Timestamp__914412562 = Int;
 type Timestamp__929923861 = Int;
 type Timestamp__931348160 = Timestamp__301639476;
 type Timestamp__944417201 = Int;
+type Timestamp__975007899 = Int;
 type Timestamp__986053788 = Int;
 type Timestamp__98666596 = Timestamp__301639476;
 type TriggerType__1006224119 = {#Capture; #Castling; #Check; #EnPassant};
@@ -21102,6 +22194,7 @@ type TriggerType__384591919 = {#Capture; #Castling; #Check; #EnPassant};
 type TriggerType__414173537 = {#Capture; #Castling; #Check; #EnPassant};
 type TriggerType__421666791 = {#Capture; #Castling; #Check; #EnPassant};
 type TriggerType__423839449 = {#Capture; #Castling; #Check; #EnPassant};
+type TriggerType__428325363 = {#Capture; #Castling; #Check; #EnPassant};
 type TriggerType__432035561 = {#Capture; #Castling; #Check; #EnPassant};
 type TriggerType__463210964 = {#Capture; #Castling; #Check; #EnPassant};
 type TriggerType__549708885 = {#Capture; #Castling; #Check; #EnPassant};
@@ -21135,12 +22228,15 @@ type TriggerType__929572551 = {#Capture; #Castling; #Check; #EnPassant};
 type TriggerType__931024328 = {#Capture; #Castling; #Check; #EnPassant};
 type TriggerType__949444184 = {#Capture; #Castling; #Check; #EnPassant};
 type TriggerType__949875169 = {#Capture; #Castling; #Check; #EnPassant};
+type TriggerType__957987173 = {#Capture; #Castling; #Check; #EnPassant};
 type TriggerType__975151331 = {#Capture; #Castling; #Check; #EnPassant};
 type TriggerType__987342772 = {#Capture; #Castling; #Check; #EnPassant};
 type TriggerType__987527445 = {#Capture; #Castling; #EnPassant};
 type TriggerType__991412480 = {#Capture; #Castling; #Check; #EnPassant};
+type TurnDuration__1050816633 = {#NinetySeconds; #OneMinute; #TwoMinutes};
 type TurnDuration__201811729 = {#NinetySeconds; #OneMinute; #TwoMinutes};
 type TurnDuration__309995002 = {#NinetySeconds; #OneMinute; #TwoMinutes};
+type TurnDuration__628407693 = {#NinetySeconds; #OneMinute; #TwoMinutes};
 type TurnDuration__89079012 = {#NinetySeconds; #OneMinute; #TwoMinutes};
 type TurnDuration__909170085 = {#NinetySeconds; #OneMinute; #TwoMinutes};
 type UserRole__91647283 = {#admin; #guest; #user};
@@ -21157,6 +22253,8 @@ type VoteSnapshotStore__1051601738 =
   {var snapshot : GameSettingsSnapshot__941409208};
 type VoteSnapshotStore__1066723545 =
   {var snapshot : GameSettingsSnapshot__827384203};
+type VoteSnapshotStore__1067336751 =
+  {var snapshot : GameSettingsSnapshot__713841078};
 type VoteSnapshotStore__10848131 =
   {var snapshot : GameSettingsSnapshot__86688599};
 type VoteSnapshotStore__120013601 =
@@ -21179,6 +22277,8 @@ type VoteSnapshotStore__3461558 =
   {var snapshot : GameSettingsSnapshot__296927042};
 type VoteSnapshotStore__524288437 =
   {var snapshot : GameSettingsSnapshot__728096382};
+type VoteSnapshotStore__548476796 =
+  {var snapshot : GameSettingsSnapshot__22293889};
 type VoteSnapshotStore__572029248 =
   {var snapshot : GameSettingsSnapshot__672011264};
 type VoteSnapshotStore__572590835 =
@@ -21267,8 +22367,12 @@ type VoteStore__45003184 =
   {var items : Map__175655829<PseudoPrincipal__525651922, Vote__951383899>};
 type VoteStore__458360716 =
   {var items : Map__175655829<PseudoPrincipal__1043640674, Vote__179827697>};
+type VoteStore__490852892 =
+  {var items : Map__175655829<PseudoPrincipal__724920232, Vote__808875496>};
 type VoteStore__495698822 =
   {var items : Map__175655829<PseudoPrincipal__496607264, Vote__875568754>};
+type VoteStore__534829795 =
+  {var items : Map__175655829<PseudoPrincipal__996042002, Vote__34346684>};
 type VoteStore__537845768 =
   {var items : Map__175655829<PseudoPrincipal__94294933, Vote__691842810>};
 type VoteStore__665354767 =
@@ -21396,6 +22500,12 @@ type Vote__340487953 =
     spellUse : SpellUse__624618442;
     startingPosition : StartingPosition__539852591
   };
+type Vote__34346684 =
+  {
+    spellUse : SpellUse__647715646;
+    startingPosition : StartingPosition__8785950;
+    turnDuration : TurnDuration__628407693
+  };
 type Vote__367037680 =
   {
     spellUse : SpellUse__1025131048;
@@ -21485,6 +22595,12 @@ type Vote__79471940 =
     spellUse : SpellUse__45588972;
     startingPosition : StartingPosition__289587269
   };
+type Vote__808875496 =
+  {
+    spellUse : SpellUse__782400288;
+    startingPosition : StartingPosition__860384637;
+    turnDuration : TurnDuration__1050816633
+  };
 type Vote__815876882 =
   {
     spellUse : SpellUse__89575107;
@@ -21564,12 +22680,14 @@ type WalletSource__1061768122 = {#none; #oisy; #typed};
 type WalletSource__1073106325 = {#none; #oisy; #typed};
 type WalletSource__139709223 = {#none; #oisy; #typed};
 type WalletSource__145041206 = {#none; #oisy; #typed};
+type WalletSource__183943976 = {#none; #oisy; #typed};
 type WalletSource__185759227 = {#none; #oisy; #typed};
 type WalletSource__19466909 = {#none; #oisy; #typed};
 type WalletSource__227935774 = {#none; #oisy; #typed};
 type WalletSource__231213559 = {#none; #oisy; #typed};
 type WalletSource__241437806 = {#none; #oisy; #typed};
 type WalletSource__242314481 = {#none; #oisy; #typed};
+type WalletSource__287550519 = {#none; #oisy; #typed};
 type WalletSource__293382648 = {#none; #oisy; #typed};
 type WalletSource__301032149 = {#none; #oisy; #typed};
 type WalletSource__323060246 = {#none; #oisy; #typed};
@@ -21614,6 +22732,8 @@ type WalletSource__9571294 = {#none; #oisy; #typed};
 type WalletSource__970332819 = {#none; #oisy; #typed};
 type WalletSource__974749024 = {#none; #oisy; #typed};
 type WalletSource__975429274 = {#none; #oisy; #typed};
+type WinnerEntry__1064957230 =
+  {displayName : Text; lastWinGame : Nat; wins : Nat};
 type WinnerEntry__163188039 =
   {displayName : Text; lastWinGame : Nat; wins : Nat};
 type WinnerEntry__187206204 =
@@ -21633,6 +22753,8 @@ type WinnerEntry__355759919 =
 type WinnerEntry__367660425 =
   {displayName : Text; lastWinGame : Nat; wins : Nat};
 type WinnerEntry__516363294 =
+  {displayName : Text; lastWinGame : Nat; wins : Nat};
+type WinnerEntry__630415109 =
   {displayName : Text; lastWinGame : Nat; wins : Nat};
 type WinnerEntry__656173187 =
   {displayName : Text; lastWinGame : Nat; wins : Nat};
@@ -21662,6 +22784,8 @@ type WinnerStore__574131253 =
   {var items : Map__175655829<Principal, WinnerEntry__3436977>};
 type WinnerStore__57931702 =
   {var items : Map__175655829<Principal, WinnerEntry__338408489>};
+type WinnerStore__634909173 =
+  {var items : Map__175655829<Principal, WinnerEntry__1064957230>};
 type WinnerStore__70821035 =
   {var items : Map__175655829<Principal, WinnerEntry__656173187>};
 type WinnerStore__723398581 =
@@ -21670,6 +22794,8 @@ type WinnerStore__766413910 =
   {var items : Map__175655829<Principal, WinnerEntry__355759919>};
 type WinnerStore__837411316 =
   {var items : Map__175655829<Principal, WinnerEntry__883746252>};
+type WinnerStore__865508193 =
+  {var items : Map__175655829<Principal, WinnerEntry__630415109>};
 type WinnerStore__938584749 =
   {var items : Map__175655829<Principal, WinnerEntry__199106270>};
 type WinnerStore__957784855 =
@@ -21745,7 +22871,9 @@ type WinnerStore__97681588 =
   "20261024_000000" : (old : OldActor__508535367) -> NewActor__741739862;
   "20261025_000000" : (old : OldActor__829858508) -> NewActor__1037231734;
   "20261026_000000" : (old : OldActor__304515307) -> NewActor__392069801;
-  "20261119_000000" : (old : OldActor__495634519) -> NewActor__569079356
+  "20261119_000000" : (old : OldActor__495634519) -> NewActor__569079356;
+  "20261129_000000" : (old : OldActor__196791473) -> NewActor__830922635;
+  "20261201_000000" : (old : OldActor__497271115) -> NewActor__699896734
 }
 actor  {
   stable accessControlState :
@@ -21764,6 +22892,7 @@ actor  {
       var pbppCanisterPrincipal : Principal;
       var results : [var ResultRecord__211987560]
     };
+  stable botSlayerStore : {var items : Map__175655829<Principal, [Nat]>};
   stable burnStore : {var state : BurnState__959664257};
   stable compArchive10Store :
     {var items : [var ArchivedCompetition10__525781305]};

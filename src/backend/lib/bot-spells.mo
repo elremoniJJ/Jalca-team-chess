@@ -77,6 +77,35 @@ module {
     };
   };
 
+  // ---------- Summon limits ----------
+  // Jalca stops summoning once the pieces he has summoned (and that are still
+  // on the board) plus the new piece would be worth more than 10 points.
+  public let summonPointsCap : Nat = 10;
+
+  func summonedPoints(board : [?Types.Piece], team : Types.Team) : Nat {
+    var n = 0;
+    for (sq in board.values()) {
+      switch (sq) {
+        case (?p) { if (p.color == team and p.summoned) { n += ChessGame.pieceValue(p.pieceType) } };
+        case null {};
+      };
+    };
+    n;
+  };
+
+  // A summon is allowed only if the pieces Jalca has already summoned plus
+  // the new piece stay within the cap (10 points).
+  func summonLimitReached(board : [?Types.Piece], team : Types.Team, name : Text) : Bool {
+    switch (summonType(name)) {
+      case (?t) { summonedPoints(board, team) + ChessGame.pieceValue(t) > summonPointsCap };
+      case null false;
+    };
+  };
+
+  // Jalca unchained stops casting necromancy (killing) spells once the
+  // opponent is down to this much material or less.
+  let necromancyStopMaterial : Nat = 12;
+
   func pickIn(board : [?Types.Piece], team : Types.Team, necromancy : Bool, lo : Nat, hi : Nat, r : Nat) : ?BotSpell {
     let pool = List.empty<BotSpell>();
     for (e in Spells.spellTable.minor.concat(Spells.spellTable.major).values()) {
@@ -86,7 +115,10 @@ module {
           let isConj = switch (mc) { case (#Conjuring) true; case _ false };
           if ((necromancy and isNecro) or ((not necromancy) and isConj)) {
             let n = levelNumber(lv);
-            if (n >= lo and n <= hi and hasEffect(board, team, e.name)) {
+            let allowed =
+              if (isNecro) { ChessGame.materialOf(board, ChessGame.opponent(team)) > necromancyStopMaterial }
+              else { not summonLimitReached(board, team, e.name) };
+            if (allowed and n >= lo and n <= hi and hasEffect(board, team, e.name)) {
               let kind : ShieldTypes.SpellKind = switch (e.category) {
                 case (#Major) #Major;
                 case _ #Minor;
@@ -136,6 +168,7 @@ module {
   // The spell Jalca casts when he is bored: a queen, if she can be placed.
   public func boredSpell(board : [?Types.Piece], team : Types.Team) : ?BotSpell {
     if (not hasEffect(board, team, "Anne Boleyn")) { return null };
+    if (summonLimitReached(board, team, "Anne Boleyn")) { return null };
     ?{ name = "Anne Boleyn"; kind = #Minor; necromancy = false; level = 4 };
   };
 
@@ -222,6 +255,7 @@ module {
 
   // The persona's summon, when a piece can be placed.
   public func summonSpell(p : Persona, board : [?Types.Piece], team : Types.Team) : ?BotSpell {
+    if (summonLimitReached(board, team, p.summon)) { return null };
     if (hasEffect(board, team, p.summon)) { spellNamed(p.summon) } else { null };
   };
 

@@ -20,6 +20,8 @@
  *   - Carries an `aria-label` describing the OpenChat channel.
  */
 
+import type { MouseEvent as ReactMouseEvent } from "react";
+
 /** The JALCA OpenChat channel URL. */
 export const OPENCHAT_CHANNEL_URL =
   "https://oc.app/community/ff4v6-7iaaa-aaaac-bgawa-cai/channel/2618902881";
@@ -35,6 +37,42 @@ export interface OpenChatIconProps {
 }
 
 /**
+ * On a desktop (mouse, wide window) the channel opens in a small pop-up
+ * window beside the game, so players can read recent messages without
+ * leaving the board. The game keeps its own window, so its heartbeat timer
+ * is not slowed down. On touch devices a pop-up would become a background
+ * tab for the game and could slow the heartbeat, so the normal link (a new
+ * tab) is kept there. If the browser blocks the pop-up, the normal link
+ * still opens.
+ */
+function openChatPopup(e: ReactMouseEvent<HTMLAnchorElement>) {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+  try {
+    const desktop =
+      window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
+      window.innerWidth >= 900;
+    if (!desktop) return;
+    const w = 440;
+    const h = Math.min(760, Math.max(480, window.screen.availHeight - 80));
+    const rightEdge = window.screenX + window.outerWidth;
+    const room = window.screen.availWidth - rightEdge;
+    const left = room >= w + 10 ? rightEdge + 4 : Math.max(0, rightEdge - w);
+    const top = Math.max(0, window.screenY + 40);
+    const popup = window.open(
+      OPENCHAT_CHANNEL_URL,
+      "jalca-openchat",
+      `popup=yes,width=${w},height=${h},left=${Math.round(left)},top=${Math.round(top)},resizable=yes,scrollbars=yes`,
+    );
+    if (!popup) return; // blocked: let the link open a new tab
+    popup.opener = null;
+    popup.focus();
+    e.preventDefault();
+  } catch {
+    // Any problem: fall back to the normal link.
+  }
+}
+
+/**
  * Render the clickable OpenChat channel icon. See the file docstring for
  * the full behavior contract.
  */
@@ -42,6 +80,7 @@ export function OpenChatIcon({ "data-ocid": dataOcid }: OpenChatIconProps) {
   return (
     <a
       href={OPENCHAT_CHANNEL_URL}
+      onClick={openChatPopup}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Open the JALCA OpenChat channel"

@@ -1,0 +1,30 @@
+/* Themed line from the last move's start square to its destination.
+ * Only the layer group for the active palette is shown. */
+.move-trail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 12;
+  pointer-events: none;
+  overflow: visible;
+}
+.move-trail .mt {
+  display: none;
+}
+:root:not(.dark):not(.dark-neon):not(.theme-fire):not(.theme-water):not(.theme-bubblegum) .move-trail .mt-light,
+.dark .move-trail .mt-dark,
+.dark-neon .move-trail .mt-neon,
+.theme-fire .move-trail .mt-fire,
+.theme-water .move-trail .mt-water,
+.theme-bubblegum .move-trail .mt-bubble {
+  display: inline;
+}
+.dark-neon .move-trail .mt-neon {
+  animation: mt-neon-flicker 2.4s infinite;
+}
+@keyframes mt-neon-flicker {
+  0%, 92%, 100% { opacity: 1; }
+  94% { opacity: 0.4; }
+  96% { opacity: 1; }
+  98% { opacity: 0.5; }
+}
