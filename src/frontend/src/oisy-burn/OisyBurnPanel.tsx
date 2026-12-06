@@ -59,6 +59,8 @@ function spellImageFor(spellName: string | null | undefined): string | null {
       return "/assets/spells/1.png";
     case "Bendika Tah":
       return "/assets/spells/4.png";
+    case "Suphuc Sinh":
+      return "/assets/spells/suphuc-sinh.png";
     case "Mayban Dadoy Tron":
       return "/assets/spells/6.png";
     case "Tia Lua":

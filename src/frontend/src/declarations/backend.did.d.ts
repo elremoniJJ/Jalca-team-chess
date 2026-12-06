@@ -351,6 +351,12 @@ export interface MyPrize {
   'amountE8s' : bigint,
 }
 export interface MyWins { 'rank' : bigint, 'wins' : bigint }
+export interface InventoryItem {
+  'id' : bigint,
+  'spellName' : string,
+  'gameNumber' : bigint,
+}
+export interface DestinationInfo { 'chosen' : [] | [boolean], 'bound' : boolean }
 export interface NextGameSettings {
   'startingPosition' : StartingPosition,
   'spellUse' : SpellUse,
@@ -708,6 +714,13 @@ export interface _SERVICE {
     [PseudoPrincipal, BurnAndPlayRequest],
     BurnAndPlayResult2
   >,
+  'burnAndPlayFromSpells' : ActorMethod<
+    [PseudoPrincipal, bigint],
+    BurnAndPlayResult2
+  >,
+  'getMySpells' : ActorMethod<[PseudoPrincipal], Array<InventoryItem>>,
+  'getRewardDestination' : ActorMethod<[PseudoPrincipal], DestinationInfo>,
+  'setRewardDestination' : ActorMethod<[PseudoPrincipal, boolean], undefined>,
   'burnNft' : ActorMethod<[bigint], BurnOutcome>,
   'burnNfts' : ActorMethod<[Array<bigint>], Array<BurnOutcome>>,
   'castKickVote' : ActorMethod<[PseudoPrincipal, PseudoPrincipal], KickResult>,

@@ -418,6 +418,15 @@ export interface MyWins {
     rank: bigint;
     wins: bigint;
 }
+export interface InventoryItem {
+    id: bigint;
+    spellName: string;
+    gameNumber: bigint;
+}
+export interface DestinationInfo {
+    chosen: boolean | null;
+    bound: boolean;
+}
 export interface NextGameSettings {
     startingPosition: StartingPosition;
     spellUse: SpellUse;
@@ -918,6 +927,10 @@ export interface backendInterface {
     assignCallerUserRole(user: Principal, role: UserRole): Promise<void>;
     attemptMove(principal: PseudoPrincipal, fromSquare: bigint, toSquare: bigint, promotion: PieceType | null): Promise<MoveResult>;
     burnAndPlay(principal: PseudoPrincipal, request: BurnAndPlayRequest): Promise<BurnAndPlayResult2>;
+    burnAndPlayFromSpells(principal: PseudoPrincipal, itemId: bigint): Promise<BurnAndPlayResult2>;
+    getMySpells(principal: PseudoPrincipal): Promise<Array<InventoryItem>>;
+    getRewardDestination(principal: PseudoPrincipal): Promise<DestinationInfo>;
+    setRewardDestination(principal: PseudoPrincipal, wallet: boolean): Promise<void>;
     burnNft(tokenId: bigint): Promise<BurnOutcome>;
     burnNfts(tokenIds: Array<bigint>): Promise<Array<BurnOutcome>>;
     castKickVote(principal: PseudoPrincipal, target: PseudoPrincipal): Promise<KickResult>;

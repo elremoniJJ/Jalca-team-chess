@@ -532,6 +532,15 @@ export const MyPrize = IDL.Record({
   'amountE8s' : IDL.Nat,
 });
 export const MyWins = IDL.Record({ 'rank' : IDL.Nat, 'wins' : IDL.Nat });
+export const InventoryItem = IDL.Record({
+  'id' : IDL.Nat,
+  'spellName' : IDL.Text,
+  'gameNumber' : IDL.Nat,
+});
+export const DestinationInfo = IDL.Record({
+  'chosen' : IDL.Opt(IDL.Bool),
+  'bound' : IDL.Bool,
+});
 export const NextGameSettings = IDL.Record({
   'startingPosition' : StartingPosition,
   'spellUse' : SpellUse,
@@ -799,6 +808,14 @@ export const idlService = IDL.Service({
       [BurnAndPlayResult2],
       [],
     ),
+  'burnAndPlayFromSpells' : IDL.Func(
+      [PseudoPrincipal, IDL.Nat],
+      [BurnAndPlayResult2],
+      [],
+    ),
+  'getMySpells' : IDL.Func([PseudoPrincipal], [IDL.Vec(InventoryItem)], ['query']),
+  'getRewardDestination' : IDL.Func([PseudoPrincipal], [DestinationInfo], ['query']),
+  'setRewardDestination' : IDL.Func([PseudoPrincipal, IDL.Bool], [], []),
   'burnNft' : IDL.Func([IDL.Nat], [BurnOutcome], []),
   'burnNfts' : IDL.Func([IDL.Vec(IDL.Nat)], [IDL.Vec(BurnOutcome)], []),
   'castKickVote' : IDL.Func(
@@ -1570,6 +1587,15 @@ export const idlFactory = ({ IDL }) => {
     'amountE8s' : IDL.Nat,
   });
   const MyWins = IDL.Record({ 'rank' : IDL.Nat, 'wins' : IDL.Nat });
+  const InventoryItem = IDL.Record({
+    'id' : IDL.Nat,
+    'spellName' : IDL.Text,
+    'gameNumber' : IDL.Nat,
+  });
+  const DestinationInfo = IDL.Record({
+    'chosen' : IDL.Opt(IDL.Bool),
+    'bound' : IDL.Bool,
+  });
   const NextGameSettings = IDL.Record({
     'startingPosition' : StartingPosition,
     'spellUse' : SpellUse,
@@ -1835,6 +1861,14 @@ export const idlFactory = ({ IDL }) => {
         [BurnAndPlayResult2],
         [],
       ),
+    'burnAndPlayFromSpells' : IDL.Func(
+        [PseudoPrincipal, IDL.Nat],
+        [BurnAndPlayResult2],
+        [],
+      ),
+    'getMySpells' : IDL.Func([PseudoPrincipal], [IDL.Vec(InventoryItem)], ['query']),
+    'getRewardDestination' : IDL.Func([PseudoPrincipal], [DestinationInfo], ['query']),
+    'setRewardDestination' : IDL.Func([PseudoPrincipal, IDL.Bool], [], []),
     'burnNft' : IDL.Func([IDL.Nat], [BurnOutcome], []),
     'burnNfts' : IDL.Func([IDL.Vec(IDL.Nat)], [IDL.Vec(BurnOutcome)], []),
     'castKickVote' : IDL.Func(

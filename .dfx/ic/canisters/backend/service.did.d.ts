@@ -181,6 +181,10 @@ export interface CompStatus {
   'live' : boolean,
   'sunday' : Timestamp,
 }
+export interface DestinationInfo {
+  'bound' : boolean,
+  'chosen' : [] | [boolean],
+}
 export interface DrinkingAssignment {
   'capturedPiece' : PieceType,
   'trigger' : [] | [TriggerType],
@@ -291,6 +295,11 @@ export interface GameStateSnapshot {
   'moveMaker' : [] | [PseudoPrincipal],
   'phase' : GamePhase,
   'turnDuration' : TurnDuration,
+}
+export interface InventoryItem {
+  'id' : bigint,
+  'spellName' : string,
+  'gameNumber' : bigint,
 }
 export type KickResult = { 'ok' : null } |
   { 'err' : string };
@@ -700,6 +709,10 @@ export interface _SERVICE {
     [PseudoPrincipal, BurnAndPlayRequest],
     BurnAndPlayResult2
   >,
+  'burnAndPlayFromSpells' : ActorMethod<
+    [PseudoPrincipal, bigint],
+    BurnAndPlayResult2
+  >,
   'burnNft' : ActorMethod<[bigint], BurnOutcome>,
   'burnNfts' : ActorMethod<[Array<bigint>], Array<BurnOutcome>>,
   'castKickVote' : ActorMethod<[PseudoPrincipal, PseudoPrincipal], KickResult>,
@@ -755,6 +768,7 @@ export interface _SERVICE {
   'getCallerUserRole' : ActorMethod<[], UserRole>,
   'getClaimStatus' : ActorMethod<[Timestamp], ClaimStatus>,
   'getCompFinalizeState' : ActorMethod<[], CompFinalizeState>,
+  'getCompetitionBoost' : ActorMethod<[], boolean>,
   'getCurrentPrizePool' : ActorMethod<[], PrizePool>,
   'getDrinkingAssignments' : ActorMethod<[], Array<DrinkingAssignment>>,
   'getExerciseAssignments' : ActorMethod<[], Array<ExerciseAssignment>>,
@@ -768,6 +782,7 @@ export interface _SERVICE {
   'getMintStatusForPlayer' : ActorMethod<[string], [] | [MintOutcome]>,
   'getMintStatusesForGame' : ActorMethod<[], Array<MintStatusEntry>>,
   'getMyPrize' : ActorMethod<[], [] | [MyPrize]>,
+  'getMySpells' : ActorMethod<[PseudoPrincipal], Array<InventoryItem>>,
   'getMyWins' : ActorMethod<[], MyWins>,
   'getNextGameSettings' : ActorMethod<[], NextGameSettings>,
   'getNftMetadata' : ActorMethod<[bigint], [] | [MintMetadata]>,
@@ -783,6 +798,7 @@ export interface _SERVICE {
   'getRealBets' : ActorMethod<[], Array<RealBetRecord>>,
   'getResignState' : ActorMethod<[], ResignState>,
   'getResults' : ActorMethod<[], Array<ResultRecord>>,
+  'getRewardDestination' : ActorMethod<[PseudoPrincipal], DestinationInfo>,
   'getSettlements' : ActorMethod<[], Array<SettlementRecord>>,
   'getShieldResolutionSnapshot' : ActorMethod<[], ShieldResolutionSnapshot>,
   'getShieldState' : ActorMethod<[], ShieldState>,
@@ -851,9 +867,11 @@ export interface _SERVICE {
     [PseudoPrincipal, boolean],
     ApprovalStateResult
   >,
+  'setCompetitionBoost' : ActorMethod<[boolean], undefined>,
   'setJalcaPrincipal' : ActorMethod<[Principal], undefined>,
   'setPbppCanisterPrincipal' : ActorMethod<[Principal], undefined>,
   'setPrizeCanisterPrincipal' : ActorMethod<[Principal], undefined>,
+  'setRewardDestination' : ActorMethod<[PseudoPrincipal, boolean], undefined>,
   'startGame' : ActorMethod<[StartGameArgs], StartGameResult>,
   'submitBet' : ActorMethod<
     [Pot, Prediction, PseudoPrincipal, string, boolean],

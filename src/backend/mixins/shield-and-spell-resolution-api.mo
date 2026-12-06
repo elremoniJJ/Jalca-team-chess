@@ -7,6 +7,9 @@ import Types "../types/shield-and-spell-resolution";
 import ShieldResolution "../lib/shield-and-spell-resolution";
 import FrameTypes "../types/board-frames";
 import BoardFrames "../lib/board-frames";
+import InvTypes "../types/spell-inventory";
+import SpellInventory "../lib/spell-inventory";
+import Spells "../lib/spells";
 
 mixin (
   shieldResolutionStore : Types.ShieldResolutionStore,
@@ -17,6 +20,9 @@ mixin (
   concludeBySpellCheck : (ChessGameTypes.Team, Text, ChessGameTypes.Timestamp) -> async (),
   concludeByInsufficientMaterial : (ChessGameTypes.Timestamp) -> async (),
   boardFrames : FrameTypes.FrameStore,
+  rosterBindings : ChessGameTypes.RosterBindingStore,
+  spellInventoryStore : InvTypes.SpellInventoryStore,
+  guestSpells : InvTypes.GuestSpellStore,
 ) {
   // Burn-in-progress guard: true while a burnAndPlay is mid-flight (between
   // the guard set and its clear). Prevents a second concurrent burnAndPlay
@@ -34,6 +40,131 @@ mixin (
   // payload the distinct toast renders plus the updated shield state. When the
   // spell's board effect left the defending king in check, the game concludes
   // immediately as a win for the caster via the concludeBySpellCheck callback.
+  // After an accepted cast: record the board position, then conclude the game
+  // when the spell won it or left insufficient material.
+  func finishBurn(result : Types.BurnAndPlayResult2) : async () {
+      switch (result) {
+        case (#ok({ burn })) {
+          BoardFrames.addSpell(boardFrames, gameState.board, BoardFrames.teamName(burn.team), burn.spellName, switch (burn.resolution) { case (?x) x.firesOnBoard; case null true });
+          switch (burn.spellCheckWin) {
+            case (?winner) {
+              await concludeBySpellCheck(winner, burn.spellName, Time.now());
+            };
+            case null {
+              // No spell-check win. When the spell's board effect left the
+              // position with insufficient material, conclude the game as a
+              // draw (#InsufficientMaterial) the same way the normal move path
+              // does. A spell-check win takes precedence: the game is already
+              // concluded, so the draw is not triggered.
+              if (burn.insufficientMaterial) {
+                await concludeByInsufficientMaterial(Time.now());
+              };
+            };
+          };
+        };
+        case (#err(_)) {};
+      };
+  };
+
+  // The kind (Subao Ve, Minor, Major or Balls) of a spell, from the spell table.
+  func spellKindFor(spellName : Text) : ?Types.SpellKind {
+    for (entry in Spells.allSpells().values()) {
+      if (entry.name == spellName) {
+        return ?(switch (entry.category) {
+          case (#Block) #SubaoVe;
+          case (#Major) #Major;
+          case (#Minor) #Minor;
+          case (#Balls) #Balls;
+        });
+      };
+    };
+    null;
+  };
+
+  // Cast a spell kept in an inventory (Internet Identity account or guest).
+  // Same rules as burnAndPlay; the spell leaves the inventory only when the
+  // cast is accepted.
+  func castFromSpells(
+    caller : Principal,
+    principal : ChessGameTypes.PseudoPrincipal,
+    itemId : Nat,
+  ) : async Types.BurnAndPlayResult2 {
+    let bound = rosterBindings.items.get(principal);
+    switch (bound) {
+      case (?b) {
+        if (b.principal != caller) {
+          return #err("These spells belong to a different Internet Identity account");
+        };
+      };
+      case null {};
+    };
+    let list = switch (bound) {
+      case (?b) SpellInventory.listAccount(spellInventoryStore, b.principal);
+      case null SpellInventory.listGuest(guestSpells, principal);
+    };
+    let item = switch (list.find(func(x) = x.id == itemId)) {
+      case (?x) x;
+      case null { return #err("That spell is not in your spells") };
+    };
+    let kind = switch (spellKindFor(item.spellName)) {
+      case (?k) k;
+      case null { return #err("Unknown spell") };
+    };
+    let request : Types.BurnAndPlayRequest = {
+      tokenId = item.id;
+      spellName = item.spellName;
+      gameNumber = ?item.gameNumber;
+      kind;
+    };
+    let consume = func() : Bool {
+      switch (bound) {
+        case (?b) {
+          switch (SpellInventory.takeAccount(spellInventoryStore, b.principal, itemId)) {
+            case (?_) true;
+            case null false;
+          };
+        };
+        case null {
+          switch (SpellInventory.takeGuest(guestSpells, principal, itemId)) {
+            case (?_) true;
+            case null false;
+          };
+        };
+      };
+    };
+    let result = await ShieldResolution.burnAndPlay(
+      shieldResolutionStore,
+      burnStore,
+      gameState,
+      players,
+      recorder,
+      principal,
+      request,
+      BoardFrames.lostTypes(boardFrames, #White),
+      BoardFrames.lostTypes(boardFrames, #Black),
+      ?{ spellName = item.spellName; gameNumber = item.gameNumber; consume },
+    );
+    await finishBurn(result);
+    result;
+  };
+
+  // Cast a spell from the player's own spells (Internet Identity account or
+  // guest spells) instead of burning an NFT.
+  public shared ({ caller }) func burnAndPlayFromSpells(
+    principal : ChessGameTypes.PseudoPrincipal,
+    itemId : Nat,
+  ) : async Types.BurnAndPlayResult2 {
+    if (burnInProgress) {
+      return #err("A burn is already in progress");
+    };
+    burnInProgress := true;
+    try {
+      await castFromSpells(caller, principal, itemId);
+    } finally {
+      burnInProgress := false;
+    };
+  };
+
   public func burnAndPlay(
     principal : ChessGameTypes.PseudoPrincipal,
     request : Types.BurnAndPlayRequest,
@@ -56,28 +187,11 @@ mixin (
         recorder,
         principal,
         request,
+        BoardFrames.lostTypes(boardFrames, #White),
+        BoardFrames.lostTypes(boardFrames, #Black),
+        null,
       );
-      switch (result) {
-        case (#ok({ burn })) {
-          BoardFrames.addSpell(boardFrames, gameState.board, BoardFrames.teamName(burn.team), burn.spellName, switch (burn.resolution) { case (?x) x.firesOnBoard; case null true });
-          switch (burn.spellCheckWin) {
-            case (?winner) {
-              await concludeBySpellCheck(winner, burn.spellName, Time.now());
-            };
-            case null {
-              // No spell-check win. When the spell's board effect left the
-              // position with insufficient material, conclude the game as a
-              // draw (#InsufficientMaterial) the same way the normal move path
-              // does. A spell-check win takes precedence: the game is already
-              // concluded, so the draw is not triggered.
-              if (burn.insufficientMaterial) {
-                await concludeByInsufficientMaterial(Time.now());
-              };
-            };
-          };
-        };
-        case (#err(_)) {};
-      };
+      await finishBurn(result);
       result;
     } finally {
       // Clear the burn-in-progress guard on every exit path of burnAndPlay:

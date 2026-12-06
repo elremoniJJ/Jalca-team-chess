@@ -325,7 +325,7 @@ const nodes: TourNode[] = [
   /* 5. Spells and the wallet */
   {
     id: "spells",
-    say: "Now, the spells. Listen well, for the word means two things. A spell is a scroll you keep in your wallet. And a spell is also what happens on the board when you burn that scroll. Once burned, the scroll is gone for good.",
+    say: "Now, the spells. Listen well, for the word means two things. A spell is a scroll you keep, in your account or in your wallet. And a spell is also what happens on the board when you use that scroll. Once used, the scroll is gone for good.",
     spot: [oc("viewbar.spells.button")],
     closeWindows: true,
     choices: [{ label: "Continue", go: "spells.open" }],
@@ -342,19 +342,15 @@ const nodes: TourNode[] = [
   },
   {
     id: "spells.connect",
-    say: "To keep your scrolls, you must connect your Oisy wallet. Go on. I'll wait.",
-    spot: [oc("wallet_connection_window")],
-    wait: {
-      poll: pollWallet,
-      outcomes: {
-        fail: "spells.fail",
-        none: "spells.none",
-        one: "spells.one",
-        couple: "spells.couple",
-        some: "spells.some",
-      },
-    },
-    choices: [{ label: "I'll do this later", go: "spells.check" }],
+    say: "See the two buttons. II spells keeps your scrolls in your Internet Identity account. No wallet is needed. Wallet spells sends them to your Oisy wallet, as real scrolls you can own and trade. Whichever button you pressed last is where your next scroll will be sent when a game ends.",
+    spot: [oc("spell_source.account_button"), oc("spell_source.wallet_button")],
+    choices: [{ label: "Next", go: "spells.guest" }],
+  },
+  {
+    id: "spells.guest",
+    say: "One warning. If you are a guest, your scrolls are kept only while you stay. When you leave, they vanish. Sign in with Internet Identity, and they are yours for good.",
+    spot: [oc("spell_source.account_button")],
+    choices: [{ label: "Next", go: "spells.check" }],
   },
   {
     id: "spells.none",
@@ -411,7 +407,7 @@ const nodes: TourNode[] = [
     "spells.check",
     "Does that make sense?",
     [
-      "A scroll in your wallet is a spell. Burn it in a game, and it works on the board. One scroll, one use. And when a game is over, the coin is flipped, and you may be given a new scroll.",
+      "A scroll in your account or your wallet is a spell. Use it in a game, and it works on the board. One scroll, one use. And when a game is over, the coin is flipped, and you may be given a new scroll.",
     ],
     "@next",
   ).map((n) => ({ ...n, closeWindows: n.id === "spells.check" ? true : undefined })),

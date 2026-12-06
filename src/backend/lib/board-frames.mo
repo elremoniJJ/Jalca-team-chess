@@ -90,6 +90,72 @@ module {
     add(store, make("spell", caption, -1, -1, board));
   };
 
+  func countChar(text : Text, c : Char) : Nat {
+    var n = 0;
+    for (ch in text.chars()) {
+      if (ch == c) { n += 1 };
+    };
+    n;
+  };
+
+  // The piece types (never the king) the team has lost in the current game,
+  // found by comparing each saved board position with the one before it.
+  // Whenever the team has fewer pieces than a step earlier, every type whose
+  // count went down counts as lost. A promotion keeps the number of pieces
+  // the same, so it is not a loss, and a Paladin merge is not a loss either.
+  // Runtime-only like the frames: after an upgrade mid-game the list starts
+  // again. Order: queen, rook, bishop, knight, pawn.
+  public func lostTypes(store : FrameTypes.FrameStore, team : Types.Team) : [Types.PieceType] {
+    let letters : [(Char, Types.PieceType)] = switch (team) {
+      case (#White) [('Q', #Queen), ('R', #Rook), ('B', #Bishop), ('N', #Knight), ('P', #Pawn)];
+      case (#Black) [('q', #Queen), ('r', #Rook), ('b', #Bishop), ('n', #Knight), ('p', #Pawn)];
+    };
+    let paladin : Char = switch (team) {
+      case (#White) 'A';
+      case (#Black) 'a';
+    };
+    var lostQueen = false;
+    var lostRook = false;
+    var lostBishop = false;
+    var lostKnight = false;
+    var lostPawn = false;
+    let frames = store.items;
+    var i = 1;
+    while (i < frames.size()) {
+      let before = frames[i - 1].board;
+      let after = frames[i].board;
+      var totalBefore = 0;
+      var totalAfter = 0;
+      for ((c, _) in letters.values()) {
+        totalBefore += countChar(before, c);
+        totalAfter += countChar(after, c);
+      };
+      let paladinGain = countChar(after, paladin) > countChar(before, paladin);
+      if (totalAfter < totalBefore and not paladinGain) {
+        for ((c, t) in letters.values()) {
+          if (countChar(after, c) < countChar(before, c)) {
+            switch (t) {
+              case (#Queen) { lostQueen := true };
+              case (#Rook) { lostRook := true };
+              case (#Bishop) { lostBishop := true };
+              case (#Knight) { lostKnight := true };
+              case (#Pawn) { lostPawn := true };
+              case (_) {};
+            };
+          };
+        };
+      };
+      i += 1;
+    };
+    let out = List.empty<Types.PieceType>();
+    if (lostQueen) { out.add(#Queen) };
+    if (lostRook) { out.add(#Rook) };
+    if (lostBishop) { out.add(#Bishop) };
+    if (lostKnight) { out.add(#Knight) };
+    if (lostPawn) { out.add(#Pawn) };
+    out.toArray();
+  };
+
   public func list(store : FrameTypes.FrameStore) : FrameTypes.BoardFrameList {
     { generation = store.generation; frames = store.items };
   };

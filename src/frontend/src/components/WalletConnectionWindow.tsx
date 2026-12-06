@@ -25,7 +25,7 @@ import {
 import { useShieldResolutionSnapshot } from "@/hooks/use-shield-resolution-snapshot";
 import { useWindowTheme } from "@/hooks/use-window-theme";
 import { useActorState } from "@/lib/backend-actor";
-import { OisyBurnPanel } from "@/oisy-burn/OisyBurnPanel";
+import { SpellSourcePanel } from "./SpellSourcePanel";
 import { type UseOisyBurn, useOisyBurn } from "@/oisy-burn/use-oisy-burn";
 import { WindowThemeDots } from "./WindowThemeDots";
 
@@ -121,6 +121,19 @@ function InfoContent({ onOpenSpellTable }: { onOpenSpellTable: () => void }) {
 
       <div className="flex flex-col gap-2">
         <h3 className="window-heading text-xs font-semibold uppercase tracking-wide">
+          Where your spells are kept
+        </h3>
+        <p className="text-sm leading-relaxed text-foreground">
+          Press II spells to keep your spells in your Internet Identity account,
+          with no wallet needed. Press Wallet spells to receive them as NFTs in
+          your Oisy wallet. Whichever button you pressed last is where the spell
+          you earn at the end of the game is sent. A guest's spells are lost when
+          the guest leaves.
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <h3 className="window-heading text-xs font-semibold uppercase tracking-wide">
           The kinds of spell
         </h3>
         <p className="text-sm leading-relaxed text-foreground">
@@ -192,7 +205,7 @@ function InfoContent({ onOpenSpellTable }: { onOpenSpellTable: () => void }) {
  * the spell list shows the spell's own image. Returns null for every other
  * spell, which renders no image element at all (never a broken image icon).
  */
-function spellImageFor(spellName: string | null | undefined): string | null {
+export function spellImageFor(spellName: string | null | undefined): string | null {
   switch (spellName) {
     case "Hairy Balls":
       return "/assets/spells/hairy-balls.png";
@@ -206,6 +219,8 @@ function spellImageFor(spellName: string | null | undefined): string | null {
       return "/assets/spells/1.png";
     case "Bendika Tah":
       return "/assets/spells/4.png";
+    case "Suphuc Sinh":
+      return "/assets/spells/suphuc-sinh.png";
     case "Mayban Dadoy Tron":
       return "/assets/spells/6.png";
     case "Tia Lua":
@@ -827,8 +842,9 @@ function WalletConnectionWindowInner({
                * and wallet controls are unavailable while watching. The
                * read-only TeamSpellWindow pair above stays. */}
               {!spectator && (
-                <OisyBurnPanel
+                <SpellSourcePanel
                   oisy={oisy}
+                  imageFor={spellImageFor}
                   onBurnSuccess={onBurnSuccess}
                   onBusyChange={onBusyChange}
                 />

@@ -65,6 +65,9 @@ import SundayCompApi "mixins/sunday-comp-api";
 import PrizeTypes "types/prize";
 import PrizeClaimTypes "types/prize-claim";
 import PrizeApi "mixins/prize-api";
+import SpellInventoryTypes "types/spell-inventory";
+import SpellInventory "lib/spell-inventory";
+import SpellInventoryApi "mixins/spell-inventory-api";
 
 actor {
   // Flatten the parallel 10-place Sunday-competition archive into one row per
@@ -253,6 +256,12 @@ actor {
   // entity. Initialized by the migration chain to an empty store.
   let botSlayerStore : Types.BotSlayerStore;
 
+  // Spell inventories: per Internet Identity principal, the spells the player
+  // keeps in their account instead of as NFTs, plus where the player wants the
+  // next earned spell to go. NOT exposed through any OQL entity. Initialized
+  // by the migration chain to an empty store.
+  let spellInventoryStore : SpellInventoryTypes.SpellInventoryStore;
+
   // Sunday-competition stable state: the current competition's per-principal
   // win records, keyed by the bound Internet Identity principal. Each entry
   // carries the most recent display name, the competition win count, and the
@@ -330,6 +339,10 @@ actor {
   // Runtime-only: an upgrade in the middle of a game starts the history again.
   transient let boardFrames : BoardFrameTypes.FrameStore = BoardFrames.newStore();
 
+  // Temporary spells of guests (players with no Internet Identity). Runtime-only:
+  // removed when the guest leaves and cleared by every upgrade.
+  transient let guestSpells : SpellInventoryTypes.GuestSpellStore = SpellInventory.newGuestStore();
+
   // Chess game public API. Receives the exercise and drinking stores so the
   // move path can make the single isolated create call on capture for each
   // domain (compute + append via the respective lib). Receives the nftStore
@@ -338,7 +351,7 @@ actor {
   // move-completion path can reset the per-turn burn flags when the turn
   // advances. No other exercise, drinking, NFT, or burn coupling exists in
   // the chess mixin.
-  include ChessGameApi(gameState, players, recorder, exerciseStore, drinkingStore, nftStore, voteStore, voteSnapshotStore, burnStore, kickStore, shieldResolutionStore, guaranteedStore, rosterBindings, winnerStore, botSlayerStore, compWinStore, compArchiveStore, compFinalizeMarker, compArchive10Store, compFinalize10Marker, prizeAllocationStore, prizeClaimStore, func() : async () { await wakeHook() }, boardFrames);
+  include ChessGameApi(gameState, players, recorder, exerciseStore, drinkingStore, nftStore, voteStore, voteSnapshotStore, burnStore, kickStore, shieldResolutionStore, guaranteedStore, rosterBindings, winnerStore, botSlayerStore, compWinStore, compArchiveStore, compFinalizeMarker, compArchive10Store, compFinalize10Marker, prizeAllocationStore, prizeClaimStore, func() : async () { await wakeHook() }, boardFrames, spellInventoryStore, guestSpells);
 
   // Install the recurring maintenance timer on the install path. In Motoko,
   // top-level actor-body initialization expressions run once on install; on
@@ -449,6 +462,9 @@ actor {
   // state parameter and reads the table directly from the Spells lib.
   include SpellsApi();
 
+  // Spell inventories: read the player's spells, choose where earned spells go.
+  include SpellInventoryApi(rosterBindings, spellInventoryStore, guestSpells);
+
   // Spell board state public API — exposes the active spell board state for
   // the current game (spell-use gate + blocked/explosive squares) so the
   // frontend can wire spell-aware legal-move highlighting. Receives the
@@ -521,7 +537,7 @@ actor {
   ) : async () {
     await concludeByInsufficientMaterial(now);
   };
-  include ShieldResolutionApi(shieldResolutionStore, burnStore, gameState, players, recorder, concludeBySpellCheckLocal, concludeByInsufficientMaterialLocal, boardFrames);
+  include ShieldResolutionApi(shieldResolutionStore, burnStore, gameState, players, recorder, concludeBySpellCheckLocal, concludeByInsufficientMaterialLocal, boardFrames, rosterBindings, spellInventoryStore, guestSpells);
 
   // Replay history and resignation. `concludeByResignation` is brought into
   // scope by the ChessGameApi include; wrap it locally like the two above.

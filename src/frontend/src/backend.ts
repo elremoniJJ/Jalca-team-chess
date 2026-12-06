@@ -464,6 +464,15 @@ export interface MyWins {
     rank: bigint;
     wins: bigint;
 }
+export interface InventoryItem {
+    id: bigint;
+    spellName: string;
+    gameNumber: bigint;
+}
+export interface DestinationInfo {
+    chosen: boolean | null;
+    bound: boolean;
+}
 export interface NextGameSettings {
     startingPosition: StartingPosition;
     spellUse: SpellUse;
@@ -971,6 +980,10 @@ export interface backendInterface {
     assignCallerUserRole(user: Principal, role: UserRole): Promise<void>;
     attemptMove(principal: PseudoPrincipal, fromSquare: bigint, toSquare: bigint, promotion: PieceType | null): Promise<MoveResult>;
     burnAndPlay(principal: PseudoPrincipal, request: BurnAndPlayRequest): Promise<BurnAndPlayResult2>;
+    burnAndPlayFromSpells(principal: PseudoPrincipal, itemId: bigint): Promise<BurnAndPlayResult2>;
+    getMySpells(principal: PseudoPrincipal): Promise<Array<InventoryItem>>;
+    getRewardDestination(principal: PseudoPrincipal): Promise<DestinationInfo>;
+    setRewardDestination(principal: PseudoPrincipal, wallet: boolean): Promise<void>;
     burnNft(tokenId: bigint): Promise<BurnOutcome>;
     burnNfts(tokenIds: Array<bigint>): Promise<Array<BurnOutcome>>;
     castKickVote(principal: PseudoPrincipal, target: PseudoPrincipal): Promise<KickResult>;
@@ -1254,6 +1267,58 @@ export class Backend implements backendInterface {
         } else {
             const result = await this.actor.burnAndPlay(arg0, to_candid_BurnAndPlayRequest_n47(this._uploadFile, this._downloadFile, arg1));
             return from_candid_BurnAndPlayResult2_n50(this._uploadFile, this._downloadFile, result);
+        }
+    }
+    async burnAndPlayFromSpells(arg0: PseudoPrincipal, arg1: bigint): Promise<BurnAndPlayResult2> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.burnAndPlayFromSpells(arg0, arg1);
+                return from_candid_BurnAndPlayResult2_n50(this._uploadFile, this._downloadFile, result);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.burnAndPlayFromSpells(arg0, arg1);
+            return from_candid_BurnAndPlayResult2_n50(this._uploadFile, this._downloadFile, result);
+        }
+    }
+    async getMySpells(arg0: PseudoPrincipal): Promise<Array<InventoryItem>> {
+        if (this.processError) {
+            try {
+                return await this.actor.getMySpells(arg0);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            return await this.actor.getMySpells(arg0);
+        }
+    }
+    async getRewardDestination(arg0: PseudoPrincipal): Promise<DestinationInfo> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getRewardDestination(arg0);
+                return { chosen: result.chosen.length === 0 ? null : result.chosen[0], bound: result.bound };
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getRewardDestination(arg0);
+            return { chosen: result.chosen.length === 0 ? null : result.chosen[0], bound: result.bound };
+        }
+    }
+    async setRewardDestination(arg0: PseudoPrincipal, arg1: boolean): Promise<void> {
+        if (this.processError) {
+            try {
+                await this.actor.setRewardDestination(arg0, arg1);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            await this.actor.setRewardDestination(arg0, arg1);
         }
     }
     async burnNft(arg0: bigint): Promise<BurnOutcome> {

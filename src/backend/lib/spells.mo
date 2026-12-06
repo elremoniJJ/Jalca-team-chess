@@ -86,6 +86,18 @@ module {
         level = ?#OP;
       },
       {
+        id = 8;
+        name = "Suphuc Sinh";
+        meaning = "Resurrection";
+        spell = "Brings back one piece of each type your team has lost in this game, up to 5: one pawn, one knight, one bishop, one rook and one queen, never the king. Each returned piece is placed on the closest safe square to the centre, like a summoned piece, and may not put the enemy king in check. Pieces that cannot be placed are skipped. Only pieces lost in the current game can return.";
+        category = #Major;
+        dropChance = 2;
+        complexity = #Complex;
+        nftEligible = true;
+        magicCategory = ?#Necromancy;
+        level = ?#OP;
+      },
+      {
         id = 5;
         name = "Chinsa Homza Nep";
         meaning = "Claustrophobia";

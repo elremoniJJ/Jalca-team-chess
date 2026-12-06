@@ -80,6 +80,10 @@ export function describeMintOutcome(outcome: MintOutcome): {
         tone: "success",
       };
     case "skipped":
+      // A spell credited to the player's Internet Identity or guest spells.
+      if (outcome.skipped.includes(" added to ")) {
+        return { reason: outcome.skipped, tone: "success" };
+      }
       return { reason: describeSkipReason(outcome.skipped), tone: "skip" };
     case "failed":
       return { reason: describeFailureReason(outcome.failed), tone: "failure" };

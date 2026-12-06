@@ -1600,6 +1600,17 @@
    * this is purely an additive filter, and it follows the piece because it
    * lives on the piece's own square span.
    */
+  /* Suphuc Sinh: a piece brought back from the grave glows green. */
+  .piece-glow-revived,
+  .dark-neon .piece-glow-white.piece-glow-revived,
+  .dark-neon .piece-glow-black.piece-glow-revived,
+  [data-window-theme="dark-neon"] .piece-glow-white.piece-glow-revived,
+  [data-window-theme="dark-neon"] .piece-glow-black.piece-glow-revived {
+    filter: drop-shadow(0 0 0.12em oklch(0.85 0.22 145 / 1))
+      drop-shadow(0 0 0.3em oklch(0.8 0.2 145 / 0.9))
+      drop-shadow(0 0 0.6em oklch(0.75 0.2 145 / 0.65));
+  }
+
   .piece-glow-summoned,
   .dark-neon .piece-glow-white.piece-glow-summoned,
   .dark-neon .piece-glow-black.piece-glow-summoned,

@@ -525,6 +525,11 @@ export const idlFactory = ({ IDL }) => {
     'sunday' : Timestamp,
     'amountE8s' : IDL.Nat,
   });
+  const InventoryItem = IDL.Record({
+    'id' : IDL.Nat,
+    'spellName' : IDL.Text,
+    'gameNumber' : IDL.Nat,
+  });
   const MyWins = IDL.Record({ 'rank' : IDL.Nat, 'wins' : IDL.Nat });
   const NextGameSettings = IDL.Record({
     'startingPosition' : StartingPosition,
@@ -603,6 +608,10 @@ export const idlFactory = ({ IDL }) => {
     'id' : IDL.Nat,
     'result' : GameResult,
     'timestamp' : Timestamp,
+  });
+  const DestinationInfo = IDL.Record({
+    'bound' : IDL.Bool,
+    'chosen' : IDL.Opt(IDL.Bool),
   });
   const SettlementResult = IDL.Record({
     'game_id' : IDL.Text,
@@ -802,6 +811,11 @@ export const idlFactory = ({ IDL }) => {
         [BurnAndPlayResult2],
         [],
       ),
+    'burnAndPlayFromSpells' : IDL.Func(
+        [PseudoPrincipal, IDL.Nat],
+        [BurnAndPlayResult2],
+        [],
+      ),
     'burnNft' : IDL.Func([IDL.Nat], [BurnOutcome], []),
     'burnNfts' : IDL.Func([IDL.Vec(IDL.Nat)], [IDL.Vec(BurnOutcome)], []),
     'castKickVote' : IDL.Func(
@@ -879,6 +893,7 @@ export const idlFactory = ({ IDL }) => {
     'getCallerUserRole' : IDL.Func([], [UserRole], ['query']),
     'getClaimStatus' : IDL.Func([Timestamp], [ClaimStatus], ['query']),
     'getCompFinalizeState' : IDL.Func([], [CompFinalizeState], ['query']),
+    'getCompetitionBoost' : IDL.Func([], [IDL.Bool], ['query']),
     'getCurrentPrizePool' : IDL.Func([], [PrizePool], ['query']),
     'getDrinkingAssignments' : IDL.Func(
         [],
@@ -920,6 +935,11 @@ export const idlFactory = ({ IDL }) => {
         ['query'],
       ),
     'getMyPrize' : IDL.Func([], [IDL.Opt(MyPrize)], []),
+    'getMySpells' : IDL.Func(
+        [PseudoPrincipal],
+        [IDL.Vec(InventoryItem)],
+        ['query'],
+      ),
     'getMyWins' : IDL.Func([], [MyWins], ['query']),
     'getNextGameSettings' : IDL.Func([], [NextGameSettings], ['query']),
     'getNftMetadata' : IDL.Func([IDL.Nat], [IDL.Opt(MintMetadata)], ['query']),
@@ -936,6 +956,11 @@ export const idlFactory = ({ IDL }) => {
     'getRealBets' : IDL.Func([], [IDL.Vec(RealBetRecord)], ['query']),
     'getResignState' : IDL.Func([], [ResignState], ['query']),
     'getResults' : IDL.Func([], [IDL.Vec(ResultRecord)], ['query']),
+    'getRewardDestination' : IDL.Func(
+        [PseudoPrincipal],
+        [DestinationInfo],
+        ['query'],
+      ),
     'getSettlements' : IDL.Func([], [IDL.Vec(SettlementRecord)], ['query']),
     'getShieldResolutionSnapshot' : IDL.Func(
         [],
@@ -1032,9 +1057,11 @@ export const idlFactory = ({ IDL }) => {
         [ApprovalStateResult],
         [],
       ),
+    'setCompetitionBoost' : IDL.Func([IDL.Bool], [], []),
     'setJalcaPrincipal' : IDL.Func([IDL.Principal], [], []),
     'setPbppCanisterPrincipal' : IDL.Func([IDL.Principal], [], []),
     'setPrizeCanisterPrincipal' : IDL.Func([IDL.Principal], [], []),
+    'setRewardDestination' : IDL.Func([PseudoPrincipal, IDL.Bool], [], []),
     'startGame' : IDL.Func([StartGameArgs], [StartGameResult], []),
     'submitBet' : IDL.Func(
         [Pot, Prediction, PseudoPrincipal, IDL.Text, IDL.Bool],

@@ -7,6 +7,7 @@ const SPELL_TYPE_LEVEL: Record<string, string> = {
   "Newkai Dodan": "Hex · Advanced",
   "Bendika": "Necromancy · Mastery",
   "Bendika Tah": "Necromancy · OP",
+  "Suphuc Sinh": "Necromancy · OP",
   "Mayban Dadoy Tron": "Necromancy · Mastery",
   "Tia Lua": "Necromancy · Basic",
   "Cau Lua": "Necromancy · Basic",

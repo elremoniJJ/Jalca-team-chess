@@ -40,6 +40,7 @@ import SundayComp "../lib/sunday-comp";
 import PrizeTypes "../types/prize";
 import Prize "../lib/prize";
 import PrizeClaimTypes "../types/prize-claim";
+import InvTypes "../types/spell-inventory";
 
 mixin (
   gameState : Types.GameState,
@@ -66,6 +67,8 @@ mixin (
   prizeClaimStore : PrizeClaimTypes.PrizeClaimStore,
   wakeClock : () -> async (),
   boardFrames : FrameTypes.FrameStore,
+  spellInventoryStore : InvTypes.SpellInventoryStore,
+  guestSpells : InvTypes.GuestSpellStore,
 ) {
   // Re-entry guard: true while a startNewGame is mid-flight (between the
   // caller's gate check and startNewGame's commit). Prevents a second
@@ -1490,6 +1493,32 @@ mixin (
     };
   };
 
+  // Where a player's game-end spell goes. A player who chose the wallet gets
+  // an NFT when a wallet is connected, otherwise the spell goes to their
+  // account (or guest spells). A player who never chose keeps the old
+  // behaviour for guests with a wallet (an NFT); a player signed in with an
+  // Internet Identity defaults to the account.
+  func wantsWalletReward(entry : RecorderTypes.PlayerListEntry) : Bool {
+    let hasWallet = switch (entry.walletAddress) {
+      case (?a) { not a.isEmpty() };
+      case null { false };
+    };
+    switch (rosterBindings.items.get(entry.principal)) {
+      case (?b) {
+        switch (spellInventoryStore.walletChosen.get(b.principal)) {
+          case (?w) { w and hasWallet };
+          case null { false };
+        };
+      };
+      case null {
+        switch (guestSpells.walletChosen.get(entry.principal)) {
+          case (?w) { w and hasWallet };
+          case null { hasWallet };
+        };
+      };
+    };
+  };
+
   // Safely mint NFTs for all eligible players at game conclusion. Wraps
   // Nft.mintForEligiblePlayers in try/catch so any mint failure (including
   // an unexpected trap) never blocks the game conclusion or other players'
@@ -1606,16 +1635,38 @@ mixin (
         concludedAt,
         gameNumber,
       );
+      // Players who want their spell as an NFT go through the NFT mint; the
+      // rest (account or guest spells) are credited to their spells.
+      let walletPlayerList = eligiblePlayerList.filter(func entry { wantsWalletReward(entry) });
+      let spellsPlayerList = eligiblePlayerList.filter(func entry {
+        not wantsWalletReward(entry) and not guaranteedUsernames.contains(entry.username);
+      });
       await Nft.mintForEligiblePlayers(
         nftStore,
         result,
         endState,
         finalBoardState,
-        eligiblePlayerList,
+        walletPlayerList,
         moveCount,
         concludedAt,
         gameNumber,
         guaranteedUsernames,
+        competitionBoostActive(),
+      );
+      await Nft.awardToInventory(
+        nftStore,
+        spellInventoryStore,
+        guestSpells,
+        result,
+        spellsPlayerList,
+        func(k : Text) : ?Principal {
+          switch (rosterBindings.items.get(k)) {
+            case (?b) ?b.principal;
+            case null null;
+          };
+        },
+        concludedAt,
+        gameNumber,
         competitionBoostActive(),
       );
     } catch _ {
@@ -1705,6 +1756,9 @@ mixin (
   // using the principal captured before removal.
   func removeBinding(key : Text) {
     rosterBindings.items.remove(key);
+    // A guest's temporary spells go when the guest leaves.
+    guestSpells.items.remove(key);
+    guestSpells.walletChosen.remove(key);
   };
 
   // Record wins for the winning team at game conclusion. Synchronous — called

@@ -10,6 +10,8 @@ import Types "../types/nft";
 import ChessTypes "../types/chess-game";
 import RecorderTypes "../types/game-recorder";
 import Spells "../lib/spells";
+import InvTypes "../types/spell-inventory";
+import SpellInventory "../lib/spell-inventory";
 
 // ---------- ICRC-7 collection canister (inter-canister actor reference) ----------
 //
@@ -772,6 +774,74 @@ module {
   // Competition boost: roll `count` guaranteed spells for ONE player from just
   // two random draws (so a whole lobby does not wait on one draw per mint).
   // Each spell uses the competition weights and never rolls Nothing.
+  // Game-end spells for the players who keep their spells in their account
+  // (Internet Identity) or as temporary guest spells instead of as NFTs.
+  // The selection and the rolls match the NFT path (the same walk of at most
+  // 10 players, or the competition boost), and each outcome is recorded as an
+  // attempt so the end-of-game list shows where the spell went.
+  public func awardToInventory(
+    store : NftStore,
+    inventory : InvTypes.SpellInventoryStore,
+    guest : InvTypes.GuestSpellStore,
+    result : GameResult,
+    entries : [RecorderTypes.PlayerListEntry],
+    boundOf : (Text) -> ?Principal,
+    concludedAt : Timestamp,
+    gameNumber : Nat,
+    boost : Bool,
+  ) : async () {
+    let n = entries.size();
+    let eligible = Array.tabulate<Nat>(n, func(i) { i });
+    let chosenPositions : [Nat] =
+      if (boost) {
+        let firstN = if (n < boostMaxPlayers) { n } else { boostMaxPlayers };
+        Array.tabulate<Nat>(firstN * boostSpellsEach, func(k) { k / boostSpellsEach });
+      } else {
+        selectMintRecipientIndices(eligible, gameNumber);
+      };
+    var cachePos : ?Nat = null;
+    var cacheIds : [?Nat] = [];
+    var cacheK : Nat = 0;
+    for (position in chosenPositions.values()) {
+      let entry = entries[position];
+      let role : RecipientRole = switch (recipientRole(result, entry.team)) {
+        case (?r) r;
+        case null #Drawer;
+      };
+      let rolled : ?Nat = if (boost) {
+        if (cachePos != ?position) {
+          cacheIds := await rollBoostSpellIds(boostSpellsEach);
+          cachePos := ?position;
+          cacheK := 0;
+        };
+        let id : ?Nat = if (cacheK < cacheIds.size()) { cacheIds[cacheK] } else { null };
+        cacheK += 1;
+        id;
+      } else {
+        await rollSpellId();
+      };
+      switch (rolled) {
+        case null {
+          recordAttempt(store, gameNumber, "", entry.username, entry.team, role, #skipped("nothing rolled"), concludedAt);
+        };
+        case (?id) {
+          let spellName = spellNameById(id);
+          let placed : Text = switch (boundOf(entry.principal)) {
+            case (?owner) {
+              SpellInventory.addAccount(inventory, owner, spellName, gameNumber);
+              "your Internet Identity spells";
+            };
+            case null {
+              SpellInventory.addGuest(guest, entry.principal, spellName, gameNumber);
+              "your guest spells (lost when you leave)";
+            };
+          };
+          recordAttempt(store, gameNumber, "", entry.username, entry.team, role, #skipped(spellName # " added to " # placed), concludedAt);
+        };
+      };
+    };
+  };
+
   public func rollBoostSpellIds(count : Nat) : async [?Nat] {
     let r1 = await Random.natRange(0, 1_000_000_000_000);
     let r2 = await Random.natRange(0, 1_000_000_000_000);

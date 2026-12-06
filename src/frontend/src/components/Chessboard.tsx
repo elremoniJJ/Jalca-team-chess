@@ -539,6 +539,11 @@ export function Chessboard({
     at: number;
   } | null>(null);
   const lastFxBurnIdRef = useRef<string | null>(null);
+  // Squares a Suphuc Sinh cast brought pieces back to: they play the rise
+  // effect, not the summon light.
+  const reviveFxRef = useRef<{ squares: Set<number>; at: number } | null>(
+    null,
+  );
   const lastLightAtRef = useRef<Map<number, number>>(new Map());
   const pendingFxRef = useRef<{
     fire: Set<number>;
@@ -685,6 +690,18 @@ export function Chessboard({
       }
     }
 
+    // Pieces a Suphuc Sinh cast brought back rise out of the ground.
+    const rv = reviveFxRef.current;
+    const riseSet = new Set<number>(revived);
+    if (rv && now - rv.at <= FX_PAIRING_WINDOW_MS) {
+      for (const sq of [...lightSquares]) {
+        if (rv.squares.has(sq)) {
+          lightSquares.delete(sq);
+          riseSet.add(sq);
+        }
+      }
+    }
+    const reviveList = [...riseSet];
     pushFx([
       ...[...lightSquares].map((square) => ({
         square,
@@ -692,7 +709,7 @@ export function Chessboard({
         delayMs: lead,
         piece: board[square] ?? undefined,
       })),
-      ...revived.map((square) => ({
+      ...reviveList.map((square) => ({
         square,
         kind: "rise" as const,
         delayMs: lead,
@@ -700,7 +717,7 @@ export function Chessboard({
       })),
     ]);
     markPieceFx([...lightSquares], "appear", lead);
-    markPieceFx(revived, "rise", lead);
+    markPieceFx(reviveList, "rise", lead);
   }, [board, burnSquares, markPieceFx, playFlare, prefersReducedMotion, pushFx]);
 
   // (2) A new spell result: fire on the squares it removed, light on the
@@ -754,6 +771,8 @@ export function Chessboard({
     if (fireNow.length > 0)
       burnSquares(fireNow, recentVanishedRef.current, lead);
 
+    const isRevive = lastBurnAndPlay.spellName === "Suphuc Sinh";
+    reviveFxRef.current = isRevive ? { squares: new Set(transformed), at: now } : null;
     const lightNow =
       now - lastBoardChangeAtRef.current <= FX_PAIRING_WINDOW_MS
         ? transformed
@@ -762,12 +781,12 @@ export function Chessboard({
       pushFx(
         lightNow.map((square) => ({
           square,
-          kind: "light" as const,
+          kind: (isRevive ? "rise" : "light") as "rise" | "light",
           delayMs: lead,
           piece: latestBoardRef.current[square] ?? undefined,
         })),
       );
-      markPieceFx(lightNow, "appear", lead);
+      markPieceFx(lightNow, isRevive ? "rise" : "appear", lead);
     }
 
     // Anything the board has not shown yet waits for the next board change.
@@ -794,6 +813,7 @@ export function Chessboard({
   // it survives the polled prop going null; purely visual.
   const [latchedTransformed, setLatchedTransformed] = useState<number[]>([]);
   const lastTransformBurnIdRef = useRef<string | null>(null);
+  const [revivedGlow, setRevivedGlow] = useState<Record<number, string>>({});
 
   useEffect(() => {
     if (!lastBurnAndPlay) return;
@@ -803,7 +823,39 @@ export function Chessboard({
     setLatchedTransformed(
       (lastBurnAndPlay.transformedSquares ?? []).map((n) => Number(n)),
     );
+    if (lastBurnAndPlay.spellName === "Suphuc Sinh") {
+      const next: Record<number, string> = {};
+      for (const n of lastBurnAndPlay.transformedSquares ?? []) {
+        next[Number(n)] = "";
+      }
+      setRevivedGlow((cur) => ({ ...cur, ...next }));
+    }
   }, [lastBurnAndPlay]);
+
+  // Pieces Suphuc Sinh brought back keep a green glow until they move or are
+  // taken. A square waits (empty key) until its piece shows up on the board,
+  // then remembers which piece it is.
+  useEffect(() => {
+    setRevivedGlow((cur) => {
+      let changed = false;
+      const next: Record<number, string> = { ...cur };
+      for (const k of Object.keys(cur)) {
+        const sq = Number(k);
+        const p = board[sq];
+        const key = p ? `${p.color}-${p.pieceType}` : "";
+        if (cur[sq] === "") {
+          if (p) {
+            next[sq] = key;
+            changed = true;
+          }
+        } else if (cur[sq] !== key) {
+          delete next[sq];
+          changed = true;
+        }
+      }
+      return changed ? next : cur;
+    });
+  }, [board, revivedGlow]);
 
   useEffect(() => {
     if (latchedTransformed.length === 0) return;
@@ -1314,7 +1366,7 @@ export function Chessboard({
                         piece.color === Team.White
                           ? "piece-glow-white"
                           : "piece-glow-black"
-                      }${piece.summoned || latchedTransformed.includes(square) ? " piece-glow-summoned" : ""}${
+                      }${revivedGlow[square] !== undefined ? " piece-glow-revived" : piece.summoned || latchedTransformed.includes(square) ? " piece-glow-summoned" : ""}${
                         kingAura &&
                         piece.pieceType === PieceType.King &&
                         piece.color === turn

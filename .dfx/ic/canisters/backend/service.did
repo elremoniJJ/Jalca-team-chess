@@ -535,6 +535,12 @@ type KickResult =
    err: text;
    ok;
  };
+type InventoryItem = 
+ record {
+   gameNumber: nat;
+   id: nat;
+   spellName: text;
+ };
 type GameStateSnapshot = 
  record {
    board: vec opt Piece;
@@ -683,6 +689,11 @@ type DrinkingAssignment =
    moveIndex: nat;
    timestamp: Timestamp;
    trigger: opt TriggerType;
+ };
+type DestinationInfo = 
+ record {
+   bound: bool;
+   chosen: opt bool;
  };
 type CompStatus = 
  record {
@@ -943,6 +954,8 @@ service : {
    nat, promotion: opt PieceType) -> (MoveResult);
   burnAndPlay: ("principal": PseudoPrincipal, request: BurnAndPlayRequest) ->
    (BurnAndPlayResult2);
+  burnAndPlayFromSpells: ("principal": PseudoPrincipal, itemId: nat) ->
+   (BurnAndPlayResult2);
   burnNft: (tokenId: nat) -> (BurnOutcome);
   burnNfts: (tokenIds: vec nat) -> (vec BurnOutcome);
   castKickVote: ("principal": PseudoPrincipal, target: PseudoPrincipal) ->
@@ -986,6 +999,7 @@ service : {
   getCallerUserRole: () -> (UserRole) query;
   getClaimStatus: (sunday: Timestamp) -> (ClaimStatus) query;
   getCompFinalizeState: () -> (CompFinalizeState) query;
+  getCompetitionBoost: () -> (bool) query;
   getCurrentPrizePool: () -> (PrizePool) query;
   getDrinkingAssignments: () -> (vec DrinkingAssignment) query;
   getExerciseAssignments: () -> (vec ExerciseAssignment) query;
@@ -999,6 +1013,7 @@ service : {
   getMintStatusForPlayer: (walletAddress: text) -> (opt MintOutcome) query;
   getMintStatusesForGame: () -> (vec MintStatusEntry) query;
   getMyPrize: () -> (opt MyPrize);
+  getMySpells: ("principal": PseudoPrincipal) -> (vec InventoryItem) query;
   getMyWins: () -> (MyWins) query;
   getNextGameSettings: () -> (NextGameSettings) query;
   getNftMetadata: (tokenId: nat) -> (opt MintMetadata) query;
@@ -1011,6 +1026,8 @@ service : {
   getRealBets: () -> (vec RealBetRecord) query;
   getResignState: () -> (ResignState) query;
   getResults: () -> (vec ResultRecord) query;
+  getRewardDestination: ("principal": PseudoPrincipal) ->
+   (DestinationInfo) query;
   getSettlements: () -> (vec SettlementRecord) query;
   getShieldResolutionSnapshot: () -> (ShieldResolutionSnapshot) query;
   getShieldState: () -> (ShieldState) query;
@@ -1071,9 +1088,11 @@ service : {
   seedStorySections: (texts: vec text) -> (nat);
   setApprovalGranted: (player: PseudoPrincipal, granted: bool) ->
    (ApprovalStateResult);
+  setCompetitionBoost: (on: bool) -> ();
   setJalcaPrincipal: ("principal": principal) -> ();
   setPbppCanisterPrincipal: ("principal": principal) -> ();
   setPrizeCanisterPrincipal: ("principal": principal) -> ();
+  setRewardDestination: ("principal": PseudoPrincipal, wallet: bool) -> ();
   startGame: (args: StartGameArgs) -> (StartGameResult);
   submitBet: (pot: Pot, prediction: Prediction, playerPrincipal:
    PseudoPrincipal, displayUsername: text, anonymous: bool) -> (BetRecord);

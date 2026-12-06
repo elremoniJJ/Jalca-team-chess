@@ -280,6 +280,9 @@ module {
     recorder : RecorderTypes.RecorderStore,
     principal : ChessGameTypes.PseudoPrincipal,
     request : Types.BurnAndPlayRequest,
+    lostWhite : [ChessGameTypes.PieceType],
+    lostBlack : [ChessGameTypes.PieceType],
+    inventory : ?{ spellName : Text; gameNumber : Nat; consume : () -> Bool },
   ) : async Types.BurnAndPlayResult2 {
     // Restriction 1: only the current Move_Maker may burn and play.
     switch (gameState.moveMakerPrincipal) {
@@ -313,6 +316,15 @@ module {
     // recorder with its replay moves, so the check compares the recorder's move
     // count against the number of moves the opening seeded (zero for the
     // Standard Starting Position) rather than against zero.
+    // Suphuc Sinh needs at least one of the caster's pieces to have died in
+    // this game; otherwise it is refused BEFORE the NFT is burned.
+    let lostNow : [ChessGameTypes.PieceType] = switch (team) {
+      case (#White) lostWhite;
+      case (#Black) lostBlack;
+    };
+    if (request.spellName == "Suphuc Sinh" and lostNow.size() == 0) {
+      return #err("Suphuc Sinh needs one of your pieces to have died in this game");
+    };
     let isOpeningTurn = recorder.moves.size() == recorder.openingMoveCount;
     if (isOpeningTurn and request.kind != #SubaoVe) {
       return #err("The first turn only allows burning a Subao Ve spell");
@@ -321,7 +333,18 @@ module {
     // collection canister is the source of truth; a failed burn maps to a
     // per-token #err and never traps. The burn must succeed before any shield
     // or board state is mutated.
-    let outcome = await Nft.burnNft(request.tokenId);
+    // A spell kept in an inventory is taken out of the inventory instead of
+    // burning an NFT; everything after this point is identical.
+    let outcome : Nft.BurnOutcome = switch (inventory) {
+      case (?inv) {
+        if (inv.consume()) {
+          #burnedWithSpell({ spellName = inv.spellName; gameNumber = inv.gameNumber });
+        } else {
+          #failed("That spell is no longer in your spells");
+        };
+      };
+      case null { await Nft.burnNft(request.tokenId) };
+    };
     switch (outcome) {
       case (#failed(reason)) {
         return #err(reason);
@@ -386,7 +409,7 @@ module {
             ?res;
           };
         };
-        let result = applyResolvedSpell(state, burnStore, gameState, team, defender, spellName, gameNumber, request.tokenId, request.kind, resolution);
+        let result = applyResolvedSpell(state, burnStore, gameState, team, defender, spellName, gameNumber, request.tokenId, request.kind, resolution, lostNow);
         return #ok({ burn = result; shieldState = getShieldState(state) });
       };
     };
@@ -407,6 +430,7 @@ module {
     tokenId : Nat,
     kind : SpellKind,
     resolution : ?SpellResolution,
+    lost : [ChessGameTypes.PieceType],
   ) : BurnAndPlayResult {
         // Apply the board effect when the spell fired on the board.
         let firesOnBoard = switch (resolution) {
@@ -543,6 +567,31 @@ module {
             };
             case null {};
           };
+          // Suphuc Sinh brings back one piece of each type the caster's team
+          // has lost in this game, queen first. Each goes to the closest safe
+          // square to the centre and may not put the enemy king in check
+          // (the same rules as a summon). Pieces that cannot be placed are
+          // skipped. The placed squares are reported like transformed
+          // squares so the board can show the rise effect.
+          if (spellName == "Suphuc Sinh") {
+            var placed : [Nat] = [];
+            let order : [ChessGameTypes.PieceType] = [#Queen, #Rook, #Bishop, #Knight, #Pawn];
+            for (t in order.values()) {
+              if (lost.any(func (x) = x == t)) {
+                switch (ChessGame.summonPiece(gameState.board, team, t)) {
+                  case (?s) {
+                    gameState.board := s.board;
+                    placed := placed.concat([s.placedSquare]);
+                  };
+                  case null {};
+                };
+              };
+            };
+            transformedSquares := transformedSquares.concat(placed);
+            if (placed.size() == 0) {
+              paladinFailure := ?#noEffect;
+            };
+          };
           // Paladin merges the caster's closest knight and bishop into one
           // Paladin beside the caster's king. When it cannot, the cast is
           // still burned and the reason is reported in the toast.
@@ -663,7 +712,7 @@ module {
     };
     // Display only: the spell log shows "game N - power".
     let shownGame = if (gameState.gameNumber > power) { gameState.gameNumber - power } else { 0 };
-    applyResolvedSpell(state, burnStore, gameState, team, defender, spellName, shownGame, botTokenId, kind, ?res);
+    applyResolvedSpell(state, burnStore, gameState, team, defender, spellName, shownGame, botTokenId, kind, ?res, []);
   };
 
   // Reset the per-game shield state at the start of a new game: both shields
