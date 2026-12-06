@@ -1186,7 +1186,7 @@ export function Chessboard({
             files.map((file) => {
               const square = squareIndex(rank, file);
               const piece = board[square];
-              const isLight = (rank + file) % 2 === 0;
+              const isLight = (rank + file) % 2 === 1;
               const isSelected = selectedSquare === square;
               const isDestination =
                 destinationSquare !== null && destinationSquare === square;

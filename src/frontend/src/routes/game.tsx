@@ -40,6 +40,7 @@ import {
   PredictionBetWindow,
 } from "../components/PredictionBetWindow";
 import { StoryInfoContent, StoryWindow } from "../components/StoryWindow";
+import { JoinScroll } from "../components/JoinScroll";
 import { TurnAnnouncementOverlay } from "../components/TurnAnnouncementOverlay";
 import { ViewBar, type ViewId } from "../components/ViewBar";
 import { VotingInfoContent, VotingWindow } from "../components/VotingWindow";
@@ -2094,6 +2095,21 @@ function GameRoute() {
                      * Replaces the old bottom-of-screen burn-and-play toast;
                      * the toast state above still drives it. */}
                     {!replaying && <SpellBanner toasts={burnPlayToasts} />}
+              {!replaying && (
+                <JoinScroll
+                  principal={principal}
+                  isSpectator={isSpectator}
+                  players={players}
+                  currentPlayer={currentPlayer}
+                  moveMaker={moveMaker}
+                  turn={turn}
+                  isLocalMoveMaker={isLocalMoveMaker}
+                  isGameInProgress={isGameInProgress}
+                  gameNumber={gameNumber}
+                  movesPlayed={moves.length}
+                  timerRemainingMs={timerRemainingMs}
+                />
+              )}
 
                     {/* Board view overlay — covers ONLY the board squares
                      * (this `relative` wrapper is the same box as the board

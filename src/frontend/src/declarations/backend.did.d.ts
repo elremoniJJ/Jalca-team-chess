@@ -788,6 +788,8 @@ export interface _SERVICE {
   'getNftsForOwner' : ActorMethod<[string], Array<bigint>>,
   'getPastWinners' : ActorMethod<[], Array<PastWinnerRow>>,
   'getPbppInformation' : ActorMethod<[], Array<PbppInformationEntry>>,
+  'getCompetitionBoost' : ActorMethod<[], boolean>,
+  'setCompetitionBoost' : ActorMethod<[boolean], undefined>,
   'getPrizeCanisterBalances' : ActorMethod<[], PrizeBalancesResult>,
   'getRealBets' : ActorMethod<[], Array<RealBetRecord>>,
   'getResults' : ActorMethod<[], Array<ResultRecord>>,

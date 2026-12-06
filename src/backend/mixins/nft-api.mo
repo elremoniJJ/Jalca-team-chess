@@ -114,6 +114,7 @@ mixin (
       concludedAt,
       gameNumber,
       guaranteedUsernames,
+      false,
     );
     Debug.print("[nft] mintGameNfts: mint complete");
   };

@@ -986,6 +986,7 @@ service : {
   getCallerUserRole: () -> (UserRole) query;
   getClaimStatus: (sunday: Timestamp) -> (ClaimStatus) query;
   getCompFinalizeState: () -> (CompFinalizeState) query;
+  getCompetitionBoost: () -> (bool) query;
   getCurrentPrizePool: () -> (PrizePool) query;
   getDrinkingAssignments: () -> (vec DrinkingAssignment) query;
   getExerciseAssignments: () -> (vec ExerciseAssignment) query;
@@ -1071,6 +1072,7 @@ service : {
   seedStorySections: (texts: vec text) -> (nat);
   setApprovalGranted: (player: PseudoPrincipal, granted: bool) ->
    (ApprovalStateResult);
+  setCompetitionBoost: (on: bool) -> ();
   setJalcaPrincipal: ("principal": principal) -> ();
   setPbppCanisterPrincipal: ("principal": principal) -> ();
   setPrizeCanisterPrincipal: ("principal": principal) -> ();

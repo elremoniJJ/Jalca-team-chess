@@ -769,6 +769,31 @@ module {
     };
   };
 
+  // Competition boost: roll `count` guaranteed spells for ONE player from just
+  // two random draws (so a whole lobby does not wait on one draw per mint).
+  // Each spell uses the competition weights and never rolls Nothing.
+  public func rollBoostSpellIds(count : Nat) : async [?Nat] {
+    let r1 = await Random.natRange(0, 1_000_000_000_000);
+    let r2 = await Random.natRange(0, 1_000_000_000_000);
+    let table = Spells.eligibleSpellTable();
+    Array.tabulate<?Nat>(
+      count,
+      func(k) {
+        let x = (r1 / (100 ** k)) % 100;
+        let q = (r2 / (100 ** k)) % 100;
+        switch (Spells.rollBoostSpellReward(table, x + 100 * q)) {
+          case (?rw) ?rw.entry.id;
+          case null null;
+        };
+      },
+    );
+  };
+
+  // Competition boost limits: at most this many players are minted for per
+  // game, with this many spells each.
+  let boostMaxPlayers : Nat = 20;
+  let boostSpellsEach : Nat = 5;
+
   // The maximum number of NFTs minted per game by the per-player mint
   // loop. When more than this many players are eligible, exactly this many
   // distinct recipients are selected by the deterministic walk below.
@@ -923,6 +948,7 @@ module {
     concludedAt : Timestamp,
     gameNumber : Nat,
     guaranteedUsernames : [Text],
+    boost : Bool,
   ) : async () {
     Debug.print("[nft] mintForEligiblePlayers starting: playerListSize=" # playerList.size().toText() # " gameNumber=" # gameNumber.toText());
     // First pass: record an explicit #skipped MintAttempt for every player
@@ -998,7 +1024,16 @@ module {
     // every eligible player is chosen; with more than 10, the deterministic
     // walk selects exactly 10 distinct recipients.
     let eligible = eligibleIndices.toArray();
-    let chosenPositions = selectMintRecipientIndices(eligible, gameNumber);
+    // Competition boost: the first boostMaxPlayers eligible players, each
+    // listed boostSpellsEach times (one mint per spell). Otherwise the normal
+    // deterministic walk.
+    let chosenPositions : [Nat] =
+      if (boost) {
+        let firstN = if (eligible.size() < boostMaxPlayers) { eligible.size() } else { boostMaxPlayers };
+        Array.tabulate<Nat>(firstN * boostSpellsEach, func(k) { k / boostSpellsEach });
+      } else {
+        selectMintRecipientIndices(eligible, gameNumber);
+      };
     Debug.print(
       "[nft] mintForEligiblePlayers selection: eligible=" # eligible.size().toText()
       # " chosen=" # chosenPositions.size().toText()
@@ -1011,6 +1046,10 @@ module {
     // trap a whole chunk. Spell rolls are drawn here, once per recipient,
     // rather than inside a per-player mint loop.
     let batch = List.empty<BatchRecipient>();
+    // Boost mode: the five rolls of the current player, drawn once per player.
+    var boostCachePos : ?Nat = null;
+    var boostCacheIds : [?Nat] = [];
+    var boostCacheK : Nat = 0;
     for (position in chosenPositions.values()) {
       let entry = playerList[eligible[position]];
       let address = switch (entry.walletAddress) {
@@ -1028,7 +1067,18 @@ module {
       // artifact. A null roll means the player drew Nothing: mint nothing
       // and record an explicit #skipped("nothing rolled") attempt so the
       // end-of-game list still shows a row for them.
-      let rolled = await rollSpellId();
+      let rolled : ?Nat = if (boost) {
+        if (boostCachePos != ?position) {
+          boostCacheIds := await rollBoostSpellIds(boostSpellsEach);
+          boostCachePos := ?position;
+          boostCacheK := 0;
+        };
+        let id : ?Nat = if (boostCacheK < boostCacheIds.size()) { boostCacheIds[boostCacheK] } else { null };
+        boostCacheK += 1;
+        id;
+      } else {
+        await rollSpellId();
+      };
       let spellId = switch (rolled) {
         case (?id) id;
         case null {

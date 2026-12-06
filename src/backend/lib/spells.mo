@@ -423,6 +423,23 @@ module {
     rollSpellRewardWith(table, 50 + (r % 50), r / 100);
   };
 
+  // Competition boost award roll: no Nothing, and the competition weights
+  // Subao Ve 15%, Basic 25%, Skilled 20%, Advanced 15%, Mastery 13%, OP 12%.
+  // `r % 100` picks the outcome; `r / 100` picks the category and spell.
+  // Maps to a representative band value inside the matching bucket of
+  // rollSpellRewardWith. Pure and unit-testable.
+  public func rollBoostSpellReward(table : SpellTable, r : Nat) : ?SpellReward {
+    let x = r % 100;
+    let o : Nat =
+      if (x < 15) { 60 }       // Subao Ve
+      else if (x < 40) { 80 }  // Basic
+      else if (x < 60) { 90 }  // Skilled
+      else if (x < 75) { 95 }  // Advanced
+      else if (x < 88) { 98 }  // Mastery
+      else { 99 };             // OP
+    rollSpellRewardWith(table, o, r / 100);
+  };
+
   // The pawn-removal budget of each removal spell, keyed by spell id. The
   // five Minor fire spells remove up to N random enemy Pawns when they fire
   // on the board: Tia Lua (10) removes 1, Cau Lua (11) up to 2, Hoa Boc (12)

@@ -980,6 +980,8 @@ export interface backendInterface {
     getNftsForOwner(owner: string): Promise<Array<bigint>>;
     getPastWinners(): Promise<Array<PastWinnerRow>>;
     getPbppInformation(): Promise<Array<PbppInformationEntry>>;
+    getCompetitionBoost(): Promise<boolean>;
+    setCompetitionBoost(on: boolean): Promise<void>;
     getPrizeCanisterBalances(): Promise<PrizeBalancesResult>;
     getRealBets(): Promise<Array<RealBetRecord>>;
     getResults(): Promise<Array<ResultRecord>>;

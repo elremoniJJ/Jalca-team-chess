@@ -38,6 +38,7 @@ import Guaranteed "../lib/guaranteed";
 import SundayCompTypes "../types/sunday-comp";
 import SundayComp "../lib/sunday-comp";
 import PrizeTypes "../types/prize";
+import Prize "../lib/prize";
 import PrizeClaimTypes "../types/prize-claim";
 
 mixin (
@@ -92,6 +93,35 @@ mixin (
   transient var botBand : Nat = 99;
   transient var botBandTurns : Nat = 0;
   transient var botCountedAt : ?Nat = null;
+  // The bot's own turn number on which it last cast a summoning spell. A
+  // summon is allowed again only 4 of its turns later (5 -> 9).
+  transient var botLastSummonTurn : ?Nat = null;
+
+  // Competition boost (5 guaranteed spells each for the first 20 players, with
+  // the competition weights). Switched by the admin from the Competition
+  // window. Transient: an upgrade clears the admin's choice, and the default
+  // is then ON until the end of Sunday 6 December 2026 (UTC) and OFF after.
+  transient var competitionBoostOverride : ?Bool = null;
+
+  func competitionBoostActive() : Bool {
+    // 2026-12-07 00:00 UTC, in nanoseconds.
+    let defaultUntilNs : Int = 1_796_601_600_000_000_000;
+    switch (competitionBoostOverride) {
+      case (?b) b;
+      case null { Time.now() < defaultUntilNs };
+    };
+  };
+
+  public query func getCompetitionBoost() : async Bool {
+    competitionBoostActive();
+  };
+
+  public shared ({ caller }) func setCompetitionBoost(on : Bool) : async () {
+    if (not Prize.isAdmin(caller)) {
+      Runtime.trap("setCompetitionBoost is restricted to the admin principal");
+    };
+    competitionBoostOverride := ?on;
+  };
 
   // Move-in-progress guard: true while an attemptMove is mid-flight (between
   // the guard set and its clear). Prevents a second concurrent attemptMove
@@ -649,6 +679,7 @@ mixin (
       botBand := 99;
       botBandTurns := 0;
       botCountedAt := null;
+      botLastSummonTurn := null;
       BoardFrames.reset(boardFrames);
       BoardFrames.addStart(boardFrames, gameState.board, gameState.openingName);
       gameState.gamePhase := #Playing;
@@ -1350,6 +1381,12 @@ mixin (
         // Bored? After 35 moves each he only wants to summon.
         let ply = recorder.moves.size();
         let bored = ply >= ChessGame.botBoredomPlies;
+        // Summon wait: after a summon the bot must wait 4 of its own turns
+        // (summon on turn 5, blocked on 6, 7 and 8, allowed again on 9).
+        let summonWaitOver = switch (botLastSummonTurn) {
+          case null true;
+          case (?t) { botTurns >= t + 4 };
+        };
         var picked : ?BotSpells.BotSpell = null;
         if (persona.unchained) {
           // Jalca unchained: a spell of any kind, by level, from the material
@@ -1389,10 +1426,15 @@ mixin (
           };
         };
         switch (picked) {
+          case (?sp) { if (BotSpells.isSummon(sp.name) and not summonWaitOver) { picked := null } };
+          case null {};
+        };
+        switch (picked) {
           case (?sp) {
             let power = BotSpells.powerFor(rSpell);
             botSpellMoves := ?recorder.moves.size();
             botSpellAtNs := Time.now();
+            if (BotSpells.isSummon(sp.name)) { botLastSummonTurn := ?botTurns };
             let cast = ShieldResolution.botCast(shieldResolutionStore, burnStore, gameState, spellTeam, sp.name, sp.kind, power);
             BoardFrames.addSpell(boardFrames, gameState.board, persona.name # " (" # BoardFrames.teamName(spellTeam) # ")", sp.name, switch (cast.resolution) { case (?x) x.firesOnBoard; case null true });
             Debug.print("[bot] " # persona.name # " cast " # sp.name # " (level " # Nat.toText(sp.level) # ", power " # Nat.toText(power) # "), fired=" # debug_show (switch (cast.resolution) { case (?x) x.firesOnBoard; case null false }));
@@ -1574,6 +1616,7 @@ mixin (
         concludedAt,
         gameNumber,
         guaranteedUsernames,
+        competitionBoostActive(),
       );
     } catch _ {
       // Record the whole-pass failure as a MintAttempt so it is visible

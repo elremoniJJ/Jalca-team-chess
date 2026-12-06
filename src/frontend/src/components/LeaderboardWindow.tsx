@@ -33,7 +33,9 @@ import {
   useClearPrizeAllocation,
   useFirstPrizeForSunday,
   useMyPrize,
+  useCompetitionBoost,
   usePrizeCanisterBalances,
+  useSetCompetitionBoost,
   usePrizePreview,
   useSavePrizeAllocation,
   useUpcomingAllocationStatuses,
@@ -1885,6 +1887,8 @@ function AdminPrizePanel({
 
           <PrizeCanisterFundsControl />
 
+          <CompetitionBoostControl />
+
           <AdminFinalizeControl />
         </div>
       )}
@@ -2046,6 +2050,68 @@ function PrizeCanisterFundsControl() {
       >
         To add prize money send ICP to the canister ID. Never use Add Cycles, it
         converts ICP irreversibly.
+      </p>
+    </div>
+  );
+}
+
+/* --- Admin competition boost switch ------------------------------------- */
+
+/**
+ * The admin-only competition boost switch. While ON, after every game the
+ * first 20 eligible players (wallet connected, heartbeat fresh) each receive 5
+ * guaranteed spell NFTs, rolled with the competition weights: Subao Ve 15%,
+ * Basic 25%, Skilled 20%, Advanced 15%, Mastery 13%, OP 12%. While OFF the
+ * normal one-roll-per-player rewards apply. The backend enforces the admin
+ * check; this panel is only shown to the admin.
+ */
+function CompetitionBoostControl() {
+  const boost = useCompetitionBoost();
+  const setBoost = useSetCompetitionBoost();
+  const on = boost.data === true;
+  const busy = boost.isLoading || setBoost.isPending;
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-primary/20 pt-3">
+      <h4 className="window-heading text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        Competition rewards boost
+      </h4>
+      <p className="text-xs text-muted-foreground">
+        ON: after every game the first 20 eligible players get 5 guaranteed
+        spells each (Subao Ve 15%, Basic 25%, Skilled 20%, Advanced 15%, Mastery
+        13%, OP 12%). OFF: the normal rewards.
+      </p>
+      <button
+        type="button"
+        data-ocid="leaderboard.admin.boost.toggle"
+        onClick={() => setBoost.mutate(!on)}
+        disabled={busy || boost.isError}
+        aria-pressed={on}
+        className={`inline-flex items-center justify-center gap-1.5 self-start rounded-md border px-3 py-2 text-sm font-semibold transition-smooth focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 ${
+          on
+            ? "border-primary bg-primary text-primary-foreground hover:opacity-90"
+            : "border-border bg-background text-foreground hover:bg-muted/60"
+        }`}
+      >
+        {busy ? (
+          <Loader2
+            className="size-3.5 motion-safe:animate-spin"
+            aria-hidden="true"
+          />
+        ) : null}
+        {on ? "Boost is ON — tap to turn OFF" : "Boost is OFF — tap to turn ON"}
+      </button>
+      {boost.isError || setBoost.isError ? (
+        <p
+          data-ocid="leaderboard.admin.boost.error_state"
+          className="text-xs font-semibold text-destructive"
+        >
+          Could not read or change the boost setting.
+        </p>
+      ) : null}
+      <p className="text-xs text-muted-foreground">
+        After a backend upgrade the switch returns to its default: ON until the
+        end of Sunday 6 December (UTC), OFF afterwards.
       </p>
     </div>
   );

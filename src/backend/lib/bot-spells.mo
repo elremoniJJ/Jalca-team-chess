@@ -106,6 +106,14 @@ module {
   // opponent is down to this much material or less.
   let necromancyStopMaterial : Nat = 12;
 
+  // Is this one of the summoning spells (a piece is placed on the board)?
+  public func isSummon(name : Text) : Bool {
+    switch (summonType(name)) {
+      case (?_) true;
+      case null false;
+    };
+  };
+
   func pickIn(board : [?Types.Piece], team : Types.Team, necromancy : Bool, lo : Nat, hi : Nat, r : Nat) : ?BotSpell {
     let pool = List.empty<BotSpell>();
     for (e in Spells.spellTable.minor.concat(Spells.spellTable.major).values()) {

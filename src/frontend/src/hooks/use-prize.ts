@@ -572,6 +572,42 @@ export function useAdminFinalizeCompetitions() {
   });
 }
 
+/* --- Competition boost switch -------------------------------------------- */
+
+export const COMPETITION_BOOST_QUERY_KEY = ["competition-boost"] as const;
+
+/** Whether the competition boost (5 guaranteed spells each) is on right now. */
+export function useCompetitionBoost() {
+  const { actor, isLoading: actorLoading } = useActorState();
+  return useQuery<boolean>({
+    queryKey: COMPETITION_BOOST_QUERY_KEY,
+    queryFn: async () => {
+      if (!actor || typeof actor.getCompetitionBoost !== "function")
+        throw new Error("Backend is not ready");
+      return actor.getCompetitionBoost();
+    },
+    enabled: !!actor && !actorLoading,
+  });
+}
+
+/** Admin-only: switch the competition boost on or off. */
+export function useSetCompetitionBoost() {
+  const { actor } = useActorState();
+  const queryClient = useQueryClient();
+  return useMutation<void, Error, boolean>({
+    mutationFn: async (on: boolean) => {
+      if (!actor || typeof actor.setCompetitionBoost !== "function")
+        throw new Error("Backend is not ready");
+      await actor.setCompetitionBoost(on);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: COMPETITION_BOOST_QUERY_KEY,
+      });
+    },
+  });
+}
+
 /* --- Admin prize-canister funds check ----------------------------------- */
 
 /**

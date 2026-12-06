@@ -1033,6 +1033,8 @@ export interface backendInterface {
     getNftsForOwner(owner: string): Promise<Array<bigint>>;
     getPastWinners(): Promise<Array<PastWinnerRow>>;
     getPbppInformation(): Promise<Array<PbppInformationEntry>>;
+    getCompetitionBoost(): Promise<boolean>;
+    setCompetitionBoost(on: boolean): Promise<void>;
     getPrizeCanisterBalances(): Promise<PrizeBalancesResult>;
     getRealBets(): Promise<Array<RealBetRecord>>;
     getResults(): Promise<Array<ResultRecord>>;
@@ -2041,6 +2043,34 @@ export class Backend implements backendInterface {
             }
         } else {
             const result = await this.actor.getPbppInformation();
+            return result;
+        }
+    }
+    async getCompetitionBoost(): Promise<boolean> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getCompetitionBoost();
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getCompetitionBoost();
+            return result;
+        }
+    }
+    async setCompetitionBoost(arg0: boolean): Promise<void> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.setCompetitionBoost(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.setCompetitionBoost(arg0);
             return result;
         }
     }

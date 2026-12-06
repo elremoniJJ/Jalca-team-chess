@@ -696,6 +696,28 @@ const SPECTATOR_SCRIPT: TourScript = {
   nodes: {
     ...WIZARD_TOUR_SCRIPT.nodes,
     welcome: { ...WIZARD_TOUR_SCRIPT.nodes.welcome, say: SPECTATOR_WELCOME_SAY },
+    // Spectators cannot vote, but they should still learn how voting works:
+    // the same Vote button and ballot, then an explanation of the three
+    // choices and that only the players' votes count.
+    vote: {
+      ...WIZARD_TOUR_SCRIPT.nodes.vote,
+      wait: {
+        poll: (c) => (c.q(oc("voting_window.panel")) ? "open" : null),
+        outcomes: { open: "vote.watch" },
+      },
+    },
+    "vote.watch": {
+      id: "vote.watch",
+      say: "This is where the wizards vote on how the next game is played. There are three choices. Whether the NFT spells are on or off. Whether the pieces start in the standard position, or a random one. And how long each turn lasts: two minutes, a minute and a half, or one minute.",
+      spot: [oc("voting_window.panel")],
+      choices: [{ label: "Next", go: "vote.watch2" }],
+    },
+    "vote.watch2": {
+      id: "vote.watch2",
+      say: "Every wizard on the roster votes, and the majority wins. You are only watching, so the buttons are locked for you, and your voice does not count. Only the players can change the vote.",
+      spot: [oc("voting_window.panel")],
+      choices: [{ label: "Next", go: "vote.check" }],
+    },
   },
 };
 
