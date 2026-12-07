@@ -97,7 +97,7 @@ export const GUIDED_TOUR_STEPS: GuidedTourStep[] = [
     ],
   },
   {
-    targetOcid: "viewbar.spells.button",
+    targetOcid: "board_tab_panel.tab.spells",
     title: "Spells",
     lines: [
       "Connect your Oisy wallet before a game ends for a chance to win NFTs.",

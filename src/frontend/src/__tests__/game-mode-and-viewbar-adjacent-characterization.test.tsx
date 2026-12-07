@@ -388,13 +388,13 @@ describe("Game-mode and board-view button groups survive the move", () => {
     expect(screen.queryByTestId("viewoverlay.panel")).not.toBeInTheDocument();
 
     // Selecting Vote opens its overlay.
-    fireEvent.click(screen.getByTestId("viewbar.vote.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.voting"));
     const overlay = screen.getByTestId("viewoverlay.panel");
     expect(overlay).toBeInTheDocument();
     expect(within(overlay).getByText("Vote on next game")).toBeInTheDocument();
 
     // Selecting the open view again closes it.
-    fireEvent.click(screen.getByTestId("viewbar.vote.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.voting"));
     expect(screen.queryByTestId("viewoverlay.panel")).not.toBeInTheDocument();
   });
 

@@ -274,8 +274,8 @@ const nodes: TourNode[] = [
   /* 4. The vote */
   {
     id: "vote",
-    say: "Now we choose how the next game is played. Press the Vote button, and the ballot will open.",
-    spot: [oc("viewbar.vote.button")],
+    say: "Now we choose how the next game is played. Open the Voting tab under the board, and the ballot will open.",
+    spot: [oc("board_tab_panel.tab.voting")],
     closeWindows: true,
     wait: {
       poll: (c) => (c.q(oc("voting_window.panel")) ? "open" : null),
@@ -326,14 +326,14 @@ const nodes: TourNode[] = [
   {
     id: "spells",
     say: "Now, the spells. Listen well, for the word means two things. A spell is a scroll you keep, in your account or in your wallet. And a spell is also what happens on the board when you use that scroll. Once used, the scroll is gone for good.",
-    spot: [oc("viewbar.spells.button")],
+    spot: [oc("board_tab_panel.tab.spells")],
     closeWindows: true,
     choices: [{ label: "Continue", go: "spells.open" }],
   },
   {
     id: "spells.open",
-    say: "Spells are the substitute for poor skill. Or they strengthen a skilled player into a true wizard! Press the Spells button, and let us see what you have.",
-    spot: [oc("viewbar.spells.button")],
+    say: "Spells are the substitute for poor skill. Or they strengthen a skilled player into a true wizard! Open the Spells tab under the board, and let us see what you have.",
+    spot: [oc("board_tab_panel.tab.spells")],
     wait: {
       poll: (c) => (c.q(oc("wallet_connection_window")) ? "open" : null),
       outcomes: { open: "spells.connect" },
@@ -577,8 +577,8 @@ const nodes: TourNode[] = [
   /* 10. The leaderboard */
   {
     id: "leaderboard",
-    say: "One more place deserves your eye before we part: the Leaderboard. This is where wizards are measured. Press the Leaderboard button, and let me show you.",
-    spot: [oc("viewbar.leaderboard.button")],
+    say: "One more place deserves your eye before we part: the Leaderboard. This is where wizards are measured. Open the Leaderboard tab under the board, and let me show you.",
+    spot: [oc("board_tab_panel.tab.leaderboard")],
     closeWindows: true,
     wait: {
       poll: (c) => (c.q(oc("leaderboard_window")) ? "open" : null),

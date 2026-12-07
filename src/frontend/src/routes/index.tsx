@@ -1,4 +1,12 @@
 import { useInternetIdentity } from "@caffeineai/core-infrastructure";
+import { Sprite } from "../components/Sprite";
+import {
+  SPRITES,
+  SPRITE_SETS,
+  spriteSetOf,
+  readChosenSprite,
+  writeChosenSprite,
+} from "../lib/sprites";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createRoute, useNavigate } from "@tanstack/react-router";
 import { Eye, Loader2, LogIn, Swords } from "lucide-react";
@@ -106,6 +114,10 @@ function LoginRoute() {
   });
   const onlineCount = onlineQuery.data?.players.length ?? 0;
   const [username, setUsername] = useState("");
+  const [sprite, setSprite] = useState<string>(() => readChosenSprite());
+  const [spriteSet, setSpriteSet] = useState<string>(() =>
+    spriteSetOf(readChosenSprite()),
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Player/Spectator mode — a single choice that governs BOTH entry paths
@@ -480,6 +492,60 @@ function LoginRoute() {
               }}
             />
           </div>
+
+          {mode === "player" && (
+            <div className="space-y-2" data-ocid="login.sprite_picker">
+              <span className="text-sm font-medium text-foreground">
+                Your character
+              </span>
+              <div className="flex flex-wrap justify-center gap-1.5">
+                {SPRITE_SETS.map((group) => (
+                  <button
+                    key={group.id}
+                    type="button"
+                    onClick={() => setSpriteSet(group.id)}
+                    aria-pressed={spriteSet === group.id}
+                    data-ocid={`login.sprite_set.${group.id}`}
+                    className={`rounded-md border px-3 py-1 text-xs font-medium transition-smooth focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      spriteSet === group.id
+                        ? "border-accent bg-accent/15 text-foreground"
+                        : "border-border bg-background text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    {group.name}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap justify-center gap-1.5">
+                {(
+                  SPRITE_SETS.find((g) => g.id === spriteSet) ?? SPRITE_SETS[0]
+                ).ids.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setSprite(id);
+                      writeChosenSprite(id);
+                    }}
+                    aria-pressed={sprite === id}
+                    aria-label={SPRITES[id].name}
+                    title={SPRITES[id].name}
+                    data-ocid={`login.sprite.${id}`}
+                    className={`flex flex-col items-center rounded-lg border px-1 pb-1 pt-0.5 transition-smooth focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      sprite === id
+                        ? "border-accent bg-accent/15"
+                        : "border-border bg-background hover:bg-muted"
+                    }`}
+                  >
+                    <Sprite id={id} scale={3} stale={sprite !== id} />
+                    <span className="text-[10px] text-muted-foreground">
+                      {SPRITES[id].name}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* "Show guide" toggle — on by default, remembered in localStorage.
            * When on, a successful login arms the guided tour on /game. It is

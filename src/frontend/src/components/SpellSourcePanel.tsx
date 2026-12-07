@@ -183,7 +183,11 @@ function AccountSpells({
   const [pending, setPending] = useState<bigint | null>(null);
 
   useEffect(() => {
-    onBusyChange?.(cast.isPending);
+    if (!onBusyChange) return;
+    onBusyChange(cast.isPending);
+    // Always release the page's lock when this panel goes away (the window
+    // closes right after a successful cast), or the buttons stay disabled.
+    return () => onBusyChange(false);
   }, [cast.isPending, onBusyChange]);
 
   const items = spells.data ?? [];

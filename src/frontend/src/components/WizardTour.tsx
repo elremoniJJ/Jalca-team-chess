@@ -267,12 +267,9 @@ function Inked({
   );
 }
 
-const VIEWS = ["vote", "spells", "bet", "leaderboard"] as const;
+const VIEWS = ["bet"] as const;
 const VIEW_PANELS: Record<(typeof VIEWS)[number], string> = {
-  vote: '[data-ocid="voting_window.panel"]',
-  spells: '[data-ocid="wallet_connection_window"]',
   bet: '[data-ocid="prediction_bet_window"]',
-  leaderboard: '[data-ocid="leaderboard_window"]',
 };
 
 function closeOpenWindows(): void {
@@ -282,6 +279,16 @@ function closeOpenWindows(): void {
     if (q(VIEW_PANELS[v])) {
       (q(`[data-ocid="viewbar.${v}.button"]`) as HTMLElement | null)?.click();
     }
+  }
+  // Spells, Leaderboard and Voting are tabs under the board: leave them by selecting Players.
+  if (
+    q('[data-ocid="wallet_connection_window"]') ||
+    q('[data-ocid="leaderboard_window"]') ||
+    q('[data-ocid="voting_window.panel"]')
+  ) {
+    (
+      q('[data-ocid="board_tab_panel.tab.players"]') as HTMLElement | null
+    )?.click();
   }
 }
 

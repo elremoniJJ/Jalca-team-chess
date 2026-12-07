@@ -563,7 +563,7 @@ describe("Board view bar and board view overlay", () => {
   it("opens the Vote view, closes it on a second press, and switches to Story", () => {
     renderRoute();
 
-    const voteButton = screen.getByTestId("viewbar.vote.button");
+    const voteButton = screen.getByTestId("board_tab_panel.tab.voting");
     const storyButton = screen.getByTestId("viewbar.story.button");
 
     // No view is open initially.
@@ -596,7 +596,7 @@ describe("Board view bar and board view overlay", () => {
     renderRoute();
 
     const betButton = screen.getByTestId("viewbar.bet.button");
-    const leaderboardButton = screen.getByTestId("viewbar.leaderboard.button");
+    const leaderboardButton = screen.getByTestId("board_tab_panel.tab.leaderboard");
 
     // Pressing Bet opens the Prediction Bet view inside the overlay.
     fireEvent.click(betButton);
@@ -647,7 +647,7 @@ describe("Board view bar and board view overlay", () => {
 
     // Leaderboard view — the embedded LeaderboardWindow renders its All time /
     // Comp toggle with no collapsible header or theme dots.
-    fireEvent.click(screen.getByTestId("viewbar.leaderboard.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.leaderboard"));
     const leaderboardPanel = screen.getByTestId("leaderboard_window");
     expect(
       within(leaderboardPanel).getByRole("tab", { name: "All time" }),
@@ -673,7 +673,7 @@ describe("Board view bar and board view overlay", () => {
   it("closes the open view on Escape", () => {
     renderRoute();
 
-    fireEvent.click(screen.getByTestId("viewbar.vote.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.voting"));
     expect(screen.getByTestId("viewoverlay.panel")).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
@@ -683,7 +683,7 @@ describe("Board view bar and board view overlay", () => {
   it("renders the embedded window with no collapsible header, chevron or theme dots", () => {
     renderRoute();
 
-    fireEvent.click(screen.getByTestId("viewbar.vote.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.voting"));
 
     // The embedded VotingWindow body renders its toggles and summary.
     const votingPanel = screen.getByTestId("voting_window.panel");
@@ -710,7 +710,7 @@ describe("Board view bar and board view overlay", () => {
     renderRoute();
 
     // Vote view — INFO reveals the voting info content.
-    fireEvent.click(screen.getByTestId("viewbar.vote.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.voting"));
     fireEvent.click(screen.getByTestId("viewoverlay.info_button"));
     expect(screen.getByText("How votes are counted")).toBeInTheDocument();
 
@@ -769,7 +769,7 @@ describe("Board view bar and board view overlay", () => {
       renderRoute();
 
       // Open the Vote view and flip the NFT-spells toggle to OFF.
-      fireEvent.click(screen.getByTestId("viewbar.vote.button"));
+      fireEvent.click(screen.getByTestId("board_tab_panel.tab.voting"));
       fireEvent.click(screen.getByTestId("voting_window.spell_toggle.1"));
 
       // The route debounces the live vote by 300ms.
@@ -812,7 +812,7 @@ describe("Board view bar and board view overlay", () => {
   it("positions the overlay over only the board squares at z-index 25", () => {
     renderRoute();
 
-    fireEvent.click(screen.getByTestId("viewbar.vote.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.voting"));
 
     const overlay = screen.getByTestId("viewoverlay.panel");
     // Covers only the board squares: absolute inset-0 inside the board's
@@ -831,11 +831,11 @@ describe("Board view bar and board view overlay", () => {
     expect(screen.queryByTestId("leaderboard_window")).not.toBeInTheDocument();
 
     // Opening the Leaderboard view mounts the embedded body.
-    fireEvent.click(screen.getByTestId("viewbar.leaderboard.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.leaderboard"));
     expect(screen.getByTestId("leaderboard_window")).toBeInTheDocument();
 
     // Closing it removes the body from the DOM, so its queries stop.
-    fireEvent.click(screen.getByTestId("viewbar.leaderboard.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.leaderboard"));
     expect(screen.queryByTestId("leaderboard_window")).not.toBeInTheDocument();
   });
 
@@ -857,7 +857,7 @@ describe("Board view bar and board view overlay", () => {
       document.querySelector('[data-ocid="leaderboard.claim.modal"]'),
     ).toBeNull();
 
-    fireEvent.click(screen.getByTestId("viewbar.leaderboard.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.leaderboard"));
 
     const modal = document.querySelector(
       '[data-ocid="leaderboard.claim.modal"]',
@@ -935,10 +935,10 @@ describe("Board view bar and board view overlay", () => {
 
     // Every view button is disabled while busy.
     for (const id of [
-      "viewbar.vote.button",
+      "board_tab_panel.tab.voting",
       "viewbar.bet.button",
       "viewbar.story.button",
-      "viewbar.leaderboard.button",
+      "board_tab_panel.tab.leaderboard",
       "viewbar.alsoOnIc.button",
     ]) {
       expect(screen.getByTestId(id)).toBeDisabled();
@@ -962,7 +962,7 @@ describe("Board view bar and board view overlay", () => {
     ).toBeInTheDocument();
 
     // Leaderboard view — the embedded window keeps its own markers.
-    fireEvent.click(screen.getByTestId("viewbar.leaderboard.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.leaderboard"));
     expect(screen.getByTestId("leaderboard_window")).toBeInTheDocument();
     expect(screen.getByTestId("leaderboard.view_toggle")).toBeInTheDocument();
     expect(

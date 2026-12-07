@@ -46,14 +46,14 @@ describe("ViewBar presentational contract", () => {
   });
 
   it("renders the items it is given and marks the open one aria-pressed", () => {
-    render(<ViewBar openView="vote" onSelect={() => {}} />);
+    render(<ViewBar openView="bet" onSelect={() => {}} />);
 
     const bar = screen.getByTestId("viewbar");
     const buttons = Array.from(bar.querySelectorAll("button"));
     expect(buttons.length).toBeGreaterThan(0);
 
     // The open view's button is pressed; the others are not.
-    const vote = screen.getByTestId("viewbar.vote.button");
+    const vote = screen.getByTestId("board_tab_panel.tab.voting");
     expect(vote).toHaveAttribute("aria-pressed", "true");
     for (const button of buttons) {
       if (button !== vote) {
@@ -72,11 +72,11 @@ describe("ViewBar presentational contract", () => {
       expect(button).toHaveAttribute("aria-pressed", "false");
     }
 
-    fireEvent.click(screen.getByTestId("viewbar.vote.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.voting"));
     expect(onSelect).toHaveBeenCalledWith("vote");
 
     // The bar does not change its own pressed state — the route owns it.
-    expect(screen.getByTestId("viewbar.vote.button")).toHaveAttribute(
+    expect(screen.getByTestId("board_tab_panel.tab.voting")).toHaveAttribute(
       "aria-pressed",
       "false",
     );

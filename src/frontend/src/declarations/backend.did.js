@@ -816,6 +816,8 @@ export const idlService = IDL.Service({
   'getMySpells' : IDL.Func([PseudoPrincipal], [IDL.Vec(InventoryItem)], ['query']),
   'getRewardDestination' : IDL.Func([PseudoPrincipal], [DestinationInfo], ['query']),
   'setRewardDestination' : IDL.Func([PseudoPrincipal, IDL.Bool], [], []),
+  'setSprite' : IDL.Func([PseudoPrincipal, IDL.Text], [], []),
+  'getSprites' : IDL.Func([], [IDL.Vec(IDL.Tuple(IDL.Text, IDL.Text))], ['query']),
   'burnNft' : IDL.Func([IDL.Nat], [BurnOutcome], []),
   'burnNfts' : IDL.Func([IDL.Vec(IDL.Nat)], [IDL.Vec(BurnOutcome)], []),
   'castKickVote' : IDL.Func(
@@ -1869,6 +1871,8 @@ export const idlFactory = ({ IDL }) => {
     'getMySpells' : IDL.Func([PseudoPrincipal], [IDL.Vec(InventoryItem)], ['query']),
     'getRewardDestination' : IDL.Func([PseudoPrincipal], [DestinationInfo], ['query']),
     'setRewardDestination' : IDL.Func([PseudoPrincipal, IDL.Bool], [], []),
+    'setSprite' : IDL.Func([PseudoPrincipal, IDL.Text], [], []),
+    'getSprites' : IDL.Func([], [IDL.Vec(IDL.Tuple(IDL.Text, IDL.Text))], ['query']),
     'burnNft' : IDL.Func([IDL.Nat], [BurnOutcome], []),
     'burnNfts' : IDL.Func([IDL.Vec(IDL.Nat)], [IDL.Vec(BurnOutcome)], []),
     'castKickVote' : IDL.Func(

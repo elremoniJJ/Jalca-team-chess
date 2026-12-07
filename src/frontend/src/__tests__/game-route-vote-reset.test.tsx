@@ -325,7 +325,7 @@ describe("GameRoute vote toggle reset", () => {
     const { rerender } = renderRoute();
 
     // Open the Vote view so the embedded VotingWindow mounts.
-    await user.click(screen.getByTestId("viewbar.vote.button"));
+    await user.click(screen.getByTestId("board_tab_panel.tab.voting"));
 
     // The VotingWindow renders with the default selection (On / Random).
     expect(screen.getByRole("button", { name: "ON" })).toHaveAttribute(
@@ -404,7 +404,7 @@ describe("GameRoute vote toggle reset", () => {
     currentSnapshot.spellUseEnabled = false;
     const { rerender } = renderRoute();
 
-    await user.click(screen.getByTestId("viewbar.spells.button"));
+    await user.click(screen.getByTestId("board_tab_panel.tab.spells"));
     expect(screen.getByTestId("wallet_connection_window")).toBeInTheDocument();
 
     // When spellUseEnabled flips true the window remains openable.

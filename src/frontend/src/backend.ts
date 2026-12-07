@@ -984,6 +984,8 @@ export interface backendInterface {
     getMySpells(principal: PseudoPrincipal): Promise<Array<InventoryItem>>;
     getRewardDestination(principal: PseudoPrincipal): Promise<DestinationInfo>;
     setRewardDestination(principal: PseudoPrincipal, wallet: boolean): Promise<void>;
+    setSprite(principal: PseudoPrincipal, sprite: string): Promise<void>;
+    getSprites(): Promise<Array<[string, string]>>;
     burnNft(tokenId: bigint): Promise<BurnOutcome>;
     burnNfts(tokenIds: Array<bigint>): Promise<Array<BurnOutcome>>;
     castKickVote(principal: PseudoPrincipal, target: PseudoPrincipal): Promise<KickResult>;
@@ -1319,6 +1321,30 @@ export class Backend implements backendInterface {
             }
         } else {
             await this.actor.setRewardDestination(arg0, arg1);
+        }
+    }
+    async setSprite(arg0: PseudoPrincipal, arg1: string): Promise<void> {
+        if (this.processError) {
+            try {
+                await this.actor.setSprite(arg0, arg1);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            await this.actor.setSprite(arg0, arg1);
+        }
+    }
+    async getSprites(): Promise<Array<[string, string]>> {
+        if (this.processError) {
+            try {
+                return await this.actor.getSprites();
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            return await this.actor.getSprites();
         }
     }
     async burnNft(arg0: bigint): Promise<BurnOutcome> {

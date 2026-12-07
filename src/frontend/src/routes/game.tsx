@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
 import {
   GamePhase as GamePhaseEnum,
@@ -21,6 +22,7 @@ import { BoardTabPanel } from "../components/BoardTabPanel";
 import { BoardViewOverlay } from "../components/BoardViewOverlay";
 import type { BurnPlayToastEntry } from "../components/BurnPlayToast";
 import { SpellBanner } from "../components/SpellBanner";
+import { useSendMySprite, useSprites } from "../hooks/use-sprites";
 import { CapturedTray } from "../components/CapturedTray";
 import { CelebrationOverlay } from "../components/CelebrationOverlay";
 import { Chessboard } from "../components/Chessboard";
@@ -382,6 +384,8 @@ function GameRoute() {
     prevBoard,
     checkSquare,
   } = useGameState(principal);
+  const spritesQuery = useSprites();
+  useSendMySprite(principal, isSpectator);
   // Hoisted Oisy burn state — the SAME hook the embedded Spells view's
   // WalletConnectionWindow would otherwise call itself. Calling it here, at
   // the top level of the route, keeps the wallet connection and the loaded
@@ -483,7 +487,6 @@ function GameRoute() {
     // A busy view cannot be switched or closed.
     if (viewBusy) return;
     // Leaving the Spells view dismisses its spell table modal.
-    if (view !== "spells") setSpellTableOpen(false);
     setOpenView((current) => (current === view ? null : view));
   };
 
@@ -497,7 +500,7 @@ function GameRoute() {
   // still the open view at that moment (the player may have switched views
   // while the burn was in flight).
   const handleBurnSuccess = () => {
-    setOpenView((current) => (current === "spells" ? null : current));
+    // The Spells tab sits under the board and stays open after a burn.
   };
 
   useEffect(() => {
@@ -2118,52 +2121,6 @@ function GameRoute() {
                      * Rendered only while a view is open, so a closed view is
                      * removed from the DOM and Story fetches only while its
                      * view is showing. */}
-                    {openView === "vote" && (
-                      <BoardViewOverlay
-                        title="Vote on next game"
-                        onClose={handleCloseView}
-                        info={<VotingInfoContent />}
-                      >
-                        <VotingWindow
-                          spellUse={spellUse}
-                          onSpellUseChange={setSpellUse}
-                          startingPosition={startingPosition}
-                          onStartingPositionChange={setStartingPosition}
-                          turnDuration={turnDuration}
-                          onTurnDurationChange={setTurnDuration}
-                          gameNumber={gameNumber}
-                          spectator={isSpectator}
-                          embedded
-                        />
-                      </BoardViewOverlay>
-                    )}
-                    {openView === "spells" && (
-                      <BoardViewOverlay
-                        title="Spells"
-                        onClose={handleCloseView}
-                        info={
-                          <WalletConnectionInfoContent
-                            onOpenSpellTable={() => setSpellTableOpen(true)}
-                          />
-                        }
-                        busy={viewBusy}
-                      >
-                        <WalletConnectionWindow
-                          oisy={oisy}
-                          spellUse={
-                            gameState?.spellUseEnabled
-                              ? SpellUse.On
-                              : SpellUse.Off
-                          }
-                          spectator={isSpectator}
-                          embedded
-                          onBurnSuccess={handleBurnSuccess}
-                          onBusyChange={setViewBusy}
-                          spellTableOpen={spellTableOpen}
-                          onSpellTableOpenChange={setSpellTableOpen}
-                        />
-                      </BoardViewOverlay>
-                    )}
                     {openView === "bet" && (
                       <BoardViewOverlay
                         title="Prediction Bet"
@@ -2184,14 +2141,6 @@ function GameRoute() {
                         info={<StoryInfoContent />}
                       >
                         <StoryWindow embedded />
-                      </BoardViewOverlay>
-                    )}
-                    {openView === "leaderboard" && (
-                      <BoardViewOverlay
-                        title="Leaderboard"
-                        onClose={handleCloseView}
-                      >
-                        <LeaderboardWindow embedded />
                       </BoardViewOverlay>
                     )}
                     {openView === "alsoOnIc" && (
@@ -2306,6 +2255,7 @@ function GameRoute() {
                   mintAttemptGroups={mintAttemptGroups}
                   onRequestNewGame={handleRequestNewGame}
                   onLogout={handleModalLogout}
+                  onClose={() => setModalDismissed(true)}
                   spellWinName={spellWinName}
                   resignedTeam={resignState?.resignedTeam}
                 />
@@ -2317,6 +2267,49 @@ function GameRoute() {
                * always shown) with the same props the old windows received.
                * Defaults to the Moves tab. */}
               <BoardTabPanel
+                busy={viewBusy}
+                voting={
+                  <VotingTabBody>
+                    <VotingWindow
+                      spellUse={spellUse}
+                      onSpellUseChange={setSpellUse}
+                      startingPosition={startingPosition}
+                      onStartingPositionChange={setStartingPosition}
+                      turnDuration={turnDuration}
+                      onTurnDurationChange={setTurnDuration}
+                      gameNumber={gameNumber}
+                      spectator={isSpectator}
+                      embedded
+                    />
+                  </VotingTabBody>
+                }
+                leaderboard={
+                  <div
+                    data-ocid="leaderboard_tab.panel"
+                    className="h-full overflow-y-auto"
+                  >
+                    <LeaderboardWindow embedded />
+                  </div>
+                }
+                spells={
+                  <SpellsTabBody
+                    busy={viewBusy}
+                    onOpenSpellTable={() => setSpellTableOpen(true)}
+                  >
+                    <WalletConnectionWindow
+                      oisy={oisy}
+                      spellUse={
+                        gameState?.spellUseEnabled ? SpellUse.On : SpellUse.Off
+                      }
+                      spectator={isSpectator}
+                      embedded
+                      onBurnSuccess={handleBurnSuccess}
+                      onBusyChange={setViewBusy}
+                      spellTableOpen={spellTableOpen}
+                      onSpellTableOpenChange={setSpellTableOpen}
+                    />
+                  </SpellsTabBody>
+                }
                 moves={<MoveHistory moves={moves} embedded />}
                 captured={
                   <CapturedTray
@@ -2347,6 +2340,13 @@ function GameRoute() {
                     currentUsername={currentPlayer?.username}
                     spectator={isSpectator}
                     slainByPlayer={slainByPlayer}
+                    sprites={spritesQuery.data}
+                    lastMove={lastMove}
+                    moveCount={moves.length}
+                    castEvents={burnPlayToasts.map((t) => ({
+                      id: t.id,
+                      team: t.result.team,
+                    }))}
                     onCastKickVote={(target) => {
                       // Jalca (the computer player) can be kicked by anyone,
                       // on either team, with a single press.
@@ -2385,6 +2385,68 @@ function GameRoute() {
         <WizardTour onEnd={handleTourEnd} spectator={isSpectator} />
       )}
     </>
+  );
+}
+
+/**
+ * SpellsTabBody — the body of the Spells tab under the board. It scrolls
+ * inside the fixed-height tab panel and carries its own Info toggle (the
+ * window's info text used to live in the board overlay header). The toggle is
+ * disabled while a cast is in progress so the window is never unmounted
+ * mid-action.
+ */
+function SpellsTabBody({
+  children,
+  busy,
+  onOpenSpellTable,
+}: {
+  children: ReactNode;
+  busy: boolean;
+  onOpenSpellTable: () => void;
+}) {
+  const [showInfo, setShowInfo] = useState(false);
+  return (
+    <div data-ocid="spells_tab.panel" className="h-full overflow-y-auto">
+      <div className="flex justify-end px-3 pt-2">
+        <button
+          type="button"
+          onClick={() => setShowInfo((c) => !c)}
+          disabled={busy}
+          aria-pressed={showInfo}
+          data-ocid="spells_tab.info_button"
+          className="rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-smooth hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {showInfo ? "Back to spells" : "Info"}
+        </button>
+      </div>
+      {showInfo ? (
+        <WalletConnectionInfoContent onOpenSpellTable={onOpenSpellTable} />
+      ) : (
+        children
+      )}
+    </div>
+  );
+}
+
+/** VotingTabBody — the Voting tab body: scrolls inside the panel and carries
+ * its own Info toggle (the info text used to live in the overlay header). */
+function VotingTabBody({ children }: { children: ReactNode }) {
+  const [showInfo, setShowInfo] = useState(false);
+  return (
+    <div data-ocid="voting_tab.panel" className="h-full overflow-y-auto">
+      <div className="flex justify-end px-3 pt-2">
+        <button
+          type="button"
+          onClick={() => setShowInfo((c) => !c)}
+          aria-pressed={showInfo}
+          data-ocid="voting_tab.info_button"
+          className="rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-smooth hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {showInfo ? "Back to voting" : "Info"}
+        </button>
+      </div>
+      {showInfo ? <VotingInfoContent /> : children}
+    </div>
   );
 }
 

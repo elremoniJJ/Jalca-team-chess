@@ -206,9 +206,9 @@ describe("ViewBar presentational contract adjacent to the new buttons", () => {
 
   it("marks the open view aria-pressed and reports a tap through onSelect", () => {
     const onSelect = vi.fn();
-    render(<ViewBar openView="vote" onSelect={onSelect} />);
+    render(<ViewBar openView="bet" onSelect={onSelect} />);
 
-    const vote = screen.getByTestId("viewbar.vote.button");
+    const vote = screen.getByTestId("board_tab_panel.tab.voting");
     expect(vote).toHaveAttribute("aria-pressed", "true");
     for (const button of within(screen.getByTestId("viewbar")).getAllByRole(
       "button",

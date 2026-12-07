@@ -11,24 +11,40 @@ import type { ReactNode } from "react";
  * panels are passed in as nodes (composed by the game route with the same
  * props the old windows received) and only the active one is mounted.
  */
-type BoardTab = "moves" | "captured" | "players";
+type BoardTab = "moves" | "captured" | "players" | "spells" | "leaderboard" | "voting";
 
 interface BoardTabPanelProps {
   moves: ReactNode;
   captured: ReactNode;
   players: ReactNode;
+  /** Optional Spells tab content. When absent the tab is hidden. */
+  spells?: ReactNode;
+  /** Optional Leaderboard tab content. When absent the tab is hidden. */
+  leaderboard?: ReactNode;
+  /** Optional Voting tab content. When absent the tab is hidden. */
+  voting?: ReactNode;
+  /** True while a spell cast or bet is in progress. Every tab button is
+   * disabled so the active tab cannot be left (and unmounted) mid-action. */
+  busy?: boolean;
 }
 
 const TABS: Array<{ key: BoardTab; label: string }> = [
   { key: "moves", label: "Moves" },
   { key: "captured", label: "Captured" },
   { key: "players", label: "Players" },
+  { key: "spells", label: "Spells" },
+  { key: "leaderboard", label: "Leaderboard" },
+  { key: "voting", label: "Voting" },
 ];
 
 export function BoardTabPanel({
   moves,
   captured,
   players,
+  spells,
+  leaderboard,
+  voting,
+  busy = false,
 }: BoardTabPanelProps) {
   const [active, setActive] = useState<BoardTab>("players");
 
@@ -40,9 +56,14 @@ export function BoardTabPanel({
       <div
         role="tablist"
         aria-label="Board panels"
-        className="flex w-full items-center gap-1 border-b border-border px-2"
+        className="grid w-full grid-cols-3 border-b border-border px-2"
       >
-        {TABS.map((tab) => {
+        {TABS.filter(
+          (tab) =>
+            (tab.key !== "spells" || spells != null) &&
+            (tab.key !== "leaderboard" || leaderboard != null) &&
+            (tab.key !== "voting" || voting != null),
+        ).map((tab) => {
           const isActive = active === tab.key;
           return (
             <button
@@ -53,8 +74,9 @@ export function BoardTabPanel({
               aria-selected={isActive}
               aria-controls={`board-tabpanel-${tab.key}`}
               data-ocid={`board_tab_panel.tab.${tab.key}`}
+              disabled={busy}
               onClick={() => setActive(tab.key)}
-              className={`-mb-px border-b-2 px-3 py-2 text-xs font-semibold uppercase tracking-wide transition-smooth focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${
+              className={`-mb-px border-b-2 px-1 py-2 text-center text-xs font-semibold uppercase tracking-wide transition-smooth focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${
                 isActive
                   ? "border-primary text-foreground"
                   : "border-transparent text-muted-foreground hover:text-foreground"
@@ -76,6 +98,9 @@ export function BoardTabPanel({
         {active === "moves" ? moves : null}
         {active === "captured" ? captured : null}
         {active === "players" ? players : null}
+        {active === "spells" ? spells : null}
+        {active === "leaderboard" ? leaderboard : null}
+        {active === "voting" ? voting : null}
       </div>
     </div>
   );

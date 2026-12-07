@@ -441,7 +441,7 @@ describe("Game screen features survive the window relocation", () => {
     // The VotingWindow now renders inside the board view overlay, so open the
     // Vote view to mount it.
     const { container } = renderRoute();
-    fireEvent.click(screen.getByTestId("viewbar.vote.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.voting"));
 
     const votingPanel = container.querySelector(
       '[data-ocid="voting_window.panel"]',
@@ -534,7 +534,7 @@ describe("Game screen features survive the window relocation", () => {
     ).toBeInTheDocument();
 
     // The Vote panel's summary states the winning 1-minute option.
-    fireEvent.click(screen.getByTestId("viewbar.vote.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.voting"));
     expect(screen.getByText("Turn time: 1 minute with 2")).toBeInTheDocument();
   });
 });

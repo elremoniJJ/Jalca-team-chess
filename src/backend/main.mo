@@ -1,6 +1,7 @@
 import Array "mo:core/Array";
 import Iter "mo:core/Iter";
 import List "mo:core/List";
+import Map "mo:core/Map";
 import Nat "mo:core/Nat";
 import Principal "mo:core/Principal";
 import Text "mo:core/Text";
@@ -68,6 +69,7 @@ import PrizeApi "mixins/prize-api";
 import SpellInventoryTypes "types/spell-inventory";
 import SpellInventory "lib/spell-inventory";
 import SpellInventoryApi "mixins/spell-inventory-api";
+import SpriteApi "mixins/sprite-api";
 
 actor {
   // Flatten the parallel 10-place Sunday-competition archive into one row per
@@ -464,6 +466,8 @@ actor {
 
   // Spell inventories: read the player's spells, choose where earned spells go.
   include SpellInventoryApi(rosterBindings, spellInventoryStore, guestSpells);
+  transient let playerSprites = Map.empty<Text, Text>();
+  include SpriteApi(rosterBindings, playerSprites);
 
   // Spell board state public API — exposes the active spell board state for
   // the current game (spell-use gate + blocked/explosive squares) so the

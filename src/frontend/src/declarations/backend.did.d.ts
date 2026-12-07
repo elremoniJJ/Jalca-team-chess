@@ -721,6 +721,8 @@ export interface _SERVICE {
   'getMySpells' : ActorMethod<[PseudoPrincipal], Array<InventoryItem>>,
   'getRewardDestination' : ActorMethod<[PseudoPrincipal], DestinationInfo>,
   'setRewardDestination' : ActorMethod<[PseudoPrincipal, boolean], undefined>,
+  'setSprite' : ActorMethod<[PseudoPrincipal, string], undefined>,
+  'getSprites' : ActorMethod<[], Array<[string, string]>>,
   'burnNft' : ActorMethod<[bigint], BurnOutcome>,
   'burnNfts' : ActorMethod<[Array<bigint>], Array<BurnOutcome>>,
   'castKickVote' : ActorMethod<[PseudoPrincipal, PseudoPrincipal], KickResult>,

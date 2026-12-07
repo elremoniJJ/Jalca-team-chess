@@ -975,6 +975,11 @@ export const idlFactory = ({ IDL }) => {
         ['query'],
       ),
     'getSpellTable' : IDL.Func([], [SpellTable], ['query']),
+    'getSprites' : IDL.Func(
+        [],
+        [IDL.Vec(IDL.Tuple(IDL.Text, IDL.Text))],
+        ['query'],
+      ),
     'getStoryAuthor' : IDL.Func([], [IDL.Opt(IDL.Principal)], ['query']),
     'getStorySections' : IDL.Func([], [IDL.Vec(StoryRow)], ['query']),
     'getSundayCompStandings' : IDL.Func(
@@ -1062,6 +1067,7 @@ export const idlFactory = ({ IDL }) => {
     'setPbppCanisterPrincipal' : IDL.Func([IDL.Principal], [], []),
     'setPrizeCanisterPrincipal' : IDL.Func([IDL.Principal], [], []),
     'setRewardDestination' : IDL.Func([PseudoPrincipal, IDL.Bool], [], []),
+    'setSprite' : IDL.Func([PseudoPrincipal, IDL.Text], [], []),
     'startGame' : IDL.Func([StartGameArgs], [StartGameResult], []),
     'submitBet' : IDL.Func(
         [Pot, Prediction, PseudoPrincipal, IDL.Text, IDL.Bool],

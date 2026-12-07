@@ -537,7 +537,7 @@ describe("Spells board view", () => {
     stubOisyBurn();
     renderRoute();
 
-    fireEvent.click(screen.getByTestId("viewbar.spells.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.spells"));
 
     // The overlay opens with the Spells title and the wallet window body.
     expect(screen.getByTestId("viewoverlay.panel")).toBeInTheDocument();
@@ -569,7 +569,7 @@ describe("Spells board view", () => {
     window.localStorage.setItem("tco-wallet-connection-open", "false");
 
     renderRoute();
-    fireEvent.click(screen.getByTestId("viewbar.spells.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.spells"));
 
     // The embedded body is open regardless of the stored collapsed state.
     expect(screen.getByTestId("oisy_burn.panel")).toBeInTheDocument();
@@ -579,7 +579,7 @@ describe("Spells board view", () => {
     stubOisyBurn();
     renderRoute();
 
-    fireEvent.click(screen.getByTestId("viewbar.spells.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.spells"));
     fireEvent.click(screen.getByTestId("viewoverlay.info_button"));
 
     // The overlay swaps the window body for the wallet window's INFO content.
@@ -597,7 +597,7 @@ describe("Spells board view", () => {
     renderRoute();
 
     // Open the Spells view, then its INFO panel, then the spell table button.
-    fireEvent.click(screen.getByTestId("viewbar.spells.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.spells"));
     fireEvent.click(screen.getByTestId("viewoverlay.info_button"));
     fireEvent.click(
       screen.getByTestId("wallet_connection_window.spell_table_button"),
@@ -631,7 +631,7 @@ describe("Spells board view", () => {
     stubOisyBurn();
     const { rerender } = renderRoute();
 
-    fireEvent.click(screen.getByTestId("viewbar.spells.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.spells"));
     expect(screen.getByTestId("viewoverlay.panel")).toBeInTheDocument();
 
     // The burn completes: the token transitions to 'success'.
@@ -662,7 +662,7 @@ describe("Spells board view", () => {
     stubOisyBurn();
     renderRoute();
 
-    fireEvent.click(screen.getByTestId("viewbar.spells.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.spells"));
 
     // Give the panel's effects a chance to run, then assert the overlay is
     // still present.
@@ -684,7 +684,7 @@ describe("Spells board view", () => {
     stubOisyBurn();
     renderRoute();
 
-    fireEvent.click(screen.getByTestId("viewbar.spells.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.spells"));
 
     // Give the panel's effects a chance to run, then assert the overlay is
     // still present.
@@ -704,7 +704,7 @@ describe("Spells board view", () => {
     stubOisyBurn();
     renderRoute();
 
-    fireEvent.click(screen.getByTestId("viewbar.spells.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.spells"));
 
     await waitFor(() => {
       expect(screen.getByTestId("viewoverlay.close_button")).toBeDisabled();
@@ -712,11 +712,11 @@ describe("Spells board view", () => {
 
     // Every view button is disabled while busy.
     for (const id of [
-      "viewbar.vote.button",
-      "viewbar.spells.button",
+      "board_tab_panel.tab.voting",
+      "board_tab_panel.tab.spells",
       "viewbar.bet.button",
       "viewbar.story.button",
-      "viewbar.leaderboard.button",
+      "board_tab_panel.tab.leaderboard",
       "viewbar.alsoOnIc.button",
     ]) {
       expect(screen.getByTestId(id)).toBeDisabled();
@@ -737,19 +737,19 @@ describe("Spells board view", () => {
     // The route calls the hook once on mount, before any view is open.
     expect(useOisyBurn).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByTestId("viewbar.spells.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.spells"));
     expect(useOisyBurn).toHaveBeenCalledTimes(1);
 
     // Close and reopen the Spells view.
     fireEvent.click(screen.getByTestId("viewoverlay.close_button"));
     expect(useOisyBurn).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByTestId("viewbar.spells.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.spells"));
     expect(useOisyBurn).toHaveBeenCalledTimes(1);
 
     // Switch to another view and back.
     fireEvent.click(screen.getByTestId("viewbar.bet.button"));
     expect(useOisyBurn).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByTestId("viewbar.spells.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.spells"));
     expect(useOisyBurn).toHaveBeenCalledTimes(1);
   });
 
@@ -769,15 +769,15 @@ describe("Spells board view", () => {
     const resolved = useOisyBurn.mock.results[0]?.value;
     expect(resolved).toBeDefined();
 
-    fireEvent.click(screen.getByTestId("viewbar.spells.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.spells"));
     expect(screen.getByTestId("oisy_burn.panel")).toBeInTheDocument();
 
     // Close, reopen, switch away and back — the hook is never called again, so
     // the connection and spell list are never re-resolved.
     fireEvent.click(screen.getByTestId("viewoverlay.close_button"));
-    fireEvent.click(screen.getByTestId("viewbar.spells.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.spells"));
     fireEvent.click(screen.getByTestId("viewbar.bet.button"));
-    fireEvent.click(screen.getByTestId("viewbar.spells.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.spells"));
 
     expect(useOisyBurn).toHaveBeenCalledTimes(1);
     expect(useOisyBurn.mock.results[0]?.value).toBe(resolved);

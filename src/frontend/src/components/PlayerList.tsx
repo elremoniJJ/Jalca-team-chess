@@ -5,6 +5,9 @@ import type { KickState, PlayerInfo, Team } from "../backend";
 import { Team as TeamEnum } from "../backend";
 import { useWindowTheme } from "../hooks/use-window-theme";
 import { getActor } from "../lib/backend-actor";
+import { DEFAULT_SPRITE, botSpriteFor, normalizeSpriteId } from "../lib/sprites";
+import type { Move } from "../types/chess";
+import { Sprite, type SpriteReaction } from "./Sprite";
 import { BotIcon, SlainIcons, botSlotForName } from "./BotIcons";
 import { usePanelCollapseContext } from "./Layout";
 import { WindowThemeDots } from "./WindowThemeDots";
@@ -31,6 +34,78 @@ interface PlayerListProps {
   /** Roster key -> checkmate counts per Jalca bot (rotation order). Optional:
    * when absent no slain icons are shown. */
   slainByPlayer?: Record<string, number[]>;
+  /** Roster key -> chosen sprite id. Players without one get the default. */
+  sprites?: Record<string, string>;
+  /** The most recent move and the number of moves so far, so sprites can
+   * react to a capture. */
+  lastMove?: Move | null;
+  moveCount?: number;
+  /** Spells cast, so the caster's sprite can play its cast motion. */
+  castEvents?: { id: string; team: Team }[];
+}
+
+type RosterReactions = Record<string, { type: SpriteReaction; nonce: number }>;
+
+/** Works out which sprites react to the latest capture or spell. */
+function useRosterReactions(
+  players: PlayerInfo[],
+  lastMove: Move | null,
+  moveCount: number,
+  castEvents: { id: string; team: Team }[],
+): RosterReactions {
+  const [reactions, setReactions] = useState<RosterReactions>({});
+  const seenMoves = useRef<number | null>(null);
+  const seenCasts = useRef<Set<string> | null>(null);
+  const playersRef = useRef(players);
+  playersRef.current = players;
+
+  useEffect(() => {
+    // The first value seen is history, not news: do not react to it.
+    if (seenMoves.current === null) {
+      seenMoves.current = moveCount;
+      return;
+    }
+    if (moveCount === seenMoves.current) return;
+    seenMoves.current = moveCount;
+    if (!lastMove || lastMove.captured === null) return;
+    const next: RosterReactions = {};
+    for (const p of playersRef.current) {
+      next[p.principal] = {
+        type: p.team === lastMove.color ? "kill" : "lose",
+        nonce: moveCount,
+      };
+    }
+    setReactions((prev) => ({ ...prev, ...next }));
+  }, [moveCount, lastMove]);
+
+  useEffect(() => {
+    if (seenCasts.current === null) {
+      seenCasts.current = new Set(castEvents.map((c) => c.id));
+      return;
+    }
+    const seen = seenCasts.current;
+    const fresh = castEvents.filter((c) => !seen.has(c.id));
+    if (fresh.length === 0) return;
+    const next: RosterReactions = {};
+    for (const c of fresh) {
+      seen.add(c.id);
+      const caster = playersRef.current.find(
+        (p) => p.isMoveMaker && p.team === c.team,
+      );
+      if (caster) next[caster.principal] = { type: "cast", nonce: Date.now() };
+    }
+    setReactions((prev) => ({ ...prev, ...next }));
+  }, [castEvents]);
+
+  return reactions;
+}
+
+/** Sprite size by how many players share a team: fewer players, bigger sprites. */
+function spriteScaleFor(count: number): number {
+  if (count <= 1) return 8;
+  if (count === 2) return 6;
+  if (count <= 4) return 5;
+  return 4;
 }
 
 function teamLabel(team: Team): string {
@@ -57,6 +132,19 @@ function InfoContent() {
         <p className="text-sm leading-relaxed text-foreground">
           Players are randomly assigned to the Black or White team when they
           join.
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <h3 className="window-heading text-xs font-semibold uppercase tracking-wide">
+          Characters
+        </h3>
+        <p className="text-sm leading-relaxed text-foreground">
+          Each player is shown as the animal they chose at login (the horse if
+          they did not choose one). A character with a gold glow is the Move
+          Maker. A character that stands still has gone quiet: its heartbeat is
+          stale. Characters shake when their team loses a piece, jump when
+          their team captures one, and wave when they cast a spell.
         </p>
       </div>
 
@@ -228,8 +316,14 @@ function PlayerRow({
   rowRef,
   kickProps,
   slain,
+  spriteId,
+  spriteScale,
+  reaction,
 }: {
   slain?: number[];
+  spriteId: string;
+  spriteScale: number;
+  reaction: { type: SpriteReaction; nonce: number } | null;
   player: PlayerInfo;
   isCurrent: boolean;
   index: number;
@@ -245,7 +339,7 @@ function PlayerRow({
   };
 }) {
   return (
-    <li className="flex list-none items-center gap-2">
+    <li className="flex min-w-0 list-none flex-col items-center gap-1">
       <button
         ref={rowRef}
         type="button"
@@ -253,27 +347,28 @@ function PlayerRow({
         onClick={onActivate}
         aria-haspopup="dialog"
         aria-expanded={isActive}
-        className={`flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-smooth focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${
+        className={`flex w-full min-w-0 flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-center text-sm transition-smooth focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${
           isCurrent
             ? "bg-accent/20 ring-1 ring-accent/50 text-foreground"
             : "hover:bg-muted/60 text-foreground"
         } ${isActive ? "ring-2 ring-ring" : ""}`}
       >
-        <span className="relative flex shrink-0">
-          <span className="flex size-7 items-center justify-center rounded-full bg-muted text-muted-foreground">
-            <User className="size-3.5" />
-          </span>
-          {player.isMoveMaker && (
-            <span
-              className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-sm"
-              title="Move maker"
-            >
-              <Crown className="size-2.5" />
-            </span>
-          )}
+        <span
+          className="flex w-full justify-center"
+          title={player.isMoveMaker ? "Move maker" : undefined}
+        >
+          <Sprite
+            id={spriteId}
+            scale={spriteScale}
+            stale={player.isInactive}
+            mover={player.isMoveMaker}
+            reaction={reaction}
+          />
         </span>
-        <span className="flex min-w-0 flex-1 items-center gap-1.5">
-          <span className="truncate font-medium">{player.username}</span>
+        <span className="flex min-w-0 max-w-full flex-wrap items-center justify-center gap-1">
+          <span className="max-w-full truncate font-medium">
+            {player.username}
+          </span>
           {player.isBot && botSlotForName(player.username) >= 0 && (
             <BotIcon
               slot={botSlotForName(player.username)}
@@ -304,12 +399,12 @@ function PlayerRow({
               inactive
             </span>
           )}
+          {isCurrent && (
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-accent">
+              you
+            </span>
+          )}
         </span>
-        {isCurrent && (
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-accent">
-            you
-          </span>
-        )}
       </button>
       <KickColumn
         player={player}
@@ -335,6 +430,10 @@ export function PlayerList({
   onWithdrawKickVote,
   embedded = false,
   slainByPlayer,
+  sprites,
+  lastMove = null,
+  moveCount = 0,
+  castEvents = [],
 }: PlayerListProps) {
   // Only fresh players (isFresh === true) appear in the roster. Stale
   // players persist in the backend's logged-in list so "New game" can
@@ -343,6 +442,12 @@ export function PlayerList({
   const freshPlayers = players.filter((p) => p.isFresh);
   const whitePlayers = freshPlayers.filter((p) => p.team === TeamEnum.White);
   const blackPlayers = freshPlayers.filter((p) => p.team === TeamEnum.Black);
+  const reactions = useRosterReactions(
+    freshPlayers,
+    lastMove,
+    moveCount,
+    castEvents,
+  );
 
   // Mobile: render the header as a tap-to-toggle button with a chevron
   // (▸ collapsed / ▾ expanded) and the live logged-in player count.
@@ -524,9 +629,12 @@ export function PlayerList({
           </span>
           <span className="font-mono">{roster.length}</span>
         </button>
-        <ul id={`player-list-${teamKey}`} className="space-y-0.5">
+        <ul
+          id={`player-list-${teamKey}`}
+          className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-x-1 gap-y-2"
+        >
           {roster.length === 0 ? (
-            <li className="px-2 py-1.5 text-xs text-muted-foreground italic">
+            <li className="col-span-full px-2 py-1.5 text-xs text-muted-foreground italic">
               No players yet
             </li>
           ) : (
@@ -545,6 +653,13 @@ export function PlayerList({
                   }}
                   kickProps={kickProps}
                   slain={slainByPlayer?.[p.principal]}
+                  spriteId={
+                    p.isBot
+                      ? botSpriteFor(p.username)
+                      : normalizeSpriteId(sprites?.[p.principal] ?? DEFAULT_SPRITE)
+                  }
+                  spriteScale={spriteScaleFor(roster.length)}
+                  reaction={reactions[p.principal] ?? null}
                 />
               );
             })

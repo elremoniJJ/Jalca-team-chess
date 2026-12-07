@@ -59,7 +59,7 @@ describe("ViewBar structural contract", () => {
   });
 
   it("marks only the open view's button aria-pressed", () => {
-    render(<ViewBar openView="vote" onSelect={() => {}} />);
+    render(<ViewBar openView="bet" onSelect={() => {}} />);
 
     const pressed = screen
       .getAllByRole("button")
@@ -72,14 +72,14 @@ describe("ViewBar structural contract", () => {
     const onSelect = vi.fn();
     render(<ViewBar openView={null} onSelect={onSelect} />);
 
-    fireEvent.click(screen.getByTestId("viewbar.vote.button"));
+    fireEvent.click(screen.getByTestId("board_tab_panel.tab.voting"));
     expect(onSelect).toHaveBeenCalledWith("vote");
   });
 
   it("keeps the primary active-state styling on the open button only", () => {
-    render(<ViewBar openView="vote" onSelect={() => {}} />);
+    render(<ViewBar openView="bet" onSelect={() => {}} />);
 
-    const open = screen.getByTestId("viewbar.vote.button");
+    const open = screen.getByTestId("board_tab_panel.tab.voting");
     const closed = screen.getByTestId("viewbar.story.button");
 
     expect(open.className).toContain("border-primary");

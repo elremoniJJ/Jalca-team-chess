@@ -82,7 +82,13 @@ export function describeMintOutcome(outcome: MintOutcome): {
     case "skipped":
       // A spell credited to the player's Internet Identity or guest spells.
       if (outcome.skipped.includes(" added to ")) {
-        return { reason: outcome.skipped, tone: "success" };
+        // Say where the spell went, not which spell it was.
+        return {
+          reason: outcome.skipped.includes("guest")
+            ? "Spell sent to guest spells (lost when they leave)"
+            : "Spell sent to Internet Identity spells",
+          tone: "success",
+        };
       }
       return { reason: describeSkipReason(outcome.skipped), tone: "skip" };
     case "failed":

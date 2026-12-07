@@ -519,7 +519,7 @@ describe("GameRoute top-of-page windows baseline", () => {
     // Vote button in the view bar.
     await user.click(
       container.querySelector(
-        '[data-ocid="viewbar.vote.button"]',
+        '[data-ocid="board_tab_panel.tab.voting"]',
       ) as HTMLElement,
     );
 
@@ -587,7 +587,7 @@ describe("GameRoute top-of-page windows baseline", () => {
     // Vote button in the view bar.
     await user.click(
       container.querySelector(
-        '[data-ocid="viewbar.vote.button"]',
+        '[data-ocid="board_tab_panel.tab.voting"]',
       ) as HTMLElement,
     );
 

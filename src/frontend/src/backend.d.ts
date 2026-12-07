@@ -931,6 +931,8 @@ export interface backendInterface {
     getMySpells(principal: PseudoPrincipal): Promise<Array<InventoryItem>>;
     getRewardDestination(principal: PseudoPrincipal): Promise<DestinationInfo>;
     setRewardDestination(principal: PseudoPrincipal, wallet: boolean): Promise<void>;
+    setSprite(principal: PseudoPrincipal, sprite: string): Promise<void>;
+    getSprites(): Promise<Array<[string, string]>>;
     burnNft(tokenId: bigint): Promise<BurnOutcome>;
     burnNfts(tokenIds: Array<bigint>): Promise<Array<BurnOutcome>>;
     castKickVote(principal: PseudoPrincipal, target: PseudoPrincipal): Promise<KickResult>;

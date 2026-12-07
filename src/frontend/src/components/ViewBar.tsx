@@ -21,11 +21,8 @@
 
 /** The board views the bar can switch between. */
 export type ViewId =
-  | "vote"
-  | "spells"
   | "bet"
   | "story"
-  | "leaderboard"
   | "alsoOnIc";
 
 interface ViewBarProps {
@@ -50,11 +47,8 @@ interface ViewBarItem {
  * buttons in this order, with no placeholder or gap left for any other button.
  */
 const VIEW_ITEMS: readonly ViewBarItem[] = [
-  { id: "vote", label: "Vote" },
-  { id: "spells", label: "Spells" },
   { id: "bet", label: "Bet" },
   { id: "story", label: "Story" },
-  { id: "leaderboard", label: "Leaderboard" },
   { id: "alsoOnIc", label: "Also on the IC" },
 ];
 

@@ -805,6 +805,7 @@ export interface _SERVICE {
   'getSpellBoardState' : ActorMethod<[], SpellBoardView>,
   'getSpellNameForGame' : ActorMethod<[bigint, string], [] | [string]>,
   'getSpellTable' : ActorMethod<[], SpellTable>,
+  'getSprites' : ActorMethod<[], Array<[string, string]>>,
   'getStoryAuthor' : ActorMethod<[], [] | [Principal]>,
   'getStorySections' : ActorMethod<[], Array<StoryRow>>,
   'getSundayCompStandings' : ActorMethod<[bigint], Array<CompStandingRow>>,
@@ -872,6 +873,7 @@ export interface _SERVICE {
   'setPbppCanisterPrincipal' : ActorMethod<[Principal], undefined>,
   'setPrizeCanisterPrincipal' : ActorMethod<[Principal], undefined>,
   'setRewardDestination' : ActorMethod<[PseudoPrincipal, boolean], undefined>,
+  'setSprite' : ActorMethod<[PseudoPrincipal, string], undefined>,
   'startGame' : ActorMethod<[StartGameArgs], StartGameResult>,
   'submitBet' : ActorMethod<
     [Pot, Prediction, PseudoPrincipal, string, boolean],

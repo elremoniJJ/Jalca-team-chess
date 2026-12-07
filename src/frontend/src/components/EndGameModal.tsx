@@ -120,6 +120,8 @@ export interface EndGameModalProps {
    * backend logout; it only navigates.
    */
   onLogout?: () => void;
+  /** "Close" handler: hides the modal without leaving or starting a game. */
+  onClose?: () => void;
   /**
    * Display-only marker for a spell-induced check win. When set, the Final
    * Move section reads "King captured by spell" instead of the normal
@@ -398,6 +400,7 @@ export function EndGameModal({
   mintAttemptGroups,
   onRequestNewGame,
   onLogout,
+  onClose,
   spellWinName,
   resignedTeam,
 }: EndGameModalProps) {
@@ -506,7 +509,7 @@ export function EndGameModal({
          * "Log out" navigates to the login page (route '/') without calling
          * the backend logout, so the player remains stale in the backend
          * Logged_In_List. */}
-        {(onRequestNewGame || onLogout) && (
+        {(onRequestNewGame || onLogout || onClose) && (
           <div className="shrink-0 border-t border-border bg-primary/5 px-5 py-3">
             {newGameError && (
               <p
@@ -519,6 +522,16 @@ export function EndGameModal({
               </p>
             )}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              {onClose && (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  data-ocid="end_game.close_button"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-md border border-border bg-background px-4 py-2 font-body text-sm font-medium text-foreground hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-smooth"
+                >
+                  Close
+                </button>
+              )}
               {onLogout && (
                 <button
                   type="button"
@@ -967,9 +980,24 @@ function MintStatusSection({
 }: { attempts: MintAttempt[] }) {
   // The bot ("Jalca" is a reserved name, so no human can have it) never
   // receives NFTs, so it is left out of the mint results list.
-  const attempts = allAttempts.filter(
-    (a) => !JALCA_BOT_NAMES.includes(a.recipientUsername),
-  );
+  // A player who gets several spells into their account (the boost can give
+  // up to five) has one backend record per spell. Show one row per player
+  // and destination instead, and count each player once.
+  const seen = new Set<string>();
+  const attempts = allAttempts
+    .filter((a) => !JALCA_BOT_NAMES.includes(a.recipientUsername))
+    .filter((a) => {
+      if (
+        a.outcome.__kind__ !== "skipped" ||
+        !a.outcome.skipped.includes(" added to ")
+      ) {
+        return true;
+      }
+      const key = `${a.recipientUsername}|${a.outcome.skipped.includes("guest")}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   const rows: MintStatusRow[] = attempts.map(toMintStatusRow);
   const summary: MintStatusSummary = summarizeMintAttempts(attempts);
 
@@ -983,7 +1011,7 @@ function MintStatusSection({
         id="end-game-mint-status-title"
         className="font-display text-sm font-semibold uppercase tracking-wide text-primary"
       >
-        NFT Mint Results
+        Spell Results
       </h3>
 
       {rows.length === 0 ? (
@@ -999,7 +1027,7 @@ function MintStatusSection({
             data-ocid="end_game.mint_status.summary"
             className="mt-1 font-body text-xs text-muted-foreground"
           >
-            {summary.total} attempt{summary.total === 1 ? "" : "s"}
+            {summary.total} player{summary.total === 1 ? "" : "s"}
             <span className="mx-1.5 text-muted-foreground/60">·</span>
             <span className="font-semibold text-foreground">
               {summary.minted} minted

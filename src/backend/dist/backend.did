@@ -1035,6 +1035,10 @@ service : {
   getSpellNameForGame: (gameNumber: nat, walletAddress: text) ->
    (opt text) query;
   getSpellTable: () -> (SpellTable) query;
+  getSprites: () -> (vec record {
+                           text;
+                           text;
+                         }) query;
   getStoryAuthor: () -> (opt principal) query;
   getStorySections: () -> (vec StoryRow) query;
   getSundayCompStandings: (limit: nat) -> (vec CompStandingRow);
@@ -1093,6 +1097,7 @@ service : {
   setPbppCanisterPrincipal: ("principal": principal) -> ();
   setPrizeCanisterPrincipal: ("principal": principal) -> ();
   setRewardDestination: ("principal": PseudoPrincipal, wallet: bool) -> ();
+  setSprite: ("principal": PseudoPrincipal, sprite: text) -> ();
   startGame: (args: StartGameArgs) -> (StartGameResult);
   submitBet: (pot: Pot, prediction: Prediction, playerPrincipal:
    PseudoPrincipal, displayUsername: text, anonymous: bool) -> (BetRecord);
