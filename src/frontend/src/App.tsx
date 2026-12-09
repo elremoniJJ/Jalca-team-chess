@@ -7,8 +7,9 @@ import "./lib/audio-unlock";
 import { Route as rootRoute } from "./routes/__root";
 import { Route as gameRoute } from "./routes/game";
 import { Route as indexRoute } from "./routes/index";
+import { Route as questRoute } from "./routes/quest";
 
-const routeTree = rootRoute.addChildren([indexRoute, gameRoute]);
+const routeTree = rootRoute.addChildren([indexRoute, gameRoute, questRoute]);
 
 const router = createRouter({ routeTree });
 

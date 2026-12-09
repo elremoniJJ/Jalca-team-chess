@@ -384,6 +384,12 @@ export const idlFactory = ({ IDL }) => {
     'generation' : IDL.Nat,
     'frames' : IDL.Vec(BoardFrame),
   });
+  const BotSetting = IDL.Record({ 'tier' : IDL.Nat, 'persona' : IDL.Nat });
+  const BotChoiceState = IDL.Record({
+    'canChoose' : IDL.Bool,
+    'botName' : IDL.Text,
+    'chosen' : IDL.Opt(BotSetting),
+  });
   const BurnedSpellCategory = IDL.Variant({
     'Balls' : IDL.Null,
     'Major' : IDL.Null,
@@ -889,6 +895,7 @@ export const idlFactory = ({ IDL }) => {
       ),
     'getBets' : IDL.Func([], [IDL.Vec(BetRecord)], ['query']),
     'getBoardFrames' : IDL.Func([], [BoardFrameList], ['query']),
+    'getBotChoiceState' : IDL.Func([], [BotChoiceState], ['query']),
     'getBurnState' : IDL.Func([], [BurnStateSnapshot], ['query']),
     'getCallerUserRole' : IDL.Func([], [UserRole], ['query']),
     'getClaimStatus' : IDL.Func([Timestamp], [ClaimStatus], ['query']),
@@ -1069,6 +1076,11 @@ export const idlFactory = ({ IDL }) => {
     'setRewardDestination' : IDL.Func([PseudoPrincipal, IDL.Bool], [], []),
     'setSprite' : IDL.Func([PseudoPrincipal, IDL.Text], [], []),
     'startGame' : IDL.Func([StartGameArgs], [StartGameResult], []),
+    'startVsBot' : IDL.Func(
+        [PseudoPrincipal, IDL.Nat, IDL.Nat],
+        [IDL.Text],
+        [],
+      ),
     'submitBet' : IDL.Func(
         [Pot, Prediction, PseudoPrincipal, IDL.Text, IDL.Bool],
         [BetRecord],
@@ -1079,6 +1091,7 @@ export const idlFactory = ({ IDL }) => {
         [],
         [],
       ),
+    'waitForHuman' : IDL.Func([PseudoPrincipal], [IDL.Text], []),
     'withdrawKickVote' : IDL.Func(
         [PseudoPrincipal, PseudoPrincipal],
         [KickResult],

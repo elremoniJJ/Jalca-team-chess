@@ -58,6 +58,7 @@ mixin (
   rosterBindings : Types.RosterBindingStore,
   winnerStore : Types.WinnerStore,
   botSlayerStore : Types.BotSlayerStore,
+  botSettingStore : Types.BotSettingStore,
   compWinStore : SundayCompTypes.CompWinStore,
   compArchiveStore : SundayCompTypes.CompArchiveStore,
   compFinalizeMarker : SundayCompTypes.CompFinalizeMarker,
@@ -89,16 +90,28 @@ mixin (
   // and he never acts sooner than 2 seconds after his turn begins.
   transient var botSpellMoves : ?Nat = null;
   transient var botSpellAtNs : Int = 0;
-  // The Jalca family's summon rhythm: which material band he is in, how many of
-  // his own turns he has had in it (kill-spell turns do not count), and the
-  // move count at which he last decided, so a repeat tick in the same turn
-  // never counts it twice. All reset when a new game starts.
-  transient var botBand : Nat = 99;
-  transient var botBandTurns : Nat = 0;
-  transient var botCountedAt : ?Nat = null;
-  // The bot's own turn number on which it last cast a summoning spell. A
-  // summon is allowed again only 4 of its turns later (5 -> 9).
-  transient var botLastSummonTurn : ?Nat = null;
+  // How many summoning and how many killing spells the bot has cast this game
+  // (the tier's maximums apply to each), and whether his opening Subao Ve
+  // (Nightmarish) has been cast. All reset when a new game starts.
+  transient var botSummonsCast : Nat = 0;
+  transient var botKillsCast : Nat = 0;
+  transient var botShieldDone : Bool = false;
+
+  // The chosen tier and persona. With no stored choice (a game that was already
+  // running when this was introduced) he is the Easy bot of the old rotation.
+  func currentBotTier() : Nat {
+    switch (botSettingStore.value) {
+      case (?s) s.tier;
+      case null 0;
+    };
+  };
+
+  func currentBotPersona() : Nat {
+    switch (botSettingStore.value) {
+      case (?s) s.persona;
+      case null BotSpells.personaIndexFor(gameState.gameNumber);
+    };
+  };
 
   // Competition boost (5 guaranteed spells each for the first 20 players, with
   // the competition weights). Switched by the admin from the Competition
@@ -376,43 +389,42 @@ mixin (
   // branches, to the literal "Jalca" — distinct from the roster key. This
   // makes an already-existing bot record (previously stored with username
   // "jalca-bot") self-heal to "Jalca" the next time it refreshes.
+  func removeBotFromLobby() {
+    var gone = false;
+    var k = 0;
+    label find while (k < players.items.size()) {
+      if (players.items[k].isBot) { removePlayerAt(k); gone := true; break find };
+      k += 1;
+    };
+    if (gone) { Kick.removeKickerVotes(kickStore, botRosterKey()) };
+  };
+
+  // Jalca is in the lobby only when a player has chosen him (startVsBot). With
+  // no choice he is taken out (never during a game in progress). Spells being
+  // off does not remove him: he plays chess without spells.
   func ensureBot(now : Types.Timestamp) : async () {
     // Kicked out of the game in progress: he stays out until the next game.
     if (botKickedThisGame and gameState.gamePhase == #Playing) { return };
-    // The Jalca bots only play when spells are on. When the voters have chosen
-    // spells off for the next game, the bot is taken out of the lobby (never
-    // during a game in progress) and not added back.
-    let spellsOn = switch (ChessGame.tallyVotes(voteStore).spellUse) {
-      case (#On) true;
-      case (#Off) false;
-    };
-    let botName = BotSpells.personaFor(gameState.gameNumber).name;
-    if (not spellsOn) {
-      if (gameState.gamePhase != #Playing) {
-        var gone = false;
-        var k = 0;
-        label find while (k < players.items.size()) {
-          if (players.items[k].isBot) { removePlayerAt(k); gone := true; break find };
-          k += 1;
-        };
-        if (gone) { Kick.removeKickerVotes(kickStore, botRosterKey()) };
+    let setting = switch (botSettingStore.value) {
+      case (?s) s;
+      case null {
+        if (gameState.gamePhase != #Playing) { removeBotFromLobby() };
+        return;
       };
-      return;
     };
+    let botName = BotSpells.botName(setting.tier, setting.persona);
     switch (findPlayer(botRosterKey())) {
       case (?existing) {
-        // Already present — never create a duplicate. Keep the bot fresh and
-        // active so it always counts as present, and self-heal its displayed
-        // username to "Jalca" (an older record may still carry the roster
-        // key "jalca-bot" as its username).
+        // Already present: never create a duplicate. Keep him fresh and active
+        // and show the name of the chosen tier and persona.
         existing.username := botName;
         existing.isFresh := true;
         existing.isInactive := false;
         existing.lastPing := now;
       };
       case null {
-        // The bot takes its team through the existing fewer-players rule, so a
-        // human joining later goes to the other team.
+        // He takes his team through the fewer-players rule, so a human joining
+        // later goes to the other team.
         let team = await ChessGame.fewerPlayersTeam(whiteCount(), blackCount());
         let bot = ChessGame.newPlayer(botRosterKey(), botName, team, now, null, #none, 0);
         bot.isBot := true;
@@ -679,10 +691,9 @@ mixin (
       // Fresh history of board positions for the replay buttons.
       botKickedThisGame := false;
       botSpellMoves := null;
-      botBand := 99;
-      botBandTurns := 0;
-      botCountedAt := null;
-      botLastSummonTurn := null;
+      botSummonsCast := 0;
+      botKillsCast := 0;
+      botShieldDone := false;
       BoardFrames.reset(boardFrames);
       BoardFrames.addStart(boardFrames, gameState.board, gameState.openingName);
       gameState.gamePhase := #Playing;
@@ -936,6 +947,75 @@ mixin (
   public func concludeByInsufficientMaterial(now : Types.Timestamp) : async () {
     if (gameState.gamePhase != #Playing) return;
     await triggerDraw(now, #InsufficientMaterial);
+  };
+
+  // The choose-your-opponent step. canChoose is true for the only human in the
+  // lobby while no game is in progress; `chosen` is the bot chosen so far.
+  public query func getBotChoiceState() : async Types.BotChoiceState {
+    let humans = humanWhiteCount() + humanBlackCount();
+    let chosen = botSettingStore.value;
+    {
+      canChoose = humans == 1 and gameState.gamePhase != #Playing;
+      chosen;
+      botName = switch (chosen) {
+        case (?s) BotSpells.botName(s.tier, s.persona);
+        case null "";
+      };
+    };
+  };
+
+  // The only human chooses the tier (0..3) and the Jalca (0..5) to play
+  // against. Jalca joins and the game starts at once when it can. Returns "ok"
+  // or a short error message.
+  public func startVsBot(principal : Types.PseudoPrincipal, tier : Nat, persona : Nat) : async Text {
+    switch (findPlayer(principal)) {
+      case null { return "Not a logged-in player" };
+      case (?caller) { if (caller.isBot) { return "Not allowed" } };
+    };
+    if (tier >= BotSpells.tiers.size() or persona >= BotSpells.personas.size()) {
+      return "Unknown opponent";
+    };
+    if (humanWhiteCount() + humanBlackCount() != 1) {
+      return "You can only choose Jalca when you are the only player";
+    };
+    if (gameState.gamePhase == #Playing) { return "A game is already in progress" };
+    let now = Time.now();
+    botSettingStore.value := ?{ tier; persona };
+    botKickedThisGame := false;
+    await ensureBot(now);
+    let windowOver = switch (gameState.celebrationEndTime) {
+      case (?end) { now >= end };
+      case null true;
+    };
+    let canStartNow = switch (gameState.gamePhase) {
+      case (#Paused) true;
+      case (#Celebration) windowOver;
+      case (#Draw) windowOver;
+      case (#Playing) false;
+    };
+    if (canStartNow) {
+      await reassignTeams();
+      if (gateOk() and not newGameStarting) {
+        newGameStarting := true;
+        await startNewGame(now);
+      };
+    };
+    "ok";
+  };
+
+  // The only human prefers to wait for a human opponent: no bot.
+  public func waitForHuman(principal : Types.PseudoPrincipal) : async Text {
+    switch (findPlayer(principal)) {
+      case null { return "Not a logged-in player" };
+      case (?caller) { if (caller.isBot) { return "Not allowed" } };
+    };
+    if (humanWhiteCount() + humanBlackCount() != 1) {
+      return "Only the only player can choose to wait";
+    };
+    if (gameState.gamePhase == #Playing) { return "A game is already in progress" };
+    botSettingStore.value := null;
+    removeBotFromLobby();
+    "ok";
   };
 
   // Kick Jalca. Any logged-in human, on either team, may do it, and ONE vote is
@@ -1314,6 +1394,8 @@ mixin (
       if (not p.isBot) { humanPresent := true };
     };
     if (not humanPresent) {
+      // Nobody is left: the next player to arrive chooses afresh.
+      botSettingStore.value := null;
       if (gameState.gamePhase != #Paused) { pauseGame() };
       tickStage := "no humans";
       return;
@@ -1364,83 +1446,50 @@ mixin (
       let rSpell = r / 1_000_000;
       if (gameState.gamePhase != #Playing) return;
       if (not botIsMoveMaker()) return;
-      // ---- Free spell: from his second turn on, if spells are enabled for
-      // this game. The level range depends on the material balance:
-      //   equal                      -> Basic..Skilled
-      //   behind, more than 18 left  -> Advanced..Mastery
-      //   behind, 18 or less left    -> Mastery..OP
-      //   ahead by 1 to 5            -> Basic only
-      //   ahead by more than 5       -> no spell
+      // ---- Free spell, by the difficulty tier and the Jalca he is playing (see
+      // BotSpells.tiers). Spells must be on for the game. He casts only on every
+      // Nth turn of his own, never while he leads by the tier's cutoff, with a
+      // limit on summoning and on killing spells per game. Nightmarish casts a
+      // Subao Ve on his very first turn instead (his normal spells then start
+      // on his second turn).
       let spellTeam = gameState.currentTurn;
       let botTurns = switch (findPlayer(botRosterKey())) {
         case (?bp) bp.turnsThisGame;
         case null 0;
       };
       var gameEnded = false;
-      let persona = BotSpells.personaFor(gameState.gameNumber);
-      if (gameState.spellUseEnabled and botTurns >= 2 and not (botSpellMoves == ?recorder.moves.size())) {
+      let tierNo = currentBotTier();
+      let personaNo = currentBotPersona();
+      let tier = BotSpells.tiers[tierNo];
+      let botLabel = BotSpells.botName(tierNo, personaNo);
+      if (gameState.spellUseEnabled and botTurns >= 1 and not (botSpellMoves == ?recorder.moves.size())) {
         let spellMine = ChessGame.materialOf(gameState.board, spellTeam);
         let spellTheirs = ChessGame.materialOf(gameState.board, ChessGame.opponent(spellTeam));
-        // Bored? After 35 moves each he only wants to summon.
-        let ply = recorder.moves.size();
-        let bored = ply >= ChessGame.botBoredomPlies;
-        // Summon wait: after a summon the bot must wait 4 of its own turns
-        // (summon on turn 5, blocked on 6, 7 and 8, allowed again on 9).
-        let summonWaitOver = switch (botLastSummonTurn) {
-          case null true;
-          case (?t) { botTurns >= t + 4 };
-        };
         var picked : ?BotSpells.BotSpell = null;
-        if (persona.unchained) {
-          // Jalca unchained: a spell of any kind, by level, from the material
-          // balance. equal -> Basic..Skilled; behind -> Advanced..Mastery (more
-          // than 18 left) or Mastery..OP (18 or less); ahead by 1 to 5 ->
-          // Basic only; ahead by more than 5 -> none. Bored: only queens.
-          let levels : ?(Nat, Nat) =
-            if (bored) { ?(4, 4) }
-            else if (spellMine == spellTheirs) { ?(1, 2) }
-            else if (spellMine < spellTheirs) { if (spellMine <= 18) { ?(4, 5) } else { ?(3, 4) } }
-            else if (spellMine - spellTheirs <= 5) { ?(1, 1) }
-            else { null };
-          switch (levels) {
-            case (?(lo, hi)) {
-              picked := if (bored) { BotSpells.boredSpell(gameState.board, spellTeam) } else { BotSpells.pickSpell(gameState.board, spellTeam, lo, hi, rSpell) };
-            };
-            case null {};
-          };
-        } else if (not (botCountedAt == ?ply)) {
-          // The other Jalcas: first remove the opponent's pieces of their kind,
-          // whenever that does something; otherwise summon on their rhythm.
-          // Bored: they just summon every turn. A repeat tick in the same turn
-          // never decides twice.
-          botCountedAt := ?ply;
-          switch (if (bored) { null } else { BotSpells.killSpell(persona, gameState.board, spellTeam) }) {
-            case (?k) { picked := ?k };
-            case null {
-              var due = bored or persona.everyTurn;
-              if (not due) {
-                let band = BotSpells.bandOf(spellMine, spellTheirs);
-                if (band != botBand) { botBand := band; botBandTurns := 0 };
-                botBandTurns += 1;
-                due := BotSpells.summonDue(band, botBandTurns);
-              };
-              if (due) { picked := BotSpells.summonSpell(persona, gameState.board, spellTeam) };
-            };
-          };
+        var shieldNow = false;
+        if (tier.shield and botTurns == 1 and not botShieldDone) {
+          shieldNow := true;
+        } else if (botTurns >= 2 and botTurns % tier.every == 0 and spellMine < spellTheirs + tier.cutoff) {
+          picked := BotSpells.pickForTier(gameState.board, spellTeam, tierNo, personaNo, botSummonsCast, botKillsCast, rSpell);
         };
-        switch (picked) {
-          case (?sp) { if (BotSpells.isSummon(sp.name) and not summonWaitOver) { picked := null } };
-          case null {};
+        if (shieldNow) {
+          botShieldDone := true;
+          let shieldPower = BotSpells.shieldPower(rSpell);
+          botSpellMoves := ?recorder.moves.size();
+          botSpellAtNs := Time.now();
+          ignore ShieldResolution.botShield(shieldResolutionStore, burnStore, gameState, spellTeam, "Subao Ve", shieldPower);
+          BoardFrames.addSpell(boardFrames, gameState.board, botLabel # " (" # BoardFrames.teamName(spellTeam) # ")", "Subao Ve", true);
+          Debug.print("[bot] " # botLabel # " cast Subao Ve, power " # Nat.toText(shieldPower));
         };
         switch (picked) {
           case (?sp) {
             let power = BotSpells.powerFor(rSpell);
             botSpellMoves := ?recorder.moves.size();
             botSpellAtNs := Time.now();
-            if (BotSpells.isSummon(sp.name)) { botLastSummonTurn := ?botTurns };
+            if (BotSpells.isSummon(sp.name)) { botSummonsCast += 1 } else { botKillsCast += 1 };
             let cast = ShieldResolution.botCast(shieldResolutionStore, burnStore, gameState, spellTeam, sp.name, sp.kind, power);
-            BoardFrames.addSpell(boardFrames, gameState.board, persona.name # " (" # BoardFrames.teamName(spellTeam) # ")", sp.name, switch (cast.resolution) { case (?x) x.firesOnBoard; case null true });
-            Debug.print("[bot] " # persona.name # " cast " # sp.name # " (level " # Nat.toText(sp.level) # ", power " # Nat.toText(power) # "), fired=" # debug_show (switch (cast.resolution) { case (?x) x.firesOnBoard; case null false }));
+            BoardFrames.addSpell(boardFrames, gameState.board, botLabel # " (" # BoardFrames.teamName(spellTeam) # ")", sp.name, switch (cast.resolution) { case (?x) x.firesOnBoard; case null true });
+            Debug.print("[bot] " # botLabel # " cast " # sp.name # " (level " # Nat.toText(sp.level) # ", power " # Nat.toText(power) # "), fired=" # debug_show (switch (cast.resolution) { case (?x) x.firesOnBoard; case null false }));
             switch (cast.spellCheckWin) {
               case (?winner) {
                 await concludeBySpellCheck(winner, cast.spellName, Time.now());
@@ -1469,15 +1518,10 @@ mixin (
       );
       if (legal.size() == 0) return;
       let me = gameState.currentTurn;
-      let mine = ChessGame.materialOf(gameState.board, me);
-      let theirs = ChessGame.materialOf(gameState.board, ChessGame.opponent(me));
-      let style : ChessGame.BotStyle =
-        if (mine == theirs) { #Aggressive }
-        else if (mine < theirs) { if (mine <= 18) { #Ranked } else { #Aggressive } }
-        else if (mine - theirs <= 3) { #Aggressive }
-        else if (mine - theirs <= 5) { #Random }
-        else { #Aggressive };
-      let safetyOn = recorder.moves.size() <= ChessGame.botSafetyPlies;
+      // Every Jalca: mate when he can, never allow a mate in one, capture when
+      // he can (the first of these that applies).
+      let style : ChessGame.BotStyle = #Aggressive;
+      let safetyOn = true;
       var chosen : (Types.Move, Text) = (legal[rMove % legal.size()], "random");
       ignore IC.countInstructions(func() {
         chosen := ChessGame.chooseBotMove(gameState.board, me, gameState.spellBoardState.blockedSquares, legal, style, safetyOn, rMove);
@@ -1836,12 +1880,15 @@ mixin (
     };
     switch (rosterBindings.items.get(moverKey)) {
       case (?binding) {
-        let slot = BotSpells.personaIndexFor(gameState.gameNumber);
+        let slot = BotSpells.slotFor(currentBotTier(), currentBotPersona());
         let before : [Nat] = switch (botSlayerStore.items.get(binding.principal)) {
           case (?counts) counts;
-          case null Array.tabulate<Nat>(6, func(_) { 0 });
+          case null [];
         };
-        let after = Array.tabulate<Nat>(6, func(i) { if (i == slot) { before[i] + 1 } else { before[i] } });
+        let after = Array.tabulate<Nat>(BotSpells.slotCount(), func(i) {
+          let had = if (i < before.size()) { before[i] } else { 0 };
+          if (i == slot) { had + 1 } else { had };
+        });
         botSlayerStore.items.add(binding.principal, after);
       };
       case null {};
@@ -2854,7 +2901,10 @@ mixin (
         switch (rosterBindings.items.get(p.principal)) {
           case (?binding) {
             switch (botSlayerStore.items.get(binding.principal)) {
-              case (?counts) { out.add({ principal = p.principal; slain = counts }) };
+              case (?counts) {
+                let padded = Array.tabulate<Nat>(BotSpells.slotCount(), func(i) { if (i < counts.size()) { counts[i] } else { 0 } });
+                out.add({ principal = p.principal; slain = padded });
+              };
               case null {};
             };
           };

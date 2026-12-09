@@ -815,6 +815,17 @@ type BurnAndPlayRequest =
    spellName: text;
    tokenId: nat;
  };
+type BotSetting = 
+ record {
+   persona: nat;
+   tier: nat;
+ };
+type BotChoiceState = 
+ record {
+   botName: text;
+   canChoose: bool;
+   chosen: opt BotSetting;
+ };
 type BoardFrameList = 
  record {
    frames: vec BoardFrame;
@@ -995,6 +1006,7 @@ service : {
   getArchivedPrizePool: (sunday: Timestamp) -> (opt ArchivedPrizePool) query;
   getBets: () -> (vec BetRecord) query;
   getBoardFrames: () -> (BoardFrameList) query;
+  getBotChoiceState: () -> (BotChoiceState) query;
   getBurnState: () -> (BurnStateSnapshot) query;
   getCallerUserRole: () -> (UserRole) query;
   getClaimStatus: (sunday: Timestamp) -> (ClaimStatus) query;
@@ -1099,10 +1111,13 @@ service : {
   setRewardDestination: ("principal": PseudoPrincipal, wallet: bool) -> ();
   setSprite: ("principal": PseudoPrincipal, sprite: text) -> ();
   startGame: (args: StartGameArgs) -> (StartGameResult);
+  startVsBot: ("principal": PseudoPrincipal, tier: nat, persona: nat) ->
+   (text);
   submitBet: (pot: Pot, prediction: Prediction, playerPrincipal:
    PseudoPrincipal, displayUsername: text, anonymous: bool) -> (BetRecord);
   updateWalletAddress: ("principal": PseudoPrincipal, walletAddress:
    opt text, walletSource: WalletSource) -> ();
+  waitForHuman: ("principal": PseudoPrincipal) -> (text);
   withdrawKickVote: ("principal": PseudoPrincipal, target:
    PseudoPrincipal) -> (KickResult);
   withdrawResignVote: ("principal": PseudoPrincipal) -> (text);

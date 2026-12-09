@@ -1,0 +1,596 @@
+/**
+ * Quest mode engine: pure game state and rules, no DOM and no React.
+ * The route calls newLevel() once, then tickState() every 140 ms and the
+ * input helpers on clicks and key presses.
+ */
+import { LEVELS, type LevelId, MAPS } from "./level-data";
+
+export interface Pos {
+  r: number;
+  c: number;
+}
+
+export type DangerType =
+  | "soldier"
+  | "jaguar"
+  | "monkey"
+  | "croc"
+  | "pirate"
+  | "bigfoot"
+  | "falcon"
+  | "goat"
+  | "guard"
+  | "zombie"
+  | "mummy"
+  | "werewolf";
+
+export type DangerKind = "kill" | "steal";
+
+export interface Danger {
+  type: DangerType;
+  kind: DangerKind;
+  r: number;
+  c: number;
+  /** Home post: the danger wanders at most 2 tiles from here. */
+  hr: number;
+  hc: number;
+  /** Ticks since the last step. */
+  t: number;
+  /** True while the strike countdown runs ("!" above the danger). */
+  warned: boolean;
+  /** Ticks left before a thief may steal again. */
+  cd: number;
+  /** Facing: 1 = left, 0 = right. */
+  fl: number;
+  /** Ticks the player has stayed in contact. */
+  fuse: number;
+}
+
+/** A spell the player holds, earned from one sprite. */
+export interface HeldSpell {
+  /** Sprite number 1 to 6 who gave it. */
+  sprite: number;
+  /** 0 Basic, 1 Skilled, 2 Advanced, 3 Mastery, 4 OP. */
+  tier: number;
+}
+
+export type QuestEvent =
+  | { kind: "stolen"; by: DangerType; lost: number }
+  | { kind: "hurt"; by: DangerType }
+  | { kind: "died"; by: DangerType };
+
+export interface QuestState {
+  lv: LevelId;
+  map: string[];
+  pl: Pos;
+  path: Pos[];
+  dangers: Danger[];
+  spells: number;
+  /** The spells in hand; `spells` is always their count. */
+  held: HeldSpell[];
+  /** 256 flags: which tiles the player has seen at least once. */
+  mem: boolean[];
+  /** True when an unseen killer is within 3 tiles (red edge flash). */
+  cue: boolean;
+  tick: number;
+  /** While true (a sprite conversation is open) nothing moves or strikes. */
+  frozen: boolean;
+  /** Selected villager number 1 to 6, or 0. */
+  sel: number;
+  /** Health in halves: 2 is full, 1 is half. A killer's hit takes one half. */
+  hp: number;
+  /** The tile character the chef is standing on, or "" when no chef is out. */
+  chefUnder: string;
+}
+
+/** Full health, in halves of a life. */
+export const FULL_HP = 2;
+/** The map tile of the chef who appears when the player is hurt. */
+export const CHEF_TILE = "8";
+
+/** Ticks of contact before a danger strikes: 7 x 140 ms is about 1 second. */
+export const FUSE_TICKS = 7;
+/** Ticks a thief ignores the player after stealing: about 12 seconds. */
+export const THIEF_COOLDOWN = 85;
+/** Tiles a plain move opens the path to. */
+export const WALKABLE = ".pf=Ss@G";
+
+export const DANGER_SETS: Record<LevelId, [DangerType, number, DangerKind][]> = {
+  1: [["soldier", 2, "steal"]],
+  2: [
+    ["jaguar", 1, "kill"],
+    ["monkey", 1, "steal"],
+  ],
+  3: [
+    ["croc", 1, "kill"],
+    ["pirate", 2, "steal"],
+  ],
+  4: [
+    ["bigfoot", 1, "kill"],
+    ["falcon", 1, "steal"],
+    ["goat", 1, "steal"],
+  ],
+  5: [["guard", 4, "steal"]],
+  6: [
+    ["zombie", 1, "kill"],
+    ["mummy", 1, "kill"],
+    ["werewolf", 1, "kill"],
+  ],
+};
+
+export const DANGER_NAMES: Record<DangerType, string> = {
+  soldier: "Jalca soldier",
+  jaguar: "jaguar",
+  monkey: "monkey",
+  croc: "crocodile",
+  pirate: "pirate",
+  bigfoot: "bigfoot",
+  falcon: "falcon",
+  goat: "mountain goat",
+  guard: "Lady Jalca's guard",
+  zombie: "zombie",
+  mummy: "mummy",
+  werewolf: "werewolf",
+};
+
+/** Tiles each kind of danger may stand on. */
+const ALLOW: Record<DangerType, string> = {
+  soldier: ".p",
+  jaguar: ".pf",
+  monkey: ".pf",
+  croc: "~",
+  pirate: ".p=",
+  bigfoot: ".pf",
+  falcon: ".p^f",
+  goat: ".p",
+  guard: ".p",
+  zombie: ".",
+  mummy: ".",
+  werewolf: ".",
+};
+
+const DIRS: [number, number][] = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
+
+/** 1 to 6 are the villagers, 7 the spell teacher (level 1), 8 the chef. */
+export function isSprite(ch: string): boolean {
+  return ch >= "1" && ch <= "8";
+}
+
+/** The map tile of the spell teacher. */
+export const TEACHER_TILE = "7";
+
+/**
+ * Put the spell teacher on a free, open tile of level 1: a few steps from the
+ * entrance, away from the dangers and the villagers, and never in a spot that
+ * would block the way to the gate or to anyone.
+ */
+function placeTeacher(
+  map: string[],
+  dangers: Danger[],
+  rnd: () => number,
+): string[] {
+  const ent = findTile(map, "@") as Pos;
+  const out: Pos[] = [];
+  for (let r = 1; r < 15; r++) {
+    for (let c = 1; c < 15; c++) {
+      if (map[r][c] !== "." && map[r][c] !== "p") continue;
+      const d = Math.abs(ent.r - r) + Math.abs(ent.c - c);
+      if (d < 4 || d > 9) continue;
+      if (dangers.some((x) => Math.abs(x.r - r) + Math.abs(x.c - c) < 5)) continue;
+      let open = 0;
+      let near = false;
+      for (const [a, b] of DIRS) {
+        const q = tileAt(map, r + a, c + b);
+        if (WALKABLE.includes(q)) open++;
+        if (isSprite(q)) near = true;
+      }
+      for (let i = 1; i <= 6; i++) {
+        const p = findTile(map, String(i));
+        if (p && Math.abs(p.r - r) + Math.abs(p.c - c) < 3) near = true;
+      }
+      if (open >= 3 && !near) out.push({ r, c });
+    }
+  }
+  // Take the first candidate that leaves every villager and the gate reachable.
+  const order = out
+    .map((p) => ({ p, k: rnd() }))
+    .sort((x, y) => x.k - y.k)
+    .map((x) => x.p);
+  for (const p of order) {
+    const rows = map.map((row, r) =>
+      r === p.r ? row.slice(0, p.c) + TEACHER_TILE + row.slice(p.c + 1) : row,
+    );
+    if (openWorld(rows)) return rows;
+  }
+  return map;
+}
+
+/** True when the gate and a tile next to every villager can still be reached. */
+function openWorld(map: string[]): boolean {
+  const ent = findTile(map, "@") as Pos;
+  const seen = new Set<number>([ent.r * 16 + ent.c]);
+  const queue: Pos[] = [ent];
+  while (queue.length) {
+    const p = queue.shift() as Pos;
+    for (const [a, b] of DIRS) {
+      const r = p.r + a;
+      const c = p.c + b;
+      if (r < 0 || c < 0 || r > 15 || c > 15 || seen.has(r * 16 + c)) continue;
+      if (!WALKABLE.includes(map[r][c])) continue;
+      seen.add(r * 16 + c);
+      queue.push({ r, c });
+    }
+  }
+  const gate = findTile(map, "G");
+  if (gate && !seen.has(gate.r * 16 + gate.c)) return false;
+  for (let i = 1; i <= 8; i++) {
+    const t = findTile(map, String(i));
+    if (!t) continue;
+    if (!DIRS.some(([a, b]) => seen.has((t.r + a) * 16 + (t.c + b)))) return false;
+  }
+  return true;
+}
+
+export function findTile(map: string[], ch: string): Pos | null {
+  for (let r = 0; r < 16; r++) {
+    const c = map[r].indexOf(ch);
+    if (c >= 0) return { r, c };
+  }
+  return null;
+}
+
+function tileAt(map: string[], r: number, c: number): string {
+  return r < 0 || c < 0 || r > 15 || c > 15 ? "x" : map[r][c];
+}
+
+/** Small seeded generator so danger posts are the same every attempt. */
+function seeded(seed: number): () => number {
+  let s = seed;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+/** Tiles a danger could reach from its post inside its 2-tile leash. */
+function reachable(
+  map: string[],
+  type: DangerType,
+  hr: number,
+  hc: number,
+): number {
+  const seen = new Set<number>([hr * 16 + hc]);
+  const queue: [number, number][] = [[hr, hc]];
+  while (queue.length) {
+    const [r, c] = queue.shift() as [number, number];
+    for (const [a, b] of DIRS) {
+      const nr = r + a;
+      const nc = c + b;
+      if (nr < 0 || nc < 0 || nr > 15 || nc > 15) continue;
+      if (seen.has(nr * 16 + nc)) continue;
+      if (!ALLOW[type].includes(map[nr][nc])) continue;
+      if (Math.abs(nr - hr) + Math.abs(nc - hc) > 2) continue;
+      seen.add(nr * 16 + nc);
+      queue.push([nr, nc]);
+    }
+  }
+  return seen.size;
+}
+
+function placeDangers(lv: LevelId, map: string[]): Danger[] {
+  const rnd = seeded(lv * 977 + 13);
+  const ent = findTile(map, "@") as Pos;
+  const gate = findTile(map, "G") as Pos;
+  const sprites = [1, 2, 3, 4, 5, 6]
+    .map((i) => findTile(map, String(i)))
+    .filter((p): p is Pos => p !== null);
+  const out: Danger[] = [];
+  for (const [type, count, kind] of DANGER_SETS[lv]) {
+    for (let k = 0; k < count; k++) {
+      let cand: [number, number][] = [];
+      for (let r = 0; r < 16; r++) {
+        for (let c = 0; c < 16; c++) {
+          if (!ALLOW[type].includes(map[r][c])) continue;
+          const d = (a: Pos) => Math.abs(a.r - r) + Math.abs(a.c - c);
+          if (d(ent) < 6 || d(gate) < 3) continue;
+          if (sprites.some((p) => d(p) < 2)) continue;
+          if (out.some((x) => Math.abs(x.r - r) + Math.abs(x.c - c) < 4))
+            continue;
+          if (type === "croc") {
+            const shore = DIRS.some(([a, b]) => {
+              const q = tileAt(map, r + a, c + b);
+              return q === "=" || q === ".";
+            });
+            if (!shore) continue;
+          }
+          cand.push([r, c]);
+        }
+      }
+      // Never start a danger in a pocket it cannot walk out of.
+      const roomy = cand.filter(
+        ([r, c]) => reachable(map, type, r, c) >= (type === "croc" ? 4 : 7),
+      );
+      const fair = cand.filter(([r, c]) => reachable(map, type, r, c) >= 3);
+      cand = roomy.length ? roomy : fair;
+      if (!cand.length) continue;
+      const [r, c] = cand[Math.floor(rnd() * cand.length)];
+      out.push({
+        type,
+        kind,
+        r,
+        c,
+        hr: r,
+        hc: c,
+        t: Math.floor(rnd() * 6),
+        warned: false,
+        cd: 0,
+        fl: 0,
+        fuse: 0,
+      });
+    }
+  }
+  return out;
+}
+
+/** True when tile (r, c) is inside the player's current view. */
+export function seeing(st: QuestState, r: number, c: number): boolean {
+  const dr = Math.abs(r - st.pl.r);
+  const dc = Math.abs(c - st.pl.c);
+  return dr <= 2 && dc <= (dr === 2 ? 1 : 2);
+}
+
+function remember(st: QuestState): void {
+  for (let r = 0; r < 16; r++) {
+    for (let c = 0; c < 16; c++) {
+      if (seeing(st, r, c)) st.mem[r * 16 + c] = true;
+    }
+  }
+}
+
+export function newLevel(
+  lv: LevelId,
+  rnd: () => number = Math.random,
+): QuestState {
+  let map = MAPS[lv];
+  const start = findTile(map, "@") as Pos;
+  const dangers = placeDangers(lv, map);
+  // Level 1 has the spell teacher, an extra person who gives no spell.
+  if (lv === 1) map = placeTeacher(map, dangers, rnd);
+  const st: QuestState = {
+    lv,
+    map,
+    pl: { r: start.r, c: start.c },
+    path: [],
+    dangers,
+    spells: 0,
+    held: [],
+    mem: new Array<boolean>(256).fill(false),
+    cue: false,
+    tick: 0,
+    frozen: false,
+    sel: 0,
+    hp: FULL_HP,
+    chefUnder: "",
+  };
+  remember(st);
+  return st;
+}
+
+/**
+ * Put the chef on an open tile a few steps from the player, away from the
+ * dangers and the villagers, where the way to everyone stays open.
+ */
+export function placeChef(st: QuestState, rnd: () => number = Math.random): boolean {
+  if (findTile(st.map, CHEF_TILE)) return true;
+  const dist = new Map<number, number>([[st.pl.r * 16 + st.pl.c, 0]]);
+  const queue: Pos[] = [{ r: st.pl.r, c: st.pl.c }];
+  while (queue.length) {
+    const p = queue.shift() as Pos;
+    const d = dist.get(p.r * 16 + p.c) as number;
+    for (const [a, b] of DIRS) {
+      const r = p.r + a;
+      const c = p.c + b;
+      if (r < 0 || c < 0 || r > 15 || c > 15 || dist.has(r * 16 + c)) continue;
+      if (!WALKABLE.includes(st.map[r][c])) continue;
+      dist.set(r * 16 + c, d + 1);
+      queue.push({ r, c });
+    }
+  }
+  for (const [minStep, maxStep, clear] of [[4, 9, 3], [3, 14, 2], [2, 40, 1]]) {
+    const cands: Pos[] = [];
+    for (const [k, d] of dist) {
+      const r = Math.floor(k / 16);
+      const c = k % 16;
+      const ch = st.map[r][c];
+      if (d < minStep || d > maxStep || (ch !== "." && ch !== "p")) continue;
+      if (st.dangers.some((x) => Math.abs(x.r - r) + Math.abs(x.c - c) < clear)) continue;
+      let near = false;
+      for (let i = 1; i <= 8; i++) {
+        const t = findTile(st.map, String(i));
+        if (t && Math.abs(t.r - r) + Math.abs(t.c - c) < 2) near = true;
+      }
+      if (!near) cands.push({ r, c });
+    }
+    const order = cands
+      .map((p) => ({ p, k: rnd() }))
+      .sort((x, y) => x.k - y.k)
+      .map((x) => x.p);
+    for (const p of order) {
+      const rows = st.map.map((row, r) =>
+        r === p.r ? row.slice(0, p.c) + CHEF_TILE + row.slice(p.c + 1) : row,
+      );
+      if (!openWorld(rows)) continue;
+      st.chefUnder = st.map[p.r][p.c];
+      st.map = rows;
+      return true;
+    }
+  }
+  return false;
+}
+
+/** The chef feeds the player: full health again, and the chef goes away. */
+export function healPlayer(st: QuestState): void {
+  st.hp = FULL_HP;
+  const t = findTile(st.map, CHEF_TILE);
+  if (t) {
+    const under = st.chefUnder || ".";
+    st.map = st.map.map((row, r) =>
+      r === t.r ? row.slice(0, t.c) + under + row.slice(t.c + 1) : row,
+    );
+  }
+  st.chefUnder = "";
+}
+
+/** Shortest walk from a to b over walkable tiles; sprites block unless b. */
+export function findPath(st: QuestState, a: Pos, b: Pos): Pos[] {
+  const key = (r: number, c: number) => r * 16 + c;
+  const prev = new Map<number, number>([[key(a.r, a.c), -1]]);
+  const queue: Pos[] = [a];
+  while (queue.length) {
+    const p = queue.shift() as Pos;
+    if (p.r === b.r && p.c === b.c) break;
+    for (const [dr, dc] of DIRS) {
+      const n = { r: p.r + dr, c: p.c + dc };
+      if (n.r < 0 || n.c < 0 || n.r > 15 || n.c > 15) continue;
+      if (prev.has(key(n.r, n.c))) continue;
+      const ch = st.map[n.r][n.c];
+      const isTarget = n.r === b.r && n.c === b.c;
+      if (isSprite(ch) ? !isTarget : !WALKABLE.includes(ch)) continue;
+      prev.set(key(n.r, n.c), key(p.r, p.c));
+      queue.push(n);
+    }
+  }
+  if (!prev.has(key(b.r, b.c))) return [];
+  const out: Pos[] = [];
+  let cur = key(b.r, b.c);
+  while (cur !== -1) {
+    out.unshift({ r: Math.floor(cur / 16), c: cur % 16 });
+    cur = prev.get(cur) as number;
+  }
+  out.shift();
+  return out;
+}
+
+/**
+ * Click on a tile. Returns the sprite number when a sprite was clicked
+ * (the player then walks next to it), otherwise 0.
+ */
+export function clickTile(st: QuestState, r: number, c: number): number {
+  if (st.frozen || r < 0 || c < 0 || r > 15 || c > 15) return 0;
+  const ch = st.map[r][c];
+  const path = findPath(st, st.pl, { r, c });
+  if (isSprite(ch)) {
+    if (path.length) path.pop();
+    st.path = path;
+    return Number(ch);
+  }
+  st.path = path;
+  return 0;
+}
+
+/** One keyboard step. Returns the sprite number when bumping into one. */
+export function stepPlayer(st: QuestState, dr: number, dc: number): number {
+  if (st.frozen) return 0;
+  const n = { r: st.pl.r + dr, c: st.pl.c + dc };
+  if (n.r < 0 || n.c < 0 || n.r > 15 || n.c > 15) return 0;
+  const ch = st.map[n.r][n.c];
+  if (isSprite(ch)) return Number(ch);
+  if (WALKABLE.includes(ch)) {
+    st.pl = n;
+    st.path = [];
+    remember(st);
+  }
+  return 0;
+}
+
+/** Is the player next to (or on) sprite number i? */
+export function nextToSprite(st: QuestState, i: number): boolean {
+  const p = findTile(st.map, String(i));
+  if (!p) return false;
+  return Math.abs(p.r - st.pl.r) + Math.abs(p.c - st.pl.c) <= 1;
+}
+
+/** Step the player along the walking path. Returns true if it moved. */
+function walk(st: QuestState): void {
+  const next = st.path.shift();
+  if (next) {
+    st.pl = next;
+    remember(st);
+  }
+}
+
+/** Advance the world by one 140 ms tick and return what happened. */
+export function tickState(
+  st: QuestState,
+  rnd: () => number = Math.random,
+): QuestEvent[] {
+  st.tick++;
+  if (st.frozen) return [];
+  walk(st);
+  const events: QuestEvent[] = [];
+  st.cue = false;
+  for (const d of st.dangers) {
+    const man = Math.abs(d.r - st.pl.r) + Math.abs(d.c - st.pl.c);
+    if (d.kind === "kill" && man <= 3 && !seeing(st, d.r, d.c)) st.cue = true;
+    if (d.cd > 0) d.cd--;
+    const live = man <= 1 && !(d.cd > 0);
+    if (live) {
+      d.fuse++;
+      d.warned = true;
+      if (d.fuse >= FUSE_TICKS) {
+        d.fuse = 0;
+        d.warned = false;
+        if (d.kind === "kill") {
+          // A killer's hit takes half a life; a second hit is the end.
+          if (st.hp <= 1) {
+            events.push({ kind: "died", by: d.type });
+            return events;
+          }
+          st.hp = 1;
+          d.cd = THIEF_COOLDOWN;
+          placeChef(st, rnd);
+          events.push({ kind: "hurt", by: d.type });
+          continue;
+        }
+        events.push({ kind: "stolen", by: d.type, lost: st.spells });
+        st.spells = 0;
+        st.held = [];
+        d.cd = THIEF_COOLDOWN;
+      }
+      continue;
+    }
+    d.fuse = 0;
+    d.warned = false;
+    d.t++;
+    if (d.t < 6) continue;
+    d.t = 0;
+    if (rnd() >= 0.75) continue;
+    const [a, b] = DIRS[Math.floor(rnd() * 4)];
+    const nr = d.r + a;
+    const nc = d.c + b;
+    if (nr < 0 || nc < 0 || nr > 15 || nc > 15) continue;
+    if (!ALLOW[d.type].includes(st.map[nr][nc])) continue;
+    if (Math.abs(nr - d.hr) + Math.abs(nc - d.hc) > 2) continue;
+    if (st.dangers.some((x) => x !== d && x.r === nr && x.c === nc)) continue;
+    d.r = nr;
+    d.c = nc;
+    if (b) d.fl = b < 0 ? 1 : 0;
+  }
+  return events;
+}
+
+export function levelTitle(lv: LevelId): string {
+  const info = LEVELS[lv];
+  return `Level ${lv}: ${info.boss}, ${info.area.toLowerCase()}`;
+}
+
+/** Replace the spells in hand and keep the count in step. */
+export function setHeld(st: QuestState, held: HeldSpell[]): void {
+  st.held = held;
+  st.spells = held.length;
+}

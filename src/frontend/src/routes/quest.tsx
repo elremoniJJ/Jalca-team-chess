@@ -1,0 +1,882 @@
+import { useInternetIdentity } from "@caffeineai/core-infrastructure";
+import { createRoute, useNavigate } from "@tanstack/react-router";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+} from "react";
+import { QuestChef } from "../components/QuestChef";
+import { QuestDeath } from "../components/QuestDeath";
+import { QuestPrologue } from "../components/QuestPrologue";
+import { QuestSpellLesson } from "../components/QuestSpellLesson";
+import { QuestTalk, type TalkResult } from "../components/QuestTalk";
+import { QuestWizardBox } from "../components/QuestWizardBox";
+import type { DeathCause } from "../lib/quest/death-art";
+import { drawScene } from "../lib/quest/draw";
+import {
+  DANGER_NAMES,
+  type QuestEvent,
+  type QuestState,
+  clickTile,
+  findTile,
+  healPlayer,
+  newLevel,
+  nextToSprite,
+  setHeld,
+  stepPlayer,
+  tickState,
+} from "../lib/quest/engine";
+import { chefFor } from "../lib/quest/chef";
+import { readIntroSeen, writeIntroSeen } from "../lib/quest/intro-flag";
+import {
+  WIZARD_AGAIN,
+  WIZARD_NUDGE,
+  WIZARD_START,
+  WIZARD_TIPS,
+} from "../lib/quest/intro-script";
+import { readLessonDone, writeLessonDone } from "../lib/quest/lesson-flag";
+import { LEVELS, type LevelId } from "../lib/quest/level-data";
+import {
+  CAST_QUESTION,
+  pickTeacher,
+  teacherTitle,
+} from "../lib/quest/spell-lesson";
+import {
+  clearLevelProgress,
+} from "../lib/quest/progress";
+import {
+  TIER_NAMES,
+  levelQuestions,
+  pickQuestions,
+} from "../lib/quest/quiz";
+import {
+  type WizardState,
+  poofDone,
+  spawnWizard,
+  startPoof,
+  tickWizard,
+} from "../lib/quest/wizard";
+import { Route as rootRoute } from "./__root";
+
+export const Route = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/quest",
+  component: QuestRoute,
+});
+
+/** One world tick: 140 ms, the same pace as the approved level demo. */
+const TICK_MS = 140;
+/** The quest starts on level 1; leaving through the gate opens the next. */
+const FIRST_LEVEL: LevelId = 1;
+/** Ticks of standing still before the wizard gives a hint: about 8 seconds. */
+const IDLE_TICKS = 60;
+
+interface Message {
+  title?: string;
+  body: string;
+  tone: "info" | "danger";
+}
+
+const WELCOME: Message = {
+  body: "Walk in from the left. Click a villager to meet them, and keep away from the soldiers: they take your spells. The boss gate is on the right.",
+  tone: "info",
+};
+
+/** The welcome note for the levels after the first. */
+function levelWelcome(lv: LevelId): Message {
+  const info = LEVELS[lv];
+  return {
+    title: `Level ${lv}: ${info.boss}, the ${info.area.toLowerCase()}`,
+    body: "You start with no spells. Meet the six people here, and keep away from the dangers: some take your spells, and some can hurt you. If you are hurt, look for a chef. The boss gate is on the right.",
+    tone: "info",
+  };
+}
+
+/**
+ * Quest mode, level 1 (stage 2a): the village map with the shroud, walking,
+ * the six villagers (introductions only) and the wandering soldiers. Quest
+ * mode runs entirely in the browser and never calls the game backend.
+ */
+function QuestRoute() {
+  const navigate = useNavigate();
+  const { isAuthenticated } = useInternetIdentity();
+  // The level being played. It changes when the player leaves through the
+  // gate (next level) or is caught by a killer (previous level).
+  const lvRef = useRef<LevelId>(FIRST_LEVEL);
+  const LEVEL = lvRef.current;
+  const info = LEVELS[LEVEL];
+
+  const stRef = useRef<QuestState>(null as unknown as QuestState);
+  if (stRef.current === null) {
+    // Every visit is a clean start: spells are never carried over, and any
+    // older saved copy from earlier versions is cleared.
+    clearLevelProgress(LEVEL);
+    stRef.current = newLevel(LEVEL);
+    // The prologue plays first for a new player; keep the world still.
+    if (!readIntroSeen()) stRef.current.frozen = true;
+  }
+  const metRef = useRef<boolean[]>([false, false, false, false, false, false]);
+  const talkRef = useRef(0);
+  const pendingRef = useRef(0);
+  const seenRef = useRef<Set<string>>(new Set());
+  const lines = levelQuestions(LEVEL).sprites;
+  // The boss gate screen, shown after "Leave now".
+  const bossRef = useRef(false);
+  // The death scene: set when the player is defeated, cleared by its button.
+  const deathRef = useRef<{ cause: DeathCause; title: string } | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const msgRef = useRef<Message>(WELCOME);
+  const gateRef = useRef(false);
+  // The introduction: prologue scenes, then the wizard at the first move.
+  const startPos = useRef({ r: stRef.current.pl.r, c: stRef.current.pl.c });
+  const introRef = useRef<"prologue" | "play">(
+    readIntroSeen() ? "play" : "prologue",
+  );
+  // A returning player is greeted too, with a shorter hello.
+  const seenAtLoad = useRef(readIntroSeen());
+  const wizPendingRef = useRef(true);
+  const wizRef = useRef<WizardState | null>(null);
+  const wizTalkRef = useRef<string | null>(null);
+  const idleRef = useRef(0);
+  const nudgedRef = useRef(false);
+  // The spell teacher: any Battle arena character, chosen at random each visit.
+  const teacherRef = useRef<string>("");
+  if (teacherRef.current === "") teacherRef.current = pickTeacher();
+  const teacherName = teacherTitle(teacherRef.current);
+  // "Do you know how to cast a spell?" is asked once, after the first spell.
+  const askedRef = useRef(false);
+  const castPromptRef = useRef(0);
+  const guideRef = useRef(false);
+  const [, bump] = useReducer((n: number) => n + 1, 0);
+
+  const say = useCallback((m: Message) => {
+    msgRef.current = m;
+    bump();
+  }, []);
+
+  // Spells live only for the current visit; nothing is saved yet. Saving the
+  // level a signed-in player has reached comes with account progress.
+  const persist = useCallback(() => {}, []);
+
+  const redraw = useCallback(() => {
+    const ctx = canvasRef.current?.getContext("2d");
+    if (ctx) {
+      drawScene(ctx, stRef.current, {
+        shroud: true,
+        beacon: true,
+        wizard: wizRef.current,
+        teacher: { id: teacherRef.current, always: guideRef.current },
+      });
+    }
+  }, []);
+
+  /** Back to the start of the previous level, with no spells. */
+  const sendBack = useCallback(
+    (title: string) => {
+      const back = Math.max(1, lvRef.current - 1) as LevelId;
+      lvRef.current = back;
+      metRef.current = [false, false, false, false, false, false];
+      stRef.current = newLevel(back);
+      talkRef.current = 0;
+      pendingRef.current = 0;
+      persist();
+      say({
+        title,
+        body: "You are back at the start of the previous level, and your spells are gone.",
+        tone: "danger",
+      });
+    },
+    [say, persist],
+  );
+
+  /** The player is defeated: show the death scene first. */
+  const showDeath = useCallback((cause: DeathCause, title: string) => {
+    const st = stRef.current;
+    st.frozen = true;
+    st.path = [];
+    pendingRef.current = 0;
+    talkRef.current = 0;
+    deathRef.current = { cause, title };
+    bump();
+  }, []);
+
+  const handleEvents = useCallback(
+    (events: QuestEvent[]) => {
+      for (const ev of events) {
+        const name = DANGER_NAMES[ev.by];
+        if (ev.kind === "hurt") {
+          say({
+            title: `The ${name} hurt you!`,
+            body: "You are at half health. A chef is waiting for you: look for the glowing + on the map. Another hit sends you back.",
+            tone: "danger",
+          });
+        } else if (ev.kind === "stolen") {
+          persist();
+          say(
+            ev.lost > 0
+              ? { title: `The ${name} took all your spells!`, body: "Keep your distance from the soldiers.", tone: "danger" }
+              : { body: `The ${name} searched you, but you had no spells to lose.`, tone: "info" },
+          );
+        } else {
+          // A second hit sends the player to the start of the previous level
+          // (level 1 has no killers, so this is for later levels).
+          showDeath(ev.by, `The ${name} caught you.`);
+        }
+      }
+    },
+    [say, persist, showDeath],
+  );
+
+  // Gate check: standing on the boss gate asks before leaving.
+  const checkGate = useCallback(() => {
+    const st = stRef.current;
+    const gate = findTile(st.map, "G");
+    if (gate && !gateRef.current && st.pl.r === gate.r && st.pl.c === gate.c) {
+      gateRef.current = true;
+      st.frozen = true;
+      st.path = [];
+      bump();
+    }
+  }, []);
+
+  const openTalk = useCallback(
+    (i: number) => {
+      const st = stRef.current;
+      if (i <= 6) st.sel = i;
+      st.frozen = true;
+      st.path = [];
+      talkRef.current = i;
+      bump();
+    },
+    [],
+  );
+
+  const closeTalk = useCallback(() => {
+    // Having met the teacher, the guide marker is no longer needed.
+    if (talkRef.current === 7) guideRef.current = false;
+    talkRef.current = 0;
+    // After the first spell, the villager asks about casting before play goes on.
+    if (castPromptRef.current > 0) {
+      bump();
+      return;
+    }
+    stRef.current.frozen = false;
+    msgRef.current = {
+      body: "Where next? The boss gate is on the right.",
+      tone: "info",
+    };
+    bump();
+  }, []);
+
+  /** Call the wizard: he appears a few steps away and walks over. */
+  const summonWizard = useCallback((script: string) => {
+    const st = stRef.current;
+    if (
+      wizRef.current ||
+      talkRef.current ||
+      deathRef.current ||
+      castPromptRef.current > 0 ||
+      gateRef.current ||
+      introRef.current !== "play"
+    ) {
+      return;
+    }
+    st.frozen = true;
+    st.path = [];
+    pendingRef.current = 0;
+    wizRef.current = spawnWizard(st, script);
+    bump();
+  }, []);
+
+  /** The talk is over (finished or skipped): he vanishes in sparkles. */
+  const endWizardTalk = useCallback(() => {
+    const w = wizRef.current;
+    const script = wizTalkRef.current;
+    wizTalkRef.current = null;
+    if (script === WIZARD_START || script === WIZARD_AGAIN) {
+      wizPendingRef.current = false;
+      writeIntroSeen();
+    }
+    if (w) startPoof(w);
+    bump();
+  }, []);
+
+  const endPrologue = useCallback(() => {
+    introRef.current = "play";
+    if (!wizRef.current && !talkRef.current && !gateRef.current) {
+      stRef.current.frozen = false;
+    }
+    bump();
+  }, []);
+
+  const replayStory = useCallback(() => {
+    if (wizRef.current || talkRef.current || gateRef.current) return;
+    introRef.current = "prologue";
+    stRef.current.frozen = true;
+    stRef.current.path = [];
+    bump();
+  }, []);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (document.hidden) return;
+      if (introRef.current === "prologue") return;
+      const events = tickState(stRef.current);
+      const wiz = wizRef.current;
+      if (wiz) {
+        if (tickWizard(stRef.current, wiz)) {
+          wizTalkRef.current = wiz.script;
+          bump();
+        }
+        if (poofDone(wiz)) {
+          wizRef.current = null;
+          if (!talkRef.current && !gateRef.current) {
+            stRef.current.frozen = false;
+          }
+          bump();
+        }
+      } else if (
+        wizPendingRef.current &&
+        talkRef.current === 0 &&
+        !gateRef.current
+      ) {
+        const p = stRef.current.pl;
+        if (p.r !== startPos.current.r || p.c !== startPos.current.c) {
+          summonWizard(seenAtLoad.current ? WIZARD_AGAIN : WIZARD_START);
+        } else {
+          idleRef.current += 1;
+          if (!nudgedRef.current && idleRef.current > IDLE_TICKS) {
+            nudgedRef.current = true;
+            summonWizard(seenAtLoad.current ? WIZARD_AGAIN : WIZARD_NUDGE);
+          }
+        }
+      }
+      if (events.length) handleEvents(events);
+      checkGate();
+      const want = pendingRef.current;
+      const cur = stRef.current;
+      if (
+        want > 0 &&
+        talkRef.current === 0 &&
+        cur.path.length === 0 &&
+        nextToSprite(cur, want)
+      ) {
+        pendingRef.current = 0;
+        openTalk(want);
+      }
+      redraw();
+    }, TICK_MS);
+    redraw();
+    return () => window.clearInterval(id);
+  }, [handleEvents, checkGate, redraw, openTalk, summonWizard]);
+
+  /** Meet sprite i: talk now if next to them, otherwise talk on arrival. */
+  const meet = useCallback(
+    (i: number) => {
+      const st = stRef.current;
+      if (i <= 6) st.sel = i;
+      if (nextToSprite(st, i)) {
+        pendingRef.current = 0;
+        openTalk(i);
+      } else {
+        pendingRef.current = i;
+        const who =
+          i === 7
+            ? teacherName
+            : i === 8
+              ? (chefFor(lvRef.current)?.name ?? "the chef")
+              : info.sprites[i - 1].name;
+        say({ body: `Walking over to ${who}...`, tone: "info" });
+      }
+    },
+    [info, say, openTalk, teacherName],
+  );
+
+  const onTalkResult = useCallback(
+    (r: TalkResult) => {
+      const st = stRef.current;
+      const i = talkRef.current;
+      metRef.current = metRef.current.map((m, j) => (j === i - 1 ? true : m));
+      const mine = st.held.find((h) => h.sprite === i);
+      const before = mine ? mine.tier : -1;
+      if (r.tier > before) {
+        setHeld(st, [
+          ...st.held.filter((h) => h.sprite !== i),
+          { sprite: i, tier: r.tier },
+        ]);
+      }
+      if (r.tier >= 0 && !askedRef.current && !readLessonDone()) {
+        askedRef.current = true;
+        castPromptRef.current = i;
+      }
+      persist();
+      bump();
+    },
+    [persist],
+  );
+
+  /** The player ate a dish: a good one heals, a bad one is the end. */
+  const eatDish = (good: boolean) => {
+    const cur = stRef.current;
+    if (good) {
+      healPlayer(cur);
+      talkRef.current = 0;
+      cur.frozen = false;
+      msgRef.current = {
+        title: "You feel strong again!",
+        body: "Your health is full. Keep away from the dangers.",
+        tone: "info",
+      };
+      bump();
+      redraw();
+    } else {
+      showDeath("rat", "The meal made you very sick.");
+    }
+  };
+
+  /** The death scene is over: back to the start of the previous level. */
+  const finishDeath = () => {
+    const d = deathRef.current;
+    deathRef.current = null;
+    sendBack(d?.title ?? "You were defeated.");
+    redraw();
+  };
+
+  /** The answer to "Do you know how to cast a spell?". */
+  const answerCast = (knows: boolean) => {
+    castPromptRef.current = 0;
+    const st = stRef.current;
+    if (knows) {
+      writeLessonDone();
+      msgRef.current = {
+        body: "Where next? The boss gate is on the right.",
+        tone: "info",
+      };
+    } else {
+      guideRef.current = true;
+      msgRef.current = {
+        title: `Find the ${teacherName}.`,
+        body: "They will teach you spell-chess. Look for the gold ? on the map, or press the button below.",
+        tone: "info",
+      };
+    }
+    st.frozen = false;
+    bump();
+    redraw();
+  };
+
+  const walkToSprite = useCallback(
+    (i: number) => {
+      const st = stRef.current;
+      const p = findTile(st.map, String(i));
+      if (!p) return;
+      const hit = clickTile(st, p.r, p.c);
+      if (hit) meet(hit);
+    },
+    [meet],
+  );
+
+  const onCanvasClick = (e: MouseEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const c = Math.floor(((e.clientX - rect.left) / rect.width) * 16);
+    const r = Math.floor(((e.clientY - rect.top) / rect.height) * 16);
+    const hit = clickTile(stRef.current, r, c);
+    if (hit) meet(hit);
+    else pendingRef.current = 0;
+    e.currentTarget.focus();
+  };
+
+  const move = useCallback(
+    (dr: number, dc: number) => {
+      pendingRef.current = 0;
+      const hit = stepPlayer(stRef.current, dr, dc);
+      if (hit) meet(hit);
+      checkGate();
+      redraw();
+    },
+    [meet, checkGate, redraw],
+  );
+
+  const onKeyDown = (e: KeyboardEvent<HTMLCanvasElement>) => {
+    const dirs: Record<string, [number, number]> = {
+      ArrowUp: [-1, 0],
+      ArrowDown: [1, 0],
+      ArrowLeft: [0, -1],
+      ArrowRight: [0, 1],
+      w: [-1, 0],
+      s: [1, 0],
+      a: [0, -1],
+      d: [0, 1],
+    };
+    const d = dirs[e.key];
+    if (!d) return;
+    e.preventDefault();
+    move(d[0], d[1]);
+  };
+
+  // Leaving the gate prompt: step back one tile so the prompt can show again.
+  const closeGate = (leave: boolean) => {
+    if (leave) {
+      // The world stays still while the boss screen is open.
+      bossRef.current = true;
+      bump();
+      return;
+    }
+    const st = stRef.current;
+    bossRef.current = false;
+    gateRef.current = false;
+    st.pl = { r: st.pl.r, c: st.pl.c - 1 };
+    st.frozen = false;
+    say({ body: "Take your time. The gate will wait.", tone: "info" });
+    redraw();
+  };
+
+  /** Continue past the boss gate: spells do not carry over. */
+  const nextLevel = () => {
+    const next = (LEVEL >= 6 ? 1 : LEVEL + 1) as LevelId;
+    lvRef.current = next;
+    guideRef.current = false;
+    bossRef.current = false;
+    gateRef.current = false;
+    pendingRef.current = 0;
+    talkRef.current = 0;
+    metRef.current = [false, false, false, false, false, false];
+    stRef.current = newLevel(next);
+    msgRef.current = levelWelcome(next);
+    bump();
+    redraw();
+  };
+
+  const msg = msgRef.current;
+  const st = stRef.current;
+  const talking = talkRef.current;
+  // A tick means the player holds a spell from that villager right now.
+  const gotSpell = info.sprites.map((_, i) =>
+    st.held.some((h) => h.sprite === i + 1),
+  );
+  const metCount = gotSpell.filter(Boolean).length;
+
+  return (
+    <div
+      className="min-h-screen bg-background px-4 py-6 text-foreground"
+      data-ocid="quest.page"
+    >
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+        <header className="space-y-1">
+          <h1 className="text-xl font-display font-semibold">
+            Level {LEVEL}: {info.boss}, the {info.area.toLowerCase()}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            English focus: {info.focus.toLowerCase()}.{" "}
+            {isAuthenticated
+              ? "Signed in. Your progress is kept in this browser for now; saving to your account is coming."
+              : "Guest: your progress is kept in this browser only."}
+          </p>
+        </header>
+
+        <div className="flex flex-wrap items-start gap-4">
+          <canvas
+            ref={canvasRef}
+            width={256}
+            height={256}
+            tabIndex={0}
+            aria-label="Quest map. Tap or click a tile to walk there. Arrow keys also work."
+            onClick={onCanvasClick}
+            onKeyDown={onKeyDown}
+            data-ocid="quest.canvas"
+            className="block w-[512px] max-w-full cursor-pointer rounded-lg border border-border outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            style={{ imageRendering: "pixelated" }}
+          />
+
+          <div className="min-w-[220px] flex-1 space-y-3 text-sm">
+            {castPromptRef.current === 0 && (
+            <div data-ocid="quest.spells">
+              <p className="font-medium">Spells in hand: {st.spells}</p>
+              {LEVEL > 1 && (
+                <p
+                  className="flex items-center gap-1.5"
+                  data-ocid="quest.health"
+                >
+                  <span>Health:</span>
+                  <span
+                    aria-hidden="true"
+                    className="text-lg leading-none"
+                    style={{
+                      background: `linear-gradient(90deg, #e0453a ${st.hp >= 2 ? 100 : 50}%, #9a9a9a ${st.hp >= 2 ? 100 : 50}%)`,
+                      WebkitBackgroundClip: "text",
+                      backgroundClip: "text",
+                      color: "transparent",
+                    }}
+                  >
+                    ♥
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {st.hp >= 2 ? "full" : "half"}
+                  </span>
+                </p>
+              )}
+              {st.held.length > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  {st.held
+                    .map((h) => `${TIER_NAMES[h.tier]} (${info.sprites[h.sprite - 1].name})`)
+                    .join(", ")}
+                </p>
+              )}
+            </div>
+            )}
+
+            {talking === 0 && castPromptRef.current === 0 && (
+              <>
+                <div data-ocid="quest.villager_chips" className="space-y-1.5">
+                  <p className="text-xs text-muted-foreground" data-ocid="quest.met">
+                    Spells from {metCount} of 6 people
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {info.sprites.map((s, i) => (
+                      <button
+                        key={s.name}
+                        type="button"
+                        onClick={() => walkToSprite(i + 1)}
+                        title={`${s.name}, ${s.profession.toLowerCase()}`}
+                        aria-label={`${s.name}, ${s.profession.toLowerCase()}${gotSpell[i] ? ", gave you a spell" : ""}`}
+                        data-ocid={`quest.sprite.${i + 1}`}
+                        className={`inline-flex size-9 items-center justify-center rounded-full border text-sm hover:bg-muted/60 ${
+                          st.sel === i + 1
+                            ? "border-primary font-medium"
+                            : "border-border"
+                        } ${gotSpell[i] ? "bg-emerald-500/15" : "bg-background"}`}
+                      >
+                        {gotSpell[i] ? "✓" : i + 1}
+                      </button>
+                    ))}
+                  </div>
+                  {findTile(st.map, "8") && (
+                    <button
+                      type="button"
+                      onClick={() => walkToSprite(8)}
+                      data-ocid="quest.chef_button"
+                      className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs hover:bg-muted/60"
+                    >
+                      Chef: {chefFor(LEVEL)?.name}
+                    </button>
+                  )}
+                  {askedRef.current && LEVEL === 1 && (
+                    <button
+                      type="button"
+                      onClick={() => walkToSprite(7)}
+                      data-ocid="quest.teacher_button"
+                      className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs hover:bg-muted/60"
+                    >
+                      Spell teacher: {teacherName}
+                    </button>
+                  )}
+                  {st.sel > 0 && (
+                    <p className="text-xs">
+                      {st.sel}. {info.sprites[st.sel - 1].name},{" "}
+                      {info.sprites[st.sel - 1].profession.toLowerCase()}
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
+
+            {talking === 8 && chefFor(LEVEL) && (
+              <QuestChef
+                key={`chef-${LEVEL}`}
+                chef={chefFor(LEVEL) as NonNullable<ReturnType<typeof chefFor>>}
+                onEat={eatDish}
+                onClose={closeTalk}
+              />
+            )}
+
+            {talking === 7 && (
+              <QuestSpellLesson
+                key="lesson"
+                teacher={teacherRef.current}
+                onClose={closeTalk}
+              />
+            )}
+
+            {talking > 0 && talking <= 6 && (
+              <QuestTalk
+                key={`${LEVEL}-${talking}`}
+                level={LEVEL}
+                spriteNumber={talking}
+                lines={lines[talking - 1]}
+                heldTier={
+                  st.held.find((h) => h.sprite === talking)?.tier ?? -1
+                }
+                buildQuestions={() => pickQuestions(LEVEL, seenRef.current)}
+                onResult={onTalkResult}
+                onClose={closeTalk}
+              />
+            )}
+
+            {castPromptRef.current > 0 && talking === 0 && (
+              <div
+                ref={(el) =>
+                  el?.scrollIntoView?.({ block: "nearest", behavior: "smooth" })
+                }
+                className="space-y-2 rounded-lg border border-border bg-card px-3 py-3"
+                data-ocid="quest.cast_prompt"
+              >
+                <p className="font-medium">
+                  {info.sprites[castPromptRef.current - 1].name} asks:
+                </p>
+                <p>{CAST_QUESTION}</p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => answerCast(true)}
+                    data-ocid="quest.cast_prompt.yes"
+                    className="flex-1 rounded-lg border border-border px-3 py-2 hover:bg-muted/60"
+                  >
+                    Yes, I do
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => answerCast(false)}
+                    data-ocid="quest.cast_prompt.no"
+                    className="flex-1 rounded-lg bg-primary px-3 py-2 text-primary-foreground hover:opacity-90"
+                  >
+                    No, show me
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {talking === 0 && castPromptRef.current === 0 && (
+            <div
+              className={`rounded-lg px-3 py-2 ${
+                msg.tone === "danger"
+                  ? "bg-destructive/10 text-destructive"
+                  : "bg-muted text-foreground"
+              }`}
+              role="status"
+              data-ocid="quest.message"
+            >
+              {msg.title && <p className="font-medium">{msg.title}</p>}
+              <p>{msg.body}</p>
+            </div>
+            )}
+
+            {gateRef.current && bossRef.current && (
+              <div
+                className="space-y-2 rounded-lg border border-border bg-card px-3 py-3"
+                data-ocid="quest.boss_screen"
+              >
+                <p className="font-medium">{info.boss} awaits.</p>
+                <p className="text-muted-foreground">
+                  The boss fight is coming soon. You are carrying{" "}
+                  {st.spells} {st.spells === 1 ? "spell" : "spells"}, but
+                  spells do not carry over to the next level.
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={nextLevel}
+                    data-ocid="quest.boss_screen.next"
+                    className="flex-1 rounded-lg bg-primary px-3 py-2 text-primary-foreground hover:opacity-90"
+                  >
+                    {LEVEL >= 6
+                      ? "Start the quest again"
+                      : `Continue to level ${LEVEL + 1}`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => closeGate(false)}
+                    data-ocid="quest.boss_screen.back"
+                    className="flex-1 rounded-lg border border-border px-3 py-2 hover:bg-muted/60"
+                  >
+                    Back to the level
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {gateRef.current && !bossRef.current && (
+              <div
+                className="space-y-2 rounded-lg border border-border bg-card px-3 py-3"
+                data-ocid="quest.gate_prompt"
+              >
+                <p className="font-medium">Leave for the boss now?</p>
+                <p className="text-muted-foreground">
+                  You have {st.spells} {st.spells === 1 ? "spell" : "spells"}.
+                  Spells do not carry over to the next level.
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => closeGate(true)}
+                    data-ocid="quest.gate_prompt.leave"
+                    className="flex-1 rounded-lg bg-primary px-3 py-2 text-primary-foreground hover:opacity-90"
+                  >
+                    Leave now
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => closeGate(false)}
+                    data-ocid="quest.gate_prompt.stay"
+                    className="flex-1 rounded-lg border border-border px-3 py-2 hover:bg-muted/60"
+                  >
+                    Keep exploring
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {talking === 0 && (
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => summonWizard(WIZARD_TIPS)}
+                  disabled={wizRef.current !== null || gateRef.current}
+                  data-ocid="quest.help_button"
+                  className="flex-1 rounded-lg border border-border bg-background px-3 py-2 hover:bg-muted/60 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  ? Ask the wizard
+                </button>
+                <button
+                  type="button"
+                  onClick={replayStory}
+                  disabled={wizRef.current !== null || gateRef.current}
+                  data-ocid="quest.story_button"
+                  className="flex-1 rounded-lg border border-border bg-background px-3 py-2 hover:bg-muted/60 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  Story
+                </button>
+              </div>
+            )}
+
+            {talking === 0 && (
+            <button
+              type="button"
+              onClick={() => navigate({ to: "/" })}
+              data-ocid="quest.back_button"
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              Back to login
+            </button>
+            )}
+          </div>
+        </div>
+      </div>
+      {deathRef.current && (
+        <QuestDeath
+          cause={deathRef.current.cause}
+          backTo={Math.max(1, LEVEL - 1)}
+          onDone={finishDeath}
+        />
+      )}
+      {introRef.current === "prologue" && (
+        <QuestPrologue onDone={endPrologue} />
+      )}
+      {wizTalkRef.current && (
+        <QuestWizardBox start={wizTalkRef.current} onEnd={endWizardTalk} />
+      )}
+    </div>
+  );
+}

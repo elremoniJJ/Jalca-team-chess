@@ -96,6 +96,12 @@ export interface BoardFrameList {
   'generation' : bigint,
   'frames' : Array<BoardFrame>,
 }
+export interface BotChoiceState {
+  'canChoose' : boolean,
+  'botName' : string,
+  'chosen' : [] | [BotSetting],
+}
+export interface BotSetting { 'tier' : bigint, 'persona' : bigint }
 export interface BurnAndPlayRequest {
   'tokenId' : bigint,
   'kind' : SpellKind,
@@ -764,6 +770,7 @@ export interface _SERVICE {
   'getArchivedPrizePool' : ActorMethod<[Timestamp], [] | [ArchivedPrizePool]>,
   'getBets' : ActorMethod<[], Array<BetRecord>>,
   'getBoardFrames' : ActorMethod<[], BoardFrameList>,
+  'getBotChoiceState' : ActorMethod<[], BotChoiceState>,
   'getBurnState' : ActorMethod<[], BurnStateSnapshot>,
   'getCallerUserRole' : ActorMethod<[], UserRole>,
   'getClaimStatus' : ActorMethod<[Timestamp], ClaimStatus>,
@@ -875,6 +882,7 @@ export interface _SERVICE {
   'setRewardDestination' : ActorMethod<[PseudoPrincipal, boolean], undefined>,
   'setSprite' : ActorMethod<[PseudoPrincipal, string], undefined>,
   'startGame' : ActorMethod<[StartGameArgs], StartGameResult>,
+  'startVsBot' : ActorMethod<[PseudoPrincipal, bigint, bigint], string>,
   'submitBet' : ActorMethod<
     [Pot, Prediction, PseudoPrincipal, string, boolean],
     BetRecord
@@ -883,6 +891,7 @@ export interface _SERVICE {
     [PseudoPrincipal, [] | [string], WalletSource],
     undefined
   >,
+  'waitForHuman' : ActorMethod<[PseudoPrincipal], string>,
   'withdrawKickVote' : ActorMethod<
     [PseudoPrincipal, PseudoPrincipal],
     KickResult

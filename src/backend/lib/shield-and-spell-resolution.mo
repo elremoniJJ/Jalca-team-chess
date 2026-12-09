@@ -715,6 +715,28 @@ module {
     applyResolvedSpell(state, burnStore, gameState, team, defender, spellName, shownGame, botTokenId, kind, ?res, []);
   };
 
+  // Jalca raises his own shield with a free Subao Ve of the given power (3..6
+  // for Nightmarish). No NFT is burned. Same bookkeeping as a human's Subao Ve.
+  public func botShield(
+    state : ShieldResolutionStore,
+    burnStore : BurnTypes.BurnStore,
+    gameState : ChessGameTypes.GameState,
+    team : Team,
+    spellName : Text,
+    power : Nat,
+  ) : BurnAndPlayResult {
+    switch (team) {
+      case (#White) state.state.whiteShield := state.state.whiteShield + power;
+      case (#Black) state.state.blackShield := state.state.blackShield + power;
+    };
+    let defender : Team = switch (team) {
+      case (#White) #Black;
+      case (#Black) #White;
+    };
+    let shownGame = if (gameState.gameNumber > power) { gameState.gameNumber - power } else { 0 };
+    applyResolvedSpell(state, burnStore, gameState, team, defender, spellName, shownGame, botTokenId, #SubaoVe, null, []);
+  };
+
   // Reset the per-game shield state at the start of a new game: both shields
   // return to zero and the pending burn-and-play result is cleared. Called by
   // the chess mixin's new-game path.

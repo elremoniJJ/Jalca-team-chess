@@ -463,6 +463,22 @@ module {
   // and timeouts never count. NOT exposed through any OQL entity.
   public type BotSlayerStore = { var items : Map.Map<Principal, [Nat]> };
 
+  // The Jalca bot chosen for the current play: the difficulty tier (0 Easy,
+  // 1 Tricky, 2 Challenging, 3 Nightmarish) and the persona (0 Jalca unchained,
+  // 1 Sir, 2 Juggernaut, 3 Saint, 4 Lady, 5 Peon). Null: no bot was chosen.
+  // The slayer arrays are indexed tier * 6 + persona (24 slots; older six-slot
+  // arrays are the Easy slots and are widened when read or written).
+  public type BotSetting = { tier : Nat; persona : Nat };
+  public type BotSettingStore = { var value : ?BotSetting };
+
+  // What the choose-your-opponent screen needs: whether the caller may choose
+  // now (the only human, no game in progress), the current choice, its name.
+  public type BotChoiceState = {
+    canChoose : Bool;
+    chosen : ?BotSetting;
+    botName : Text;
+  };
+
   // One row of the public slayer list: a logged-in player's roster key and
   // the per-bot checkmate counts. Carries no Internet Identity principal.
   public type PlayerSlain = {

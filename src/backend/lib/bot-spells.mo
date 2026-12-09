@@ -220,12 +220,143 @@ module {
     personas[personaIndexFor(gameNumber)];
   };
 
-  // Every name a player may not take (compared without regard to case).
+  // ---------- Difficulty tiers ----------
+  // 0 Easy, 1 Tricky, 2 Challenging, 3 Nightmarish. `every`: he casts only on
+  // every Nth turn of his own. `cutoff`: no spell while he leads by this many
+  // points or more. `levelHi`: the highest spell level he draws freely (1 Basic
+  // .. 4 Mastery); his own signature spells ignore it. `shield`: Subao Ve on his
+  // first turn.
+  public type Tier = {
+    name : Text;
+    short : Text;
+    maxSummon : Nat;
+    maxNecro : Nat;
+    levelHi : Nat;
+    every : Nat;
+    cutoff : Nat;
+    shield : Bool;
+  };
+
+  public let tiers : [Tier] = [
+    { name = "Easy"; short = "E"; maxSummon = 3; maxNecro = 3; levelHi = 2; every = 3; cutoff = 5; shield = false },
+    { name = "Tricky"; short = "T"; maxSummon = 5; maxNecro = 5; levelHi = 3; every = 3; cutoff = 10; shield = false },
+    { name = "Challenging"; short = "C"; maxSummon = 5; maxNecro = 5; levelHi = 4; every = 2; cutoff = 10; shield = false },
+    { name = "Nightmarish"; short = "N"; maxSummon = 1_000; maxNecro = 1_000; levelHi = 4; every = 2; cutoff = 10; shield = true },
+  ];
+
+  // "Easy Peon Jalca": the tier name in front of the persona's name.
+  public func botName(tier : Nat, persona : Nat) : Text {
+    tiers[tier].name # " " # personas[persona].name;
+  };
+
+  // The short form for tight places: "N Juggernaut Jalca".
+  public func botShortName(tier : Nat, persona : Nat) : Text {
+    tiers[tier].short # " " # personas[persona].name;
+  };
+
+  // Slayer slot: tier * 6 + persona (24 slots).
+  public func slotFor(tier : Nat, persona : Nat) : Nat {
+    tier * personas.size() + persona;
+  };
+
+  public func slotCount() : Nat {
+    tiers.size() * personas.size();
+  };
+
+  // His own spells: the summon and the kill spell of his persona.
+  func isSignature(p : Persona, spell : Text) : Bool {
+    spell == p.summon or p.kill == ?spell;
+  };
+
+  // Spells a persona may not cast below Nightmarish.
+  func lockedBelowNightmarish(p : Persona, spell : Text) : Bool {
+    (p.name == "Peon Jalca" and spell == "Bendika") or (p.name == "Juggernaut Jalca" and spell == "Mayban Dadoy Tron");
+  };
+
+  // The spell for this turn, or null. Summons and killing spells are drawn from
+  // the levels the tier allows (Jalca unchained always up to Mastery), plus the
+  // persona's own signature spells at any tier, except the two locked above.
+  // `summonsCast` and `killsCast` are what he has already cast this game; the
+  // tier's maximums apply to each. Half of the time he prefers his signature
+  // spell when one is on offer. `r` is one random number.
+  public func pickForTier(
+    board : [?Types.Piece],
+    team : Types.Team,
+    tier : Nat,
+    persona : Nat,
+    summonsCast : Nat,
+    killsCast : Nat,
+    r : Nat,
+  ) : ?BotSpell {
+    let t = tiers[tier];
+    let p = personas[persona];
+    let hi = if (p.unchained) { 4 } else { t.levelHi };
+    let summons = List.empty<BotSpell>();
+    let kills = List.empty<BotSpell>();
+    for (e in Spells.spellTable.minor.concat(Spells.spellTable.major).values()) {
+      let sig = isSignature(p, e.name);
+      let isConj = switch (e.magicCategory) {
+        case (?#Conjuring) true;
+        case _ false;
+      };
+      let isNecro = switch (e.magicCategory) {
+        case (?#Necromancy) true;
+        case _ false;
+      };
+      let isKill = isNecro or p.kill == ?e.name;
+      let n = switch (e.level) {
+        case (?lv) levelNumber(lv);
+        case null 0;
+      };
+      let locked = tier < 3 and lockedBelowNightmarish(p, e.name);
+      if ((isConj or isKill) and n > 0 and (n <= hi or sig) and (not locked) and hasEffect(board, team, e.name)) {
+        let kind : ShieldTypes.SpellKind = switch (e.category) {
+          case (#Major) #Major;
+          case _ #Minor;
+        };
+        if (isConj) {
+          if (summonsCast < t.maxSummon) { summons.add({ name = e.name; kind; necromancy = false; level = n }) };
+        } else {
+          if (killsCast < t.maxNecro) { kills.add({ name = e.name; kind; necromancy = true; level = n }) };
+        };
+      };
+    };
+    let sa = summons.toArray();
+    let ka = kills.toArray();
+    let killFirst = r % 2 == 0;
+    let r2 = r / 2;
+    let kindList : [BotSpell] =
+      if (killFirst) { if (ka.size() > 0) { ka } else { sa } }
+      else { if (sa.size() > 0) { sa } else { ka } };
+    if (kindList.size() == 0) { return null };
+    let sigs = List.empty<BotSpell>();
+    for (s in kindList.values()) {
+      if (isSignature(p, s.name)) { sigs.add(s) };
+    };
+    let sigArr = sigs.toArray();
+    if (sigArr.size() > 0 and r2 % 2 == 0) {
+      ?sigArr[(r2 / 2) % sigArr.size()];
+    } else {
+      ?kindList[(r2 / 2) % kindList.size()];
+    };
+  };
+
+  // The power of Nightmarish's opening Subao Ve: 3 to 6.
+  public func shieldPower(r : Nat) : Nat {
+    3 + ((r / 100_000) % 4);
+  };
+
+  // Every name a player may not take (compared without regard to case): the six
+  // Jalca names, each with its four tier prefixes, in full and in short form.
   public func isReservedName(name : Text) : Bool {
     let lower = name.toLower();
     if (lower == "jalca") { return true };
     for (p in personas.values()) {
       if (p.name.toLower() == lower) { return true };
+      for (t in tiers.values()) {
+        if ((t.name # " " # p.name).toLower() == lower) { return true };
+        if ((t.short # " " # p.name).toLower() == lower) { return true };
+      };
     };
     false;
   };

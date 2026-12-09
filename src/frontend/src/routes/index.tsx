@@ -9,7 +9,7 @@ import {
 } from "../lib/sprites";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createRoute, useNavigate } from "@tanstack/react-router";
-import { Eye, Loader2, LogIn, Swords } from "lucide-react";
+import { Compass, Eye, LogIn, Swords } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { type GameStateSnapshot, WalletSource } from "../backend";
 import { MusicToggle } from "../components/MusicToggle";
@@ -120,22 +120,15 @@ function LoginRoute() {
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Player/Spectator mode — a single choice that governs BOTH entry paths
-  // (the guest "Just Play" button and the Internet Identity ranked button).
-  // Player is the default. Spectator mode is a visitor watching the live game
-  // without logging in: the flag plus a stable per-spectator suffix are
-  // persisted to localStorage (mirroring the wallet-address pattern) so
-  // spectator state survives a refresh on /game. A spectator never calls
-  // login/loginRanked, never seeds the gameState cache, and never arms the
-  // guided tour.
-  const [mode, setMode] = useState<"player" | "spectator">("player");
+  // Three entry buttons: Play Battle arena, Spectate Battle arena, Play Quest.
+  // Spectating starts at once. The other two open a short "how do you want to
+  // play" step (guest or Internet Identity), so there is no separate sign-in
+  // button on the page and the character picker never appears or disappears.
+  // Quest mode never calls login()/loginRanked(): it runs in the browser and
+  // only uses Internet Identity, optionally, to save progress.
+  const [entryStep, setEntryStep] = useState<null | "battle" | "quest">(null);
+  const [questPending, setQuestPending] = useState(false);
   const [spectating, setSpectating] = useState(false);
-  // Set when a signed-in Internet Identity user taps Just Play. Guest login is
-  // guest mode and does not count for the competition, so we never switch the
-  // user silently: the confirm step below asks them to choose. Guest login
-  // proceeds only after "Continue as guest"; "Play ranked" starts the normal
-  // Internet Identity ranked path.
-  const [confirmGuest, setConfirmGuest] = useState(false);
 
   // "Show guide" toggle — on by default (an absent tco-guide-pref means true).
   // Persisted to localStorage as a JSON boolean using the same read/write
@@ -180,22 +173,63 @@ function LoginRoute() {
     navigate({ to: "/game" });
   };
 
-  const handleLogin = async () => {
-    // Spectator mode: the guest entry point starts spectator mode instead of
-    // logging in. No actor.login, no cache seeding, no guide arming.
-    if (mode === "spectator") {
-      handleSpectate();
+  // Quest entry: straight to /quest, no game login of any kind.
+  const enterQuest = () => {
+    unlockAudio();
+    navigate({ to: "/quest" });
+  };
+
+  // Quest sign-in: after the player taps "Sign in to save progress" and the
+  // Internet Identity flow completes, continue into Quest mode.
+  useEffect(() => {
+    if (!questPending || !isAuthenticated) return;
+    setQuestPending(false);
+    navigate({ to: "/quest" });
+  }, [questPending, isAuthenticated, navigate]);
+
+  // "Play Battle arena": needs a username, then asks guest or ranked.
+  const pressBattle = () => {
+    unlockAudio();
+    if (loading) return;
+    if (!username.trim()) {
+      setError("Enter a username first.");
       return;
     }
-    // A signed-in Internet Identity user tapping Just Play is about to enter
-    // guest mode, which does not count for the competition. Never switch them
-    // silently: show the confirm step and let them choose. Guest login runs
-    // only after "Continue as guest" (handleContinueAsGuest).
+    setError(null);
+    setEntryStep("battle");
+  };
+
+  // "Play Quest": no username needed, then asks guest or sign in to save.
+  const pressQuest = () => {
+    unlockAudio();
+    setError(null);
+    setEntryStep("quest");
+  };
+
+  const questGuest = () => {
+    setEntryStep(null);
+    enterQuest();
+  };
+
+  const questSignIn = () => {
+    setEntryStep(null);
+    unlockAudio();
     if (isAuthenticated) {
-      setConfirmGuest(true);
+      enterQuest();
       return;
     }
-    await runGuestLogin();
+    setQuestPending(true);
+    login();
+  };
+
+  const battleGuest = () => {
+    setEntryStep(null);
+    void runGuestLogin();
+  };
+
+  const battleRanked = () => {
+    setEntryStep(null);
+    handleRankedLogin();
   };
 
   // The actual guest login, unchanged. Split out so the confirm step can run it
@@ -245,20 +279,6 @@ function LoginRoute() {
     } finally {
       setLoading(false);
     }
-  };
-
-  // "Continue as guest" from the confirm step: dismiss the step and run the
-  // normal guest login exactly as today.
-  const handleContinueAsGuest = () => {
-    setConfirmGuest(false);
-    void runGuestLogin();
-  };
-
-  // "Play ranked" from the confirm step: dismiss the step and start the normal
-  // Internet Identity ranked path.
-  const handlePlayRankedFromConfirm = () => {
-    setConfirmGuest(false);
-    handleRankedLogin();
   };
 
   // Ranked sign-in: the player taps the Internet Identity option, which opens
@@ -333,12 +353,6 @@ function LoginRoute() {
   ]);
 
   const handleRankedLogin = () => {
-    // Spectator mode: the Internet Identity entry point also starts spectator
-    // mode — no Internet Identity flow, no loginRanked, no cache seeding.
-    if (mode === "spectator") {
-      handleSpectate();
-      return;
-    }
     unlockAudio();
     const trimmed = username.trim();
     if (!trimmed || loading) return;
@@ -347,16 +361,6 @@ function LoginRoute() {
     login();
   };
 
-  // Escape dismisses the guest confirm step without choosing either path, so
-  // the user is never forced into a silent switch.
-  useEffect(() => {
-    if (!confirmGuest) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setConfirmGuest(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [confirmGuest]);
 
   // While the actor initializes, show a minimal connecting state so the user
   // never sees a blank or non-functional form.
@@ -488,12 +492,12 @@ function LoginRoute() {
               data-ocid="login.input"
               className="w-full px-4 py-3 rounded-lg border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-smooth"
               onKeyDown={(e) => {
-                if (e.key === "Enter") handleLogin();
+                if (e.key === "Enter") pressBattle();
               }}
             />
           </div>
 
-          {mode === "player" && (
+          {(
             <div className="space-y-2" data-ocid="login.sprite_picker">
               <span className="text-sm font-medium text-foreground">
                 Your character
@@ -586,114 +590,38 @@ function LoginRoute() {
             </p>
           )}
 
-          {/* Player/Spectator toggle — one choice that governs BOTH entry
-           * paths below (guest "Just Play" and Internet Identity ranked).
-           * Player is the default. Selecting Spectator and then entering
-           * starts spectator mode: no login, no cache seeding, no guide. */}
-          <fieldset
-            data-ocid="login.mode_toggle"
-            className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted/40 p-1"
-          >
-            <legend className="sr-only">Entry mode</legend>
+          <div className="space-y-2" data-ocid="login.entry_buttons">
             <button
               type="button"
-              aria-pressed={mode === "player"}
-              onClick={() => setMode("player")}
-              data-ocid="login.mode_toggle.player"
-              className={`inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-smooth focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                mode === "player"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
+              onClick={pressBattle}
+              disabled={loading || spectating}
+              data-ocid="login.play_battle_button"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 font-medium text-primary-foreground transition-smooth hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Swords className="size-4" aria-hidden="true" />
-              Player
+              {loading ? "Joining…" : "Play Battle arena"}
             </button>
             <button
               type="button"
-              aria-pressed={mode === "spectator"}
-              onClick={() => setMode("spectator")}
-              data-ocid="login.mode_toggle.spectator"
-              className={`inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-smooth focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                mode === "spectator"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
+              onClick={handleSpectate}
+              disabled={loading || spectating}
+              data-ocid="login.spectate_button"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-3 font-medium text-foreground transition-smooth hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Eye className="size-4" aria-hidden="true" />
-              Spectator
+              {spectating ? "Entering…" : "Spectate Battle arena"}
             </button>
-          </fieldset>
-
-          <button
-            type="button"
-            onClick={handleLogin}
-            disabled={
-              loading || spectating || (mode === "player" && !username.trim())
-            }
-            data-ocid="login.primary_button"
-            className="w-full px-4 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed transition-smooth"
-          >
-            {mode === "spectator"
-              ? spectating
-                ? "Entering…"
-                : "Watch as spectator"
-              : loading
-                ? "Joining…"
-                : "Just Play"}
-          </button>
-
-          {/* Guest helper text — makes the guest/ranked distinction explicit
-           * right under the guest entry point. */}
-          <p
-            data-ocid="login.guest_helper"
-            className="text-xs text-muted-foreground text-center"
-          >
-            Guest. Your wins do not count for the competition or the prize.
-          </p>
-
-          {/* Internet Identity option — joins RANKED play. Uses the same
-           * Internet Identity flow as the Story window. The username field
-           * above is shared by both paths; guest login is untouched. In
-           * Spectator mode this entry point also starts spectator mode. */}
-          <div className="flex items-center gap-3" aria-hidden="true">
-            <span className="h-px flex-1 bg-border" />
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              or
-            </span>
-            <span className="h-px flex-1 bg-border" />
+            <button
+              type="button"
+              onClick={pressQuest}
+              disabled={loading || spectating}
+              data-ocid="login.play_quest_button"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-3 font-medium text-foreground transition-smooth hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Compass className="size-4" aria-hidden="true" />
+              Play Quest
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={handleRankedLogin}
-            disabled={
-              loading ||
-              spectating ||
-              isLoggingIn ||
-              (mode === "player" && !username.trim())
-            }
-            data-ocid="login.internet_identity_button"
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-border bg-background text-foreground font-medium hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50 disabled:cursor-not-allowed transition-smooth"
-          >
-            {isLoggingIn ? (
-              <Loader2
-                className="size-4 motion-safe:animate-spin"
-                aria-hidden="true"
-              />
-            ) : (
-              <LogIn className="size-4" aria-hidden="true" />
-            )}
-            {isLoggingIn ? "Signing in…" : "Internet Identity Ranked Play"}
-          </button>
-
-          {/* Ranked helper text — the counterpart to the guest helper above. */}
-          <p
-            data-ocid="login.ranked_helper"
-            className="text-xs text-muted-foreground text-center"
-          >
-            Ranked. Your wins count for the competition and the prize.
-          </p>
 
           {loginError && (
             <p
@@ -712,50 +640,63 @@ function LoginRoute() {
         </p>
       </div>
 
-      {/* Confirm step for a signed-in Internet Identity user who taps Just
-       * Play. Guest mode does not count for the competition, so we never
-       * switch them silently: they choose "Play ranked" (the normal ranked
-       * path) or "Continue as guest" (the normal guest login). */}
-      {confirmGuest && (
+      {/* How do you want to play: shown after Play Battle arena or Play Quest. */}
+      {entryStep && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm px-4"
-          data-ocid="login.guest_confirm_modal"
+          data-ocid="login.entry_step"
         >
           <div
             // biome-ignore lint/a11y/useSemanticElements: overlay requires div for fixed positioning
             role="dialog"
             aria-modal="true"
-            aria-labelledby="guest-confirm-title"
-            className="w-full max-w-sm bg-card rounded-xl shadow-lg p-6 border border-border"
+            aria-labelledby="entry-step-title"
+            className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-lg"
           >
             <h2
-              id="guest-confirm-title"
+              id="entry-step-title"
               className="text-base font-display font-semibold text-foreground"
             >
-              You are signed in. Just Play is guest mode and your wins will not
-              count. Play ranked instead?
+              {entryStep === "battle"
+                ? "How do you want to play?"
+                : "Save your quest progress?"}
             </h2>
             <div className="mt-5 flex flex-col gap-2">
               <button
                 type="button"
-                onClick={handlePlayRankedFromConfirm}
-                data-ocid="login.guest_confirm.ranked_button"
-                className="w-full px-4 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-ring transition-smooth"
+                onClick={entryStep === "battle" ? battleRanked : questSignIn}
+                disabled={isLoggingIn}
+                data-ocid="login.entry_step.internet_identity"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 font-medium text-primary-foreground transition-smooth hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
               >
-                Play ranked
+                <LogIn className="size-4" aria-hidden="true" />
+                {entryStep === "battle"
+                  ? "Internet Identity (ranked)"
+                  : "Sign in with Internet Identity"}
               </button>
+              <p className="text-center text-xs text-muted-foreground">
+                {entryStep === "battle"
+                  ? "Your wins count for the competition and the prize."
+                  : "Your progress is saved to your account."}
+              </p>
               <button
                 type="button"
-                onClick={handleContinueAsGuest}
-                data-ocid="login.guest_confirm.guest_button"
-                className="w-full px-4 py-3 rounded-lg border border-border bg-background text-foreground font-medium hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-ring transition-smooth"
+                onClick={entryStep === "battle" ? battleGuest : questGuest}
+                data-ocid="login.entry_step.guest"
+                className="w-full rounded-lg border border-border bg-background px-4 py-3 font-medium text-foreground transition-smooth hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-ring"
               >
                 Continue as guest
               </button>
+              <p className="text-center text-xs text-muted-foreground">
+                {entryStep === "battle"
+                  ? "Your wins do not count for the competition or the prize."
+                  : "Your progress is kept in this browser only."}
+              </p>
             </div>
           </div>
         </div>
       )}
+
     </div>
   );
 }
