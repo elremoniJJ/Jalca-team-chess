@@ -238,7 +238,7 @@ module {
   };
 
   public let tiers : [Tier] = [
-    { name = "Easy"; short = "E"; maxSummon = 3; maxNecro = 3; levelHi = 2; every = 3; cutoff = 5; shield = false },
+    { name = "Easy"; short = "E"; maxSummon = 2; maxNecro = 2; levelHi = 2; every = 3; cutoff = 5; shield = false },
     { name = "Tricky"; short = "T"; maxSummon = 5; maxNecro = 5; levelHi = 3; every = 3; cutoff = 10; shield = false },
     { name = "Challenging"; short = "C"; maxSummon = 5; maxNecro = 5; levelHi = 4; every = 2; cutoff = 10; shield = false },
     { name = "Nightmarish"; short = "N"; maxSummon = 1_000; maxNecro = 1_000; levelHi = 4; every = 2; cutoff = 10; shield = true },

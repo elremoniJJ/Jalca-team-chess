@@ -399,6 +399,12 @@ export interface PlaceBetArgs {
 }
 export type PlaceBetResult = { 'ok' : bigint } |
   { 'err' : EscrowError };
+export interface BotSetting { 'tier' : bigint, 'persona' : bigint }
+export interface BotChoiceState {
+  'canChoose' : boolean,
+  'chosen' : [] | [BotSetting],
+  'botName' : string,
+}
 export interface PlayerSlain {
   'principal' : PseudoPrincipal,
   'slain' : Array<bigint>,
@@ -833,6 +839,9 @@ export interface _SERVICE {
       'gameNumber' : bigint,
     }
   >,
+  'getBotChoiceState' : ActorMethod<[], BotChoiceState>,
+  'startVsBot' : ActorMethod<[string, bigint, bigint], string>,
+  'waitForHuman' : ActorMethod<[string], string>,
   'getPlayerSlain' : ActorMethod<[], Array<PlayerSlain>>,
   'getWinnerRanking' : ActorMethod<[bigint], Array<WinnerRankingRow>>,
   'heartbeat' : ActorMethod<

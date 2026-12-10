@@ -118,6 +118,12 @@ export const PlayerInfo = IDL.Record({
   'isBot' : IDL.Bool,
   'isInactive' : IDL.Bool,
 });
+export const BotSetting = IDL.Record({ 'tier' : IDL.Nat, 'persona' : IDL.Nat });
+export const BotChoiceState = IDL.Record({
+  'canChoose' : IDL.Bool,
+  'chosen' : IDL.Opt(BotSetting),
+  'botName' : IDL.Text,
+});
 export const PlayerSlain = IDL.Record({
   'principal' : PseudoPrincipal,
   'slain' : IDL.Vec(IDL.Nat),
@@ -991,6 +997,9 @@ export const idlService = IDL.Service({
       ],
       ['query'],
     ),
+  'getBotChoiceState' : IDL.Func([], [BotChoiceState], ['query']),
+  'startVsBot' : IDL.Func([IDL.Text, IDL.Nat, IDL.Nat], [IDL.Text], []),
+  'waitForHuman' : IDL.Func([IDL.Text], [IDL.Text], []),
   'getPlayerSlain' : IDL.Func([], [IDL.Vec(PlayerSlain)], ['query']),
   'getWinnerRanking' : IDL.Func(
       [IDL.Nat],
@@ -1176,6 +1185,12 @@ export const idlFactory = ({ IDL }) => {
     'isFresh' : IDL.Bool,
     'isBot' : IDL.Bool,
     'isInactive' : IDL.Bool,
+  });
+  const BotSetting = IDL.Record({ 'tier' : IDL.Nat, 'persona' : IDL.Nat });
+  const BotChoiceState = IDL.Record({
+    'canChoose' : IDL.Bool,
+    'chosen' : IDL.Opt(BotSetting),
+    'botName' : IDL.Text,
   });
   const PlayerSlain = IDL.Record({
     'principal' : PseudoPrincipal,
@@ -2050,6 +2065,9 @@ export const idlFactory = ({ IDL }) => {
         ],
         ['query'],
       ),
+    'getBotChoiceState' : IDL.Func([], [BotChoiceState], ['query']),
+    'startVsBot' : IDL.Func([IDL.Text, IDL.Nat, IDL.Nat], [IDL.Text], []),
+    'waitForHuman' : IDL.Func([IDL.Text], [IDL.Text], []),
     'getPlayerSlain' : IDL.Func([], [IDL.Vec(PlayerSlain)], ['query']),
     'getWinnerRanking' : IDL.Func(
         [IDL.Nat],

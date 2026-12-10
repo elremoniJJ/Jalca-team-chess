@@ -964,6 +964,15 @@ export interface ResignState {
     voters: Array<string>;
     resignedTeam: string;
 }
+export interface BotSetting {
+    tier: bigint;
+    persona: bigint;
+}
+export interface BotChoiceState {
+    canChoose: boolean;
+    chosen: BotSetting | null;
+    botName: string;
+}
 export interface PlayerSlain {
     principal: PseudoPrincipal;
     slain: Array<bigint>;
@@ -1029,6 +1038,9 @@ export interface backendInterface {
     getCompFinalizeState(): Promise<CompFinalizeState>;
     getCurrentPrizePool(): Promise<PrizePool>;
     getDrinkingAssignments(): Promise<Array<DrinkingAssignment>>;
+    getBotChoiceState(): Promise<BotChoiceState>;
+    startVsBot(principal: PseudoPrincipal, tier: bigint, persona: bigint): Promise<string>;
+    waitForHuman(principal: PseudoPrincipal): Promise<string>;
     getPlayerSlain(): Promise<Array<PlayerSlain>>;
     getExerciseAssignments(): Promise<Array<ExerciseAssignment>>;
     getFirstPrizeForSunday(sunday: Timestamp): Promise<bigint | null>;
@@ -1869,6 +1881,48 @@ export class Backend implements backendInterface {
         } else {
             const result = await this.actor.getDrinkingAssignments();
             return from_candid_vec_n132(this._uploadFile, this._downloadFile, result);
+        }
+    }
+    async getBotChoiceState(): Promise<BotChoiceState> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.getBotChoiceState();
+                return { canChoose: result.canChoose, botName: result.botName, chosen: result.chosen.length > 0 ? result.chosen[0] : null };
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.getBotChoiceState();
+            return { canChoose: result.canChoose, botName: result.botName, chosen: result.chosen.length > 0 ? result.chosen[0] : null };
+        }
+    }
+    async startVsBot(arg0: PseudoPrincipal, arg1: bigint, arg2: bigint): Promise<string> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.startVsBot(arg0, arg1, arg2);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.startVsBot(arg0, arg1, arg2);
+            return result;
+        }
+    }
+    async waitForHuman(arg0: PseudoPrincipal): Promise<string> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.waitForHuman(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.waitForHuman(arg0);
+            return result;
         }
     }
     async getPlayerSlain(): Promise<Array<PlayerSlain>> {

@@ -27,6 +27,8 @@ import { CapturedTray } from "../components/CapturedTray";
 import { CelebrationOverlay } from "../components/CelebrationOverlay";
 import { Chessboard } from "../components/Chessboard";
 import { DrinkingToasts } from "../components/DrinkingToasts";
+import { BotChooser } from "../components/BotChooser";
+import { useBotChoice } from "../hooks/use-bot-choice";
 import { EndGameModal } from "../components/EndGameModal";
 import { ExerciseToasts } from "../components/ExerciseToasts";
 import { GameModeSelector } from "../components/GameModeSelector";
@@ -1230,6 +1232,10 @@ function GameRoute() {
   const castKickVote = useCastKickVote();
   const withdrawKickVote = useWithdrawKickVote();
   const kickBot = useKickBot();
+  // A lone player facing Jalca gets the opponent chooser before the next game.
+  const botChoiceForNewGame =
+    useBotChoice(!isSpectator && !!currentPlayer).data ?? null;
+  const [chooserNonce, setChooserNonce] = useState(0);
 
   // ---- Replay (back / forward buttons) and resignation ----
   // The saved board positions are fetched again whenever the game poll shows a
@@ -1698,7 +1704,7 @@ function GameRoute() {
   // surfaced to the modal so the player can retry; when the backend reports
   // the principal is not a logged-in player, the "you were removed" banner
   // is also shown (the modal still displays the error).
-  const handleRequestNewGame = async (): Promise<string | undefined> => {
+  const requestNewGameNow = async (): Promise<string | undefined> => {
     try {
       const activeActor = actor ?? (await getActor().catch(() => null));
       if (!activeActor) {
@@ -1721,6 +1727,17 @@ function GameRoute() {
       console.error("requestNewGame failed", e);
       return "Failed to start a new game — please try again.";
     }
+  };
+
+  // End-of-game "New game": a lone player with a Jalca opponent picks the
+  // opponent first (or plays the same one again); everyone else starts at once.
+  const handleRequestNewGame = async (): Promise<string | undefined> => {
+    if (botChoiceForNewGame?.canChoose && botChoiceForNewGame.chosen) {
+      setModalDismissed(true);
+      setChooserNonce((n) => n + 1);
+      return undefined;
+    }
+    return requestNewGameNow();
   };
 
   // Connection states take precedence over the board so the user never sees
@@ -2243,6 +2260,14 @@ function GameRoute() {
                 isConsistent={isConsistentMover}
                 isLocalMoveMaker={isLocalMoveMaker}
                 isGameInProgress={isGameInProgress}
+              />
+
+              <BotChooser
+                principal={principal}
+                active={!isSpectator && !!currentPlayer}
+                suppressed={tourActive || modalVisible}
+                openNonce={chooserNonce}
+                onReady={requestNewGameNow}
               />
 
               {modalVisible && !tourActive && (

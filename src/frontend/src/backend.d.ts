@@ -914,6 +914,15 @@ export interface ResignState {
     voters: Array<string>;
     resignedTeam: string;
 }
+export interface BotSetting {
+    tier: bigint;
+    persona: bigint;
+}
+export interface BotChoiceState {
+    canChoose: boolean;
+    chosen: BotSetting | null;
+    botName: string;
+}
 export interface PlayerSlain {
     principal: PseudoPrincipal;
     slain: Array<bigint>;
@@ -976,6 +985,9 @@ export interface backendInterface {
     getCompFinalizeState(): Promise<CompFinalizeState>;
     getCurrentPrizePool(): Promise<PrizePool>;
     getDrinkingAssignments(): Promise<Array<DrinkingAssignment>>;
+    getBotChoiceState(): Promise<BotChoiceState>;
+    startVsBot(principal: PseudoPrincipal, tier: bigint, persona: bigint): Promise<string>;
+    waitForHuman(principal: PseudoPrincipal): Promise<string>;
     getPlayerSlain(): Promise<Array<PlayerSlain>>;
     getExerciseAssignments(): Promise<Array<ExerciseAssignment>>;
     getFirstPrizeForSunday(sunday: Timestamp): Promise<bigint | null>;

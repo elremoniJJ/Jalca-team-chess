@@ -252,6 +252,18 @@ mixin (
   func humanWhiteCount() : Nat = ChessGame.humanTeamCount(playersArray(), #White);
   func humanBlackCount() : Nat = ChessGame.humanTeamCount(playersArray(), #Black);
 
+  // Every human on the roster, ready or not. The two counts above only count
+  // FRESH humans, and everyone is stale once a game has ended, so the
+  // choose-your-opponent rules use this one: "the only human" must still be
+  // true at the end of a game.
+  func humanPresentCount() : Nat {
+    var n = 0;
+    for (p in players.items.values()) {
+      if (not p.isBot) { n += 1 };
+    };
+    n;
+  };
+
   // The new-game start rule. A game may start when at least one FRESH HUMAN is
   // present and BOTH teams have someone on them. The bot counts as a team
   // member (it always plays), but the bot alone can never start a game: at
@@ -952,7 +964,7 @@ mixin (
   // The choose-your-opponent step. canChoose is true for the only human in the
   // lobby while no game is in progress; `chosen` is the bot chosen so far.
   public query func getBotChoiceState() : async Types.BotChoiceState {
-    let humans = humanWhiteCount() + humanBlackCount();
+    let humans = humanPresentCount();
     let chosen = botSettingStore.value;
     {
       canChoose = humans == 1 and gameState.gamePhase != #Playing;
@@ -975,11 +987,20 @@ mixin (
     if (tier >= BotSpells.tiers.size() or persona >= BotSpells.personas.size()) {
       return "Unknown opponent";
     };
-    if (humanWhiteCount() + humanBlackCount() != 1) {
+    if (humanPresentCount() != 1) {
       return "You can only choose Jalca when you are the only player";
     };
     if (gameState.gamePhase == #Playing) { return "A game is already in progress" };
     let now = Time.now();
+    // Choosing counts as pressing "New game": the player is ready.
+    switch (findPlayer(principal)) {
+      case (?c) {
+        c.isFresh := true;
+        c.isInactive := false;
+        c.lastPing := now;
+      };
+      case null {};
+    };
     botSettingStore.value := ?{ tier; persona };
     botKickedThisGame := false;
     await ensureBot(now);
@@ -1009,7 +1030,7 @@ mixin (
       case null { return "Not a logged-in player" };
       case (?caller) { if (caller.isBot) { return "Not allowed" } };
     };
-    if (humanWhiteCount() + humanBlackCount() != 1) {
+    if (humanPresentCount() != 1) {
       return "Only the only player can choose to wait";
     };
     if (gameState.gamePhase == #Playing) { return "A game is already in progress" };

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BOT_TIERS, bestTierBeaten, parseBotName } from "../lib/bot-tiers";
 
 /**
  * The twelve Jalca bot icons: one identity icon per bot, and one "slain" icon
@@ -38,7 +39,8 @@ const SLAIN: Record<BotKey, ReactNode> = {
 
 /** The slot (0..5) of a bot by its display name, or -1 when it is not one. */
 export function botSlotForName(name: string): number {
-  return BOT_SLOTS.findIndex((b) => b.name === name);
+  const parts = parseBotName(name);
+  return parts ? parts.persona : BOT_SLOTS.findIndex((b) => b.name === name);
 }
 
 export function BotIcon({
@@ -60,24 +62,30 @@ export function BotIcon({
   );
 }
 
-/** The slain icons a player has earned: one per bot checkmated, in order. */
+/** The slain icons a player has earned: one per Jalca checkmated, with a small
+ * letter for the highest level beaten (E, T, C or N). */
 export function SlainIcons({ counts }: { counts: number[] | undefined }) {
   if (!counts) return null;
-  const earned = counts
-    .map((n, slot) => ({ n, slot }))
-    .filter((x) => x.n > 0 && BOT_SLOTS[x.slot]);
+  const best = bestTierBeaten(counts);
+  const earned = best
+    .map((tier, slot) => ({ tier, slot }))
+    .filter((x) => x.tier >= 0 && BOT_SLOTS[x.slot]);
   if (earned.length === 0) return null;
   return (
     <span className="flex shrink-0 items-center gap-0.5" data-ocid="player_list.slain_icons">
-      {earned.map(({ n, slot }) => (
-        <span
-          key={slot}
-          className="text-accent-foreground/80"
-          title={`Checkmated ${BOT_SLOTS[slot].name}${n > 1 ? ` x${n}` : ""}`}
-        >
-          <BotIcon slot={slot} slain className="size-4" />
-        </span>
-      ))}
+      {earned.map(({ tier, slot }) => {
+        const total = counts.reduce((sum, n, i) => (i % 6 === slot ? sum + n : sum), 0);
+        return (
+          <span
+            key={slot}
+            className="flex items-end text-accent-foreground/80"
+            title={`Checkmated ${BOT_SLOTS[slot].name} (best: ${BOT_TIERS[tier].name})${total > 1 ? ` x${total}` : ""}`}
+          >
+            <BotIcon slot={slot} slain className="size-4" />
+            <span className="text-[9px] font-bold leading-none">{BOT_TIERS[tier].short}</span>
+          </span>
+        );
+      })}
     </span>
   );
 }

@@ -8,6 +8,7 @@ import { getActor } from "../lib/backend-actor";
 import { DEFAULT_SPRITE, botSpriteFor, normalizeSpriteId } from "../lib/sprites";
 import type { Move } from "../types/chess";
 import { Sprite, type SpriteReaction } from "./Sprite";
+import { botShortLabel } from "../lib/bot-tiers";
 import { BotIcon, SlainIcons, botSlotForName } from "./BotIcons";
 import { usePanelCollapseContext } from "./Layout";
 import { WindowThemeDots } from "./WindowThemeDots";
@@ -366,8 +367,11 @@ function PlayerRow({
           />
         </span>
         <span className="flex min-w-0 max-w-full flex-wrap items-center justify-center gap-1">
-          <span className="max-w-full truncate font-medium">
-            {player.username}
+          <span
+            className="max-w-full truncate font-medium"
+            title={player.isBot ? player.username : undefined}
+          >
+            {player.isBot ? botShortLabel(player.username) : player.username}
           </span>
           {player.isBot && botSlotForName(player.username) >= 0 && (
             <BotIcon
