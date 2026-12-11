@@ -1,0 +1,323 @@
+/**
+ * The Easy Jalca bosses of Realm 1, a browser copy of the Easy tier of the
+ * backend bot (backend/lib/bot-spells.mo): same personas, same spell list, same
+ * rhythm (a spell on every 3rd turn of his own, never while he leads by 5 or
+ * more points, at most 2 summons and 2 Necromancy spells), same move habits
+ * (mate when he can, never allow a mate in one, capture when he can).
+ */
+import {
+  type Board,
+  type Color,
+  type Game,
+  type Move,
+  type PT,
+  applyMove,
+  inCheck,
+  kingSquare,
+  legalMoves,
+  materialOf,
+  other,
+} from "./chess";
+
+export interface Persona {
+  name: string;
+  /** His first-choice killing spell, if he has one. */
+  kill: string | null;
+  /** His own summon. */
+  summon: string;
+  unchained: boolean;
+}
+
+/** Level 1 to 6 boss, in the order of the Kingdom. */
+export const BOSS_PERSONAS: Persona[] = [
+  { name: "Peon Jalca", kill: "Bendika", summon: "Thayma", unchained: false },
+  { name: "Sir Jalca", kill: "Chila Cao", summon: "Hipsy Titam", unchained: false },
+  { name: "Saint Jalca", kill: "Handom Zitie Zumuc", summon: "Lazarus", unchained: false },
+  { name: "Juggernaut Jalca", kill: "Bamburgh", summon: "Cuoclot Sac Wonmuc Rook", unchained: false },
+  { name: "Lady Jalca", kill: "Newkai Dodan", summon: "Anne Boleyn", unchained: false },
+  { name: "Jalca Unchained", kill: null, summon: "Anne Boleyn", unchained: true },
+];
+
+export function personaForLevel(level: number): Persona {
+  return BOSS_PERSONAS[Math.max(0, Math.min(5, level - 1))];
+}
+
+/** The Easy tier, as in the backend table. */
+export const EASY = {
+  maxSummon: 2,
+  maxNecro: 2,
+  levelHi: 2,
+  every: 3,
+  cutoff: 5,
+} as const;
+
+type Effect =
+  | { k: "pawns"; n: number }
+  | { k: "pawnsAll" }
+  | { k: "piece"; t: PT }
+  | { k: "rooksAll" }
+  | { k: "queenToKnight" }
+  | { k: "summon"; t: PT };
+
+export interface SpellDef {
+  name: string;
+  kind: "kill" | "summon";
+  /** 1 Basic, 2 Skilled, 3 Advanced, 4 Mastery. */
+  level: number;
+  effect: Effect;
+  /** What the spell does, in a few words, for the message line. */
+  says: string;
+}
+
+export const SPELLS: SpellDef[] = [
+  { name: "Tia Lua", kind: "kill", level: 1, effect: { k: "pawns", n: 1 }, says: "burns 1 of {their} pawns" },
+  { name: "Cau Lua", kind: "kill", level: 1, effect: { k: "pawns", n: 2 }, says: "burns up to 2 of {their} pawns" },
+  { name: "Hoa Boc", kind: "kill", level: 2, effect: { k: "pawns", n: 3 }, says: "burns up to 3 of {their} pawns" },
+  { name: "Buc Tung Lua", kind: "kill", level: 2, effect: { k: "pawns", n: 4 }, says: "burns up to 4 of {their} pawns" },
+  { name: "Mua Lua", kind: "kill", level: 3, effect: { k: "pawns", n: 5 }, says: "burns up to 5 of {their} pawns" },
+  { name: "Chila Cao", kind: "kill", level: 2, effect: { k: "piece", t: "Knight" }, says: "removes one of {their} knights" },
+  { name: "Handom Zitie Zumuc", kind: "kill", level: 2, effect: { k: "piece", t: "Bishop" }, says: "removes one of {their} bishops" },
+  { name: "Bamburgh", kind: "kill", level: 3, effect: { k: "piece", t: "Rook" }, says: "removes one of {their} rooks" },
+  { name: "Mayban Dadoy Tron", kind: "kill", level: 4, effect: { k: "rooksAll" }, says: "removes all {their} rooks" },
+  { name: "Bendika", kind: "kill", level: 4, effect: { k: "pawnsAll" }, says: "removes all {their} pawns" },
+  { name: "Newkai Dodan", kind: "kill", level: 3, effect: { k: "queenToKnight" }, says: "turns {their} queen into a knight" },
+  { name: "Thayma", kind: "summon", level: 1, effect: { k: "summon", t: "Pawn" }, says: "summons a pawn" },
+  { name: "Hipsy Titam", kind: "summon", level: 2, effect: { k: "summon", t: "Knight" }, says: "summons a knight" },
+  { name: "Lazarus", kind: "summon", level: 2, effect: { k: "summon", t: "Bishop" }, says: "summons a bishop" },
+  { name: "Cuoclot Sac Wonmuc Rook", kind: "summon", level: 3, effect: { k: "summon", t: "Rook" }, says: "summons a rook" },
+  { name: "Anne Boleyn", kind: "summon", level: 4, effect: { k: "summon", t: "Queen" }, says: "summons a queen" },
+];
+
+/** The closest-to-centre order the backend uses to place summoned pieces. */
+const SUMMON_ORDER = [
+  27, 28, 35, 36, 19, 20, 26, 29, 34, 37, 43, 44, 18, 21, 42, 45, 11, 12, 25,
+  30, 33, 38, 51, 52, 10, 13, 17, 22, 41, 46, 50, 53, 3, 4, 9, 14, 24, 31, 32,
+  39, 49, 54, 59, 60, 2, 5, 16, 23, 40, 47, 58, 61, 1, 6, 8, 15, 48, 55, 57,
+  62, 0, 7, 56, 63,
+];
+
+function count(board: Board, c: Color, t: PT): number {
+  let n = 0;
+  for (const p of board) if (p && p.c === c && p.t === t) n++;
+  return n;
+}
+
+/** Where a summoned piece would stand, or -1 when no square will do. */
+function summonSquare(board: Board, team: Color, t: PT): number {
+  const foe = other(team);
+  for (const sq of SUMMON_ORDER) {
+    if (board[sq]) continue;
+    const rank = sq >> 3;
+    if (t === "Pawn" && (rank === 0 || rank === 7)) continue;
+    const next = board.slice();
+    next[sq] = { t, c: team, summoned: true };
+    if (!inCheck(next, foe)) return sq;
+  }
+  return -1;
+}
+
+export function hasEffect(board: Board, team: Color, s: SpellDef): boolean {
+  const foe = other(team);
+  const e = s.effect;
+  switch (e.k) {
+    case "pawns":
+    case "pawnsAll":
+      return count(board, foe, "Pawn") > 0;
+    case "piece":
+      return count(board, foe, e.t) > 0;
+    case "rooksAll":
+      return count(board, foe, "Rook") > 0;
+    case "queenToKnight":
+      return count(board, foe, "Queen") > 0;
+    case "summon":
+      return summonSquare(board, team, e.t) >= 0;
+  }
+}
+
+export interface BotMemory {
+  /** Turns he has already played. */
+  turns: number;
+  summonsCast: number;
+  killsCast: number;
+}
+
+export function newMemory(): BotMemory {
+  return { turns: 0, summonsCast: 0, killsCast: 0 };
+}
+
+/** Does his rhythm call for a spell on this turn? */
+export function spellDue(mem: BotMemory, board: Board, team: Color): boolean {
+  if (mem.turns < 2 || mem.turns % EASY.every !== 0) return false;
+  return materialOf(board, team) < materialOf(board, other(team)) + EASY.cutoff;
+}
+
+/** Pick this turn's spell (the backend's pickForTier at the Easy tier). */
+export function pickSpell(
+  board: Board,
+  team: Color,
+  p: Persona,
+  mem: BotMemory,
+  rnd: () => number,
+): SpellDef | null {
+  const hi = p.unchained ? 4 : EASY.levelHi;
+  const isSig = (name: string) => name === p.summon || p.kill === name;
+  const summons: SpellDef[] = [];
+  const kills: SpellDef[] = [];
+  for (const s of SPELLS) {
+    const sig = isSig(s.name);
+    // Two spells stay locked for the Easy bosses: Peon's Bendika and
+    // Juggernaut's Mayban Dadoy Tron.
+    const locked =
+      (p.name === "Peon Jalca" && s.name === "Bendika") ||
+      (p.name === "Juggernaut Jalca" && s.name === "Mayban Dadoy Tron");
+    if ((s.level <= hi || sig) && !locked && hasEffect(board, team, s)) {
+      if (s.kind === "summon") {
+        if (mem.summonsCast < EASY.maxSummon) summons.push(s);
+      } else if (mem.killsCast < EASY.maxNecro) kills.push(s);
+    }
+  }
+  const killFirst = rnd() < 0.5;
+  const list = killFirst
+    ? kills.length > 0
+      ? kills
+      : summons
+    : summons.length > 0
+      ? summons
+      : kills;
+  if (list.length === 0) return null;
+  const sigs = list.filter((s) => isSig(s.name));
+  const pool = sigs.length > 0 && rnd() < 0.5 ? sigs : list;
+  return pool[Math.floor(rnd() * pool.length) % pool.length];
+}
+
+export function spellByName(name: string): SpellDef | undefined {
+  return SPELLS.find((s) => s.name === name);
+}
+
+/** The power of one Easy Jalca spell: 2 to 6, as in the backend. */
+export function spellPower(rnd: () => number): number {
+  return 2 + Math.floor(rnd() * 5);
+}
+
+/** A spell meets a Subao Ve shield: it fires when its power is greater than
+ *  the shield or at least double it; otherwise it only wears the shield down. */
+export function meetShield(
+  shield: number,
+  power: number,
+): { fires: boolean; shield: number } {
+  const fires = power > shield || power >= 2 * shield;
+  const left = fires ? 0 : power >= shield ? 0 : shield - power;
+  return { fires, shield: left };
+}
+
+export interface CastResult {
+  /** True when the spell left the other king in check: the caster wins. */
+  checkWin: boolean;
+  game: Game;
+  /** One line for the message box. */
+  text: string;
+  /** Squares that changed, for a short flash on the board. */
+  touched: number[];
+}
+
+/** Cast the spell for `team`. The turn does not change. */
+export function castSpell(
+  g: Game,
+  team: Color,
+  s: SpellDef,
+  who: string,
+  rnd: () => number,
+  their = "your",
+): CastResult {
+  const board = g.board.slice();
+  const foe = other(team);
+  const touched: number[] = [];
+  const e = s.effect;
+  const pick = (squares: number[], n: number) => {
+    const pool = squares.slice();
+    const out: number[] = [];
+    while (out.length < n && pool.length > 0) {
+      out.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
+    }
+    return out;
+  };
+  const squaresOf = (t: PT) => {
+    const out: number[] = [];
+    for (let i = 0; i < 64; i++) {
+      const p = board[i];
+      if (p && p.c === foe && p.t === t) out.push(i);
+    }
+    return out;
+  };
+  if (e.k === "pawns" || e.k === "pawnsAll") {
+    const all = squaresOf("Pawn");
+    for (const sq of e.k === "pawnsAll" ? all : pick(all, e.n)) {
+      board[sq] = null;
+      touched.push(sq);
+    }
+  } else if (e.k === "piece") {
+    for (const sq of pick(squaresOf(e.t), 1)) {
+      board[sq] = null;
+      touched.push(sq);
+    }
+  } else if (e.k === "rooksAll") {
+    for (const sq of squaresOf("Rook")) {
+      board[sq] = null;
+      touched.push(sq);
+    }
+  } else if (e.k === "queenToKnight") {
+    const myKing = kingSquare(board, team);
+    for (const sq of squaresOf("Queen")) {
+      board[sq] = { t: "Knight", c: foe, summoned: board[sq]?.summoned };
+      // A knight that would check his king is destroyed instead.
+      if (myKing >= 0 && knightHits(sq, myKing)) board[sq] = null;
+      touched.push(sq);
+    }
+  } else {
+    const sq = summonSquare(board, team, e.t);
+    if (sq >= 0) {
+      board[sq] = { t: e.t, c: team, summoned: true };
+      touched.push(sq);
+    }
+  }
+  const verb = who === "You" ? "cast" : "casts";
+  return {
+    game: { ...g, board, ep: null },
+    text: `${who} ${verb} ${s.name}: it ${s.says.replace("{their}", their)}.`,
+    touched,
+    checkWin: inCheck(board, foe),
+  };
+}
+
+function knightHits(a: number, b: number): boolean {
+  const dr = Math.abs((a >> 3) - (b >> 3));
+  const df = Math.abs((a & 7) - (b & 7));
+  return (dr === 1 && df === 2) || (dr === 2 && df === 1);
+}
+
+function givesMate(g: Game, m: Move): boolean {
+  const next = applyMove(g, m);
+  return inCheck(next.board, next.turn) && legalMoves(next).length === 0;
+}
+
+function allowsMateInOne(g: Game, m: Move): boolean {
+  const next = applyMove(g, m);
+  for (const reply of legalMoves(next)) {
+    if (givesMate(next, reply)) return true;
+  }
+  return false;
+}
+
+/** His move: mate when he can, never allow a mate in one, capture when he can. */
+export function chooseMove(g: Game, rnd: () => number): Move | null {
+  const legal = legalMoves(g);
+  if (legal.length === 0) return null;
+  const choose = (arr: Move[]) => arr[Math.floor(rnd() * arr.length) % arr.length];
+  const mates = legal.filter((m) => givesMate(g, m));
+  if (mates.length > 0) return choose(mates);
+  let pool = legal;
+  const safe = legal.filter((m) => !allowsMateInOne(g, m));
+  if (safe.length > 0 && safe.length < legal.length) pool = safe;
+  const caps = pool.filter((m) => g.board[m.to] !== null);
+  return choose(caps.length > 0 ? caps : pool);
+}

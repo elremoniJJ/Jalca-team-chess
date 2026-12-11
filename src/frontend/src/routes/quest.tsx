@@ -7,6 +7,7 @@ import {
   useEffect,
   useReducer,
   useRef,
+  useState,
 } from "react";
 import { QuestChef } from "../components/QuestChef";
 import { QuestDeath } from "../components/QuestDeath";
@@ -59,6 +60,9 @@ import {
   startPoof,
   tickWizard,
 } from "../lib/quest/wizard";
+import { QuestBoss } from "../components/QuestBoss";
+import { QuestGate } from "../components/QuestGate";
+import { writeRealmDone } from "../lib/quest/realms";
 import { Route as rootRoute } from "./__root";
 
 export const Route = createRoute({
@@ -100,7 +104,7 @@ function levelWelcome(lv: LevelId): Message {
  * the six villagers (introductions only) and the wandering soldiers. Quest
  * mode runs entirely in the browser and never calls the game backend.
  */
-function QuestRoute() {
+function QuestPlay({ onFinish }: { onFinish: () => void }) {
   const navigate = useNavigate();
   const { isAuthenticated } = useInternetIdentity();
   // The level being played. It changes when the player leaves through the
@@ -130,6 +134,8 @@ function QuestRoute() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const msgRef = useRef<Message>(WELCOME);
   const gateRef = useRef(false);
+  // The boss fight: open while the chess game is on screen.
+  const fightRef = useRef(false);
   // The introduction: prologue scenes, then the wizard at the first move.
   const startPos = useRef({ r: stRef.current.pl.r, c: stRef.current.pl.c });
   const introRef = useRef<"prologue" | "play">(
@@ -520,8 +526,9 @@ function QuestRoute() {
   // Leaving the gate prompt: step back one tile so the prompt can show again.
   const closeGate = (leave: boolean) => {
     if (leave) {
-      // The world stays still while the boss screen is open.
+      // The world stays still while the boss fight is open.
       bossRef.current = true;
+      fightRef.current = true;
       bump();
       return;
     }
@@ -536,11 +543,19 @@ function QuestRoute() {
 
   /** Continue past the boss gate: spells do not carry over. */
   const nextLevel = () => {
-    const next = (LEVEL >= 6 ? 1 : LEVEL + 1) as LevelId;
+    // Leaving level 6 finishes the Kingdom. Only a signed-in player counts.
+    if (LEVEL >= 6) {
+      if (isAuthenticated) writeRealmDone(1);
+      // Back to the black stage screen; the next realm is chosen there.
+      onFinish();
+      return;
+    }
+    const next = (LEVEL + 1) as LevelId;
     lvRef.current = next;
     guideRef.current = false;
     bossRef.current = false;
     gateRef.current = false;
+    fightRef.current = false;
     pendingRef.current = 0;
     talkRef.current = 0;
     metRef.current = [false, false, false, false, false, false];
@@ -763,50 +778,12 @@ function QuestRoute() {
             </div>
             )}
 
-            {gateRef.current && bossRef.current && (
-              <div
-                className="space-y-2 rounded-lg border border-border bg-card px-3 py-3"
-                data-ocid="quest.boss_screen"
-              >
-                <p className="font-medium">{info.boss} awaits.</p>
-                <p className="text-muted-foreground">
-                  The boss fight is coming soon. You are carrying{" "}
-                  {st.spells} {st.spells === 1 ? "spell" : "spells"}, but
-                  spells do not carry over to the next level.
-                </p>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={nextLevel}
-                    data-ocid="quest.boss_screen.next"
-                    className="flex-1 rounded-lg bg-primary px-3 py-2 text-primary-foreground hover:opacity-90"
-                  >
-                    {LEVEL >= 6
-                      ? "Start the quest again"
-                      : `Continue to level ${LEVEL + 1}`}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => closeGate(false)}
-                    data-ocid="quest.boss_screen.back"
-                    className="flex-1 rounded-lg border border-border px-3 py-2 hover:bg-muted/60"
-                  >
-                    Back to the level
-                  </button>
-                </div>
-              </div>
-            )}
-
             {gateRef.current && !bossRef.current && (
               <div
                 className="space-y-2 rounded-lg border border-border bg-card px-3 py-3"
                 data-ocid="quest.gate_prompt"
               >
-                <p className="font-medium">Leave for the boss now?</p>
-                <p className="text-muted-foreground">
-                  You have {st.spells} {st.spells === 1 ? "spell" : "spells"}.
-                  Spells do not carry over to the next level.
-                </p>
+                <p className="font-medium">Ready to play against {info.boss}?</p>
                 <div className="flex gap-2">
                   <button
                     type="button"
@@ -814,7 +791,7 @@ function QuestRoute() {
                     data-ocid="quest.gate_prompt.leave"
                     className="flex-1 rounded-lg bg-primary px-3 py-2 text-primary-foreground hover:opacity-90"
                   >
-                    Leave now
+                    Yes
                   </button>
                   <button
                     type="button"
@@ -822,7 +799,7 @@ function QuestRoute() {
                     data-ocid="quest.gate_prompt.stay"
                     className="flex-1 rounded-lg border border-border px-3 py-2 hover:bg-muted/60"
                   >
-                    Keep exploring
+                    Not yet
                   </button>
                 </div>
               </div>
@@ -871,6 +848,18 @@ function QuestRoute() {
           onDone={finishDeath}
         />
       )}
+      {fightRef.current && (
+        <QuestBoss
+          level={LEVEL}
+          held={st.held}
+          onWin={nextLevel}
+          onLeave={() => {
+            fightRef.current = false;
+            bossRef.current = false;
+            bump();
+          }}
+        />
+      )}
       {introRef.current === "prologue" && (
         <QuestPrologue onDone={endPrologue} />
       )}
@@ -879,4 +868,21 @@ function QuestRoute() {
       )}
     </div>
   );
+}
+
+/** The black gate screen comes first; the realm's levels start after it. */
+function QuestRoute() {
+  const navigate = useNavigate();
+  const { isAuthenticated } = useInternetIdentity();
+  const [realm, setRealm] = useState<number | null>(null);
+  if (realm === null) {
+    return (
+      <QuestGate
+        signedIn={isAuthenticated}
+        onEnter={setRealm}
+        onBack={() => navigate({ to: "/" })}
+      />
+    );
+  }
+  return <QuestPlay onFinish={() => setRealm(null)} />;
 }

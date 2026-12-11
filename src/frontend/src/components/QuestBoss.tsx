@@ -1,0 +1,669 @@
+import {
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { PieceType, Team } from "../backend";
+import {
+  type Board,
+  type Game,
+  type Move,
+  type Pc,
+  applyMove,
+  inCheck,
+  legalFrom,
+  newGame,
+  squareName,
+  statusOf,
+} from "../lib/quest/boss/chess";
+import {
+  type BotMemory,
+  castSpell,
+  chooseMove,
+  hasEffect,
+  meetShield,
+  newMemory,
+  personaForLevel,
+  pickSpell,
+  spellDue,
+  spellPower,
+} from "../lib/quest/boss/jalca";
+import { type PlayerSpell, playerSpell } from "../lib/quest/boss/player-spells";
+import type { HeldSpell } from "../lib/quest/engine";
+import {
+  FIRE_STAGGER_MS,
+  type FireParticles,
+  makeFireParticles,
+} from "../lib/spell-fx";
+import { MedievalPiece } from "./MedievalPieces";
+import { MoveTrail } from "./MoveTrail";
+import { QuestBossScene, type BossSceneButton } from "./QuestBossScene";
+import { bossArtFor, type BossSceneId } from "../lib/quest/boss-art";
+
+interface QuestBossProps {
+  level: number;
+  held: HeldSpell[];
+  onWin: () => void;
+  onLeave: () => void;
+}
+
+type Result = null | "won" | "lost" | "draw";
+
+interface FxEntry {
+  id: number;
+  square: number;
+  kind: "fire" | "light";
+  delayMs: number;
+  piece: Pc;
+  particles?: FireParticles;
+}
+
+const THINK_MS = 900;
+/** How long a spell's effect plays before the game goes on. */
+const FX_MS = 1900;
+const TIER_NAMES = ["Basic", "Skilled", "Advanced", "Mastery", "OP"];
+
+const reducedMotion = (): boolean =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** A boss fight: a game of chess against an Easy Jalca. You play White. */
+export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
+  const persona = personaForLevel(level);
+  const spells = useMemo(
+    () =>
+      held
+        .slice()
+        .sort((a, b) => a.sprite - b.sprite)
+        .map((h) => playerSpell(h.sprite, h.tier))
+        .filter((s): s is PlayerSpell => s !== null),
+    [held],
+  );
+  const [game, setGame] = useState<Game>(() => newGame());
+  const gameRef = useRef<Game>(game);
+  const memRef = useRef<BotMemory>(newMemory());
+  const shieldRef = useRef(0);
+  const timers = useRef<number[]>([]);
+  const alive = useRef(true);
+  const boardBox = useRef<HTMLDivElement | null>(null);
+  const fxId = useRef(0);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [result, setResult] = useState<Result>(null);
+  const [busy, setBusy] = useState(false);
+  const art = bossArtFor(level);
+  const [intro, setIntro] = useState(art !== null);
+  const [resigned, setResigned] = useState(false);
+  const [endShown, setEndShown] = useState(false);
+  const [last, setLast] = useState<{ move: Move; n: number } | null>(null);
+  const [shield, setShield] = useState(0);
+  const [used, setUsed] = useState<boolean[]>(() => spells.map(() => false));
+  const [castThisTurn, setCastThisTurn] = useState(false);
+  const [fx, setFx] = useState<FxEntry[]>([]);
+  const [hidden, setHidden] = useState<number[]>([]);
+  const [boardPx, setBoardPx] = useState(0);
+  const [msg, setMsg] = useState<string>(
+    `${persona.name} sits across the board. You are White. Your move.`,
+  );
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      for (const t of timers.current) window.clearTimeout(t);
+    };
+  }, []);
+
+  // Keep the effect layer the same size as the board.
+  useEffect(() => {
+    const el = boardBox.current;
+    if (!el) return;
+    const measure = () => setBoardPx(el.getBoundingClientRect().width);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const later = useCallback((fn: () => void, ms: number) => {
+    const t = window.setTimeout(() => {
+      if (alive.current) fn();
+    }, ms);
+    timers.current.push(t);
+  }, []);
+
+  const put = useCallback((g: Game) => {
+    gameRef.current = g;
+    setGame(g);
+  }, []);
+
+  /** Play the fire or light effect on every square a spell changed. */
+  const playFx = useCallback(
+    (before: Board, after: Board, touched: number[]) => {
+      if (reducedMotion()) return;
+      const sorted = [...touched].sort((a, b) => a - b);
+      const entries: FxEntry[] = [];
+      const hide: number[] = [];
+      sorted.forEach((sq, i) => {
+        const b = before[sq];
+        const a = after[sq];
+        if (b && !a) {
+          entries.push({
+            id: ++fxId.current,
+            square: sq,
+            kind: "fire",
+            delayMs: i * FIRE_STAGGER_MS,
+            piece: b,
+            particles: makeFireParticles(),
+          });
+        } else if (a) {
+          entries.push({
+            id: ++fxId.current,
+            square: sq,
+            kind: "light",
+            delayMs: i * FIRE_STAGGER_MS,
+            piece: a,
+          });
+          hide.push(sq);
+        }
+      });
+      if (entries.length === 0) return;
+      setFx((prev) => [...prev, ...entries]);
+      setHidden((prev) => [...prev, ...hide]);
+      later(() => {
+        setFx((prev) => prev.filter((e) => !entries.some((x) => x.id === e.id)));
+        setHidden((prev) => prev.filter((s) => !hide.includes(s)));
+      }, FX_MS);
+    },
+    [later],
+  );
+
+  /** Look at the position; returns true when the game is over. */
+  const settle = useCallback(
+    (g: Game): boolean => {
+      const st = statusOf(g);
+      if (st === "checkmate") {
+        const won = g.turn === "Black";
+        setResult(won ? "won" : "lost");
+        setMsg(
+          won
+            ? `Checkmate! You beat ${persona.name}.`
+            : `Checkmate. ${persona.name} wins this time.`,
+        );
+        return true;
+      }
+      if (st === "stalemate" || st === "draw") {
+        setResult("draw");
+        setMsg("The game is a draw. You can try again.");
+        return true;
+      }
+      return false;
+    },
+    [persona.name],
+  );
+
+  /** A spell that leaves the other king in check wins the game. */
+  const spellCheckEnd = useCallback(
+    (caster: "White" | "Black"): boolean => {
+      setResult(caster === "White" ? "won" : "lost");
+      setMsg(
+        caster === "White"
+          ? `Your spell leaves ${persona.name}'s king in check. You win!`
+          : `${persona.name}'s spell leaves your king in check. He wins this time.`,
+      );
+      return true;
+    },
+    [persona.name],
+  );
+
+  const botMove = useCallback(() => {
+    const g = gameRef.current;
+    const m = chooseMove(g, Math.random);
+    if (!m) {
+      settle(g);
+      setBusy(false);
+      return;
+    }
+    const next = applyMove(g, m);
+    memRef.current.turns += 1;
+    put(next);
+    setLast((p) => ({ move: m, n: (p?.n ?? 0) + 1 }));
+    if (!settle(next)) {
+      setMsg(inCheck(next.board, "White") ? "You are in check!" : "Your move.");
+    }
+    setCastThisTurn(false);
+    setBusy(false);
+  }, [put, settle]);
+
+  const botTurn = useCallback(() => {
+    setBusy(true);
+    setMsg(`${persona.name} is thinking...`);
+    later(() => {
+      const g = gameRef.current;
+      const mem = memRef.current;
+      if (spellDue(mem, g.board, "Black")) {
+        const spell = pickSpell(g.board, "Black", persona, mem, Math.random);
+        if (spell) {
+          if (spell.kind === "summon") mem.summonsCast += 1;
+          else mem.killsCast += 1;
+          // Your Subao Ve may stop it.
+          if (shieldRef.current > 0) {
+            const hit = meetShield(shieldRef.current, spellPower(Math.random));
+            shieldRef.current = hit.shield;
+            setShield(hit.shield);
+            if (!hit.fires) {
+              setMsg(
+                `${persona.name} casts ${spell.name}, but your Subao Ve stops it.` +
+                  (hit.shield > 0
+                    ? ` Your shield has power ${hit.shield} left.`
+                    : " Your shield is gone."),
+              );
+              later(botMove, FX_MS);
+              return;
+            }
+          }
+          const cast = castSpell(g, "Black", spell, persona.name, Math.random);
+          put(cast.game);
+          playFx(g.board, cast.game.board, cast.touched);
+          setMsg(cast.text);
+          if (cast.checkWin) {
+            spellCheckEnd("Black");
+            setBusy(false);
+            return;
+          }
+          if (settle(cast.game)) {
+            setBusy(false);
+            return;
+          }
+          later(botMove, FX_MS);
+          return;
+        }
+      }
+      botMove();
+    }, THINK_MS);
+  }, [botMove, later, persona, playFx, put, settle, spellCheckEnd]);
+
+  const clickSquare = (sq: number) => {
+    if (busy || result) return;
+    const g = gameRef.current;
+    if (g.turn !== "White") return;
+    const piece = g.board[sq];
+    if (selected !== null) {
+      const options = legalFrom(g, selected).filter((m) => m.to === sq);
+      if (options.length > 0) {
+        // A pawn that reaches the far rank becomes a queen.
+        const m = options.find((o) => o.promo === "Queen") ?? options[0];
+        const next = applyMove(g, m);
+        put(next);
+        setLast((p) => ({ move: m, n: (p?.n ?? 0) + 1 }));
+        setSelected(null);
+        if (!settle(next)) {
+          setMsg(
+            inCheck(next.board, "Black")
+              ? `Check! ${persona.name} must answer.`
+              : "...",
+          );
+          botTurn();
+        }
+        return;
+      }
+    }
+    if (piece && piece.c === "White") setSelected(sq);
+    else setSelected(null);
+  };
+
+  const castMine = (i: number) => {
+    const sp = spells[i];
+    if (!sp || busy || result || castThisTurn || used[i]) return;
+    const g = gameRef.current;
+    if (g.turn !== "White") return;
+    setUsed((u) => u.map((x, j) => (j === i ? true : x)));
+    setCastThisTurn(true);
+    setSelected(null);
+    if (sp.shield !== undefined) {
+      shieldRef.current += sp.shield;
+      setShield(shieldRef.current);
+      setMsg(`You cast Subao Ve. Your shield has power ${shieldRef.current}.`);
+      return;
+    }
+    if (!sp.def) return;
+    const cast = castSpell(g, "White", sp.def, "You", Math.random, "his");
+    put(cast.game);
+    playFx(g.board, cast.game.board, cast.touched);
+    setMsg(cast.text);
+    if (cast.checkWin) {
+      spellCheckEnd("White");
+      return;
+    }
+    // Let the effect play before the next click is taken.
+    setBusy(true);
+    later(() => setBusy(false), reducedMotion() ? 0 : FX_MS);
+  };
+
+  // Let the final position sink in before the picture comes up.
+  useEffect(() => {
+    if (result === null || art === null) {
+      setEndShown(false);
+      return;
+    }
+    const id = window.setTimeout(() => setEndShown(true), 1600);
+    return () => window.clearTimeout(id);
+  }, [result, art]);
+
+  const resign = () => {
+    if (busy || result) return;
+    for (const t of timers.current) window.clearTimeout(t);
+    timers.current = [];
+    setResigned(true);
+    setResult("lost");
+    setMsg(`You resigned. ${persona.name} wins this time.`);
+  };
+
+  const again = () => {
+    setIntro(false);
+    setResigned(false);
+    setEndShown(false);
+    for (const t of timers.current) window.clearTimeout(t);
+    timers.current = [];
+    memRef.current = newMemory();
+    shieldRef.current = 0;
+    setShield(0);
+    put(newGame());
+    setSelected(null);
+    setResult(null);
+    setBusy(false);
+    setLast(null);
+    setFx([]);
+    setHidden([]);
+    setUsed(spells.map(() => false));
+    setCastThisTurn(false);
+    setMsg(`${persona.name} sits across the board. You are White. Your move.`);
+  };
+
+  let sceneId: BossSceneId | null = null;
+  let sceneButtons: BossSceneButton[] = [];
+  const toLevel: BossSceneButton = {
+    label: "Back to the level",
+    onClick: onLeave,
+    ocid: "quest.boss_scene.leave",
+  };
+  if (intro) {
+    sceneId = "start";
+    sceneButtons = [
+      { label: "Play", onClick: () => setIntro(false), primary: true, ocid: "quest.boss_scene.play" },
+      { label: "Not yet", onClick: onLeave, ocid: "quest.boss_scene.notyet" },
+    ];
+  } else if (resigned) {
+    sceneId = "resign";
+    sceneButtons = [
+      { label: "Fight again", onClick: again, primary: true, ocid: "quest.boss_scene.again" },
+      toLevel,
+    ];
+  } else if (endShown && result === "won") {
+    sceneId = "win";
+    sceneButtons = [
+      {
+        label: art === "unchained" ? "Chase after him" : "Continue",
+        onClick: onWin,
+        primary: true,
+        ocid: "quest.boss_scene.win",
+      },
+    ];
+  } else if (endShown && result === "lost") {
+    sceneId = "mate";
+    sceneButtons = [
+      { label: "Fight again", onClick: again, primary: true, ocid: "quest.boss_scene.again" },
+      toLevel,
+    ];
+  } else if (endShown && result === "draw") {
+    sceneId = "draw";
+    sceneButtons = [
+      { label: "Play the rematch", onClick: again, primary: true, ocid: "quest.boss_scene.rematch" },
+    ];
+  }
+
+  const targets =
+    selected !== null ? legalFrom(game, selected).map((m) => m.to) : [];
+  const cell = boardPx / 8;
+  const rows: number[] = [];
+  for (let r = 7; r >= 0; r--) rows.push(r);
+  const asProp = (v: Record<string, string>) => v as CSSProperties;
+
+  return (
+    <div
+      className="fixed inset-0 z-40 overflow-y-auto bg-background px-3 py-4 text-foreground"
+      data-ocid="quest.boss_fight"
+    >
+      <div className="mx-auto flex w-full max-w-[520px] flex-col gap-3">
+        <h2 className="text-lg font-display font-semibold">
+          {persona.name} <span className="text-muted-foreground">(Easy)</span>
+        </h2>
+        <div
+          className="rounded-lg bg-muted px-3 py-2 text-sm"
+          role="status"
+          data-ocid="quest.boss_fight.message"
+        >
+          {msg}
+        </div>
+        <div
+          ref={boardBox}
+          className="relative aspect-square w-full"
+          data-ocid="quest.boss_fight.board"
+        >
+          <div className="grid h-full w-full grid-cols-8 overflow-hidden rounded-md border border-border">
+            {rows.flatMap((r) =>
+              [0, 1, 2, 3, 4, 5, 6, 7].map((f) => {
+                const sq = r * 8 + f;
+                const p = game.board[sq];
+                const dark = (r + f) % 2 === 0;
+                const isSel = selected === sq;
+                const isTarget = targets.includes(sq);
+                let bg = dark ? "#b58863" : "#f0d9b5";
+                if (isSel) bg = "#7fc97f";
+                return (
+                  <button
+                    key={sq}
+                    type="button"
+                    onClick={() => clickSquare(sq)}
+                    aria-label={`${squareName(sq)}${p ? ` ${p.c} ${p.t}` : ""}`}
+                    data-ocid={`quest.boss_fight.square.${squareName(sq)}`}
+                    className="relative flex aspect-square items-center justify-center p-[6%] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    style={{ backgroundColor: bg }}
+                  >
+                    {p && (
+                      <span
+                        className={`block h-full w-full${hidden.includes(sq) ? " invisible" : ""}`}
+                      >
+                        <MedievalPiece
+                          pieceType={PieceType[p.t]}
+                          color={Team[p.c]}
+                        />
+                      </span>
+                    )}
+                    {isTarget && (
+                      <span
+                        className="pointer-events-none absolute rounded-full"
+                        style={{
+                          width: p ? "86%" : "28%",
+                          height: p ? "86%" : "28%",
+                          backgroundColor: p ? "transparent" : "rgba(0,0,0,0.28)",
+                          border: p ? "3px solid rgba(0,0,0,0.4)" : "none",
+                        }}
+                      />
+                    )}
+                  </button>
+                );
+              }),
+            )}
+          </div>
+          {last && boardPx > 0 && (
+            <MoveTrail
+              key={`trail-${last.n}`}
+              from={last.move.from}
+              to={last.move.to}
+              flipped={false}
+              sizePx={boardPx}
+            />
+          )}
+          {cell > 0 &&
+            fx.map((e) => (
+              <div
+                key={`fx-${e.id}`}
+                className="spell-fx-cell"
+                style={asProp({
+                  transform: `translate(${(e.square % 8) * cell}px, ${(7 - (e.square >> 3)) * cell}px)`,
+                  width: `${cell}px`,
+                  height: `${cell}px`,
+                  "--fx-delay": `${e.delayMs}ms`,
+                })}
+                aria-hidden="true"
+              >
+                {e.kind === "fire" && (
+                  <>
+                    <i className="fx-ghost">
+                      <span>
+                        <MedievalPiece
+                          pieceType={PieceType[e.piece.t]}
+                          color={Team[e.piece.c]}
+                        />
+                      </span>
+                    </i>
+                    {e.particles?.flames.map((f, i) => (
+                      <i
+                        // biome-ignore lint/suspicious/noArrayIndexKey: fixed list made once per effect
+                        key={`f${i}`}
+                        className="fx-flame"
+                        style={asProp({
+                          left: `${f.left}%`,
+                          height: `${f.height}%`,
+                          "--d": `${f.delay}s`,
+                        })}
+                      />
+                    ))}
+                    {e.particles?.embers.map((m, i) => (
+                      <i
+                        // biome-ignore lint/suspicious/noArrayIndexKey: fixed list made once per effect
+                        key={`e${i}`}
+                        className="fx-ember"
+                        style={asProp({
+                          left: `${m.left}%`,
+                          "--dx": `${m.dx}%`,
+                          "--d": `${m.delay}s`,
+                        })}
+                      />
+                    ))}
+                  </>
+                )}
+                {e.kind === "light" && (
+                  <>
+                    <i className="fx-burst" />
+                    <i className="fx-ring" />
+                    <i className="fx-frontpiece fx-appear">
+                      <span>
+                        <MedievalPiece
+                          pieceType={PieceType[e.piece.t]}
+                          color={Team[e.piece.c]}
+                        />
+                      </span>
+                    </i>
+                  </>
+                )}
+              </div>
+            ))}
+        </div>
+        {(spells.length > 0 || shield > 0) && (
+          <div className="space-y-1" data-ocid="quest.boss_fight.spells">
+            <p className="text-sm text-muted-foreground">
+              Your spells: one per turn, each once.
+              {shield > 0 ? ` Subao Ve shield: ${shield}.` : ""}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {spells.map((sp, i) => {
+                const noTarget =
+                  sp.def !== undefined && !hasEffect(game.board, "White", sp.def);
+                const off =
+                  used[i] || busy || result !== null || castThisTurn || noTarget;
+                return (
+                  <button
+                    key={`${sp.sprite}-${sp.name}`}
+                    type="button"
+                    disabled={off}
+                    onClick={() => castMine(i)}
+                    title={noTarget ? "Nothing to aim at right now" : sp.blurb}
+                    data-ocid={`quest.boss_fight.spell.${i + 1}`}
+                    className="rounded-lg border border-border px-2 py-2 text-left text-sm hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <span className="block font-medium">{sp.name}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {TIER_NAMES[sp.tier]}: {sp.blurb}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {result === null && (
+          <div className="flex gap-2">
+            {art !== null && (
+              <button
+                type="button"
+                onClick={resign}
+                disabled={busy}
+                data-ocid="quest.boss_fight.resign"
+                className="flex-1 rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted/60 disabled:opacity-50"
+              >
+                Resign
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onLeave}
+              data-ocid="quest.boss_fight.leave"
+              className="flex-1 rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted/60"
+            >
+              Leave the fight
+            </button>
+          </div>
+        )}
+        {result === "won" && (
+          <button
+            type="button"
+            onClick={onWin}
+            data-ocid="quest.boss_fight.win"
+            className="rounded-lg bg-primary px-3 py-2 text-primary-foreground hover:opacity-90"
+          >
+            Continue
+          </button>
+        )}
+        {(result === "lost" || result === "draw") && (
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={again}
+              data-ocid="quest.boss_fight.again"
+              className="flex-1 rounded-lg bg-primary px-3 py-2 text-primary-foreground hover:opacity-90"
+            >
+              Fight again
+            </button>
+            <button
+              type="button"
+              onClick={onLeave}
+              data-ocid="quest.boss_fight.leave"
+              className="flex-1 rounded-lg border border-border px-3 py-2 hover:bg-muted/60"
+            >
+              Back to the level
+            </button>
+          </div>
+        )}
+      </div>
+      {art !== null && sceneId !== null && (
+        <QuestBossScene boss={art} scene={sceneId} buttons={sceneButtons} />
+      )}
+    </div>
+  );
+}
