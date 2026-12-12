@@ -62,7 +62,10 @@ import {
 } from "../lib/quest/wizard";
 import { QuestBoss } from "../components/QuestBoss";
 import { QuestGate } from "../components/QuestGate";
-import { writeRealmDone } from "../lib/quest/realms";
+import {
+  recordQuestProgress,
+  useQuestProgressSync,
+} from "../lib/quest/account-progress";
 import { Route as rootRoute } from "./__root";
 
 export const Route = createRoute({
@@ -545,7 +548,7 @@ function QuestPlay({ onFinish }: { onFinish: () => void }) {
   const nextLevel = () => {
     // Leaving level 6 finishes the Kingdom. Only a signed-in player counts.
     if (LEVEL >= 6) {
-      if (isAuthenticated) writeRealmDone(1);
+      if (isAuthenticated) recordQuestProgress({ realmsDone: [1] }, true);
       // Back to the black stage screen; the next realm is chosen there.
       onFinish();
       return;
@@ -875,9 +878,13 @@ function QuestRoute() {
   const navigate = useNavigate();
   const { isAuthenticated } = useInternetIdentity();
   const [realm, setRealm] = useState<number | null>(null);
+  // Progress saved in the account is pulled in when the player signs in; the
+  // gate is redrawn when it brings something new.
+  const savedVersion = useQuestProgressSync();
   if (realm === null) {
     return (
       <QuestGate
+        key={savedVersion}
         signedIn={isAuthenticated}
         onEnter={setRealm}
         onBack={() => navigate({ to: "/" })}

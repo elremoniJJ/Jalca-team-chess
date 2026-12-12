@@ -1,0 +1,313 @@
+import { Check, X } from "lucide-react";
+import { useState } from "react";
+import { PieceType, Team } from "../backend";
+import { PIECE_VALUE, type Pc } from "../lib/quest/boss/chess";
+import { MedievalPiece } from "./MedievalPieces";
+import { Sprite } from "./Sprite";
+
+/**
+ * The tabbed window under the board in a boss fight. It follows the arena's
+ * panel (Spells, Players, Captured) so players get to know the arena before
+ * they reach it. There is no Internet Identity or wallet choice here: the
+ * spells on offer are the ones the player collected during the level.
+ */
+
+/** One spell that was cast in this fight. A cross means Subao Ve stopped it. */
+export interface CastEntry {
+  who: "White" | "Black";
+  name: string;
+  landed: boolean;
+}
+
+/** A spell the player can still cast. */
+export interface PanelSpell {
+  /** Index in the player's own list; passed back to onCast. */
+  index: number;
+  name: string;
+  tierName: string;
+  blurb: string;
+  disabled: boolean;
+  /** Shown as a tooltip, e.g. when there is nothing to aim at. */
+  hint?: string;
+}
+
+interface QuestBossPanelProps {
+  bossName: string;
+  /** The boss's pixel sprite id, e.g. "bot-peon". */
+  bossSprite: string;
+  casts: CastEntry[];
+  /** Power of the player's Subao Ve shield. */
+  shield: number;
+  spells: PanelSpell[];
+  onCast: (index: number) => void;
+  turn: "White" | "Black";
+  thinking: boolean;
+  finished: boolean;
+  /** Boss pieces the player took. */
+  takenByYou: Pc[];
+  /** The player's pieces the boss took. */
+  takenByBoss: Pc[];
+}
+
+type Tab = "spells" | "players" | "captured";
+const TABS: Array<{ key: Tab; label: string }> = [
+  { key: "spells", label: "Spells" },
+  { key: "players", label: "Players" },
+  { key: "captured", label: "Captured" },
+];
+
+export function QuestBossPanel(props: QuestBossPanelProps) {
+  const [active, setActive] = useState<Tab>("spells");
+  return (
+    <div
+      data-ocid="quest.boss_panel"
+      className="flex w-full flex-col rounded-md border border-border bg-card"
+    >
+      <div
+        role="tablist"
+        aria-label="Fight panels"
+        className="grid w-full grid-cols-3 border-b border-border px-2"
+      >
+        {TABS.map((tab) => {
+          const on = active === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              id={`quest-boss-tab-${tab.key}`}
+              aria-selected={on}
+              aria-controls={`quest-boss-tabpanel-${tab.key}`}
+              data-ocid={`quest.boss_panel.tab.${tab.key}`}
+              onClick={() => setActive(tab.key)}
+              className={`-mb-px border-b-2 px-1 py-2 text-center text-xs font-semibold uppercase tracking-wide focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${
+                on
+                  ? "border-primary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+      <div
+        id={`quest-boss-tabpanel-${active}`}
+        role="tabpanel"
+        aria-labelledby={`quest-boss-tab-${active}`}
+        data-ocid="quest.boss_panel.content"
+        className="h-[18rem] min-h-0 overflow-y-auto"
+      >
+        {active === "spells" && <SpellsTab {...props} />}
+        {active === "players" && <PlayersTab {...props} />}
+        {active === "captured" && <CapturedTab {...props} />}
+      </div>
+    </div>
+  );
+}
+
+function TeamWindow({
+  team,
+  title,
+  casts,
+  shield,
+}: {
+  team: "White" | "Black";
+  title: string;
+  casts: CastEntry[];
+  shield: number;
+}) {
+  const white = team === "White";
+  const key = white ? "white" : "black";
+  return (
+    <div data-ocid={`quest.boss_panel.team.${key}`} className="window-card flex flex-col">
+      <div
+        className={`flex items-center gap-2 border-b border-border px-3 py-2 ${
+          white ? "team-white" : "team-black"
+        }`}
+      >
+        <span className="window-heading truncate text-xs font-semibold uppercase tracking-wide">
+          {title}
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-2 p-2">
+        <div className={`flex min-h-0 min-w-0 flex-col gap-1.5 ${white ? "" : "order-2"}`}>
+          <h4 className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">
+            Spells cast
+          </h4>
+          <ul
+            data-ocid={`quest.boss_panel.team.${key}.list`}
+            className="flex max-h-32 min-h-0 flex-col gap-1.5 overflow-y-auto"
+          >
+            {casts.map((c, i) => (
+              <li
+                // biome-ignore lint/suspicious/noArrayIndexKey: the log only grows
+                key={i}
+                data-ocid={`quest.boss_panel.team.${key}.item.${i + 1}`}
+                className="flex min-w-0 items-center gap-1.5"
+              >
+                {c.landed ? (
+                  <Check className="size-3.5 shrink-0 text-accent" aria-label="Successful cast" />
+                ) : (
+                  <X className="size-3.5 shrink-0 text-destructive" aria-label="Blocked by Subao Ve" />
+                )}
+                <span className="min-w-0 truncate text-xs font-semibold text-foreground" title={c.name}>
+                  {c.name}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div
+          data-ocid={`quest.boss_panel.team.${key}.subao_ve`}
+          className={`flex min-w-0 flex-col items-center justify-center gap-1 ${white ? "order-2" : ""}`}
+        >
+          <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">
+            Subao Ve
+          </span>
+          <span
+            data-ocid={`quest.boss_panel.team.${key}.shield_total`}
+            className="font-display text-lg font-bold text-foreground"
+            aria-label={`${title} shield total`}
+          >
+            {shield}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SpellsTab({ bossName, casts, shield, spells, onCast }: QuestBossPanelProps) {
+  const mine = casts.filter((c) => c.who === "White");
+  const theirs = casts.filter((c) => c.who === "Black");
+  return (
+    <div className="flex flex-col gap-3 p-3" data-ocid="quest.boss_panel.spells">
+      <div className="grid grid-cols-2 gap-2">
+        <TeamWindow team="White" title="You" casts={mine} shield={shield} />
+        <TeamWindow team="Black" title={bossName} casts={theirs} shield={0} />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <h4 className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">
+          Your spells: one per turn, each once
+        </h4>
+        {spells.length === 0 ? (
+          <p className="text-xs text-muted-foreground" data-ocid="quest.boss_panel.no_spells">
+            No spells left.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {spells.map((sp) => (
+              <button
+                key={`${sp.index}-${sp.name}`}
+                type="button"
+                disabled={sp.disabled}
+                onClick={() => onCast(sp.index)}
+                title={sp.hint ?? sp.blurb}
+                data-ocid={`quest.boss_fight.spell.${sp.index + 1}`}
+                className="rounded-lg border border-border px-2 py-2 text-left text-sm hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <span className="block font-medium">{sp.name}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {sp.tierName}: {sp.blurb}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PlayersTab({ bossName, bossSprite, turn, thinking, finished }: QuestBossPanelProps) {
+  const status = (mine: boolean): string => {
+    if (finished) return "";
+    if (mine) return turn === "White" && !thinking ? "Your move" : "";
+    return turn === "Black" || thinking ? "Thinking..." : "";
+  };
+  return (
+    <ul className="flex flex-col gap-2 p-3" data-ocid="quest.boss_panel.players">
+      <li
+        data-ocid="quest.boss_panel.player.you"
+        className="flex items-center gap-3 rounded-lg border border-border px-3 py-2"
+      >
+        <span
+          className="flex size-11 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
+          style={{ backgroundColor: "#2b6cc4" }}
+          aria-hidden="true"
+        >
+          You
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-sm font-semibold">You</span>
+          <span className="text-xs text-muted-foreground">Playing White</span>
+        </span>
+        <span className="text-xs font-semibold text-accent">{status(true)}</span>
+      </li>
+      <li
+        data-ocid="quest.boss_panel.player.boss"
+        className="flex items-center gap-3 rounded-lg border border-border px-3 py-2"
+      >
+        <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
+          <Sprite id={bossSprite} scale={1} className="size-9" />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-sm font-semibold">{bossName}</span>
+          <span className="text-xs text-muted-foreground">Jalca bot (Easy), playing Black</span>
+        </span>
+        <span className="text-xs font-semibold text-accent">{status(false)}</span>
+      </li>
+    </ul>
+  );
+}
+
+function worth(list: Pc[]): number {
+  return list.reduce((n, p) => n + PIECE_VALUE[p.t], 0);
+}
+
+function PieceRow({ list, ocid }: { list: Pc[]; ocid: string }) {
+  if (list.length === 0) {
+    return <p className="text-xs text-muted-foreground">Nothing yet.</p>;
+  }
+  return (
+    <ul className="flex flex-wrap gap-1" data-ocid={ocid}>
+      {list.map((p, i) => (
+        <li
+          // biome-ignore lint/suspicious/noArrayIndexKey: the list only grows
+          key={i}
+          className="size-7"
+        >
+          <MedievalPiece pieceType={PieceType[p.t]} color={Team[p.c]} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CapturedTab({ bossName, takenByYou, takenByBoss }: QuestBossPanelProps) {
+  const diff = worth(takenByYou) - worth(takenByBoss);
+  return (
+    <div className="flex flex-col gap-3 p-3" data-ocid="quest.boss_panel.captured">
+      <section className="flex flex-col gap-1.5">
+        <h4 className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">
+          You captured
+        </h4>
+        <PieceRow list={takenByYou} ocid="quest.boss_panel.captured.you" />
+      </section>
+      <section className="flex flex-col gap-1.5">
+        <h4 className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">
+          {bossName} captured
+        </h4>
+        <PieceRow list={takenByBoss} ocid="quest.boss_panel.captured.boss" />
+      </section>
+      <p className="text-xs text-muted-foreground" data-ocid="quest.boss_panel.captured.balance">
+        {diff === 0
+          ? "Pieces are even."
+          : diff > 0
+            ? `You are ahead by ${diff}.`
+            : `${bossName} is ahead by ${-diff}.`}
+      </p>
+    </div>
+  );
+}

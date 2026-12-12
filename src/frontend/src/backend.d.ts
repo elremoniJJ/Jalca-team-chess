@@ -418,6 +418,13 @@ export interface MyWins {
     rank: bigint;
     wins: bigint;
 }
+export interface QuestProgress {
+    realmsDone: Array<bigint>;
+    sectionReached: Array<[bigint, bigint]>;
+    unlockedStages: Array<string>;
+    perks: Array<string>;
+    updatedAt: bigint;
+}
 export interface InventoryItem {
     id: bigint;
     spellName: string;
@@ -942,6 +949,8 @@ export interface backendInterface {
     setRewardDestination(principal: PseudoPrincipal, wallet: boolean): Promise<void>;
     setSprite(principal: PseudoPrincipal, sprite: string): Promise<void>;
     getSprites(): Promise<Array<[string, string]>>;
+    getMyQuestProgress(): Promise<QuestProgress>;
+    saveMyQuestProgress(progress: QuestProgress): Promise<QuestProgress>;
     burnNft(tokenId: bigint): Promise<BurnOutcome>;
     burnNfts(tokenIds: Array<bigint>): Promise<Array<BurnOutcome>>;
     castKickVote(principal: PseudoPrincipal, target: PseudoPrincipal): Promise<KickResult>;

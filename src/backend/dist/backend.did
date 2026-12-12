@@ -310,6 +310,17 @@ type RealBet =
    username: text;
    wallet_address: text;
  };
+type QuestProgress = 
+ record {
+   perks: vec text;
+   realmsDone: vec nat;
+   sectionReached: vec record {
+                         nat;
+                         nat;
+                       };
+   unlockedStages: vec text;
+   updatedAt: int;
+ };
 type PseudoPrincipal = text;
 type PrizeWarning = variant {lowRanksBelowFee;};
 type PrizeRejection = 
@@ -1025,6 +1036,7 @@ service : {
   getMintStatusForPlayer: (walletAddress: text) -> (opt MintOutcome) query;
   getMintStatusesForGame: () -> (vec MintStatusEntry) query;
   getMyPrize: () -> (opt MyPrize);
+  getMyQuestProgress: () -> (QuestProgress) query;
   getMySpells: ("principal": PseudoPrincipal) -> (vec InventoryItem) query;
   getMyWins: () -> (MyWins) query;
   getNextGameSettings: () -> (NextGameSettings) query;
@@ -1098,6 +1110,7 @@ service : {
                                                        ok;
                                                      });
   runMaintenance: (now: Timestamp) -> ();
+  saveMyQuestProgress: (progress: QuestProgress) -> (QuestProgress);
   savePrizeAllocation: (sunday: Timestamp, poolE8s: nat) ->
    (AllocationResult);
   schema: () -> (text) query;

@@ -70,6 +70,8 @@ import SpellInventoryTypes "types/spell-inventory";
 import SpellInventory "lib/spell-inventory";
 import SpellInventoryApi "mixins/spell-inventory-api";
 import SpriteApi "mixins/sprite-api";
+import QuestProgressTypes "types/quest-progress";
+import QuestProgressApi "mixins/quest-progress-api";
 
 actor {
   // Flatten the parallel 10-place Sunday-competition archive into one row per
@@ -260,6 +262,12 @@ actor {
   // The Jalca bot (tier and persona) chosen for the current play, null when none
   // was chosen. Initialized by the migration chain to null.
   let botSettingStore : Types.BotSettingStore;
+
+  // Quest-mode progress per Internet Identity principal: realms finished, the
+  // furthest section reached in each stage, stages unlocked and perks kept
+  // between levels. NOT exposed through any OQL entity. Initialized by the
+  // migration chain to an empty store.
+  let questProgressStore : QuestProgressTypes.QuestProgressStore;
 
   // Spell inventories: per Internet Identity principal, the spells the player
   // keeps in their account instead of as NFTs, plus where the player wants the
@@ -471,6 +479,7 @@ actor {
   include SpellInventoryApi(rosterBindings, spellInventoryStore, guestSpells);
   transient let playerSprites = Map.empty<Text, Text>();
   include SpriteApi(rosterBindings, playerSprites);
+  include QuestProgressApi(questProgressStore);
 
   // Spell board state public API — exposes the active spell board state for
   // the current game (spell-use gate + blocked/explosive squares) so the

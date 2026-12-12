@@ -543,6 +543,13 @@ export const InventoryItem = IDL.Record({
   'spellName' : IDL.Text,
   'gameNumber' : IDL.Nat,
 });
+export const QuestProgress = IDL.Record({
+  'realmsDone' : IDL.Vec(IDL.Nat),
+  'sectionReached' : IDL.Vec(IDL.Tuple(IDL.Nat, IDL.Nat)),
+  'unlockedStages' : IDL.Vec(IDL.Text),
+  'perks' : IDL.Vec(IDL.Text),
+  'updatedAt' : IDL.Int,
+});
 export const DestinationInfo = IDL.Record({
   'chosen' : IDL.Opt(IDL.Bool),
   'bound' : IDL.Bool,
@@ -824,6 +831,8 @@ export const idlService = IDL.Service({
   'setRewardDestination' : IDL.Func([PseudoPrincipal, IDL.Bool], [], []),
   'setSprite' : IDL.Func([PseudoPrincipal, IDL.Text], [], []),
   'getSprites' : IDL.Func([], [IDL.Vec(IDL.Tuple(IDL.Text, IDL.Text))], ['query']),
+  'getMyQuestProgress' : IDL.Func([], [QuestProgress], ['query']),
+  'saveMyQuestProgress' : IDL.Func([QuestProgress], [QuestProgress], []),
   'burnNft' : IDL.Func([IDL.Nat], [BurnOutcome], []),
   'burnNfts' : IDL.Func([IDL.Vec(IDL.Nat)], [IDL.Vec(BurnOutcome)], []),
   'castKickVote' : IDL.Func(
@@ -1609,6 +1618,13 @@ export const idlFactory = ({ IDL }) => {
     'spellName' : IDL.Text,
     'gameNumber' : IDL.Nat,
   });
+  const QuestProgress = IDL.Record({
+    'realmsDone' : IDL.Vec(IDL.Nat),
+    'sectionReached' : IDL.Vec(IDL.Tuple(IDL.Nat, IDL.Nat)),
+    'unlockedStages' : IDL.Vec(IDL.Text),
+    'perks' : IDL.Vec(IDL.Text),
+    'updatedAt' : IDL.Int,
+  });
   const DestinationInfo = IDL.Record({
     'chosen' : IDL.Opt(IDL.Bool),
     'bound' : IDL.Bool,
@@ -1888,6 +1904,8 @@ export const idlFactory = ({ IDL }) => {
     'setRewardDestination' : IDL.Func([PseudoPrincipal, IDL.Bool], [], []),
     'setSprite' : IDL.Func([PseudoPrincipal, IDL.Text], [], []),
     'getSprites' : IDL.Func([], [IDL.Vec(IDL.Tuple(IDL.Text, IDL.Text))], ['query']),
+    'getMyQuestProgress' : IDL.Func([], [QuestProgress], ['query']),
+    'saveMyQuestProgress' : IDL.Func([QuestProgress], [QuestProgress], []),
     'burnNft' : IDL.Func([IDL.Nat], [BurnOutcome], []),
     'burnNfts' : IDL.Func([IDL.Vec(IDL.Nat)], [IDL.Vec(BurnOutcome)], []),
     'castKickVote' : IDL.Func(

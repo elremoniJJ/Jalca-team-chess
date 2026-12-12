@@ -464,6 +464,13 @@ export interface MyWins {
     rank: bigint;
     wins: bigint;
 }
+export interface QuestProgress {
+    realmsDone: Array<bigint>;
+    sectionReached: Array<[bigint, bigint]>;
+    unlockedStages: Array<string>;
+    perks: Array<string>;
+    updatedAt: bigint;
+}
 export interface InventoryItem {
     id: bigint;
     spellName: string;
@@ -995,6 +1002,8 @@ export interface backendInterface {
     setRewardDestination(principal: PseudoPrincipal, wallet: boolean): Promise<void>;
     setSprite(principal: PseudoPrincipal, sprite: string): Promise<void>;
     getSprites(): Promise<Array<[string, string]>>;
+    getMyQuestProgress(): Promise<QuestProgress>;
+    saveMyQuestProgress(progress: QuestProgress): Promise<QuestProgress>;
     burnNft(tokenId: bigint): Promise<BurnOutcome>;
     burnNfts(tokenIds: Array<bigint>): Promise<Array<BurnOutcome>>;
     castKickVote(principal: PseudoPrincipal, target: PseudoPrincipal): Promise<KickResult>;
@@ -1357,6 +1366,30 @@ export class Backend implements backendInterface {
             }
         } else {
             return await this.actor.getSprites();
+        }
+    }
+    async getMyQuestProgress(): Promise<QuestProgress> {
+        if (this.processError) {
+            try {
+                return await this.actor.getMyQuestProgress();
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            return await this.actor.getMyQuestProgress();
+        }
+    }
+    async saveMyQuestProgress(arg0: QuestProgress): Promise<QuestProgress> {
+        if (this.processError) {
+            try {
+                return await this.actor.saveMyQuestProgress(arg0);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            return await this.actor.saveMyQuestProgress(arg0);
         }
     }
     async burnNft(arg0: bigint): Promise<BurnOutcome> {

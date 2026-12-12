@@ -9,8 +9,10 @@ import {
 import { PieceType, Team } from "../backend";
 import {
   type Board,
+  type Color,
   type Game,
   type Move,
+  type PT,
   type Pc,
   applyMove,
   inCheck,
@@ -40,6 +42,7 @@ import {
 } from "../lib/spell-fx";
 import { MedievalPiece } from "./MedievalPieces";
 import { MoveTrail } from "./MoveTrail";
+import { type CastEntry, type PanelSpell, QuestBossPanel } from "./QuestBossPanel";
 import { QuestBossScene, type BossSceneButton } from "./QuestBossScene";
 import { bossArtFor, type BossSceneId } from "../lib/quest/boss-art";
 
@@ -65,6 +68,19 @@ const THINK_MS = 900;
 /** How long a spell's effect plays before the game goes on. */
 const FX_MS = 1900;
 const TIER_NAMES = ["Basic", "Skilled", "Advanced", "Mastery", "OP"];
+
+/** Pieces of one colour that were on `before` but are gone from `after`. */
+function lostPieces(before: Board, after: Board, color: Color): Pc[] {
+  const left: Record<string, number> = {};
+  for (const p of after) if (p && p.c === color) left[p.t] = (left[p.t] ?? 0) + 1;
+  const gone: Pc[] = [];
+  for (const p of before) {
+    if (!p || p.c !== color) continue;
+    if ((left[p.t] ?? 0) > 0) left[p.t] -= 1;
+    else gone.push({ t: p.t as PT, c: color });
+  }
+  return gone;
+}
 
 const reducedMotion = (): boolean =>
   typeof window !== "undefined" &&
@@ -92,6 +108,8 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
   const boardBox = useRef<HTMLDivElement | null>(null);
   const fxId = useRef(0);
   const [selected, setSelected] = useState<number | null>(null);
+  /** The square the player has chosen to move to; a second tap confirms. */
+  const [dest, setDest] = useState<number | null>(null);
   const [result, setResult] = useState<Result>(null);
   const [busy, setBusy] = useState(false);
   const art = bossArtFor(level);
@@ -102,6 +120,9 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
   const [shield, setShield] = useState(0);
   const [used, setUsed] = useState<boolean[]>(() => spells.map(() => false));
   const [castThisTurn, setCastThisTurn] = useState(false);
+  const [casts, setCasts] = useState<CastEntry[]>([]);
+  const [takenByYou, setTakenByYou] = useState<Pc[]>([]);
+  const [takenByBoss, setTakenByBoss] = useState<Pc[]>([]);
   const [fx, setFx] = useState<FxEntry[]>([]);
   const [hidden, setHidden] = useState<number[]>([]);
   const [boardPx, setBoardPx] = useState(0);
@@ -229,6 +250,8 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
       return;
     }
     const next = applyMove(g, m);
+    const lost = lostPieces(g.board, next.board, "White");
+    if (lost.length > 0) setTakenByBoss((l) => [...l, ...lost]);
     memRef.current.turns += 1;
     put(next);
     setLast((p) => ({ move: m, n: (p?.n ?? 0) + 1 }));
@@ -256,6 +279,7 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
             shieldRef.current = hit.shield;
             setShield(hit.shield);
             if (!hit.fires) {
+              setCasts((l) => [...l, { who: "Black", name: spell.name, landed: false }]);
               setMsg(
                 `${persona.name} casts ${spell.name}, but your Subao Ve stops it.` +
                   (hit.shield > 0
@@ -267,6 +291,7 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
             }
           }
           const cast = castSpell(g, "Black", spell, persona.name, Math.random);
+          setCasts((l) => [...l, { who: "Black", name: spell.name, landed: true }]);
           put(cast.game);
           playFx(g.board, cast.game.board, cast.touched);
           setMsg(cast.text);
@@ -292,28 +317,48 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
     const g = gameRef.current;
     if (g.turn !== "White") return;
     const piece = g.board[sq];
-    if (selected !== null) {
-      const options = legalFrom(g, selected).filter((m) => m.to === sq);
-      if (options.length > 0) {
-        // A pawn that reaches the far rank becomes a queen.
-        const m = options.find((o) => o.promo === "Queen") ?? options[0];
-        const next = applyMove(g, m);
-        put(next);
-        setLast((p) => ({ move: m, n: (p?.n ?? 0) + 1 }));
-        setSelected(null);
-        if (!settle(next)) {
-          setMsg(
-            inCheck(next.board, "Black")
-              ? `Check! ${persona.name} must answer.`
-              : "...",
-          );
-          botTurn();
-        }
-        return;
-      }
+    // Tap 1: choose a piece. Tapping it again lets it go.
+    if (selected !== null && sq === selected) {
+      setSelected(null);
+      setDest(null);
+      return;
     }
-    if (piece && piece.c === "White") setSelected(sq);
-    else setSelected(null);
+    if (piece && piece.c === "White") {
+      setSelected(sq);
+      setDest(null);
+      return;
+    }
+    if (selected === null) return;
+    const options = legalFrom(g, selected).filter((m) => m.to === sq);
+    if (options.length === 0) {
+      setSelected(null);
+      setDest(null);
+      return;
+    }
+    // Tap 2: choose where it goes. Tapping another square changes the choice.
+    if (dest !== sq) {
+      setDest(sq);
+      setMsg("Tap the same square again to confirm your move.");
+      return;
+    }
+    // Tap 3: the same square again confirms the move.
+    // A pawn that reaches the far rank becomes a queen.
+    const m = options.find((o) => o.promo === "Queen") ?? options[0];
+    const next = applyMove(g, m);
+    const lost = lostPieces(g.board, next.board, "Black");
+    if (lost.length > 0) setTakenByYou((l) => [...l, ...lost]);
+    put(next);
+    setLast((p) => ({ move: m, n: (p?.n ?? 0) + 1 }));
+    setSelected(null);
+    setDest(null);
+    if (!settle(next)) {
+      setMsg(
+        inCheck(next.board, "Black")
+          ? `Check! ${persona.name} must answer.`
+          : "...",
+      );
+      botTurn();
+    }
   };
 
   const castMine = (i: number) => {
@@ -324,7 +369,9 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
     setUsed((u) => u.map((x, j) => (j === i ? true : x)));
     setCastThisTurn(true);
     setSelected(null);
+    setDest(null);
     if (sp.shield !== undefined) {
+      // Subao Ve itself is not listed; the shield total shows it instead.
       shieldRef.current += sp.shield;
       setShield(shieldRef.current);
       setMsg(`You cast Subao Ve. Your shield has power ${shieldRef.current}.`);
@@ -332,6 +379,7 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
     }
     if (!sp.def) return;
     const cast = castSpell(g, "White", sp.def, "You", Math.random, "his");
+    setCasts((l) => [...l, { who: "White", name: sp.name, landed: true }]);
     put(cast.game);
     playFx(g.board, cast.game.board, cast.touched);
     setMsg(cast.text);
@@ -374,6 +422,7 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
     setShield(0);
     put(newGame());
     setSelected(null);
+    setDest(null);
     setResult(null);
     setBusy(false);
     setLast(null);
@@ -381,6 +430,9 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
     setHidden([]);
     setUsed(spells.map(() => false));
     setCastThisTurn(false);
+    setCasts([]);
+    setTakenByYou([]);
+    setTakenByBoss([]);
     setMsg(`${persona.name} sits across the board. You are White. Your move.`);
   };
 
@@ -426,6 +478,23 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
     ];
   }
 
+  // Spells already cast disappear from the list.
+  const panelSpells: PanelSpell[] = spells.flatMap((sp, i) => {
+    if (used[i]) return [];
+    const noTarget =
+      sp.def !== undefined && !hasEffect(game.board, "White", sp.def);
+    return [
+      {
+        index: i,
+        name: sp.name,
+        tierName: TIER_NAMES[sp.tier],
+        blurb: sp.blurb,
+        disabled: busy || result !== null || castThisTurn || noTarget,
+        hint: noTarget ? "Nothing to aim at right now" : undefined,
+      },
+    ];
+  });
+
   const targets =
     selected !== null ? legalFrom(game, selected).map((m) => m.to) : [];
   const cell = boardPx / 8;
@@ -464,6 +533,7 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
                 const isTarget = targets.includes(sq);
                 let bg = dark ? "#b58863" : "#f0d9b5";
                 if (isSel) bg = "#7fc97f";
+                if (dest === sq) bg = "#5fcfb0";
                 return (
                   <button
                     key={sq}
@@ -575,38 +645,19 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
               </div>
             ))}
         </div>
-        {(spells.length > 0 || shield > 0) && (
-          <div className="space-y-1" data-ocid="quest.boss_fight.spells">
-            <p className="text-sm text-muted-foreground">
-              Your spells: one per turn, each once.
-              {shield > 0 ? ` Subao Ve shield: ${shield}.` : ""}
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              {spells.map((sp, i) => {
-                const noTarget =
-                  sp.def !== undefined && !hasEffect(game.board, "White", sp.def);
-                const off =
-                  used[i] || busy || result !== null || castThisTurn || noTarget;
-                return (
-                  <button
-                    key={`${sp.sprite}-${sp.name}`}
-                    type="button"
-                    disabled={off}
-                    onClick={() => castMine(i)}
-                    title={noTarget ? "Nothing to aim at right now" : sp.blurb}
-                    data-ocid={`quest.boss_fight.spell.${i + 1}`}
-                    className="rounded-lg border border-border px-2 py-2 text-left text-sm hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    <span className="block font-medium">{sp.name}</span>
-                    <span className="block text-xs text-muted-foreground">
-                      {TIER_NAMES[sp.tier]}: {sp.blurb}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
+        <QuestBossPanel
+          bossName={persona.name}
+          bossSprite={`bot-${art ?? "peon"}`}
+          casts={casts}
+          shield={shield}
+          spells={panelSpells}
+          onCast={castMine}
+          turn={game.turn}
+          thinking={busy}
+          finished={result !== null}
+          takenByYou={takenByYou}
+          takenByBoss={takenByBoss}
+        />
         {result === null && (
           <div className="flex gap-2">
             {art !== null && (

@@ -351,6 +351,13 @@ export interface MyPrize {
   'amountE8s' : bigint,
 }
 export interface MyWins { 'rank' : bigint, 'wins' : bigint }
+export interface QuestProgress {
+  'realmsDone' : Array<bigint>,
+  'sectionReached' : Array<[bigint, bigint]>,
+  'unlockedStages' : Array<string>,
+  'perks' : Array<string>,
+  'updatedAt' : bigint,
+}
 export interface InventoryItem {
   'id' : bigint,
   'spellName' : string,
@@ -729,6 +736,8 @@ export interface _SERVICE {
   'setRewardDestination' : ActorMethod<[PseudoPrincipal, boolean], undefined>,
   'setSprite' : ActorMethod<[PseudoPrincipal, string], undefined>,
   'getSprites' : ActorMethod<[], Array<[string, string]>>,
+  'getMyQuestProgress' : ActorMethod<[], QuestProgress>,
+  'saveMyQuestProgress' : ActorMethod<[QuestProgress], QuestProgress>,
   'burnNft' : ActorMethod<[bigint], BurnOutcome>,
   'burnNfts' : ActorMethod<[Array<bigint>], Array<BurnOutcome>>,
   'castKickVote' : ActorMethod<[PseudoPrincipal, PseudoPrincipal], KickResult>,
