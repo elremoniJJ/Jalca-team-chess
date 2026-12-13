@@ -1,13 +1,7 @@
 import "./spell-banner.css";
 import { spellTypeLevel } from "../lib/spell-type-level";
 
-/*
- * QuestSpellBanner: the arena's spell lettering for a Quest boss fight.
- * Shown over the middle of the board whenever a spell is cast (by you or by
- * the boss, including a cast that your Subao Ve stops). It reuses the arena's
- * lettering styles, fades in and out three times and never takes taps. The
- * element is keyed by the announcement id, so each new cast restarts it.
- */
+/** Spell lettering over the Quest chessboard, as in the battle arena. */
 export interface QuestBanner {
   id: number;
   name: string;
@@ -21,7 +15,7 @@ export function QuestSpellBanner({ banner }: { banner: QuestBanner | null }) {
     <div
       key={banner.id}
       className="spell-banner"
-      data-ocid="quest.boss_fight.spell_banner"
+      data-ocid="quest.spell_banner"
       role="status"
       aria-live="polite"
     >
@@ -77,7 +71,7 @@ export function QuestSpellBanner({ banner }: { banner: QuestBanner | null }) {
       </svg>
       <div className="spell-banner-scrim" />
       <span className="spell-banner-title">
-        {typeLine ? `${banner.name} \u2014 ${typeLine}` : banner.name}
+        {typeLine ? `${banner.name} — ${typeLine}` : banner.name}
       </span>
       <span className="spell-banner-sub">{banner.sub}</span>
     </div>

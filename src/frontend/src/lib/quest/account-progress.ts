@@ -114,6 +114,12 @@ export function mergeProgress(
   };
 }
 
+/** The highest level beaten in a stage (0 when none); stage 1 has 6 levels. */
+export function levelsBeaten(stage: number, p: QuestProgressLocal = readLocalProgress()): number {
+  if (stage === 1 && p.realmsDone.includes(1)) return 6;
+  return p.sectionReached.find(([s]) => s === stage)?.[1] ?? 0;
+}
+
 function same(a: QuestProgressLocal, b: QuestProgressLocal): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }

@@ -4,7 +4,7 @@
  * villager has a line of five spells, one per tier. A spell can be cast once
  * per fight, and one spell per turn. Change a line here to change the spell.
  */
-import { type SpellDef, spellByName } from "./jalca";
+import { SPELLS, type SpellDef, spellByName } from "./jalca";
 
 export interface PlayerSpell {
   sprite: number;
@@ -15,6 +15,8 @@ export interface PlayerSpell {
   /** Present for Subao Ve: the shield's power. */
   shield?: number;
   blurb: string;
+  /** A hidden spell shows only this label until it is cast ("Rat tail", "Bird"). */
+  hidden?: string;
 }
 
 const LINES: string[][] = [
@@ -49,4 +51,40 @@ export function playerSpell(sprite: number, tier: number): PlayerSpell | null {
     def,
     blurb: def.says.replace("{their}", "his"),
   };
+}
+
+/** A spell that is held by name, e.g. one picked up as a rat tail. */
+export function spellFromDef(def: SpellDef, hidden?: string): PlayerSpell {
+  return {
+    sprite: 0,
+    tier: Math.max(0, def.level - 1),
+    name: def.name,
+    def,
+    blurb: def.says.replace("{their}", "his"),
+    hidden,
+  };
+}
+
+/** Subao Ve as a spell: the perk Khru Kai Kaew gives for every later game. */
+export function subaoVeSpell(power = 4): PlayerSpell {
+  return {
+    sprite: 0,
+    tier: power - 2,
+    name: "Subao Ve",
+    shield: power,
+    blurb: `A shield of power ${power} against the boss's spells`,
+  };
+}
+
+/**
+ * Roll the spell inside a rat tail or a bird: a random Basic or Skilled spell.
+ * A rat tail favours the Hex spells that the Rat King likes (Be Ben, Rat Ben).
+ */
+export function rollHiddenSpell(kind: "Rat tail" | "Bird", rnd: () => number): PlayerSpell {
+  const pool = SPELLS.filter((s) => s.level <= 2);
+  const hex = pool.filter((s) => s.kind === "hex");
+  const rest = pool.filter((s) => s.kind !== "hex");
+  const hexChance = kind === "Rat tail" ? 0.6 : 0.1;
+  const from = rnd() < hexChance ? hex : rest;
+  return spellFromDef(from[Math.floor(rnd() * from.length) % from.length], kind);
 }

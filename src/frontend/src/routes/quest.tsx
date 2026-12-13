@@ -61,8 +61,11 @@ import {
   tickWizard,
 } from "../lib/quest/wizard";
 import { QuestBoss } from "../components/QuestBoss";
+import { QuestLevelSelect } from "../components/QuestLevelSelect";
+import { QuestStage2 } from "../components/QuestStage2";
 import { QuestGate } from "../components/QuestGate";
 import {
+  levelsBeaten,
   recordQuestProgress,
   useQuestProgressSync,
 } from "../lib/quest/account-progress";
@@ -107,12 +110,18 @@ function levelWelcome(lv: LevelId): Message {
  * the six villagers (introductions only) and the wandering soldiers. Quest
  * mode runs entirely in the browser and never calls the game backend.
  */
-function QuestPlay({ onFinish }: { onFinish: () => void }) {
+function QuestPlay({
+  onFinish,
+  startLevel = FIRST_LEVEL,
+}: {
+  onFinish: () => void;
+  startLevel?: LevelId;
+}) {
   const navigate = useNavigate();
   const { isAuthenticated } = useInternetIdentity();
   // The level being played. It changes when the player leaves through the
   // gate (next level) or is caught by a killer (previous level).
-  const lvRef = useRef<LevelId>(FIRST_LEVEL);
+  const lvRef = useRef<LevelId>(startLevel);
   const LEVEL = lvRef.current;
   const info = LEVELS[LEVEL];
 
@@ -135,7 +144,7 @@ function QuestPlay({ onFinish }: { onFinish: () => void }) {
   // The death scene: set when the player is defeated, cleared by its button.
   const deathRef = useRef<{ cause: DeathCause; title: string } | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const msgRef = useRef<Message>(WELCOME);
+  const msgRef = useRef<Message>(startLevel > 1 ? levelWelcome(startLevel) : WELCOME);
   const gateRef = useRef(false);
   // The boss fight: open while the chess game is on screen.
   const fightRef = useRef(false);
@@ -546,6 +555,9 @@ function QuestPlay({ onFinish }: { onFinish: () => void }) {
 
   /** Continue past the boss gate: spells do not carry over. */
   const nextLevel = () => {
+    // The boss is beaten: remember the level (in this browser, and in the
+    // account when signed in) so it can be picked again later.
+    recordQuestProgress({ sectionReached: [[1, LEVEL]] }, isAuthenticated);
     // Leaving level 6 finishes the Kingdom. Only a signed-in player counts.
     if (LEVEL >= 6) {
       if (isAuthenticated) recordQuestProgress({ realmsDone: [1] }, true);
@@ -590,8 +602,8 @@ function QuestPlay({ onFinish }: { onFinish: () => void }) {
           <p className="text-sm text-muted-foreground">
             English focus: {info.focus.toLowerCase()}.{" "}
             {isAuthenticated
-              ? "Signed in. Your progress is kept in this browser for now; saving to your account is coming."
-              : "Guest: your progress is kept in this browser only."}
+              ? "Signed in. Every boss you beat is saved to your account."
+              : "Guest: your progress is kept in this browser only. Sign in to save it to your account."}
           </p>
         </header>
 
@@ -878,6 +890,8 @@ function QuestRoute() {
   const navigate = useNavigate();
   const { isAuthenticated } = useInternetIdentity();
   const [realm, setRealm] = useState<number | null>(null);
+  /** Level chosen on the level-select screen, or null while choosing. */
+  const [startAt, setStartAt] = useState<LevelId | null>(null);
   // Progress saved in the account is pulled in when the player signs in; the
   // gate is redrawn when it brings something new.
   const savedVersion = useQuestProgressSync();
@@ -891,5 +905,27 @@ function QuestRoute() {
       />
     );
   }
-  return <QuestPlay onFinish={() => setRealm(null)} />;
+  if (realm === 2) {
+    return <QuestStage2 signedIn={isAuthenticated} onExit={() => setRealm(null)} />;
+  }
+  const beaten = levelsBeaten(realm);
+  if (startAt === null && beaten > 0) {
+    return (
+      <QuestLevelSelect
+        beaten={beaten}
+        onPick={(n) => setStartAt(n as LevelId)}
+        onBack={() => setRealm(null)}
+      />
+    );
+  }
+  return (
+    <QuestPlay
+      key={startAt ?? 1}
+      startLevel={startAt ?? FIRST_LEVEL}
+      onFinish={() => {
+        setStartAt(null);
+        setRealm(null);
+      }}
+    />
+  );
 }

@@ -1,5 +1,6 @@
 import {
   type CSSProperties,
+  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
@@ -27,12 +28,20 @@ import {
   chooseMove,
   hasEffect,
   meetShield,
+  type Persona,
+  TIERS,
+  type TierKey,
   newMemory,
   personaForLevel,
   pickSpell,
   spellDue,
   spellPower,
 } from "../lib/quest/boss/jalca";
+import {
+  type Diseased,
+  afterMove as diseaseAfterMove,
+  moveExtras,
+} from "../lib/quest/boss/disease";
 import { type PlayerSpell, playerSpell } from "../lib/quest/boss/player-spells";
 import type { HeldSpell } from "../lib/quest/engine";
 import {
@@ -43,13 +52,35 @@ import {
 import { MedievalPiece } from "./MedievalPieces";
 import { MoveTrail } from "./MoveTrail";
 import { type CastEntry, type PanelSpell, QuestBossPanel } from "./QuestBossPanel";
-import { type QuestBanner, QuestSpellBanner } from "./QuestSpellBanner";
 import { QuestBossScene, type BossSceneButton } from "./QuestBossScene";
+import { OfficerCap, QuestDiseaseMark } from "./QuestDiseaseMark";
+import { type QuestBanner, QuestSpellBanner } from "./QuestSpellBanner";
 import { bossArtFor, type BossSceneId } from "../lib/quest/boss-art";
+
+/**
+ * Optional set-up for a Stage 2 fight. Without it the component plays the
+ * Easy Jalca of the given level, exactly as in Stage 1.
+ */
+export interface FightConfig {
+  /** One bot, or two for team chess (they take turns choosing the move). */
+  bots?: Persona[];
+  tier?: TierKey;
+  /** Neither side casts. */
+  noSpells?: boolean;
+  /** Black pawns are drawn as traffic officers. */
+  pawnSkin?: "officer";
+  /** Spells the player starts with besides the held ones (perks, rat tails, birds). */
+  extraSpells?: PlayerSpell[];
+  /** Pixel sprite id of the opponent, e.g. "bot-peon". */
+  sprite?: string;
+  /** Own pictures and conversation for the start, win, loss and resignation. */
+  scene?: (id: BossSceneId, buttons: BossSceneButton[]) => ReactNode;
+}
 
 interface QuestBossProps {
   level: number;
   held: HeldSpell[];
+  fight?: FightConfig;
   onWin: () => void;
   onLeave: () => void;
 }
@@ -89,20 +120,38 @@ const reducedMotion = (): boolean =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** A boss fight: a game of chess against an Easy Jalca. You play White. */
-export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
-  const persona = personaForLevel(level);
+export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps) {
+  const bots = fight?.bots ?? [personaForLevel(level)];
+  const bossName = bots.map((b) => b.name).join(" & ");
+  const tier = TIERS[fight?.tier ?? "easy"];
+  const noSpells = fight?.noSpells === true;
+  const extra = fight?.extraSpells;
   const spells = useMemo(
     () =>
-      held
-        .slice()
-        .sort((a, b) => a.sprite - b.sprite)
-        .map((h) => playerSpell(h.sprite, h.tier))
-        .filter((s): s is PlayerSpell => s !== null),
-    [held],
+      noSpells
+        ? []
+        : [
+            ...(extra ?? []),
+            ...held
+              .slice()
+              .sort((a, b) => a.sprite - b.sprite)
+              .map((h) => playerSpell(h.sprite, h.tier))
+              .filter((s): s is PlayerSpell => s !== null),
+          ],
+    [held, extra, noSpells],
   );
   const [game, setGame] = useState<Game>(() => newGame());
   const gameRef = useRef<Game>(game);
-  const memRef = useRef<BotMemory>(newMemory());
+  const memsRef = useRef<BotMemory[]>(bots.map(() => newMemory()));
+  /** Turns the bot side has played; with two bots they alternate. */
+  const botTurnNo = useRef(0);
+  const diseaseRef = useRef<Diseased[]>([]);
+  const [diseased, setDiseased] = useState<Diseased[]>([]);
+  const bannerId = useRef(0);
+  const [banner, setBanner] = useState<QuestBanner | null>(null);
+  const announce = useCallback((name: string, sub: string) => {
+    setBanner({ id: ++bannerId.current, name, sub });
+  }, []);
   const shieldRef = useRef(0);
   const timers = useRef<number[]>([]);
   const alive = useRef(true);
@@ -113,8 +162,8 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
   const [dest, setDest] = useState<number | null>(null);
   const [result, setResult] = useState<Result>(null);
   const [busy, setBusy] = useState(false);
-  const art = bossArtFor(level);
-  const [intro, setIntro] = useState(art !== null);
+  const art = fight ? null : bossArtFor(level);
+  const [intro, setIntro] = useState(art !== null || fight?.scene !== undefined);
   const [resigned, setResigned] = useState(false);
   const [endShown, setEndShown] = useState(false);
   const [last, setLast] = useState<{ move: Move; n: number } | null>(null);
@@ -122,19 +171,13 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
   const [used, setUsed] = useState<boolean[]>(() => spells.map(() => false));
   const [castThisTurn, setCastThisTurn] = useState(false);
   const [casts, setCasts] = useState<CastEntry[]>([]);
-  const [banner, setBanner] = useState<QuestBanner | null>(null);
-  const bannerId = useRef(0);
-  const announce = (name: string, sub: string) => {
-    bannerId.current += 1;
-    setBanner({ id: bannerId.current, name, sub });
-  };
   const [takenByYou, setTakenByYou] = useState<Pc[]>([]);
   const [takenByBoss, setTakenByBoss] = useState<Pc[]>([]);
   const [fx, setFx] = useState<FxEntry[]>([]);
   const [hidden, setHidden] = useState<number[]>([]);
   const [boardPx, setBoardPx] = useState(0);
   const [msg, setMsg] = useState<string>(
-    `${persona.name} sits across the board. You are White. Your move.`,
+    `${bossName} sits across the board. You are White. Your move.`,
   );
 
   useEffect(() => {
@@ -219,8 +262,8 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
         setResult(won ? "won" : "lost");
         setMsg(
           won
-            ? `Checkmate! You beat ${persona.name}.`
-            : `Checkmate. ${persona.name} wins this time.`,
+            ? `Checkmate! You beat ${bossName}.`
+            : `Checkmate. ${bossName} wins this time.`,
         );
         return true;
       }
@@ -231,7 +274,7 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
       }
       return false;
     },
-    [persona.name],
+    [bossName],
   );
 
   /** A spell that leaves the other king in check wins the game. */
@@ -240,17 +283,48 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
       setResult(caster === "White" ? "won" : "lost");
       setMsg(
         caster === "White"
-          ? `Your spell leaves ${persona.name}'s king in check. You win!`
-          : `${persona.name}'s spell leaves your king in check. He wins this time.`,
+          ? `Your spell leaves ${bossName}'s king in check. You win!`
+          : `${bossName}'s spell leaves your king in check. He wins this time.`,
       );
       return true;
     },
-    [persona.name],
+    [bossName],
+  );
+
+  /** Count the move for every diseased piece; the ones that run out die. */
+  const diseaseStep = useCallback(
+    (before: Game, m: Move, next: Game, mover: Color): { game: Game; over: boolean } => {
+      if (diseaseRef.current.length === 0) return { game: next, over: false };
+      const o = diseaseAfterMove(next.board, diseaseRef.current, mover, m, moveExtras(before, m));
+      diseaseRef.current = o.items;
+      setDiseased(o.items);
+      if (o.died.length === 0) return { game: next, over: false };
+      const game: Game = { ...next, board: o.board };
+      playFx(next.board, o.board, o.died);
+      const names = o.died
+        .map((sq) => next.board[sq])
+        .filter((p): p is Pc => p !== null)
+        .map((p) => `${p.c === "White" ? "your" : "their"} ${p.t.toLowerCase()}`);
+      if (o.moverKingExposed) {
+        const youMoved = mover === "White";
+        setResult(youMoved ? "lost" : "won");
+        setMsg(
+          youMoved
+            ? "The disease killed a piece and left your king in check. You lose."
+            : `The disease killed a piece and left ${bossName}'s king in check. You win!`,
+        );
+        return { game, over: true };
+      }
+      setMsg(`The disease kills ${names.join(" and ")}.`);
+      return { game, over: false };
+    },
+    [bossName, playFx],
   );
 
   const botMove = useCallback(() => {
     const g = gameRef.current;
     const m = chooseMove(g, Math.random);
+    const bi = botTurnNo.current % bots.length;
     if (!m) {
       settle(g);
       setBusy(false);
@@ -259,24 +333,30 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
     const next = applyMove(g, m);
     const lost = lostPieces(g.board, next.board, "White");
     if (lost.length > 0) setTakenByBoss((l) => [...l, ...lost]);
-    memRef.current.turns += 1;
-    put(next);
+    memsRef.current[bi].turns += 1;
+    botTurnNo.current += 1;
+    const step = diseaseStep(g, m, next, "Black");
+    put(step.game);
     setLast((p) => ({ move: m, n: (p?.n ?? 0) + 1 }));
-    if (!settle(next)) {
-      setMsg(inCheck(next.board, "White") ? "You are in check!" : "Your move.");
+    if (!step.over && !settle(step.game)) {
+      if (diseaseRef.current.length === 0 || step.game === next) {
+        setMsg(inCheck(step.game.board, "White") ? "You are in check!" : "Your move.");
+      }
     }
     setCastThisTurn(false);
     setBusy(false);
-  }, [put, settle]);
+  }, [bots.length, diseaseStep, put, settle]);
 
   const botTurn = useCallback(() => {
     setBusy(true);
-    setMsg(`${persona.name} is thinking...`);
+    const bi = botTurnNo.current % bots.length;
+    const bot = bots[bi];
+    setMsg(`${bot.name} is thinking...`);
     later(() => {
       const g = gameRef.current;
-      const mem = memRef.current;
-      if (spellDue(mem, g.board, "Black")) {
-        const spell = pickSpell(g.board, "Black", persona, mem, Math.random);
+      const mem = memsRef.current[bi];
+      if (!noSpells && spellDue(mem, g.board, "Black", tier)) {
+        const spell = pickSpell(g.board, "Black", bot, mem, Math.random, tier, diseaseRef.current);
         if (spell) {
           if (spell.kind === "summon") mem.summonsCast += 1;
           else mem.killsCast += 1;
@@ -287,23 +367,22 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
             setShield(hit.shield);
             if (!hit.fires) {
               setCasts((l) => [...l, { who: "Black", name: spell.name, landed: false }]);
-              announce(spell.name, `${persona.name} \u00b7 stopped by your Subao Ve`);
-              setMsg(
-                `${persona.name} casts ${spell.name}, but your Subao Ve stops it.` +
-                  (hit.shield > 0
-                    ? ` Your shield has power ${hit.shield} left.`
-                    : " Your shield is gone."),
-              );
+              announce(spell.name, `${bot.name}: blocked by Subao Ve`);
+              setMsg(`${bot.name}'s spell was blocked by Subao Ve!`);
               later(botMove, FX_MS);
               return;
             }
           }
-          const cast = castSpell(g, "Black", spell, persona.name, Math.random);
+          const cast = castSpell(g, "Black", spell, bot.name, Math.random, "your", diseaseRef.current);
           setCasts((l) => [...l, { who: "Black", name: spell.name, landed: true }]);
-          announce(spell.name, `${persona.name} \u00b7 ${cast.text}`);
+          if (cast.diseased) {
+            diseaseRef.current = cast.diseased;
+            setDiseased(cast.diseased);
+          }
           put(cast.game);
           playFx(g.board, cast.game.board, cast.touched);
-          setMsg(cast.text);
+          announce(spell.name, `${bot.name}: landed`);
+          setMsg(`${bot.name}'s spell landed!`);
           if (cast.checkWin) {
             spellCheckEnd("Black");
             setBusy(false);
@@ -319,7 +398,7 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
       }
       botMove();
     }, THINK_MS);
-  }, [botMove, later, persona, playFx, put, settle, spellCheckEnd]);
+  }, [announce, bots, botMove, later, noSpells, playFx, put, settle, spellCheckEnd, tier]);
 
   const clickSquare = (sq: number) => {
     if (busy || result) return;
@@ -347,7 +426,7 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
     // Tap 2: choose where it goes. Tapping another square changes the choice.
     if (dest !== sq) {
       setDest(sq);
-      setMsg("Tap the same square again to confirm your move.");
+      setMsg("Confirm with double-tap.");
       return;
     }
     // Tap 3: the same square again confirms the move.
@@ -356,16 +435,20 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
     const next = applyMove(g, m);
     const lost = lostPieces(g.board, next.board, "Black");
     if (lost.length > 0) setTakenByYou((l) => [...l, ...lost]);
-    put(next);
+    const step = diseaseStep(g, m, next, "White");
+    put(step.game);
     setLast((p) => ({ move: m, n: (p?.n ?? 0) + 1 }));
     setSelected(null);
     setDest(null);
-    if (!settle(next)) {
-      setMsg(
-        inCheck(next.board, "Black")
-          ? `Check! ${persona.name} must answer.`
-          : "...",
-      );
+    if (step.over) return;
+    if (!settle(step.game)) {
+      if (step.game === next) {
+        setMsg(
+          inCheck(next.board, "Black")
+            ? `Check! ${bossName} must answer.`
+            : "...",
+        );
+      }
       botTurn();
     }
   };
@@ -383,17 +466,21 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
       // Subao Ve itself is not listed; the shield total shows it instead.
       shieldRef.current += sp.shield;
       setShield(shieldRef.current);
-      setMsg(`You cast Subao Ve. Your shield has power ${shieldRef.current}.`);
-      announce("Subao Ve", `You \u00b7 shield power ${shieldRef.current}`);
+      announce("Subao Ve", `You: shield power ${shieldRef.current}`);
+      setMsg(`Subao Ve shield: power ${shieldRef.current}.`);
       return;
     }
     if (!sp.def) return;
-    const cast = castSpell(g, "White", sp.def, "You", Math.random, "his");
+    const cast = castSpell(g, "White", sp.def, "You", Math.random, "his", diseaseRef.current);
     setCasts((l) => [...l, { who: "White", name: sp.name, landed: true }]);
-    announce(sp.name, `You \u00b7 ${cast.text}`);
+    if (cast.diseased) {
+      diseaseRef.current = cast.diseased;
+      setDiseased(cast.diseased);
+    }
     put(cast.game);
     playFx(g.board, cast.game.board, cast.touched);
-    setMsg(cast.text);
+    announce(sp.def.name, "You: landed");
+    setMsg("Your spell landed!");
     if (cast.checkWin) {
       spellCheckEnd("White");
       return;
@@ -405,13 +492,13 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
 
   // Let the final position sink in before the picture comes up.
   useEffect(() => {
-    if (result === null || art === null) {
+    if (result === null || (art === null && fight?.scene === undefined)) {
       setEndShown(false);
       return;
     }
     const id = window.setTimeout(() => setEndShown(true), 1600);
     return () => window.clearTimeout(id);
-  }, [result, art]);
+  }, [result, art, fight?.scene]);
 
   const resign = () => {
     if (busy || result) return;
@@ -419,7 +506,7 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
     timers.current = [];
     setResigned(true);
     setResult("lost");
-    setMsg(`You resigned. ${persona.name} wins this time.`);
+    setMsg(`You resigned. ${bossName} wins this time.`);
   };
 
   const again = () => {
@@ -428,7 +515,11 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
     setEndShown(false);
     for (const t of timers.current) window.clearTimeout(t);
     timers.current = [];
-    memRef.current = newMemory();
+    memsRef.current = bots.map(() => newMemory());
+    botTurnNo.current = 0;
+    diseaseRef.current = [];
+    setDiseased([]);
+    setBanner(null);
     shieldRef.current = 0;
     setShield(0);
     put(newGame());
@@ -442,10 +533,9 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
     setUsed(spells.map(() => false));
     setCastThisTurn(false);
     setCasts([]);
-    setBanner(null);
     setTakenByYou([]);
     setTakenByBoss([]);
-    setMsg(`${persona.name} sits across the board. You are White. Your move.`);
+    setMsg(`${bossName} sits across the board. You are White. Your move.`);
   };
 
   let sceneId: BossSceneId | null = null;
@@ -494,13 +584,13 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
   const panelSpells: PanelSpell[] = spells.flatMap((sp, i) => {
     if (used[i]) return [];
     const noTarget =
-      sp.def !== undefined && !hasEffect(game.board, "White", sp.def);
+      sp.def !== undefined && !hasEffect(game.board, "White", sp.def, diseased);
     return [
       {
         index: i,
-        name: sp.name,
-        tierName: TIER_NAMES[sp.tier],
-        blurb: sp.blurb,
+        name: sp.hidden ?? sp.name,
+        tierName: sp.hidden ? "Mystery" : TIER_NAMES[sp.tier],
+        blurb: sp.hidden ? "You will not know what it is until you cast it" : sp.blurb,
         disabled: busy || result !== null || castThisTurn || noTarget,
         hint: noTarget ? "Nothing to aim at right now" : undefined,
       },
@@ -509,6 +599,7 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
 
   const targets =
     selected !== null ? legalFrom(game, selected).map((m) => m.to) : [];
+  const diseaseMarks = new Map(diseased.map((d) => [d.square, d.spreads]));
   const cell = boardPx / 8;
   const rows: number[] = [];
   for (let r = 7; r >= 0; r--) rows.push(r);
@@ -521,7 +612,7 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
     >
       <div className="mx-auto flex w-full max-w-[520px] flex-col gap-3">
         <h2 className="text-lg font-display font-semibold">
-          {persona.name} <span className="text-muted-foreground">(Easy)</span>
+          {bossName} <span className="text-muted-foreground">({tier.name})</span>
         </h2>
         <div
           className="rounded-lg bg-muted px-3 py-2 text-sm"
@@ -535,7 +626,6 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
           className="relative aspect-square w-full"
           data-ocid="quest.boss_fight.board"
         >
-          <QuestSpellBanner banner={banner} />
           <div className="grid h-full w-full grid-cols-8 overflow-hidden rounded-md border border-border">
             {rows.flatMap((r) =>
               [0, 1, 2, 3, 4, 5, 6, 7].map((f) => {
@@ -566,6 +656,14 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
                           color={Team[p.c]}
                         />
                       </span>
+                    )}
+                    {p && p.t === "Pawn" && p.c === "Black" && fight?.pawnSkin === "officer" && (
+                      <span className={`absolute inset-[6%]${hidden.includes(sq) ? " invisible" : ""}`}>
+                        <OfficerCap />
+                      </span>
+                    )}
+                    {p && diseaseMarks.has(sq) && (
+                      <QuestDiseaseMark spreads={diseaseMarks.get(sq) === true} />
                     )}
                     {isTarget && (
                       <span
@@ -657,10 +755,11 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
                 )}
               </div>
             ))}
+          <QuestSpellBanner banner={banner} />
         </div>
         <QuestBossPanel
-          bossName={persona.name}
-          bossSprite={`bot-${art ?? "peon"}`}
+          bossName={bossName}
+          bossSprite={fight?.sprite ?? `bot-${art ?? "peon"}`}
           casts={casts}
           shield={shield}
           spells={panelSpells}
@@ -673,7 +772,7 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
         />
         {result === null && (
           <div className="flex gap-2">
-            {art !== null && (
+            {(art !== null || fight !== undefined) && (
               <button
                 type="button"
                 onClick={resign}
@@ -725,6 +824,7 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
           </div>
         )}
       </div>
+      {fight?.scene && sceneId !== null && fight.scene(sceneId, sceneButtons)}
       {art !== null && sceneId !== null && (
         <QuestBossScene boss={art} scene={sceneId} buttons={sceneButtons} />
       )}

@@ -24,7 +24,7 @@ export const REALMS: Realm[] = [
     id: 2,
     enterLabel: "The Chase",
     lockedLabel: "The Chase",
-    playable: false,
+    playable: true,
   },
 ];
 

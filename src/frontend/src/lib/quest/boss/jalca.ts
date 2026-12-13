@@ -18,9 +18,12 @@ import {
   materialOf,
   other,
 } from "./chess";
+import { type Diseased, hexTargets, infect, isDiseaseSpell } from "./disease";
 
 export interface Persona {
   name: string;
+  /** Favours the five Hex disease spells (the Rat King). */
+  hex?: boolean;
   /** His first-choice killing spell, if he has one. */
   kill: string | null;
   /** His own summon. */
@@ -38,18 +41,35 @@ export const BOSS_PERSONAS: Persona[] = [
   { name: "Jalca Unchained", kill: null, summon: "Anne Boleyn", unchained: true },
 ];
 
+/** The Rat King of Stage 2: plays like Jalca Unchained and loves disease. */
+export const RAT_KING: Persona = {
+  name: "Rat King",
+  kill: null,
+  summon: "Anne Boleyn",
+  unchained: true,
+  hex: true,
+};
+
 export function personaForLevel(level: number): Persona {
   return BOSS_PERSONAS[Math.max(0, Math.min(5, level - 1))];
 }
 
-/** The Easy tier, as in the backend table. */
-export const EASY = {
-  maxSummon: 2,
-  maxNecro: 2,
-  levelHi: 2,
-  every: 3,
-  cutoff: 5,
-} as const;
+/** Spell rhythm and limits of a difficulty tier, as in the backend table. */
+export interface TierDef {
+  name: string;
+  maxSummon: number;
+  maxNecro: number;
+  levelHi: number;
+  every: number;
+  cutoff: number;
+}
+
+export const TIERS = {
+  easy: { name: "Easy", maxSummon: 2, maxNecro: 2, levelHi: 2, every: 3, cutoff: 5 },
+  tricky: { name: "Tricky", maxSummon: 5, maxNecro: 5, levelHi: 3, every: 3, cutoff: 10 },
+} as const satisfies Record<string, TierDef>;
+export type TierKey = keyof typeof TIERS;
+export const EASY: TierDef = TIERS.easy;
 
 type Effect =
   | { k: "pawns"; n: number }
@@ -57,12 +77,13 @@ type Effect =
   | { k: "piece"; t: PT }
   | { k: "rooksAll" }
   | { k: "queenToKnight" }
-  | { k: "summon"; t: PT };
+  | { k: "summon"; t: PT }
+  | { k: "disease"; name: string };
 
 export interface SpellDef {
   name: string;
-  kind: "kill" | "summon";
-  /** 1 Basic, 2 Skilled, 3 Advanced, 4 Mastery. */
+  kind: "kill" | "summon" | "hex";
+  /** 1 Basic, 2 Skilled, 3 Advanced, 4 Mastery, 5 OP. */
   level: number;
   effect: Effect;
   /** What the spell does, in a few words, for the message line. */
@@ -86,6 +107,11 @@ export const SPELLS: SpellDef[] = [
   { name: "Lazarus", kind: "summon", level: 2, effect: { k: "summon", t: "Bishop" }, says: "summons a bishop" },
   { name: "Cuoclot Sac Wonmuc Rook", kind: "summon", level: 3, effect: { k: "summon", t: "Rook" }, says: "summons a rook" },
   { name: "Anne Boleyn", kind: "summon", level: 4, effect: { k: "summon", t: "Queen" }, says: "summons a queen" },
+  { name: "Be Ben", kind: "hex", level: 1, effect: { k: "disease", name: "Be Ben" }, says: "gives a disease to one of {their} pawns" },
+  { name: "Rat Ben", kind: "hex", level: 2, effect: { k: "disease", name: "Rat Ben" }, says: "gives a disease to one of {their} knights or bishops" },
+  { name: "Be Neyum Ben", kind: "hex", level: 3, effect: { k: "disease", name: "Be Neyum Ben" }, says: "gives a disease to one of {their} rooks" },
+  { name: "Rat Neyum Ben", kind: "hex", level: 4, effect: { k: "disease", name: "Rat Neyum Ben" }, says: "gives a disease to {their} queen" },
+  { name: "Be Hoaitoo", kind: "hex", level: 5, effect: { k: "disease", name: "Be Hoaitoo" }, says: "gives a spreading gangrene to one of {their} pieces" },
 ];
 
 /** The closest-to-centre order the backend uses to place summoned pieces. */
@@ -116,7 +142,12 @@ function summonSquare(board: Board, team: Color, t: PT): number {
   return -1;
 }
 
-export function hasEffect(board: Board, team: Color, s: SpellDef): boolean {
+export function hasEffect(
+  board: Board,
+  team: Color,
+  s: SpellDef,
+  diseased: Diseased[] = [],
+): boolean {
   const foe = other(team);
   const e = s.effect;
   switch (e.k) {
@@ -131,6 +162,8 @@ export function hasEffect(board: Board, team: Color, s: SpellDef): boolean {
       return count(board, foe, "Queen") > 0;
     case "summon":
       return summonSquare(board, team, e.t) >= 0;
+    case "disease":
+      return hexTargets(board, diseased, team, e.name).length > 0;
   }
 }
 
@@ -146,9 +179,14 @@ export function newMemory(): BotMemory {
 }
 
 /** Does his rhythm call for a spell on this turn? */
-export function spellDue(mem: BotMemory, board: Board, team: Color): boolean {
-  if (mem.turns < 2 || mem.turns % EASY.every !== 0) return false;
-  return materialOf(board, team) < materialOf(board, other(team)) + EASY.cutoff;
+export function spellDue(
+  mem: BotMemory,
+  board: Board,
+  team: Color,
+  tier: TierDef = EASY,
+): boolean {
+  if (mem.turns < 2 || mem.turns % tier.every !== 0) return false;
+  return materialOf(board, team) < materialOf(board, other(team)) + tier.cutoff;
 }
 
 /** Pick this turn's spell (the backend's pickForTier at the Easy tier). */
@@ -158,9 +196,12 @@ export function pickSpell(
   p: Persona,
   mem: BotMemory,
   rnd: () => number,
+  tier: TierDef = EASY,
+  diseased: Diseased[] = [],
 ): SpellDef | null {
-  const hi = p.unchained ? 4 : EASY.levelHi;
-  const isSig = (name: string) => name === p.summon || p.kill === name;
+  const hi = p.unchained ? 4 : tier.levelHi;
+  const isSig = (name: string) =>
+    name === p.summon || p.kill === name || (p.hex === true && isDiseaseSpell(name));
   const summons: SpellDef[] = [];
   const kills: SpellDef[] = [];
   for (const s of SPELLS) {
@@ -170,10 +211,12 @@ export function pickSpell(
     const locked =
       (p.name === "Peon Jalca" && s.name === "Bendika") ||
       (p.name === "Juggernaut Jalca" && s.name === "Mayban Dadoy Tron");
-    if ((s.level <= hi || sig) && !locked && hasEffect(board, team, s)) {
+    // Only the Rat King casts the Hex spells.
+    const hexOk = s.kind !== "hex" || p.hex === true;
+    if (hexOk && (s.level <= hi || sig) && !locked && hasEffect(board, team, s, diseased)) {
       if (s.kind === "summon") {
-        if (mem.summonsCast < EASY.maxSummon) summons.push(s);
-      } else if (mem.killsCast < EASY.maxNecro) kills.push(s);
+        if (mem.summonsCast < tier.maxSummon) summons.push(s);
+      } else if (mem.killsCast < tier.maxNecro) kills.push(s);
     }
   }
   const killFirst = rnd() < 0.5;
@@ -214,6 +257,8 @@ export interface CastResult {
   /** True when the spell left the other king in check: the caster wins. */
   checkWin: boolean;
   game: Game;
+  /** The diseased pieces after the cast (Hex spells only). */
+  diseased?: Diseased[];
   /** One line for the message box. */
   text: string;
   /** Squares that changed, for a short flash on the board. */
@@ -228,6 +273,7 @@ export function castSpell(
   who: string,
   rnd: () => number,
   their = "your",
+  diseased: Diseased[] = [],
 ): CastResult {
   const board = g.board.slice();
   const foe = other(team);
@@ -273,6 +319,17 @@ export function castSpell(
       if (myKing >= 0 && knightHits(sq, myKing)) board[sq] = null;
       touched.push(sq);
     }
+  } else if (e.k === "disease") {
+    const r = infect(board, diseased, team, e.name, rnd);
+    const verbH = who === "You" ? "cast" : "casts";
+    if (r.square !== null) touched.push(r.square);
+    return {
+      game: { ...g, ep: null },
+      diseased: r.items,
+      text: `${who} ${verbH} ${s.name}: it ${s.says.replace("{their}", their)}.`,
+      touched,
+      checkWin: false,
+    };
   } else {
     const sq = summonSquare(board, team, e.t);
     if (sq >= 0) {

@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { DiseaseMark } from "./DiseaseMark";
 import {
   BallsColourFamily,
   type BurnAndPlayResult,
@@ -1350,23 +1351,7 @@ export function Chessboard({
                   )}
                   {/* Hex disease: a green tile under a Be Hoaitoo carrier, and
                       green stink lines rising from any diseased piece. */}
-                  {sick?.spreads && (
-                    <span
-                      className="sq-disease-tile absolute inset-0 pointer-events-none"
-                      aria-hidden="true"
-                    />
-                  )}
-                  {sick && (
-                    <svg
-                      className="sq-disease-stink absolute inset-0 h-full w-full pointer-events-none z-20"
-                      viewBox="0 0 100 100"
-                      aria-hidden="true"
-                    >
-                      <path className="sq-stink-a" d="M30 90 q-8 -10 0 -20 q8 -10 0 -20 q-8 -10 0 -20" />
-                      <path className="sq-stink-b" d="M50 92 q8 -10 0 -20 q-8 -10 0 -20 q8 -10 0 -20" />
-                      <path className="sq-stink-c" d="M70 90 q-8 -10 0 -20 q8 -10 0 -20 q-8 -10 0 -20" />
-                    </svg>
-                  )}
+                  {sick && <DiseaseMark spreads={sick.spreads} />}
                   {/* Selection highlight ring (source square only) */}
                   {isSelected && (
                     <span
