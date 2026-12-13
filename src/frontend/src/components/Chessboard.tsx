@@ -129,6 +129,9 @@ export interface ChessboardProps {
    * legal-move highlighting and no explosive 'X' markers render. The page
    * task passes this once the spell state is wired into the frontend. */
   spellContext?: SpellContext;
+  /** Pieces carrying a Hex disease: green stink lines on their square, plus
+   * a green tile when `spreads` (the Be Hoaitoo carrier). */
+  diseasedPieces?: { square: number; spreads: boolean }[];
   /** Whether a move call is currently in flight. While true the board's
    * interaction gate returns false so a further square tap is ignored until
    * the move resolves (success or failure). */
@@ -235,6 +238,7 @@ export function Chessboard({
   animation = null,
   openingName = null,
   spellContext,
+  diseasedPieces = [],
   lastBurnAndPlay = null,
   kingAura = false,
   movePending = false,
@@ -1245,6 +1249,7 @@ export function Chessboard({
               const isLegalMove = legalMoveSet.has(square);
               const isExplosive = visibleExplosiveSquares.has(square);
               const isBlocked = visibleBlockedSquares.has(square);
+              const sick = diseasedPieces.find((d) => d.square === square);
               const isLastMove = lastMoveSquares.has(square);
               const isCheck = checkSquare !== null && checkSquare === square;
               const isOwnPiece =
@@ -1342,6 +1347,25 @@ export function Chessboard({
                     >
                       X
                     </span>
+                  )}
+                  {/* Hex disease: a green tile under a Be Hoaitoo carrier, and
+                      green stink lines rising from any diseased piece. */}
+                  {sick?.spreads && (
+                    <span
+                      className="sq-disease-tile absolute inset-0 pointer-events-none"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {sick && (
+                    <svg
+                      className="sq-disease-stink absolute inset-0 h-full w-full pointer-events-none z-20"
+                      viewBox="0 0 100 100"
+                      aria-hidden="true"
+                    >
+                      <path className="sq-stink-a" d="M30 90 q-8 -10 0 -20 q8 -10 0 -20 q-8 -10 0 -20" />
+                      <path className="sq-stink-b" d="M50 92 q8 -10 0 -20 q-8 -10 0 -20 q8 -10 0 -20" />
+                      <path className="sq-stink-c" d="M70 90 q-8 -10 0 -20 q8 -10 0 -20 q-8 -10 0 -20" />
+                    </svg>
                   )}
                   {/* Selection highlight ring (source square only) */}
                   {isSelected && (

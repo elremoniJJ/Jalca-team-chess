@@ -95,6 +95,7 @@ import { useShieldResolutionSnapshot } from "../hooks/use-shield-resolution-snap
 import { useSoundEffects } from "../hooks/use-sound-effects";
 import { usePieceVoices } from "../hooks/use-piece-voices";
 import { useSpellBoardState } from "../hooks/use-spell-board-state";
+import { useDiseasedPieces } from "../hooks/use-diseased-pieces";
 import { useCastVote } from "../hooks/use-voting";
 import { useBotSlain } from "../hooks/use-bot-slain";
 import { getActor, useActorState } from "../lib/backend-actor";
@@ -437,6 +438,7 @@ function GameRoute() {
   // are disabled for the current game, spellContext is undefined and standard
   // legal-move highlighting applies.
   const { spellContext } = useSpellBoardState();
+  const diseasedPieces = useDiseasedPieces();
 
   // Burn-and-play result — polls getShieldResolutionSnapshot() every 1500ms
   // (matching useBurnState / useGameState). The snapshot carries the shield
@@ -2079,6 +2081,7 @@ function GameRoute() {
                       turn={turn}
                       moveMaker={moveMaker}
                       currentPlayer={currentPlayer}
+                      diseasedPieces={replaying ? [] : diseasedPieces}
                       onMove={handleMove}
                       orientation={orientation}
                       lastMove={replaying ? null : lastMove}

@@ -43,6 +43,7 @@ import {
 import { MedievalPiece } from "./MedievalPieces";
 import { MoveTrail } from "./MoveTrail";
 import { type CastEntry, type PanelSpell, QuestBossPanel } from "./QuestBossPanel";
+import { type QuestBanner, QuestSpellBanner } from "./QuestSpellBanner";
 import { QuestBossScene, type BossSceneButton } from "./QuestBossScene";
 import { bossArtFor, type BossSceneId } from "../lib/quest/boss-art";
 
@@ -121,6 +122,12 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
   const [used, setUsed] = useState<boolean[]>(() => spells.map(() => false));
   const [castThisTurn, setCastThisTurn] = useState(false);
   const [casts, setCasts] = useState<CastEntry[]>([]);
+  const [banner, setBanner] = useState<QuestBanner | null>(null);
+  const bannerId = useRef(0);
+  const announce = (name: string, sub: string) => {
+    bannerId.current += 1;
+    setBanner({ id: bannerId.current, name, sub });
+  };
   const [takenByYou, setTakenByYou] = useState<Pc[]>([]);
   const [takenByBoss, setTakenByBoss] = useState<Pc[]>([]);
   const [fx, setFx] = useState<FxEntry[]>([]);
@@ -280,6 +287,7 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
             setShield(hit.shield);
             if (!hit.fires) {
               setCasts((l) => [...l, { who: "Black", name: spell.name, landed: false }]);
+              announce(spell.name, `${persona.name} \u00b7 stopped by your Subao Ve`);
               setMsg(
                 `${persona.name} casts ${spell.name}, but your Subao Ve stops it.` +
                   (hit.shield > 0
@@ -292,6 +300,7 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
           }
           const cast = castSpell(g, "Black", spell, persona.name, Math.random);
           setCasts((l) => [...l, { who: "Black", name: spell.name, landed: true }]);
+          announce(spell.name, `${persona.name} \u00b7 ${cast.text}`);
           put(cast.game);
           playFx(g.board, cast.game.board, cast.touched);
           setMsg(cast.text);
@@ -375,11 +384,13 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
       shieldRef.current += sp.shield;
       setShield(shieldRef.current);
       setMsg(`You cast Subao Ve. Your shield has power ${shieldRef.current}.`);
+      announce("Subao Ve", `You \u00b7 shield power ${shieldRef.current}`);
       return;
     }
     if (!sp.def) return;
     const cast = castSpell(g, "White", sp.def, "You", Math.random, "his");
     setCasts((l) => [...l, { who: "White", name: sp.name, landed: true }]);
+    announce(sp.name, `You \u00b7 ${cast.text}`);
     put(cast.game);
     playFx(g.board, cast.game.board, cast.touched);
     setMsg(cast.text);
@@ -431,6 +442,7 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
     setUsed(spells.map(() => false));
     setCastThisTurn(false);
     setCasts([]);
+    setBanner(null);
     setTakenByYou([]);
     setTakenByBoss([]);
     setMsg(`${persona.name} sits across the board. You are White. Your move.`);
@@ -523,6 +535,7 @@ export function QuestBoss({ level, held, onWin, onLeave }: QuestBossProps) {
           className="relative aspect-square w-full"
           data-ocid="quest.boss_fight.board"
         >
+          <QuestSpellBanner banner={banner} />
           <div className="grid h-full w-full grid-cols-8 overflow-hidden rounded-md border border-border">
             {rows.flatMap((r) =>
               [0, 1, 2, 3, 4, 5, 6, 7].map((f) => {

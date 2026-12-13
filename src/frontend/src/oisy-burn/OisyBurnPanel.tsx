@@ -91,6 +91,16 @@ function spellImageFor(spellName: string | null | undefined): string | null {
       return "/assets/spells/thayma.png";
     case "Hipsy Titam":
       return "/assets/spells/hipsy-titam.png";
+    case "Be Ben":
+      return "/assets/spells/be-ben.png";
+    case "Rat Ben":
+      return "/assets/spells/rat-ben.png";
+    case "Be Neyum Ben":
+      return "/assets/spells/be-neyum-ben.png";
+    case "Rat Neyum Ben":
+      return "/assets/spells/rat-neyum-ben.png";
+    case "Be Hoaitoo":
+      return "/assets/spells/be-hoaitoo.png";
     default:
       return null;
   }

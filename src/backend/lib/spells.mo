@@ -339,6 +339,66 @@ module {
         magicCategory = ?#Conjuring;
         level = ?#Advanced;
       },
+      {
+        id = 34;
+        name = "Be Ben";
+        meaning = "Diseased";
+        spell = "Gives a disease to a random enemy Pawn. Green stink lines rise from it, and it is removed from the board after its owner has made 3 more moves.";
+        category = #Minor;
+        dropChance = 10;
+        complexity = #Moderate;
+        nftEligible = true;
+        magicCategory = ?#Hex;
+        level = ?#Basic;
+      },
+      {
+        id = 35;
+        name = "Rat Ben";
+        meaning = "Very diseased";
+        spell = "Gives a disease to a random enemy Knight or Bishop. Green stink lines rise from it, and it is removed from the board after its owner has made 3 more moves.";
+        category = #Minor;
+        dropChance = 10;
+        complexity = #Moderate;
+        nftEligible = true;
+        magicCategory = ?#Hex;
+        level = ?#Skilled;
+      },
+      {
+        id = 36;
+        name = "Be Neyum Ben";
+        meaning = "Infected";
+        spell = "Gives a disease to a random enemy Rook. Green stink lines rise from it, and it is removed from the board after its owner has made 3 more moves.";
+        category = #Minor;
+        dropChance = 10;
+        complexity = #Moderate;
+        nftEligible = true;
+        magicCategory = ?#Hex;
+        level = ?#Advanced;
+      },
+      {
+        id = 37;
+        name = "Rat Neyum Ben";
+        meaning = "Very infected";
+        spell = "Gives a disease to an enemy Queen. Green stink lines rise from it, and it is removed from the board after its owner has made 3 more moves.";
+        category = #Minor;
+        dropChance = 10;
+        complexity = #Moderate;
+        nftEligible = true;
+        magicCategory = ?#Hex;
+        level = ?#Mastery;
+      },
+      {
+        id = 38;
+        name = "Be Hoaitoo";
+        meaning = "Gangrenous";
+        spell = "Gives a disease to any random enemy piece except the King. After its owner has made 3 more moves it dies and infects every piece standing next to it, friend or foe, except Kings. Its square is marked with a green tile as well as stink lines. Infected neighbours die after 3 moves of their own owner, and their death does not spread further. Beware: the infection can reach your own pieces.";
+        category = #Minor;
+        dropChance = 10;
+        complexity = #Moderate;
+        nftEligible = true;
+        magicCategory = ?#Hex;
+        level = ?#OP;
+      },
     ];
     balls = [
       {

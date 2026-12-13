@@ -10,6 +10,8 @@ import BoardFrames "../lib/board-frames";
 import InvTypes "../types/spell-inventory";
 import SpellInventory "../lib/spell-inventory";
 import Spells "../lib/spells";
+import DiseaseTypes "../types/disease";
+import Disease "../lib/disease";
 
 mixin (
   shieldResolutionStore : Types.ShieldResolutionStore,
@@ -23,6 +25,7 @@ mixin (
   rosterBindings : ChessGameTypes.RosterBindingStore,
   spellInventoryStore : InvTypes.SpellInventoryStore,
   guestSpells : InvTypes.GuestSpellStore,
+  diseaseStore : DiseaseTypes.DiseaseStore,
 ) {
   // Burn-in-progress guard: true while a burnAndPlay is mid-flight (between
   // the guard set and its clear). Prevents a second concurrent burnAndPlay
@@ -42,9 +45,25 @@ mixin (
   // immediately as a win for the caster via the concludeBySpellCheck callback.
   // After an accepted cast: record the board position, then conclude the game
   // when the spell won it or left insufficient material.
+  // A Hex disease spell needs a piece to infect. Checked BEFORE anything is
+  // burned, so a cast with no valid target is refused and the spell is kept.
+  func diseaseRefusal(spellName : Text) : ?Text {
+    if (Disease.isDiseaseSpell(spellName) and not Disease.hasTarget(gameState.board, diseaseStore.items, gameState.currentTurn, spellName)) {
+      ?("No enemy piece can catch " # spellName # " right now");
+    } else { null };
+  };
+
   func finishBurn(result : Types.BurnAndPlayResult2) : async () {
       switch (result) {
         case (#ok({ burn })) {
+          // A Hex disease that got through the shield infects a random piece.
+          if (Disease.isDiseaseSpell(burn.spellName)) {
+            let fired = switch (burn.resolution) { case (?x) x.firesOnBoard; case null false };
+            if (fired) {
+              let infected = Disease.infect(gameState.board, diseaseStore.items, burn.team, burn.spellName);
+              diseaseStore.items := infected.items;
+            };
+          };
           BoardFrames.addSpell(boardFrames, gameState.board, BoardFrames.teamName(burn.team), burn.spellName, switch (burn.resolution) { case (?x) x.firesOnBoard; case null true });
           switch (burn.spellCheckWin) {
             case (?winner) {
@@ -109,6 +128,10 @@ mixin (
     let kind = switch (spellKindFor(item.spellName)) {
       case (?k) k;
       case null { return #err("Unknown spell") };
+    };
+    switch (diseaseRefusal(item.spellName)) {
+      case (?message) { return #err(message) };
+      case null {};
     };
     let request : Types.BurnAndPlayRequest = {
       tokenId = item.id;
@@ -179,6 +202,10 @@ mixin (
     };
     burnInProgress := true;
     try {
+      switch (diseaseRefusal(request.spellName)) {
+        case (?message) { return #err(message) };
+        case null {};
+      };
       let result = await ShieldResolution.burnAndPlay(
         shieldResolutionStore,
         burnStore,

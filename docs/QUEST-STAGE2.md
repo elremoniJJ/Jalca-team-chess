@@ -448,3 +448,11 @@ A haze appears, and the player finds himself back in the same place where the Kh
 
 *Choosing the portal, the player walks then stands in front of a swirling goo. This will take the player to the black screen, which contains the stage names, and the player has unlocked stage: Krasue and friends
 ```
+
+## Addendum 2026-12-12: Hex disease spells and the Rat-King
+
+Five new Hex spells exist in the arena (Be Ben, Rat Ben, Be Neyum Ben, Rat Neyum Ben, Be Hoaitoo): a disease marks an enemy piece, which dies after its owner has made 3 more moves. Be Hoaitoo's carrier also infects every piece around it when it dies (own pieces included, kings never).
+
+For Quest mode:
+- Rat tails picked up in the sewers give these spells far more often than the normal spell odds; the Rat-King (section 1.2) also likes to cast them.
+- The Quest chess engine is separate from the arena backend, so the same rules must be re-implemented in the Quest chess code (`lib/quest/boss/chess.ts` and `jalca.ts`) when section 1 is built.

@@ -26,6 +26,11 @@ const SPELL_TYPE_LEVEL: Record<string, string> = {
   "Hairy Balls": "Hex · Skilled",
   "Veiny Balls": "Hex · Advanced",
   "Shiny Balls": "Hex · Basic",
+  "Be Ben": "Hex · Basic",
+  "Rat Ben": "Hex · Skilled",
+  "Be Neyum Ben": "Hex · Advanced",
+  "Rat Neyum Ben": "Hex · Mastery",
+  "Be Hoaitoo": "Hex · OP",
 };
 
 export function spellTypeLevel(spellName: string): string | null {

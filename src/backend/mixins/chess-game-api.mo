@@ -41,6 +41,8 @@ import PrizeTypes "../types/prize";
 import Prize "../lib/prize";
 import PrizeClaimTypes "../types/prize-claim";
 import InvTypes "../types/spell-inventory";
+import DiseaseTypes "../types/disease";
+import Disease "../lib/disease";
 
 mixin (
   gameState : Types.GameState,
@@ -70,6 +72,7 @@ mixin (
   boardFrames : FrameTypes.FrameStore,
   spellInventoryStore : InvTypes.SpellInventoryStore,
   guestSpells : InvTypes.GuestSpellStore,
+  diseaseStore : DiseaseTypes.DiseaseStore,
 ) {
   // Re-entry guard: true while a startNewGame is mid-flight (between the
   // caller's gate check and startNewGame's commit). Prevents a second
@@ -573,6 +576,7 @@ mixin (
     // Conu Bungno explosive traps) is scoped to a single game and must not
     // carry over from the previous one.
     gameState.spellBoardState := SpellState.emptySpellBoardState();
+    diseaseStore.items := [];
     // Reset the per-game turn counter for every player at new-game start,
     // alongside the other per-game resets. turnsThisGame counts real turns
     // taken this game and drives the fair Move_Maker selection; it must not
@@ -2656,6 +2660,42 @@ mixin (
     // whole game.
     ShieldResolution.clearBurnAndPlayForNewTurn(shieldResolutionStore);
 
+    // Hex diseases: the diseased pieces follow their moves, count one move for
+    // their owner and die on the third (carriers of Be Hoaitoo infect their
+    // neighbours first). Runs right after the turn flip, with no await in
+    // between, and before the end-of-game checks below.
+    var diseaseWinner : ?Types.Team = null;
+    if (diseaseStore.items.size() > 0) {
+      let castledRook : ?(Nat, Nat) =
+        if (isCastling) {
+          let rk = ChessGame.rank(move.fromSquare);
+          if (ChessGame.file(move.toSquare) > ChessGame.file(move.fromSquare)) {
+            ?(ChessGame.square(7, rk), ChessGame.square(5, rk));
+          } else {
+            ?(ChessGame.square(0, rk), ChessGame.square(3, rk));
+          };
+        } else { null };
+      let enPassantSquare : ?Nat =
+        if (isEnPassant) {
+          ?ChessGame.square(ChessGame.file(move.toSquare), ChessGame.rank(move.fromSquare));
+        } else { null };
+      let outcome = Disease.afterMove(
+        gameState.board,
+        diseaseStore.items,
+        team,
+        move.fromSquare,
+        move.toSquare,
+        enPassantSquare,
+        castledRook,
+      );
+      diseaseStore.items := outcome.items;
+      if (outcome.died.size() > 0) {
+        gameState.board := outcome.board;
+        BoardFrames.addSpell(boardFrames, outcome.board, "Disease", "Disease", true);
+        if (outcome.moverKingExposed) { diseaseWinner := ?nextTeam };
+      };
+    };
+
     // Exercise create call — fires on EVERY capture and en-passant
     // (regardless of recorder state). Castling and check no longer generate
     // exercise challenges — only captures and en-passant do. The trigger
@@ -2797,25 +2837,35 @@ mixin (
     // Blocked squares are not legal escapes, so the blocked-aware variants are
     // used here too. These triggers run AFTER the atomic turn-flip block: they
     // await, and no await may sit between validation and the turn flip.
-    if (ChessGame.isCheckmateWithBlocked(
-      gameState.board,
-      nextTeam,
-      gameState.spellBoardState.blockedSquares,
-    )) {
-      // The moving team wins. A human checkmating a Jalca bot earns its icon.
-      recordBotSlain(principal, team);
-      await triggerCelebration(team, now);
-    } else if (ChessGame.isStalemateWithBlocked(
-      gameState.board,
-      nextTeam,
-      gameState.spellBoardState.blockedSquares,
-    )) {
-      // Stalemate — draw.
-      await triggerDraw(now, #Stalemate);
-    } else if (ChessGame.isInsufficientMaterial(gameState.board)) {
-      // Insufficient material — draw. Checked alongside the stalemate check so
-      // the draw fires on the capture that leaves insufficient material.
-      await triggerDraw(now, #InsufficientMaterial);
+    switch (diseaseWinner) {
+      case (?w) {
+        // A death by disease left the mover's own king in check: the other
+        // team wins, as when a spell leaves a king in check.
+        await concludeBySpellCheck(w, "Disease", now);
+      };
+      case null {
+      if (ChessGame.isCheckmateWithBlocked(
+        gameState.board,
+        nextTeam,
+        gameState.spellBoardState.blockedSquares,
+      )) {
+        // The moving team wins. A human checkmating a Jalca bot earns its icon.
+        recordBotSlain(principal, team);
+        await triggerCelebration(team, now);
+      } else if (ChessGame.isStalemateWithBlocked(
+        gameState.board,
+        nextTeam,
+        gameState.spellBoardState.blockedSquares,
+      )) {
+        // Stalemate — draw.
+        await triggerDraw(now, #Stalemate);
+      } else if (ChessGame.isInsufficientMaterial(gameState.board)) {
+        // Insufficient material — draw. Checked alongside the stalemate check so
+        // the draw fires on the capture that leaves insufficient material.
+        await triggerDraw(now, #InsufficientMaterial);
+      };
+
+      };
     };
 
     #ok({ ChessGame.toSnapshot(gameState, playersArray(), now) with openingMoveCount = recorder.openingMoveCount });

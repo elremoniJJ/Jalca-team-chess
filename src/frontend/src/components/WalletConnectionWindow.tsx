@@ -251,6 +251,16 @@ export function spellImageFor(spellName: string | null | undefined): string | nu
       return "/assets/spells/thayma.png";
     case "Hipsy Titam":
       return "/assets/spells/hipsy-titam.png";
+    case "Be Ben":
+      return "/assets/spells/be-ben.png";
+    case "Rat Ben":
+      return "/assets/spells/rat-ben.png";
+    case "Be Neyum Ben":
+      return "/assets/spells/be-neyum-ben.png";
+    case "Rat Neyum Ben":
+      return "/assets/spells/rat-neyum-ben.png";
+    case "Be Hoaitoo":
+      return "/assets/spells/be-hoaitoo.png";
     default:
       return null;
   }
@@ -413,7 +423,32 @@ function SpellRow({ spell, index }: { spell: SpellEntry; index: number }) {
           loading="lazy"
           className="size-10 shrink-0 rounded-md border border-border bg-muted/40 object-contain p-0.5"
         />
-      ) : null}
+      ) : (
+        // No picture yet: a same-sized placeholder tile keeps the rows lined
+        // up, so a spell without art never reads like a heading.
+        <span
+          aria-hidden="true"
+          data-ocid={`spell_table.placeholder.${index + 1}`}
+          className="flex size-10 shrink-0 items-center justify-center rounded-md border border-dashed border-border bg-muted/30 text-muted-foreground"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M5 19 L15 9" />
+            <path d="M15 9 l2 -2" />
+            <path d="M18 3 v4 M16 5 h4" />
+            <path d="M6 6 v2 M5 7 h2" />
+            <path d="M19 14 v3 M17.5 15.5 h3" />
+          </svg>
+        </span>
+      )}
       {/* Narrow left column (name + category/level) beside the wider right
        * column (the effect explanation). */}
       <div className="grid min-w-0 flex-1 grid-cols-[1fr_2fr] items-start gap-x-4">

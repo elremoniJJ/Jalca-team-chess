@@ -418,6 +418,11 @@ export interface MyWins {
     rank: bigint;
     wins: bigint;
 }
+export interface DiseasedPiece {
+    square: bigint;
+    turnsLeft: bigint;
+    spreads: boolean;
+}
 export interface QuestProgress {
     realmsDone: Array<bigint>;
     sectionReached: Array<[bigint, bigint]>;
@@ -951,6 +956,7 @@ export interface backendInterface {
     getSprites(): Promise<Array<[string, string]>>;
     getMyQuestProgress(): Promise<QuestProgress>;
     saveMyQuestProgress(progress: QuestProgress): Promise<QuestProgress>;
+    getDiseasedPieces(): Promise<Array<DiseasedPiece>>;
     burnNft(tokenId: bigint): Promise<BurnOutcome>;
     burnNfts(tokenIds: Array<bigint>): Promise<Array<BurnOutcome>>;
     castKickVote(principal: PseudoPrincipal, target: PseudoPrincipal): Promise<KickResult>;

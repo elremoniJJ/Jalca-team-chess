@@ -543,6 +543,11 @@ export const InventoryItem = IDL.Record({
   'spellName' : IDL.Text,
   'gameNumber' : IDL.Nat,
 });
+export const DiseasedPiece = IDL.Record({
+  'square' : IDL.Nat,
+  'turnsLeft' : IDL.Nat,
+  'spreads' : IDL.Bool,
+});
 export const QuestProgress = IDL.Record({
   'realmsDone' : IDL.Vec(IDL.Nat),
   'sectionReached' : IDL.Vec(IDL.Tuple(IDL.Nat, IDL.Nat)),
@@ -833,6 +838,7 @@ export const idlService = IDL.Service({
   'getSprites' : IDL.Func([], [IDL.Vec(IDL.Tuple(IDL.Text, IDL.Text))], ['query']),
   'getMyQuestProgress' : IDL.Func([], [QuestProgress], ['query']),
   'saveMyQuestProgress' : IDL.Func([QuestProgress], [QuestProgress], []),
+  'getDiseasedPieces' : IDL.Func([], [IDL.Vec(DiseasedPiece)], ['query']),
   'burnNft' : IDL.Func([IDL.Nat], [BurnOutcome], []),
   'burnNfts' : IDL.Func([IDL.Vec(IDL.Nat)], [IDL.Vec(BurnOutcome)], []),
   'castKickVote' : IDL.Func(
@@ -1618,6 +1624,11 @@ export const idlFactory = ({ IDL }) => {
     'spellName' : IDL.Text,
     'gameNumber' : IDL.Nat,
   });
+  const DiseasedPiece = IDL.Record({
+    'square' : IDL.Nat,
+    'turnsLeft' : IDL.Nat,
+    'spreads' : IDL.Bool,
+  });
   const QuestProgress = IDL.Record({
     'realmsDone' : IDL.Vec(IDL.Nat),
     'sectionReached' : IDL.Vec(IDL.Tuple(IDL.Nat, IDL.Nat)),
@@ -1906,6 +1917,7 @@ export const idlFactory = ({ IDL }) => {
     'getSprites' : IDL.Func([], [IDL.Vec(IDL.Tuple(IDL.Text, IDL.Text))], ['query']),
     'getMyQuestProgress' : IDL.Func([], [QuestProgress], ['query']),
     'saveMyQuestProgress' : IDL.Func([QuestProgress], [QuestProgress], []),
+    'getDiseasedPieces' : IDL.Func([], [IDL.Vec(DiseasedPiece)], ['query']),
     'burnNft' : IDL.Func([IDL.Nat], [BurnOutcome], []),
     'burnNfts' : IDL.Func([IDL.Vec(IDL.Nat)], [IDL.Vec(BurnOutcome)], []),
     'castKickVote' : IDL.Func(

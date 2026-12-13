@@ -701,6 +701,12 @@ type DrinkingAssignment =
    timestamp: Timestamp;
    trigger: opt TriggerType;
  };
+type DiseasedPiece = 
+ record {
+   spreads: bool;
+   square: nat;
+   turnsLeft: nat;
+ };
 type DestinationInfo = 
  record {
    bound: bool;
@@ -1024,6 +1030,7 @@ service : {
   getCompFinalizeState: () -> (CompFinalizeState) query;
   getCompetitionBoost: () -> (bool) query;
   getCurrentPrizePool: () -> (PrizePool) query;
+  getDiseasedPieces: () -> (vec DiseasedPiece) query;
   getDrinkingAssignments: () -> (vec DrinkingAssignment) query;
   getExerciseAssignments: () -> (vec ExerciseAssignment) query;
   getFirstPrizeForSunday: (sunday: Timestamp) -> (opt nat) query;

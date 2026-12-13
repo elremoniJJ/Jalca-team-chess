@@ -72,6 +72,8 @@ import SpellInventoryApi "mixins/spell-inventory-api";
 import SpriteApi "mixins/sprite-api";
 import QuestProgressTypes "types/quest-progress";
 import QuestProgressApi "mixins/quest-progress-api";
+import DiseaseTypes "types/disease";
+import DiseaseApi "mixins/disease-api";
 
 actor {
   // Flatten the parallel 10-place Sunday-competition archive into one row per
@@ -269,6 +271,11 @@ actor {
   // migration chain to an empty store.
   let questProgressStore : QuestProgressTypes.QuestProgressStore;
 
+  // The pieces of the current game that carry a Hex disease. NOT exposed
+  // through any OQL entity. Initialized by the migration chain to empty and
+  // emptied at every new game.
+  let diseaseStore : DiseaseTypes.DiseaseStore;
+
   // Spell inventories: per Internet Identity principal, the spells the player
   // keeps in their account instead of as NFTs, plus where the player wants the
   // next earned spell to go. NOT exposed through any OQL entity. Initialized
@@ -364,7 +371,7 @@ actor {
   // move-completion path can reset the per-turn burn flags when the turn
   // advances. No other exercise, drinking, NFT, or burn coupling exists in
   // the chess mixin.
-  include ChessGameApi(gameState, players, recorder, exerciseStore, drinkingStore, nftStore, voteStore, voteSnapshotStore, burnStore, kickStore, shieldResolutionStore, guaranteedStore, rosterBindings, winnerStore, botSlayerStore, botSettingStore, compWinStore, compArchiveStore, compFinalizeMarker, compArchive10Store, compFinalize10Marker, prizeAllocationStore, prizeClaimStore, func() : async () { await wakeHook() }, boardFrames, spellInventoryStore, guestSpells);
+  include ChessGameApi(gameState, players, recorder, exerciseStore, drinkingStore, nftStore, voteStore, voteSnapshotStore, burnStore, kickStore, shieldResolutionStore, guaranteedStore, rosterBindings, winnerStore, botSlayerStore, botSettingStore, compWinStore, compArchiveStore, compFinalizeMarker, compArchive10Store, compFinalize10Marker, prizeAllocationStore, prizeClaimStore, func() : async () { await wakeHook() }, boardFrames, spellInventoryStore, guestSpells, diseaseStore);
 
   // Install the recurring maintenance timer on the install path. In Motoko,
   // top-level actor-body initialization expressions run once on install; on
@@ -480,6 +487,7 @@ actor {
   transient let playerSprites = Map.empty<Text, Text>();
   include SpriteApi(rosterBindings, playerSprites);
   include QuestProgressApi(questProgressStore);
+  include DiseaseApi(diseaseStore);
 
   // Spell board state public API — exposes the active spell board state for
   // the current game (spell-use gate + blocked/explosive squares) so the
@@ -553,7 +561,7 @@ actor {
   ) : async () {
     await concludeByInsufficientMaterial(now);
   };
-  include ShieldResolutionApi(shieldResolutionStore, burnStore, gameState, players, recorder, concludeBySpellCheckLocal, concludeByInsufficientMaterialLocal, boardFrames, rosterBindings, spellInventoryStore, guestSpells);
+  include ShieldResolutionApi(shieldResolutionStore, burnStore, gameState, players, recorder, concludeBySpellCheckLocal, concludeByInsufficientMaterialLocal, boardFrames, rosterBindings, spellInventoryStore, guestSpells, diseaseStore);
 
   // Replay history and resignation. `concludeByResignation` is brought into
   // scope by the ChessGameApi include; wrap it locally like the two above.

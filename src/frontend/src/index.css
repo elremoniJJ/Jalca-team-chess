@@ -4921,3 +4921,31 @@
   45% { opacity: 1; transform: scale(1.4); }
   100% { opacity: 0; transform: scale(1.7); }
 }
+
+
+/* Hex diseases (Be Ben ... Be Hoaitoo): green stink lines rising from a
+ * diseased piece, and a green tile under the Be Hoaitoo carrier, which will
+ * infect its neighbours when it dies. Isolated: every class is prefixed
+ * .sq-disease / .sq-stink. */
+.sq-disease-tile {
+  background-color: rgba(60, 190, 70, 0.45);
+  box-shadow: inset 0 0 0 2px rgba(30, 140, 40, 0.7);
+}
+.sq-disease-stink path {
+  fill: none;
+  stroke: #36b53c;
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0;
+  animation: sq-stink-rise 2.4s ease-in-out infinite;
+}
+.sq-disease-stink .sq-stink-b { animation-delay: 0.8s; }
+.sq-disease-stink .sq-stink-c { animation-delay: 1.6s; }
+@keyframes sq-stink-rise {
+  0% { opacity: 0; transform: translateY(8px); }
+  30%, 70% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-12px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sq-disease-stink path { animation: none; opacity: 0.8; }
+}
