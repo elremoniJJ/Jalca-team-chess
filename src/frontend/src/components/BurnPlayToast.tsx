@@ -128,7 +128,7 @@ function castFailureText(result: BurnAndPlayResult): string {
     case SpellCastOutcome.noBishop:
       return " Paladin failed: no bishop to merge.";
     case SpellCastOutcome.noSquare:
-      return " Paladin failed: no safe square near your king.";
+      return " Hipsy Tan Chin failed: no free square for the Paladin.";
     default:
       return "";
   }

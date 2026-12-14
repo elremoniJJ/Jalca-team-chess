@@ -9,6 +9,7 @@ import ChessGame "../lib/chess-game";
 import SpellState "../lib/spell-state";
 import Spells "../lib/spells";
 import Burn "../lib/burn";
+import Wind "../lib/wind";
 
 module {
   public type Team = Types.Team;
@@ -283,6 +284,7 @@ module {
     lostWhite : [ChessGameTypes.PieceType],
     lostBlack : [ChessGameTypes.PieceType],
     inventory : ?{ spellName : Text; gameNumber : Nat; consume : () -> Bool },
+    onWind : [(Nat, Nat)] -> (),
   ) : async Types.BurnAndPlayResult2 {
     // Restriction 1: only the current Move_Maker may burn and play.
     switch (gameState.moveMakerPrincipal) {
@@ -409,7 +411,7 @@ module {
             ?res;
           };
         };
-        let result = applyResolvedSpell(state, burnStore, gameState, team, defender, spellName, gameNumber, request.tokenId, request.kind, resolution, lostNow);
+        let result = applyResolvedSpell(state, burnStore, gameState, team, defender, spellName, gameNumber, request.tokenId, request.kind, resolution, lostNow, onWind);
         return #ok({ burn = result; shieldState = getShieldState(state) });
       };
     };
@@ -431,6 +433,7 @@ module {
     kind : SpellKind,
     resolution : ?SpellResolution,
     lost : [ChessGameTypes.PieceType],
+    onWind : [(Nat, Nat)] -> (),
   ) : BurnAndPlayResult {
         // Apply the board effect when the spell fired on the board.
         let firesOnBoard = switch (resolution) {
@@ -592,15 +595,13 @@ module {
               paladinFailure := ?#noEffect;
             };
           };
-          // Paladin merges the caster's closest knight and bishop into one
-          // Paladin beside the caster's king. When it cannot, the cast is
-          // still burned and the reason is reported in the toast.
-          if (spellName == "Paladin") {
-            switch (ChessGame.mergePaladin(gameState.board, team, gameState.spellBoardState.blockedSquares)) {
-              case (#merged(m)) { gameState.board := m.board };
-              case (#noKnight) { paladinFailure := ?#noKnight };
-              case (#noBishop) { paladinFailure := ?#noBishop };
-              case (#noSquare) { paladinFailure := ?#noSquare };
+          // Hipsy Tan Chin summons a brand-new Paladin on a random free
+          // square of the caster's half, with nothing sacrificed. When no
+          // square will do, the cast is still burned and the toast says why.
+          if (spellName == "Hipsy Tan Chin") {
+            switch (ChessGame.summonPaladinRandom(gameState.board, team, gameState.spellBoardState.blockedSquares)) {
+              case (?summoned) { gameState.board := summoned.board };
+              case null { paladinFailure := ?#noSquare };
             };
           };
           // Newkai Dodan turns every enemy queen into an enemy knight on the
@@ -616,6 +617,19 @@ module {
             transformedSquares := transformedSquares.concat(effect.transformedSquares);
             if (effect.removedSquares.size() > 0 or effect.transformedSquares.size() > 0) {
               newkaiDodanApplied := true;
+            };
+          };
+          // The Hex wind spells: sideways winds, the Luc Swhy tornado and the
+          // Vet Dolin Sao Moc red spot. Landing squares are reported like
+          // transformed squares so the board lights them up. When nothing
+          // could move, the cast is still burned and reported as no effect.
+          if (Wind.isWindSpell(spellName)) {
+            let blown = Wind.cast(gameState.board, spellName, team);
+            gameState.board := blown.board;
+            transformedSquares := transformedSquares.concat(blown.moved);
+            onWind(blown.moves);
+            if (blown.moved.size() == 0) {
+              paladinFailure := ?#noEffect;
             };
           };
         };
@@ -684,6 +698,7 @@ module {
     spellName : Text,
     kind : SpellKind,
     power : Nat,
+    onWind : [(Nat, Nat)] -> (),
   ) : BurnAndPlayResult {
     let defender : Team = switch (team) {
       case (#White) #Black;
@@ -712,7 +727,7 @@ module {
     };
     // Display only: the spell log shows "game N - power".
     let shownGame = if (gameState.gameNumber > power) { gameState.gameNumber - power } else { 0 };
-    applyResolvedSpell(state, burnStore, gameState, team, defender, spellName, shownGame, botTokenId, kind, ?res, []);
+    applyResolvedSpell(state, burnStore, gameState, team, defender, spellName, shownGame, botTokenId, kind, ?res, [], onWind);
   };
 
   // Jalca raises his own shield with a free Subao Ve of the given power (3..6
@@ -734,7 +749,7 @@ module {
       case (#Black) #White;
     };
     let shownGame = if (gameState.gameNumber > power) { gameState.gameNumber - power } else { 0 };
-    applyResolvedSpell(state, burnStore, gameState, team, defender, spellName, shownGame, botTokenId, #SubaoVe, null, []);
+    applyResolvedSpell(state, burnStore, gameState, team, defender, spellName, shownGame, botTokenId, #SubaoVe, null, [], func(_ : [(Nat, Nat)]) {});
   };
 
   // Reset the per-game shield state at the start of a new game: both shields

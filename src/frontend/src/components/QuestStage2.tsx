@@ -1,10 +1,14 @@
 import { useMemo, useState } from "react";
-import { RAT_KING } from "../lib/quest/boss/jalca";
+import { RAT_KING, type Persona } from "../lib/quest/boss/jalca";
 import { type PlayerSpell, rollHiddenSpell } from "../lib/quest/boss/player-spells";
 import { levelsBeaten, recordQuestProgress } from "../lib/quest/account-progress";
 import type { BossSceneId } from "../lib/quest/boss-art";
 import { QuestBoss } from "./QuestBoss";
 import type { BossSceneButton } from "./QuestBossScene";
+import { QuestBikeChase } from "./QuestBikeChase";
+import { QuestEslScene } from "./QuestEslScene";
+import { SLIME_SCENES, type SlimeSceneId } from "../lib/quest/stage2/esl";
+import { SL_H, SL_W, drawSlimeScene } from "../lib/quest/stage2/slime-art";
 import { QuestRatFight } from "./QuestRatFight";
 import { QuestRatKingScene } from "./QuestRatKingScene";
 
@@ -18,8 +22,8 @@ interface StepDef {
 export const STAGE2_STEPS: StepDef[] = [
   { id: "1.1", title: "The sewer: rat fight", built: true },
   { id: "1.2", title: "The Rat King", built: true },
-  { id: "2.1", title: "The outfall: motorbike chase", built: false },
-  { id: "2.2", title: "The slime", built: false },
+  { id: "2.1", title: "The outfall: motorbike chase", built: true },
+  { id: "2.2", title: "The slime", built: true },
   { id: "3.1", title: "The road", built: false },
   { id: "3.2", title: "The traffic officer", built: false },
   { id: "4.1", title: "The hot-air balloon", built: false },
@@ -84,12 +88,16 @@ function Select({
   );
 }
 
+/** The slime trucker plays like Easy Jalca Unchained, with no spells. */
+const SLIME_TRUCKER: Persona = { name: "Slime trucker", kill: null, summon: "Anne Boleyn", unchained: true };
+
 /** Stage 2 of Quest mode: pick a level, play it, save progress in order. */
 export function QuestStage2({ signedIn, onExit }: QuestStage2Props) {
   const [step, setStep] = useState<number | null>(null);
   const [beaten, setBeaten] = useState(() => levelsBeaten(2));
   const [tails, setTails] = useState<PlayerSpell[]>([]);
   const [tailRun, setTailRun] = useState(0);
+  const [fishSpells, setFishSpells] = useState<PlayerSpell[]>([]);
 
   const finish = (i: number, next: number | null = null) => {
     recordQuestProgress({ sectionReached: [[2, i + 1]] }, signedIn);
@@ -101,6 +109,10 @@ export function QuestStage2({ signedIn, onExit }: QuestStage2Props) {
     if (i === 1 && tails.length === 0) {
       setTails(Array.from({ length: 5 }, () => rollHiddenSpell("Rat tail", Math.random)));
     }
+    // Jumping straight to 2.2 gives a few fish spells to start with.
+    if (i === 3 && fishSpells.length === 0) {
+      setFishSpells(Array.from({ length: 3 }, () => rollHiddenSpell("Fish", Math.random)));
+    }
     setStep(i);
   };
 
@@ -111,7 +123,7 @@ export function QuestStage2({ signedIn, onExit }: QuestStage2Props) {
       bots: [RAT_KING],
       tier: "easy" as const,
       extraSpells: tails,
-      sprite: "bot-peon",
+      sprite: "rat-king",
       scene: (id: BossSceneId, buttons: BossSceneButton[]) => (
         <QuestRatKingScene
           scene={id}
@@ -123,6 +135,31 @@ export function QuestStage2({ signedIn, onExit }: QuestStage2Props) {
     }),
     [tails],
   );
+
+  const slimeFight = useMemo(() => ({
+    bots: [SLIME_TRUCKER],
+    tier: "easy" as const,
+    botNoSpells: true,
+    extraSpells: fishSpells,
+    sprite: "slime-trucker",
+    scene: (id: BossSceneId, buttons: BossSceneButton[]) => {
+      const sid = (id in SLIME_SCENES ? id : "draw") as SlimeSceneId;
+      const sc = SLIME_SCENES[sid];
+      return (
+        <QuestEslScene
+          key={sid}
+          title={sc.title}
+          bossName="Slime trucker"
+          lines={sc.lines}
+          draw={(ctx, f) => drawSlimeScene(ctx, sid, f)}
+          width={SL_W}
+          height={SL_H}
+          buttons={buttons}
+          ocid={`quest.slime_scene.${sid}`}
+        />
+      );
+    },
+  }), [fishSpells]);
 
   if (step === null) {
     return <Select beaten={beaten} onPick={pick} onBack={onExit} />;
@@ -147,6 +184,26 @@ export function QuestStage2({ signedIn, onExit }: QuestStage2Props) {
         held={[]}
         fight={fight}
         onWin={() => finish(1)}
+        onLeave={() => setStep(null)}
+      />
+    );
+  }
+  if (step === 2) {
+    return <QuestBikeChase
+        onLeave={() => setStep(null)}
+        onWin={(n) => {
+          setFishSpells(Array.from({ length: n }, () => rollHiddenSpell("Fish", Math.random)));
+          finish(2, 3);
+        }}
+      />;
+  }
+  if (step === 3) {
+    return (
+      <QuestBoss
+        level={6}
+        held={[]}
+        fight={slimeFight}
+        onWin={() => finish(3)}
         onLeave={() => setStep(null)}
       />
     );

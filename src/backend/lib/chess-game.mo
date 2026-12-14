@@ -400,6 +400,56 @@ module {
     null;
   };
 
+  // ---------- Hipsy Tan Chin: a Paladin on a random free square ----------
+  //
+  // Hipsy Tan Chin summons a brand-new Paladin for the caster on a random
+  // free square of the caster's own half of the board (ranks 1 to 4 for
+  // White, ranks 5 to 8 for Black). Nothing is sacrificed. A square blocked
+  // by Bouvet Hondao is skipped, and so is any square where the Paladin
+  // would put the enemy king in check (the same rule as every summon).
+  // Returns null when no square qualifies.
+  public func summonPaladinRandom(
+    board : [?Piece],
+    team : Team,
+    blockedSquares : [Nat],
+  ) : ?{ board : [?Piece]; placedSquare : Nat } {
+    let enemy = opponent(team);
+    let first : Nat = switch (team) { case (#White) 0; case (#Black) 32 };
+    let options = List.empty<Nat>();
+    var sq = first;
+    while (sq < first + 32) {
+      if (board[sq] == null and not blockedSquares.contains(sq)) {
+        let target = sq;
+        let candidate : [?Piece] = Array.tabulate(
+          64,
+          func(j) {
+            if (j == target) {
+              ?{ pieceType = #Paladin; color = team; summoned = true };
+            } else {
+              board[j];
+            };
+          },
+        );
+        if (not isInCheck(candidate, enemy)) { options.add(target) };
+      };
+      sq += 1;
+    };
+    if (options.size() == 0) { return null };
+    let choices = options.toArray();
+    let pick = choices[Int.abs(Time.now()) % choices.size()];
+    let placed : [?Piece] = Array.tabulate(
+      64,
+      func(j) {
+        if (j == pick) {
+          ?{ pieceType = #Paladin; color = team; summoned = true };
+        } else {
+          board[j];
+        };
+      },
+    );
+    ?{ board = placed; placedSquare = pick };
+  };
+
   // ---------- Player / state construction ----------
 
   public func newPlayer(

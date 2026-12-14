@@ -18,7 +18,8 @@ import {
   materialOf,
   other,
 } from "./chess";
-import { type Diseased, hexTargets, infect, isDiseaseSpell } from "./disease";
+import { type Diseased, hexTargets, infect, isDiseaseSpell, remapDiseased } from "./disease";
+import { castWind } from "./wind";
 
 export interface Persona {
   name: string;
@@ -77,12 +78,13 @@ type Effect =
   | { k: "piece"; t: PT }
   | { k: "rooksAll" }
   | { k: "queenToKnight" }
-  | { k: "summon"; t: PT }
-  | { k: "disease"; name: string };
+  | { k: "summon"; t: PT; random?: boolean }
+  | { k: "disease"; name: string }
+  | { k: "wind"; name: string };
 
 export interface SpellDef {
   name: string;
-  kind: "kill" | "summon" | "hex";
+  kind: "kill" | "summon" | "hex" | "elemental";
   /** 1 Basic, 2 Skilled, 3 Advanced, 4 Mastery, 5 OP. */
   level: number;
   effect: Effect;
@@ -107,11 +109,20 @@ export const SPELLS: SpellDef[] = [
   { name: "Lazarus", kind: "summon", level: 2, effect: { k: "summon", t: "Bishop" }, says: "summons a bishop" },
   { name: "Cuoclot Sac Wonmuc Rook", kind: "summon", level: 3, effect: { k: "summon", t: "Rook" }, says: "summons a rook" },
   { name: "Anne Boleyn", kind: "summon", level: 4, effect: { k: "summon", t: "Queen" }, says: "summons a queen" },
+  { name: "Hipsy Tan Chin", kind: "summon", level: 5, effect: { k: "summon", t: "Paladin", random: true }, says: "summons a Paladin on a random free square" },
   { name: "Be Ben", kind: "hex", level: 1, effect: { k: "disease", name: "Be Ben" }, says: "gives a disease to one of {their} pawns" },
   { name: "Rat Ben", kind: "hex", level: 2, effect: { k: "disease", name: "Rat Ben" }, says: "gives a disease to one of {their} knights or bishops" },
   { name: "Be Neyum Ben", kind: "hex", level: 3, effect: { k: "disease", name: "Be Neyum Ben" }, says: "gives a disease to one of {their} rooks" },
   { name: "Rat Neyum Ben", kind: "hex", level: 4, effect: { k: "disease", name: "Rat Neyum Ben" }, says: "gives a disease to {their} queen" },
   { name: "Be Hoaitoo", kind: "hex", level: 5, effect: { k: "disease", name: "Be Hoaitoo" }, says: "gives a spreading gangrene to one of {their} pieces" },
+  { name: "Zotu Benfy", kind: "elemental", level: 1, effect: { k: "wind", name: "Zotu Benfy" }, says: "blows a gust from the right across the middle ranks" },
+  { name: "Zoto Benchai", kind: "elemental", level: 1, effect: { k: "wind", name: "Zoto Benchai" }, says: "blows a gust from the left across the middle ranks" },
+  { name: "Zomantu Benfy", kind: "elemental", level: 2, effect: { k: "wind", name: "Zomantu Benfy" }, says: "blows a gale from the right across four ranks" },
+  { name: "Zomantu Benchai", kind: "elemental", level: 2, effect: { k: "wind", name: "Zomantu Benchai" }, says: "blows a gale from the left across four ranks" },
+  { name: "Conbaotu Benfy", kind: "elemental", level: 3, effect: { k: "wind", name: "Conbaotu Benfy" }, says: "blows a hurricane from the right across six ranks" },
+  { name: "Conbaotu Benchai", kind: "elemental", level: 3, effect: { k: "wind", name: "Conbaotu Benchai" }, says: "blows a hurricane from the left across six ranks" },
+  { name: "Luc Swhy", kind: "elemental", level: 4, effect: { k: "wind", name: "Luc Swhy" }, says: "sends a tornado over the board, shifting every piece" },
+  { name: "Vet Dolin Sao Moc", kind: "elemental", level: 5, effect: { k: "wind", name: "Vet Dolin Sao Moc" }, says: "unleashes Jupiter's great red spot, flinging every piece across the board" },
 ];
 
 /** The closest-to-centre order the backend uses to place summoned pieces. */
@@ -121,6 +132,21 @@ const SUMMON_ORDER = [
   39, 49, 54, 59, 60, 2, 5, 16, 23, 40, 47, 58, 61, 1, 6, 8, 15, 48, 55, 57,
   62, 0, 7, 56, 63,
 ];
+
+/** A random free square on the caster's own half for a summoned piece, or -1. */
+function randomSummonSquare(board: Board, team: Color, t: PT, rnd: () => number): number {
+  const foe = other(team);
+  const first = team === "White" ? 0 : 32;
+  const options: number[] = [];
+  for (let sq = first; sq < first + 32; sq++) {
+    if (board[sq]) continue;
+    const next = board.slice();
+    next[sq] = { t, c: team, summoned: true };
+    if (!inCheck(next, foe)) options.push(sq);
+  }
+  if (options.length === 0) return -1;
+  return options[Math.floor(rnd() * options.length) % options.length];
+}
 
 function count(board: Board, c: Color, t: PT): number {
   let n = 0;
@@ -161,9 +187,11 @@ export function hasEffect(
     case "queenToKnight":
       return count(board, foe, "Queen") > 0;
     case "summon":
-      return summonSquare(board, team, e.t) >= 0;
+      return (e.random ? randomSummonSquare(board, team, e.t, () => 0) : summonSquare(board, team, e.t)) >= 0;
     case "disease":
       return hexTargets(board, diseased, team, e.name).length > 0;
+    case "wind":
+      return true;
   }
 }
 
@@ -211,8 +239,8 @@ export function pickSpell(
     const locked =
       (p.name === "Peon Jalca" && s.name === "Bendika") ||
       (p.name === "Juggernaut Jalca" && s.name === "Mayban Dadoy Tron");
-    // Only the Rat King casts the Hex spells.
-    const hexOk = s.kind !== "hex" || p.hex === true;
+    // Only the Rat King casts the disease spells; every boss may whip up a wind.
+    const hexOk = s.kind !== "hex" || p.hex === true || s.effect.k === "wind";
     if (hexOk && (s.level <= hi || sig) && !locked && hasEffect(board, team, s, diseased)) {
       if (s.kind === "summon") {
         if (mem.summonsCast < tier.maxSummon) summons.push(s);
@@ -319,6 +347,16 @@ export function castSpell(
       if (myKing >= 0 && knightHits(sq, myKing)) board[sq] = null;
       touched.push(sq);
     }
+  } else if (e.k === "wind") {
+    const r = castWind(e.name, board, team, rnd);
+    const verbW = who === "You" ? "cast" : "casts";
+    return {
+      game: { ...g, board: r.board, ep: null },
+      diseased: remapDiseased(diseased, r.moves),
+      text: `${who} ${verbW} ${s.name}: it ${s.says}.`,
+      touched: r.moved,
+      checkWin: false,
+    };
   } else if (e.k === "disease") {
     const r = infect(board, diseased, team, e.name, rnd);
     const verbH = who === "You" ? "cast" : "casts";
@@ -331,7 +369,7 @@ export function castSpell(
       checkWin: false,
     };
   } else {
-    const sq = summonSquare(board, team, e.t);
+    const sq = e.random ? randomSummonSquare(board, team, e.t, rnd) : summonSquare(board, team, e.t);
     if (sq >= 0) {
       board[sq] = { t: e.t, c: team, summoned: true };
       touched.push(sq);

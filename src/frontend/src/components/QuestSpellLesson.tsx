@@ -17,6 +17,7 @@ import {
   type Cell,
   type LessonState,
   TEACHER_OFFER,
+  TEACHER_SECRET,
   castSpell,
   enemyTurn,
   lessonOver,
@@ -88,7 +89,8 @@ function effectsFor(prev: Cell[], next: Cell[], firstId: number): Fx[] {
  */
 export function QuestSpellLesson(props: QuestSpellLessonProps) {
   const { teacher, onClose } = props;
-  const [phase, setPhase] = useState<"offer" | "lesson">("offer");
+  const [phase, setPhase] = useState<"offer" | "lesson" | "secret">("offer");
+  const [secretReady, setSecretReady] = useState(false);
   // The step whose text has been fully written; the buttons wait for it.
   const [readyStep, setReadyStep] = useState(-1);
   const [lesson, setLesson] = useState<LessonState>(newLesson);
@@ -147,7 +149,8 @@ export function QuestSpellLesson(props: QuestSpellLessonProps) {
 
   const finish = () => {
     writeLessonDone();
-    onClose();
+    // Before he lets the player go, the teacher drops a hint about the cyclops.
+    setPhase("secret");
   };
 
   const replay = () => {
@@ -198,6 +201,32 @@ export function QuestSpellLesson(props: QuestSpellLessonProps) {
               No, thanks
             </button>
           </div>
+        </div>
+      )}
+
+      {phase === "secret" && (
+        <div className="space-y-3">
+          <TypedText
+            text={TEACHER_SECRET}
+            onDone={() => setSecretReady(true)}
+            data-ocid="quest.lesson.secret"
+          />
+          {secretReady && (
+            <div className="flex gap-2">
+              {["eye do", "I don't."].map((answer) => (
+                <button
+                  key={answer}
+                  type="button"
+                  // Whatever the player says, the teacher ignores it.
+                  onClick={onClose}
+                  data-ocid={`quest.lesson.secret_reply.${answer === "eye do" ? "do" : "dont"}`}
+                  className="flex-1 rounded-lg border border-border px-3 py-2 hover:bg-muted/60"
+                >
+                  {answer}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

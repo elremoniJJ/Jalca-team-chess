@@ -4,7 +4,7 @@
  * 7 = h1, 56 = a8, 63 = h8. White is the player, Black is the Jalca boss.
  */
 export type Color = "White" | "Black";
-export type PT = "Pawn" | "Knight" | "Bishop" | "Rook" | "Queen" | "King";
+export type PT = "Pawn" | "Knight" | "Bishop" | "Rook" | "Queen" | "King" | "Paladin";
 
 export interface Pc {
   t: PT;
@@ -51,6 +51,8 @@ export const PIECE_VALUE: Record<PT, number> = {
   Rook: 5,
   Queen: 9,
   King: 0,
+  // A Paladin moves as a knight and a bishop together.
+  Paladin: 7,
 };
 
 export function newGame(): Game {
@@ -132,7 +134,7 @@ export function attacked(board: Board, sq: number, by: Color): boolean {
   for (const [dr, df] of KNIGHT_STEPS) {
     if (inside(r + dr, f + df)) {
       const p = board[(r + dr) * 8 + f + df];
-      if (p && p.c === by && p.t === "Knight") return true;
+      if (p && p.c === by && (p.t === "Knight" || p.t === "Paladin")) return true;
     }
   }
   for (const [dr, df] of KING_STEPS) {
@@ -157,7 +159,7 @@ export function attacked(board: Board, sq: number, by: Color): boolean {
     }
     return false;
   };
-  return slide(BISHOP_DIRS, ["Bishop", "Queen"]) || slide(ROOK_DIRS, ["Rook", "Queen"]);
+  return slide(BISHOP_DIRS, ["Bishop", "Queen", "Paladin"]) || slide(ROOK_DIRS, ["Rook", "Queen"]);
 }
 
 export function kingSquare(board: Board, c: Color): number {
@@ -216,6 +218,25 @@ function pseudoMoves(g: Game, from: number): Move[] {
   } else if (p.t === "Knight") {
     for (const [dr, df] of KNIGHT_STEPS) {
       if (free(r + dr, f + df) || foe(r + dr, f + df)) add((r + dr) * 8 + f + df);
+    }
+  } else if (p.t === "Paladin") {
+    // The knight's jumps and the bishop's diagonal slides.
+    for (const [dr, df] of KNIGHT_STEPS) {
+      if (free(r + dr, f + df) || foe(r + dr, f + df)) add((r + dr) * 8 + f + df);
+    }
+    for (const [dr, df] of BISHOP_DIRS) {
+      let rr = r + dr;
+      let ff = f + df;
+      while (inside(rr, ff)) {
+        const q = g.board[rr * 8 + ff];
+        if (!q) add(rr * 8 + ff);
+        else {
+          if (q.c !== p.c) add(rr * 8 + ff);
+          break;
+        }
+        rr += dr;
+        ff += df;
+      }
     }
   } else if (p.t === "King") {
     for (const [dr, df] of KING_STEPS) {
@@ -354,7 +375,7 @@ export function insufficientMaterial(board: Board): boolean {
   for (let i = 0; i < 64; i++) {
     const p = board[i];
     if (!p || p.t === "King") continue;
-    if (p.t === "Pawn" || p.t === "Rook" || p.t === "Queen") return false;
+    if (p.t === "Pawn" || p.t === "Rook" || p.t === "Queen" || p.t === "Paladin") return false;
     minors.push({ t: p.t, sq: i });
   }
   if (minors.length <= 1) return true;

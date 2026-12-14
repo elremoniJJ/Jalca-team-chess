@@ -15,7 +15,7 @@ module {
 
   // The full spell table, held as a module constant (static data, not stable
   // state). This is the final, structured spell table organized by kind:
-  // exactly 1 BLOCK spell, 7 MAJOR spells, 16 MINOR spells, and 3 BALLS
+  // exactly 1 BLOCK spell, 7 MAJOR spells, 15 MINOR spells, and 3 BALLS
   // spells. Each entry carries its name, meaning, full description, drop
   // category, a legacy category-level drop chance (8 for BLOCK, 2 for
   // MAJOR, 10 for MINOR, 0 for BALLS — Balls spells never drop) retained for
@@ -53,13 +53,13 @@ module {
         id = 2;
         name = "Hipsy Tan Chin";
         meaning = "Paladin";
-        spell = "Removes 1 random friendly Knight and 1 random friendly Bishop from the board. Places a new piece, the Paladin, on the square where the Knight was located. The Paladin can move as both a Knight and a Bishop. (Requires at least 1 friendly Knight and 1 friendly Bishop on the board).";
+        spell = "Summons a brand-new Paladin for the caster on a random free square of the caster's own half of the board. Nothing is sacrificed, and there is no limit to how many Paladins can be summoned. The Paladin moves as both a Knight and a Bishop. The square is never one that would put the enemy king in check. Fails if no such square is free.";
         category = #Major;
         dropChance = 2;
         complexity = #Moderate;
-        nftEligible = false;
-        magicCategory = null;
-        level = null;
+        nftEligible = true;
+        magicCategory = ?#Conjuring;
+        level = ?#OP;
       },
       {
         id = 3;
@@ -328,18 +328,6 @@ module {
         level = ?#Mastery;
       },
       {
-        id = 26;
-        name = "Paladin";
-        meaning = "Paladin";
-        spell = "Merges the caster's closest Knight and Bishop into 1 Paladin, which moves like both, on the free square nearest the caster's king. Fails if the caster has no Knight or no Bishop.";
-        category = #Minor;
-        dropChance = 10;
-        complexity = #Moderate;
-        nftEligible = false;
-        magicCategory = ?#Conjuring;
-        level = ?#Advanced;
-      },
-      {
         id = 34;
         name = "Be Ben";
         meaning = "Diseased";
@@ -397,6 +385,102 @@ module {
         complexity = #Moderate;
         nftEligible = true;
         magicCategory = ?#Hex;
+        level = ?#OP;
+      },
+      {
+        id = 39;
+        name = "Zotu Benfy";
+        meaning = "Gust of wind from the right";
+        spell = "Blows every piece of both teams in ranks 4 and 5 up to 1 square from the caster's right to the caster's left, as seen by the caster. A piece that cannot move, or whose move would leave a king in check, stays where it is. Pieces are never blown onto or through other pieces.";
+        category = #Minor;
+        dropChance = 10;
+        complexity = #Moderate;
+        nftEligible = true;
+        magicCategory = ?#Elemental;
+        level = ?#Basic;
+      },
+      {
+        id = 40;
+        name = "Zoto Benchai";
+        meaning = "Gust of wind from the left";
+        spell = "Blows every piece of both teams in ranks 4 and 5 up to 1 square from the caster's left to the caster's right, as seen by the caster. A piece that cannot move, or whose move would leave a king in check, stays where it is. Pieces are never blown onto or through other pieces.";
+        category = #Minor;
+        dropChance = 10;
+        complexity = #Moderate;
+        nftEligible = true;
+        magicCategory = ?#Elemental;
+        level = ?#Basic;
+      },
+      {
+        id = 41;
+        name = "Zomantu Benfy";
+        meaning = "Gale wind from the right";
+        spell = "Blows every piece of both teams in ranks 3 and 6 up to 1 square and in ranks 4 and 5 up to 2 squares from the caster's right to the caster's left, as seen by the caster. A piece that cannot move, or whose move would leave a king in check, stays where it is. Pieces are never blown onto or through other pieces.";
+        category = #Minor;
+        dropChance = 10;
+        complexity = #Moderate;
+        nftEligible = true;
+        magicCategory = ?#Elemental;
+        level = ?#Skilled;
+      },
+      {
+        id = 42;
+        name = "Zomantu Benchai";
+        meaning = "Gale wind from the left";
+        spell = "Blows every piece of both teams in ranks 3 and 6 up to 1 square and in ranks 4 and 5 up to 2 squares from the caster's left to the caster's right, as seen by the caster. A piece that cannot move, or whose move would leave a king in check, stays where it is. Pieces are never blown onto or through other pieces.";
+        category = #Minor;
+        dropChance = 10;
+        complexity = #Moderate;
+        nftEligible = true;
+        magicCategory = ?#Elemental;
+        level = ?#Skilled;
+      },
+      {
+        id = 43;
+        name = "Conbaotu Benfy";
+        meaning = "Hurricane storm from the right";
+        spell = "Blows every piece of both teams in ranks 2 and 7 up to 1 square, in ranks 3 and 6 up to 2 squares and in ranks 4 and 5 up to 3 squares from the caster's right to the caster's left, as seen by the caster. A piece that cannot move, or whose move would leave a king in check, stays where it is. Pieces are never blown onto or through other pieces.";
+        category = #Minor;
+        dropChance = 10;
+        complexity = #Moderate;
+        nftEligible = true;
+        magicCategory = ?#Elemental;
+        level = ?#Advanced;
+      },
+      {
+        id = 44;
+        name = "Conbaotu Benchai";
+        meaning = "Hurricane storm from the left";
+        spell = "Blows every piece of both teams in ranks 2 and 7 up to 1 square, in ranks 3 and 6 up to 2 squares and in ranks 4 and 5 up to 3 squares from the caster's left to the caster's right, as seen by the caster. A piece that cannot move, or whose move would leave a king in check, stays where it is. Pieces are never blown onto or through other pieces.";
+        category = #Minor;
+        dropChance = 10;
+        complexity = #Moderate;
+        nftEligible = true;
+        magicCategory = ?#Elemental;
+        level = ?#Advanced;
+      },
+      {
+        id = 45;
+        name = "Luc Swhy";
+        meaning = "Tornado";
+        spell = "A tornado shuffles every piece on the board, friend and foe. Starting at the centre and working outwards, each piece is moved 1 square up, down, left or right onto a free square. A piece that cannot move stays put. Pawns are never pushed onto the first or last rank, and no move may leave a king in check.";
+        category = #Minor;
+        dropChance = 10;
+        complexity = #Moderate;
+        nftEligible = true;
+        magicCategory = ?#Elemental;
+        level = ?#Mastery;
+      },
+      {
+        id = 46;
+        name = "Vet Dolin Sao Moc";
+        meaning = "Jupiter's great red spot";
+        spell = "A storm as big as a planet throws every piece on the board, friend and foe, across the board. Starting at the centre and working outwards, each piece jumps up to 8 squares in any direction onto a free square, so the whole layout changes. A piece that cannot move stays put. Pawns are never thrown onto the first or last rank, and no move may leave a king in check.";
+        category = #Minor;
+        dropChance = 10;
+        complexity = #Moderate;
+        nftEligible = true;
+        magicCategory = ?#Elemental;
         level = ?#OP;
       },
     ];

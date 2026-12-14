@@ -1512,7 +1512,7 @@ mixin (
             botSpellMoves := ?recorder.moves.size();
             botSpellAtNs := Time.now();
             if (BotSpells.isSummon(sp.name)) { botSummonsCast += 1 } else { botKillsCast += 1 };
-            let cast = ShieldResolution.botCast(shieldResolutionStore, burnStore, gameState, spellTeam, sp.name, sp.kind, power);
+            let cast = ShieldResolution.botCast(shieldResolutionStore, burnStore, gameState, spellTeam, sp.name, sp.kind, power, func(moves : [(Nat, Nat)]) { diseaseStore.items := Disease.remap(diseaseStore.items, moves) });
             BoardFrames.addSpell(boardFrames, gameState.board, botLabel # " (" # BoardFrames.teamName(spellTeam) # ")", sp.name, switch (cast.resolution) { case (?x) x.firesOnBoard; case null true });
             Debug.print("[bot] " # botLabel # " cast " # sp.name # " (level " # Nat.toText(sp.level) # ", power " # Nat.toText(power) # "), fired=" # debug_show (switch (cast.resolution) { case (?x) x.firesOnBoard; case null false }));
             switch (cast.spellCheckWin) {

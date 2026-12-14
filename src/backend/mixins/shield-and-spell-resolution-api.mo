@@ -53,6 +53,11 @@ mixin (
     } else { null };
   };
 
+  // Wind spells move pieces: their diseases move with them.
+  func windMoved(moves : [(Nat, Nat)]) {
+    diseaseStore.items := Disease.remap(diseaseStore.items, moves);
+  };
+
   func finishBurn(result : Types.BurnAndPlayResult2) : async () {
       switch (result) {
         case (#ok({ burn })) {
@@ -166,6 +171,7 @@ mixin (
       BoardFrames.lostTypes(boardFrames, #White),
       BoardFrames.lostTypes(boardFrames, #Black),
       ?{ spellName = item.spellName; gameNumber = item.gameNumber; consume },
+      windMoved,
     );
     await finishBurn(result);
     result;
@@ -217,6 +223,7 @@ mixin (
         BoardFrames.lostTypes(boardFrames, #White),
         BoardFrames.lostTypes(boardFrames, #Black),
         null,
+        windMoved,
       );
       await finishBurn(result);
       result;

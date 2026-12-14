@@ -163,4 +163,8 @@ export function teacherTitle(id: string): string {
 }
 
 export const TEACHER_OFFER = "You want to play spell-chess?";
+
+/** The hint the teacher gives after the practice (the cyclops of the mountain). */
+export const TEACHER_SECRET =
+  "If you make it to the mountains, talk to the cyclops. He'll ask if you know the secret. Tell him that you do. If you know what eye mean.";
 export const CAST_QUESTION = "Do you know how to cast a spell?";

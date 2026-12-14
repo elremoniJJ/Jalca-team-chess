@@ -19,6 +19,20 @@ module {
 
   public func newStore() : DiseaseStore { { var items = [] } };
 
+  // Pieces blown or thrown to new squares by a wind spell take their disease
+  // with them. `moves` are (source, destination) squares in the order they happened.
+  public func remap(items : [DiseasedPiece], moves : [(Nat, Nat)]) : [DiseasedPiece] {
+    var cur = items;
+    for ((src, dst) in moves.values()) {
+      cur := cur.map(
+        func(d : DiseasedPiece) : DiseasedPiece {
+          if (d.square == src) { { d with square = dst } } else { d };
+        }
+      );
+    };
+    cur;
+  };
+
   public func isDiseaseSpell(name : Text) : Bool {
     name == "Be Ben" or name == "Rat Ben" or name == "Be Neyum Ben" or name == "Rat Neyum Ben" or name == "Be Hoaitoo";
   };

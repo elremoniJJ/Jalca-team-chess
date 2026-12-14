@@ -19,7 +19,7 @@ function hs(a: number, b: number, n?: number): number{n=n||0;let x=(a*374761393+
 function R(ox: number, oy: number, x: number, y: number, w: number, h: number, c: string): void{ctx.fillStyle=c;ctx.fillRect(ox+x,oy+y,w,h)}
 function at(r: number, c: number): string{return r<0||c<0||r>15||c>15?'x':map[r][c]}
 function isNpc(ch: string): boolean{return ch>='1'&&ch<='6'}
-function under(ch: string): string{if(ch==='@'||ch==='G')return(lv===3||lv===6)?'.':'p';if(isNpc(ch))return lv===5||lv===4?'p':'.';return ch}
+function under(ch: string): string{if(ch==='@'||ch==='G')return(lv===3||lv===6)?'.':'p';if(isNpc(ch)||ch==='9')return lv===5||lv===4?'p':'.';return ch}
 function speck(ox: number, oy: number, r: number, c: number, base: string, dk: string, lt: string, n: number): void{R(ox,oy,0,0,16,16,base);for(let i=0;i<n;i++){const x=Math.floor(hs(r,c,i)*15),y=Math.floor(hs(r,c,i+9)*15);R(ox,oy,x,y,1,1,i%3?dk:lt)}}
 function water(ox: number, oy: number, r: number, c: number, a: string, b: string, hl: string): void{R(ox,oy,0,0,16,16,a);for(let i=0;i<3;i++){const y=Math.floor(hs(r,c,i)*14)+1,x=(Math.floor(hs(r,c,i+5)*10)+(tick>>1)*(i+1))%12;R(ox,oy,x,y,4,1,b);R(ox,oy,x+1,y-1,2,1,hl)}}
 function bridge(ox: number, oy: number, vert: boolean, wood: string, dk: string): void{R(ox,oy,0,0,16,16,wood);for(let i=0;i<16;i+=4){vert?R(ox,oy,0,i,16,1,dk):R(ox,oy,i,0,1,16,dk)}vert?(R(ox,oy,0,0,2,16,dk),R(ox,oy,14,0,2,16,dk)):(R(ox,oy,0,0,16,2,dk),R(ox,oy,0,14,16,2,dk))}
@@ -342,6 +342,9 @@ export function drawScene(
       drawTeacher(def, p.r, p.c, opts.teacher.always);
     }
   }
+  const cyclopsAt = findTile(map, "9");
+  const cyclopsDef = SPRITES.cyclops;
+  if (cyclopsAt && cyclopsDef) drawTeacher(cyclopsDef, cyclopsAt.r, cyclopsAt.c, true);
   const chefAt = findTile(map, "8");
   if (chefAt) drawChef(chefAt.r, chefAt.c);
   for (const d of st.dangers) {

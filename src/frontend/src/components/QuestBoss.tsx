@@ -54,6 +54,7 @@ import { MoveTrail } from "./MoveTrail";
 import { type CastEntry, type PanelSpell, QuestBossPanel } from "./QuestBossPanel";
 import { QuestBossScene, type BossSceneButton } from "./QuestBossScene";
 import { OfficerCap, QuestDiseaseMark } from "./QuestDiseaseMark";
+import { WindFx, isWindFxSpell } from "./WindFx";
 import { type QuestBanner, QuestSpellBanner } from "./QuestSpellBanner";
 import { bossArtFor, type BossSceneId } from "../lib/quest/boss-art";
 
@@ -67,6 +68,8 @@ export interface FightConfig {
   tier?: TierKey;
   /** Neither side casts. */
   noSpells?: boolean;
+  /** Only the bot has no spells; the player may cast. */
+  botNoSpells?: boolean;
   /** Black pawns are drawn as traffic officers. */
   pawnSkin?: "officer";
   /** Spells the player starts with besides the held ones (perks, rat tails, birds). */
@@ -125,6 +128,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
   const bossName = bots.map((b) => b.name).join(" & ");
   const tier = TIERS[fight?.tier ?? "easy"];
   const noSpells = fight?.noSpells === true;
+  const botNoSpells = noSpells || fight?.botNoSpells === true;
   const extra = fight?.extraSpells;
   const spells = useMemo(
     () =>
@@ -149,6 +153,13 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
   const [diseased, setDiseased] = useState<Diseased[]>([]);
   const bannerId = useRef(0);
   const [banner, setBanner] = useState<QuestBanner | null>(null);
+  /** The wind effect over the board while a Hex wind spell plays out. */
+  const [windFx, setWindFx] = useState<{ id: number; name: string; black: boolean } | null>(null);
+  useEffect(() => {
+    if (!windFx) return;
+    const t = window.setTimeout(() => setWindFx(null), 3200);
+    return () => window.clearTimeout(t);
+  }, [windFx]);
   const announce = useCallback((name: string, sub: string) => {
     setBanner({ id: ++bannerId.current, name, sub });
   }, []);
@@ -162,7 +173,10 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
   const [dest, setDest] = useState<number | null>(null);
   const [result, setResult] = useState<Result>(null);
   const [busy, setBusy] = useState(false);
-  const art = fight ? null : bossArtFor(level);
+  // Fights with their own boss or scenes (Stage 2) bring their own pictures;
+  // a fight that only adds spells (the cyclops) keeps the level boss's art.
+  const ownBoss = fight !== undefined && (fight.bots !== undefined || fight.scene !== undefined);
+  const art = ownBoss ? null : bossArtFor(level);
   const [intro, setIntro] = useState(art !== null || fight?.scene !== undefined);
   const [resigned, setResigned] = useState(false);
   const [endShown, setEndShown] = useState(false);
@@ -355,7 +369,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     later(() => {
       const g = gameRef.current;
       const mem = memsRef.current[bi];
-      if (!noSpells && spellDue(mem, g.board, "Black", tier)) {
+      if (!botNoSpells && spellDue(mem, g.board, "Black", tier)) {
         const spell = pickSpell(g.board, "Black", bot, mem, Math.random, tier, diseaseRef.current);
         if (spell) {
           if (spell.kind === "summon") mem.summonsCast += 1;
@@ -382,6 +396,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
           put(cast.game);
           playFx(g.board, cast.game.board, cast.touched);
           announce(spell.name, `${bot.name}: landed`);
+          if (isWindFxSpell(spell.name) && !reducedMotion()) setWindFx({ id: Date.now(), name: spell.name, black: true });
           setMsg(`${bot.name}'s spell landed!`);
           if (cast.checkWin) {
             spellCheckEnd("Black");
@@ -398,7 +413,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
       }
       botMove();
     }, THINK_MS);
-  }, [announce, bots, botMove, later, noSpells, playFx, put, settle, spellCheckEnd, tier]);
+  }, [announce, bots, botMove, later, botNoSpells, playFx, put, settle, spellCheckEnd, tier]);
 
   const clickSquare = (sq: number) => {
     if (busy || result) return;
@@ -480,6 +495,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     put(cast.game);
     playFx(g.board, cast.game.board, cast.touched);
     announce(sp.def.name, "You: landed");
+    if (isWindFxSpell(sp.def.name) && !reducedMotion()) setWindFx({ id: Date.now(), name: sp.def.name, black: false });
     setMsg("Your spell landed!");
     if (cast.checkWin) {
       spellCheckEnd("White");
@@ -681,6 +697,9 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
               }),
             )}
           </div>
+          {windFx && (
+            <WindFx key={windFx.id} spellName={windFx.name} casterIsBlack={windFx.black} flipped={false} />
+          )}
           {last && boardPx > 0 && (
             <MoveTrail
               key={`trail-${last.n}`}

@@ -156,9 +156,9 @@ const DIRS: [number, number][] = [
   [0, -1],
 ];
 
-/** 1 to 6 are the villagers, 7 the spell teacher (level 1), 8 the chef. */
+/** 1 to 6 are the villagers, 7 the spell teacher (level 1), 8 the chef, 9 the cyclops (level 4). */
 export function isSprite(ch: string): boolean {
-  return ch >= "1" && ch <= "8";
+  return ch >= "1" && ch <= "9";
 }
 
 /** The map tile of the spell teacher. */
@@ -210,6 +210,56 @@ function placeTeacher(
   return map;
 }
 
+/** The map tile of the cyclops who hands out test spells (level 4). */
+export const CYCLOPS_TILE = "9";
+
+/**
+ * Put the cyclops on a random path tile of level 4. He is never next to a
+ * villager, never close to the entrance or the dangers, and the placement is
+ * only taken when the gate, every villager and the cyclops himself can still
+ * be reached from the entrance.
+ */
+function placeCyclops(
+  map: string[],
+  dangers: Danger[],
+  rnd: () => number,
+): string[] {
+  const ent = findTile(map, "@") as Pos;
+  for (const kinds of ["p", ".p"]) {
+    const out: Pos[] = [];
+    for (let r = 1; r < 15; r++) {
+      for (let c = 1; c < 15; c++) {
+        if (!kinds.includes(map[r][c])) continue;
+        if (Math.abs(ent.r - r) + Math.abs(ent.c - c) < 3) continue;
+        if (dangers.some((x) => Math.abs(x.r - r) + Math.abs(x.c - c) < 3)) continue;
+        let open = 0;
+        let near = false;
+        for (const [a, b] of DIRS) {
+          const q = tileAt(map, r + a, c + b);
+          if (WALKABLE.includes(q)) open++;
+          if (isSprite(q)) near = true;
+        }
+        for (let i = 1; i <= 6; i++) {
+          const p = findTile(map, String(i));
+          if (p && Math.abs(p.r - r) + Math.abs(p.c - c) < 2) near = true;
+        }
+        if (open >= 2 && !near) out.push({ r, c });
+      }
+    }
+    const order = out
+      .map((p) => ({ p, k: rnd() }))
+      .sort((x, y) => x.k - y.k)
+      .map((x) => x.p);
+    for (const p of order) {
+      const rows = map.map((row, r) =>
+        r === p.r ? row.slice(0, p.c) + CYCLOPS_TILE + row.slice(p.c + 1) : row,
+      );
+      if (openWorld(rows)) return rows;
+    }
+  }
+  return map;
+}
+
 /** True when the gate and a tile next to every villager can still be reached. */
 function openWorld(map: string[]): boolean {
   const ent = findTile(map, "@") as Pos;
@@ -228,7 +278,7 @@ function openWorld(map: string[]): boolean {
   }
   const gate = findTile(map, "G");
   if (gate && !seen.has(gate.r * 16 + gate.c)) return false;
-  for (let i = 1; i <= 8; i++) {
+  for (let i = 1; i <= 9; i++) {
     const t = findTile(map, String(i));
     if (!t) continue;
     if (!DIRS.some(([a, b]) => seen.has((t.r + a) * 16 + (t.c + b)))) return false;
@@ -361,6 +411,8 @@ export function newLevel(
   const dangers = placeDangers(lv, map);
   // Level 1 has the spell teacher, an extra person who gives no spell.
   if (lv === 1) map = placeTeacher(map, dangers, rnd);
+  // Level 4 has the cyclops, who lets the player pick spells for testing.
+  if (lv === 4) map = placeCyclops(map, dangers, rnd);
   const st: QuestState = {
     lv,
     map,
@@ -410,7 +462,7 @@ export function placeChef(st: QuestState, rnd: () => number = Math.random): bool
       if (d < minStep || d > maxStep || (ch !== "." && ch !== "p")) continue;
       if (st.dangers.some((x) => Math.abs(x.r - r) + Math.abs(x.c - c) < clear)) continue;
       let near = false;
-      for (let i = 1; i <= 8; i++) {
+      for (let i = 1; i <= 9; i++) {
         const t = findTile(st.map, String(i));
         if (t && Math.abs(t.r - r) + Math.abs(t.c - c) < 2) near = true;
       }

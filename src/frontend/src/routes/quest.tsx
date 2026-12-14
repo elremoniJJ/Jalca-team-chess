@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { QuestChef } from "../components/QuestChef";
+import { QuestCyclops } from "../components/QuestCyclops";
 import { QuestDeath } from "../components/QuestDeath";
 import { QuestPrologue } from "../components/QuestPrologue";
 import { QuestSpellLesson } from "../components/QuestSpellLesson";
@@ -60,7 +61,8 @@ import {
   startPoof,
   tickWizard,
 } from "../lib/quest/wizard";
-import { QuestBoss } from "../components/QuestBoss";
+import { type FightConfig, QuestBoss } from "../components/QuestBoss";
+import type { PlayerSpell } from "../lib/quest/boss/player-spells";
 import { QuestLevelSelect } from "../components/QuestLevelSelect";
 import { QuestStage2 } from "../components/QuestStage2";
 import { QuestGate } from "../components/QuestGate";
@@ -168,6 +170,10 @@ function QuestPlay({
   const askedRef = useRef(false);
   const castPromptRef = useRef(0);
   const guideRef = useRef(false);
+  // Spells taken from the cyclops (level 4). They go with the next boss fight
+  // and vanish on death, robbery or the next level, like every other spell.
+  const cyclopsRef = useRef<PlayerSpell[]>([]);
+  const fightCfgRef = useRef<FightConfig | undefined>(undefined);
   const [, bump] = useReducer((n: number) => n + 1, 0);
 
   const say = useCallback((m: Message) => {
@@ -198,6 +204,7 @@ function QuestPlay({
       lvRef.current = back;
       metRef.current = [false, false, false, false, false, false];
       stRef.current = newLevel(back);
+      cyclopsRef.current = [];
       talkRef.current = 0;
       pendingRef.current = 0;
       persist();
@@ -233,8 +240,10 @@ function QuestPlay({
           });
         } else if (ev.kind === "stolen") {
           persist();
+          const hadCyclops = cyclopsRef.current.length > 0;
+          cyclopsRef.current = [];
           say(
-            ev.lost > 0
+            ev.lost > 0 || hadCyclops
               ? { title: `The ${name} took all your spells!`, body: "Keep your distance from the soldiers.", tone: "danger" }
               : { body: `The ${name} searched you, but you had no spells to lose.`, tone: "info" },
           );
@@ -402,7 +411,9 @@ function QuestPlay({
       } else {
         pendingRef.current = i;
         const who =
-          i === 7
+          i === 9
+            ? "the cyclops"
+            : i === 7
             ? teacherName
             : i === 8
               ? (chefFor(lvRef.current)?.name ?? "the chef")
@@ -541,6 +552,9 @@ function QuestPlay({
       // The world stays still while the boss fight is open.
       bossRef.current = true;
       fightRef.current = true;
+      fightCfgRef.current = cyclopsRef.current.length
+        ? { extraSpells: cyclopsRef.current }
+        : undefined;
       bump();
       return;
     }
@@ -575,6 +589,8 @@ function QuestPlay({
     talkRef.current = 0;
     metRef.current = [false, false, false, false, false, false];
     stRef.current = newLevel(next);
+    cyclopsRef.current = [];
+    fightCfgRef.current = undefined;
     msgRef.current = levelWelcome(next);
     bump();
     redraw();
@@ -625,6 +641,11 @@ function QuestPlay({
             {castPromptRef.current === 0 && (
             <div data-ocid="quest.spells">
               <p className="font-medium">Spells in hand: {st.spells}</p>
+              {cyclopsRef.current.length > 0 && (
+                <p className="text-xs text-muted-foreground" data-ocid="quest.cyclops_spells">
+                  Cyclops spells: {cyclopsRef.current.length}
+                </p>
+              )}
               {LEVEL > 1 && (
                 <p
                   className="flex items-center gap-1.5"
@@ -693,6 +714,16 @@ function QuestPlay({
                       Chef: {chefFor(LEVEL)?.name}
                     </button>
                   )}
+                  {findTile(st.map, "9") && (
+                    <button
+                      type="button"
+                      onClick={() => walkToSprite(9)}
+                      data-ocid="quest.cyclops_button"
+                      className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs hover:bg-muted/60"
+                    >
+                      Cyclops
+                    </button>
+                  )}
                   {askedRef.current && LEVEL === 1 && (
                     <button
                       type="button"
@@ -718,6 +749,22 @@ function QuestPlay({
                 key={`chef-${LEVEL}`}
                 chef={chefFor(LEVEL) as NonNullable<ReturnType<typeof chefFor>>}
                 onEat={eatDish}
+                onClose={closeTalk}
+              />
+            )}
+
+            {talking === 9 && (
+              <QuestCyclops
+                key="cyclops"
+                taken={cyclopsRef.current}
+                onTake={(s) => {
+                  cyclopsRef.current = [...cyclopsRef.current, s];
+                  bump();
+                }}
+                onDrop={(n) => {
+                  cyclopsRef.current = cyclopsRef.current.filter((x) => x.name !== n);
+                  bump();
+                }}
                 onClose={closeTalk}
               />
             )}
@@ -867,6 +914,7 @@ function QuestPlay({
         <QuestBoss
           level={LEVEL}
           held={st.held}
+          fight={fightCfgRef.current}
           onWin={nextLevel}
           onLeave={() => {
             fightRef.current = false;

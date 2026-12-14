@@ -251,6 +251,8 @@ export function spellImageFor(spellName: string | null | undefined): string | nu
       return "/assets/spells/thayma.png";
     case "Hipsy Titam":
       return "/assets/spells/hipsy-titam.png";
+    case "Hipsy Tan Chin":
+      return "/assets/spells/hipsy-tan-chin.png";
     case "Be Ben":
       return "/assets/spells/be-ben.png";
     case "Rat Ben":
@@ -261,6 +263,22 @@ export function spellImageFor(spellName: string | null | undefined): string | nu
       return "/assets/spells/rat-neyum-ben.png";
     case "Be Hoaitoo":
       return "/assets/spells/be-hoaitoo.png";
+    case "Zotu Benfy":
+      return "/assets/spells/zotu-benfy.png";
+    case "Zoto Benchai":
+      return "/assets/spells/zoto-benchai.png";
+    case "Zomantu Benfy":
+      return "/assets/spells/zomantu-benfy.png";
+    case "Zomantu Benchai":
+      return "/assets/spells/zomantu-benchai.png";
+    case "Conbaotu Benfy":
+      return "/assets/spells/conbaotu-benfy.png";
+    case "Conbaotu Benchai":
+      return "/assets/spells/conbaotu-benchai.png";
+    case "Luc Swhy":
+      return "/assets/spells/luc-swhy.png";
+    case "Vet Dolin Sao Moc":
+      return "/assets/spells/vet-dolin-sao-moc.png";
     default:
       return null;
   }

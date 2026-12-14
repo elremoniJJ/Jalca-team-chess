@@ -26,7 +26,7 @@ function canTarget(name: string, t: PT): boolean {
   if (t === "King") return false;
   if (name === "Be Hoaitoo") return true;
   if (t === "Pawn") return name === "Be Ben";
-  if (t === "Knight" || t === "Bishop") return name === "Rat Ben";
+  if (t === "Knight" || t === "Bishop" || t === "Paladin") return name === "Rat Ben";
   if (t === "Rook") return name === "Be Neyum Ben";
   if (t === "Queen") return name === "Rat Neyum Ben";
   return false;
@@ -156,4 +156,13 @@ export function afterMove(
   const board = boardAfter.slice();
   for (const sq of dyingSquares) board[sq] = null;
   return { board, items: alive, died: dyingSquares, moverKingExposed: inCheck(board, mover) };
+}
+
+/** Pieces blown or thrown to new squares by a wind spell take their disease with them. */
+export function remapDiseased(items: Diseased[], moves: [number, number][]): Diseased[] {
+  let cur = items;
+  for (const [from, to] of moves) {
+    cur = cur.map((d) => (d.square === from ? { ...d, square: to } : d));
+  }
+  return cur;
 }

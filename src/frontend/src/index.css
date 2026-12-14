@@ -4998,3 +4998,130 @@
   .sq-disease-ring { animation: none; }
   .sq-disease-burst { display: none; }
 }
+
+/* ---- Hex wind spells: gusts, tornado and red storm over the board ---- */
+.wind-tint {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(190, 220, 255, 0), rgba(190, 220, 255, 0.22), rgba(190, 220, 255, 0));
+  animation: wind-tint 2.6s ease-out forwards;
+}
+@keyframes wind-tint {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.wind-gust {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 7%;
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.95);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 3px rgba(120, 170, 230, 0.9));
+  opacity: 0;
+  animation: wind-sweep 1.5s cubic-bezier(0.3, 0.1, 0.4, 1) var(--wd, 0s) forwards;
+}
+.wind-gust path {
+  vector-effect: non-scaling-stroke;
+}
+.wind-gust-strong {
+  stroke-width: 4.6;
+}
+@keyframes wind-sweep {
+  0% { transform: translateX(var(--wx0)); opacity: 0; }
+  15% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateX(var(--wx)); opacity: 0; }
+}
+.tornado-tint {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 55%, rgba(60, 60, 70, 0.55), rgba(60, 60, 70, 0) 70%);
+  animation: wind-tint 3s ease-out forwards;
+}
+.tornado-funnel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: rgba(235, 235, 240, 0.9);
+  stroke-width: 2.4;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.6));
+  animation: tornado-cross 3s ease-in-out forwards;
+}
+.tornado-ring {
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tornado-wobble 0.35s ease-in-out var(--td, 0s) infinite alternate;
+}
+@keyframes tornado-wobble {
+  from { transform: translateX(-6%) scaleX(0.92); }
+  to { transform: translateX(6%) scaleX(1.06); }
+}
+@keyframes tornado-cross {
+  0% { transform: translateX(-60%) scale(0.6); opacity: 0; }
+  20% { opacity: 1; }
+  50% { transform: translateX(0) scale(1); }
+  80% { opacity: 1; }
+  100% { transform: translateX(60%) scale(0.6); opacity: 0; }
+}
+.tornado-spin {
+  position: absolute;
+  left: 15%;
+  top: 15%;
+  width: 70%;
+  height: 70%;
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.75);
+  stroke-width: 2.2;
+  vector-effect: non-scaling-stroke;
+  animation: wind-spin 3s linear forwards, wind-tint 3s ease-out forwards;
+}
+@keyframes wind-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(900deg); }
+}
+.redspot-wash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 50%, rgba(200, 40, 25, 0.62), rgba(200, 40, 25, 0.18) 60%, rgba(200, 40, 25, 0) 80%);
+  animation: wind-tint 3.2s ease-out forwards;
+}
+.redspot-eye {
+  position: absolute;
+  left: 22%;
+  top: 30%;
+  width: 56%;
+  height: 40%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(120, 15, 10, 0.85) 20%, rgba(210, 70, 40, 0.55) 55%, rgba(210, 70, 40, 0) 75%);
+  box-shadow: 0 0 40px 12px rgba(190, 40, 20, 0.55);
+  animation: redspot-swell 3.2s ease-out forwards;
+}
+@keyframes redspot-swell {
+  0% { transform: scale(0.1); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+.redspot-swirl {
+  position: absolute;
+  left: 18%;
+  top: 18%;
+  width: 64%;
+  height: 64%;
+  fill: none;
+  stroke: rgba(255, 215, 190, 0.85);
+  stroke-width: 2.6;
+  vector-effect: non-scaling-stroke;
+  animation: wind-spin 3.2s linear forwards, wind-tint 3.2s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wind-gust, .tornado-funnel, .tornado-ring, .tornado-spin, .redspot-eye, .redspot-swirl { animation: none; }
+}

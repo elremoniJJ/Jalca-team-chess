@@ -5,6 +5,7 @@ import ShieldTypes "../types/shield-and-spell-resolution";
 import SpellTypes "../types/spells";
 import ChessGame "chess-game";
 import Spells "spells";
+import Wind "wind";
 
 // Jalca's free spells: which spell to cast, and with what power. Pure
 // functions only; the casting itself reuses the game's own spell code
@@ -63,6 +64,7 @@ module {
     if (name == "Mayban Dadoy Tron" or name == "Bamburgh") {
       return countOf(board, enemy, #Rook) > 0;
     };
+    if (Wind.isWindSpell(name)) { return true };
     if (name == "Newkai Dodan") { return countOf(board, enemy, #Queen) > 0 };
     if (name == "Chila Cao") { return countOf(board, enemy, #Knight) > 0 };
     if (name == "Handom Zitie Zumuc") { return countOf(board, enemy, #Bishop) > 0 };
@@ -303,7 +305,7 @@ module {
         case (?#Necromancy) true;
         case _ false;
       };
-      let isKill = isNecro or p.kill == ?e.name;
+      let isKill = isNecro or p.kill == ?e.name or Wind.isWindSpell(e.name);
       let n = switch (e.level) {
         case (?lv) levelNumber(lv);
         case null 0;

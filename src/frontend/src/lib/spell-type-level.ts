@@ -22,7 +22,7 @@ const SPELL_TYPE_LEVEL: Record<string, string> = {
   "Lazarus": "Conjuring · Skilled",
   "Cuoclot Sac Wonmuc Rook": "Conjuring · Advanced",
   "Anne Boleyn": "Conjuring · Mastery",
-  "Paladin": "Conjuring · Advanced",
+  "Hipsy Tan Chin": "Conjuring · OP",
   "Hairy Balls": "Hex · Skilled",
   "Veiny Balls": "Hex · Advanced",
   "Shiny Balls": "Hex · Basic",
@@ -31,6 +31,14 @@ const SPELL_TYPE_LEVEL: Record<string, string> = {
   "Be Neyum Ben": "Hex · Advanced",
   "Rat Neyum Ben": "Hex · Mastery",
   "Be Hoaitoo": "Hex · OP",
+  "Zotu Benfy": "Elemental · Basic",
+  "Zoto Benchai": "Elemental · Basic",
+  "Zomantu Benfy": "Elemental · Skilled",
+  "Zomantu Benchai": "Elemental · Skilled",
+  "Conbaotu Benfy": "Elemental · Advanced",
+  "Conbaotu Benchai": "Elemental · Advanced",
+  "Luc Swhy": "Elemental · Mastery",
+  "Vet Dolin Sao Moc": "Elemental · OP",
 };
 
 export function spellTypeLevel(spellName: string): string | null {

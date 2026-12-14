@@ -32,6 +32,7 @@ import {
 } from "../lib/spell-fx";
 import { MedievalPiece } from "./MedievalPieces";
 import { MoveTrail } from "./MoveTrail";
+import { WindFx, isWindFxSpell } from "./WindFx";
 import { spellTypeLevel } from "../lib/spell-type-level";
 
 /**
@@ -725,6 +726,14 @@ export function Chessboard({
     markPieceFx(reviveList, "rise", lead);
   }, [board, burnSquares, markPieceFx, playFlare, prefersReducedMotion, pushFx]);
 
+  // The Hex wind spells sweep gusts, a tornado or a red storm over the board.
+  const [windFx, setWindFx] = useState<{ id: number; name: string; black: boolean } | null>(null);
+  useEffect(() => {
+    if (!windFx) return;
+    const t = window.setTimeout(() => setWindFx(null), 3200);
+    return () => window.clearTimeout(t);
+  }, [windFx]);
+
   // (2) A new spell result: fire on the squares it removed, light on the
   // squares it transformed. If the board change is already known, play at
   // once; otherwise wait (briefly) for the board to catch up.
@@ -734,6 +743,13 @@ export function Chessboard({
     if (id === lastFxBurnIdRef.current) return;
     lastFxBurnIdRef.current = id;
     burnNewRef.current = false;
+    if (isWindFxSpell(lastBurnAndPlay.spellName) && !prefersReducedMotion) {
+      setWindFx({
+        id: Date.now(),
+        name: lastBurnAndPlay.spellName,
+        black: lastBurnAndPlay.team === Team.Black,
+      });
+    }
     const now = Date.now();
     // The caster's crown flares first, tinted by the spell's school.
     const typeLevel = spellTypeLevel(lastBurnAndPlay.spellName) ?? "";
@@ -1616,6 +1632,14 @@ export function Chessboard({
               )}
             </div>
           ))}
+          {windFx && (
+            <WindFx
+              key={windFx.id}
+              spellName={windFx.name}
+              casterIsBlack={windFx.black}
+              flipped={effectiveFlipped}
+            />
+          )}
         </div>
       </div>
 
