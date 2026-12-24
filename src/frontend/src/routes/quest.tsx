@@ -10,7 +10,9 @@ import {
   useState,
 } from "react";
 import { QuestChef } from "../components/QuestChef";
+import { QuestForum } from "../components/QuestForum";
 import { QuestCyclops } from "../components/QuestCyclops";
+import { QuestLeprechaun } from "../components/QuestLeprechaun";
 import { QuestDeath } from "../components/QuestDeath";
 import { QuestPrologue } from "../components/QuestPrologue";
 import { QuestSpellLesson } from "../components/QuestSpellLesson";
@@ -27,6 +29,7 @@ import {
   healPlayer,
   newLevel,
   nextToSprite,
+  removeLeprechaun,
   setHeld,
   stepPlayer,
   tickState,
@@ -64,6 +67,8 @@ import {
 import { type FightConfig, QuestBoss } from "../components/QuestBoss";
 import type { PlayerSpell } from "../lib/quest/boss/player-spells";
 import { QuestLevelSelect } from "../components/QuestLevelSelect";
+import { SpeedRunBadge } from "../components/SpeedRunBadge";
+import { levelKey, useSpeedRun } from "../lib/quest/speed-run";
 import { QuestStage2 } from "../components/QuestStage2";
 import { QuestGate } from "../components/QuestGate";
 import {
@@ -114,9 +119,12 @@ function levelWelcome(lv: LevelId): Message {
  */
 function QuestPlay({
   onFinish,
+  onSecret,
   startLevel = FIRST_LEVEL,
 }: {
   onFinish: () => void;
+  /** The leprechaun took the player to the secret ICP ghost town. */
+  onSecret: () => void;
   startLevel?: LevelId;
 }) {
   const navigate = useNavigate();
@@ -126,6 +134,8 @@ function QuestPlay({
   const lvRef = useRef<LevelId>(startLevel);
   const LEVEL = lvRef.current;
   const info = LEVELS[LEVEL];
+  // The speed-run clock for this level: signed-in, named players only.
+  const speed = useSpeedRun(levelKey(1, LEVEL));
 
   const stRef = useRef<QuestState>(null as unknown as QuestState);
   if (stRef.current === null) {
@@ -412,7 +422,9 @@ function QuestPlay({
         pendingRef.current = i;
         const who =
           i === 9
-            ? "the cyclops"
+            ? lvRef.current === 2
+              ? "the leprechaun"
+              : "the cyclops"
             : i === 7
             ? teacherName
             : i === 8
@@ -569,6 +581,7 @@ function QuestPlay({
 
   /** Continue past the boss gate: spells do not carry over. */
   const nextLevel = () => {
+    void speed.finish();
     // The boss is beaten: remember the level (in this browser, and in the
     // account when signed in) so it can be picked again later.
     recordQuestProgress({ sectionReached: [[1, LEVEL]] }, isAuthenticated);
@@ -714,7 +727,7 @@ function QuestPlay({
                       Chef: {chefFor(LEVEL)?.name}
                     </button>
                   )}
-                  {findTile(st.map, "9") && (
+                  {findTile(st.map, "9") && LEVEL !== 2 && (
                     <button
                       type="button"
                       onClick={() => walkToSprite(9)}
@@ -753,7 +766,22 @@ function QuestPlay({
               />
             )}
 
-            {talking === 9 && (
+            {talking === 9 && LEVEL === 2 && (
+              <QuestLeprechaun
+                key="leprechaun"
+                onPass={() => {
+                  recordQuestProgress({ unlockedStages: ["icp-ghost-town"] }, isAuthenticated);
+                  onSecret();
+                }}
+                onClose={(gone) => {
+                  if (gone) removeLeprechaun(stRef.current);
+                  closeTalk();
+                  redraw();
+                }}
+              />
+            )}
+
+            {talking === 9 && LEVEL !== 2 && (
               <QuestCyclops
                 key="cyclops"
                 taken={cyclopsRef.current}
@@ -935,9 +963,20 @@ function QuestPlay({
 
 /** The black gate screen comes first; the realm's levels start after it. */
 function QuestRoute() {
+  return (
+    <>
+      <QuestRouteInner />
+      <SpeedRunBadge />
+    </>
+  );
+}
+
+function QuestRouteInner() {
   const navigate = useNavigate();
   const { isAuthenticated } = useInternetIdentity();
   const [realm, setRealm] = useState<number | null>(null);
+  /** Set when the hero has died on the canyon wall: the gate opens on the ghost town's quest boxes. */
+  const [fell, setFell] = useState(false);
   /** Level chosen on the level-select screen, or null while choosing. */
   const [startAt, setStartAt] = useState<LevelId | null>(null);
   // Progress saved in the account is pulled in when the player signs in; the
@@ -948,8 +987,24 @@ function QuestRoute() {
       <QuestGate
         key={savedVersion}
         signedIn={isAuthenticated}
-        onEnter={setRealm}
+        onEnter={(r) => {
+          setFell(false);
+          setRealm(r);
+        }}
         onBack={() => navigate({ to: "/" })}
+        startInLog={fell}
+      />
+    );
+  }
+  if (realm === 3) {
+    return (
+      <QuestForum
+        signedIn={isAuthenticated}
+        onExit={() => setRealm(null)}
+        onDied={() => {
+          setFell(true);
+          setRealm(null);
+        }}
       />
     );
   }
@@ -970,6 +1025,10 @@ function QuestRoute() {
     <QuestPlay
       key={startAt ?? 1}
       startLevel={startAt ?? FIRST_LEVEL}
+      onSecret={() => {
+        setStartAt(null);
+        setRealm(3);
+      }}
       onFinish={() => {
         setStartAt(null);
         setRealm(null);

@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { QuestSpeedBoard, SpeedTimes, StageSpeed } from "./QuestSpeedBoard";
+import { STAGE2_GROUP, levelKey, useSpeedBoard, useSpeedRun } from "../lib/quest/speed-run";
 import { RAT_KING, type Persona } from "../lib/quest/boss/jalca";
 import { type PlayerSpell, rollHiddenSpell } from "../lib/quest/boss/player-spells";
 import { levelsBeaten, recordQuestProgress } from "../lib/quest/account-progress";
@@ -7,9 +9,11 @@ import { QuestBoss } from "./QuestBoss";
 import type { BossSceneButton } from "./QuestBossScene";
 import { QuestBikeChase } from "./QuestBikeChase";
 import { QuestEslScene } from "./QuestEslScene";
-import { SLIME_SCENES, type SlimeSceneId } from "../lib/quest/stage2/esl";
+import { OFFICER_SCENES, type OfficerSceneId, SLIME_SCENES, type SlimeSceneId } from "../lib/quest/stage2/esl";
+import { OF_H, OF_W, drawOfficerScene } from "../lib/quest/stage2/officer-art";
 import { SL_H, SL_W, drawSlimeScene } from "../lib/quest/stage2/slime-art";
 import { QuestRatFight } from "./QuestRatFight";
+import { QuestRoad } from "./QuestRoad";
 import { QuestRatKingScene } from "./QuestRatKingScene";
 
 /** Stage 2, "The Chase": the twelve levels in order. Built one at a time. */
@@ -24,8 +28,8 @@ export const STAGE2_STEPS: StepDef[] = [
   { id: "1.2", title: "The Rat King", built: true },
   { id: "2.1", title: "The outfall: motorbike chase", built: true },
   { id: "2.2", title: "The slime", built: true },
-  { id: "3.1", title: "The road", built: false },
-  { id: "3.2", title: "The traffic officer", built: false },
+  { id: "3.1", title: "The road", built: true },
+  { id: "3.2", title: "The traffic officer", built: true },
   { id: "4.1", title: "The hot-air balloon", built: false },
   { id: "4.2", title: "The crab-man", built: false },
   { id: "4.3", title: "Tricky Jalca Unchained", built: false },
@@ -49,12 +53,15 @@ function Select({
   onPick: (i: number) => void;
   onBack: () => void;
 }) {
+  const board = useSpeedBoard();
+  const [showBoard, setShowBoard] = useState(false);
   return (
     <div
       className="fixed inset-0 z-50 flex flex-col items-center gap-4 overflow-y-auto bg-black px-6 py-8 text-white"
       data-ocid="quest.stage2.select"
     >
       <h2 className="text-lg font-semibold">The Chase</h2>
+      <StageSpeed board={board} stage={2} />
       <div className="flex w-full max-w-xs flex-col gap-2">
         {STAGE2_STEPS.map((step, i) => {
           const playable = i <= beaten && step.built;
@@ -75,21 +82,36 @@ function Select({
               <span>
                 {step.id} {step.title}
                 {!step.built && <span className="block text-xs opacity-70">Coming soon</span>}
+                {(i === 0 || STAGE2_GROUP[i - 1] !== STAGE2_GROUP[i]) && (
+                  <SpeedTimes board={board} stage={2} level={STAGE2_GROUP[i]} label={`Level ${STAGE2_GROUP[i]}:`} />
+                )}
               </span>
               <span aria-hidden="true">{done ? "✓" : playable ? "▶" : "\u{1F512}"}</span>
             </button>
           );
         })}
       </div>
+      <button
+        type="button"
+        onClick={() => setShowBoard(true)}
+        data-ocid="quest.stage2.speed_board"
+        className="text-sm text-white/70 underline hover:text-white"
+      >
+        Speed run board
+      </button>
       <button type="button" onClick={onBack} className="text-sm text-white/50 underline hover:text-white/80">
         Back to the stage screen
       </button>
+      {showBoard && <QuestSpeedBoard onClose={() => setShowBoard(false)} />}
     </div>
   );
 }
 
 /** The slime trucker plays like Easy Jalca Unchained, with no spells. */
 const SLIME_TRUCKER: Persona = { name: "Slime trucker", kill: null, summon: "Anne Boleyn", unchained: true };
+
+/** The traffic officer plays like Tricky Peon Jalca; his pawns are drawn as officers. */
+const TRAFFIC_OFFICER: Persona = { name: "Traffic officer", kill: "Bendika", summon: "Thayma", unchained: false, fear: true };
 
 /** Stage 2 of Quest mode: pick a level, play it, save progress in order. */
 export function QuestStage2({ signedIn, onExit }: QuestStage2Props) {
@@ -98,16 +120,36 @@ export function QuestStage2({ signedIn, onExit }: QuestStage2Props) {
   const [tails, setTails] = useState<PlayerSpell[]>([]);
   const [tailRun, setTailRun] = useState(0);
   const [fishSpells, setFishSpells] = useState<PlayerSpell[]>([]);
+  /** Parcel spells from the road; the traffic officer fight (3.2) will use them. */
+  const [roadSpells, setRoadSpells] = useState<PlayerSpell[]>([]);
+
+  // The speed-run clock: one per step, running from the pick until the win.
+  // Only a signed-in, named player gets a clock; for everyone else this does nothing.
+  // One clock per LEVEL (1.1 and 1.2 are level 1, and so on). It starts when a
+  // level's first step is picked and stops after its last step is won; it keeps
+  // running through retries and the step list in between.
+  const [group, setGroup] = useState<number | null>(null);
+  const speed = useSpeedRun(group === null ? null : levelKey(2, group));
 
   const finish = (i: number, next: number | null = null) => {
+    // Only the last step of a level stops its clock.
+    if (STAGE2_GROUP[i + 1] !== STAGE2_GROUP[i]) {
+      void speed.finish();
+      setGroup(null);
+    }
     recordQuestProgress({ sectionReached: [[2, i + 1]] }, signedIn);
     setBeaten((b) => Math.max(b, i + 1));
     setStep(next);
   };
   const pick = (i: number) => {
+    setGroup(STAGE2_GROUP[i] ?? null);
     // A player who jumps straight to 1.2 gets a fresh handful of tails.
     if (i === 1 && tails.length === 0) {
       setTails(Array.from({ length: 5 }, () => rollHiddenSpell("Rat tail", Math.random)));
+    }
+    // Jumping straight to 3.2 gives a few parcel spells to start with.
+    if (i === 5 && roadSpells.length === 0) {
+      setRoadSpells(Array.from({ length: 2 }, () => rollHiddenSpell("Parcel", Math.random)));
     }
     // Jumping straight to 2.2 gives a few fish spells to start with.
     if (i === 3 && fishSpells.length === 0) {
@@ -161,8 +203,40 @@ export function QuestStage2({ signedIn, onExit }: QuestStage2Props) {
     },
   }), [fishSpells]);
 
+  const officerFight = useMemo(() => ({
+    bots: [TRAFFIC_OFFICER],
+    tier: "tricky" as const,
+    pawnSkin: "officer" as const,
+    extraSpells: roadSpells,
+    sprite: "traffic-officer",
+    scene: (id: BossSceneId, buttons: BossSceneButton[]) => {
+      const sid = (id in OFFICER_SCENES ? id : "draw") as OfficerSceneId;
+      const sc = OFFICER_SCENES[sid];
+      return (
+        <QuestEslScene
+          key={sid}
+          title={sc.title}
+          bossName="Traffic officer"
+          lines={sc.lines}
+          draw={(ctx, f) => drawOfficerScene(ctx, sid, f)}
+          width={OF_W}
+          height={OF_H}
+          buttons={buttons}
+          ocid={`quest.officer_scene.${sid}`}
+        />
+      );
+    },
+  }), [roadSpells]);
+
   if (step === null) {
-    return <Select beaten={beaten} onPick={pick} onBack={onExit} />;
+    return <Select
+      beaten={beaten}
+      onPick={pick}
+      onBack={() => {
+        setGroup(null);
+        onExit();
+      }}
+    />;
   }
   if (step === 0) {
     return (
@@ -204,6 +278,28 @@ export function QuestStage2({ signedIn, onExit }: QuestStage2Props) {
         held={[]}
         fight={slimeFight}
         onWin={() => finish(3)}
+        onLeave={() => setStep(null)}
+      />
+    );
+  }
+  if (step === 4) {
+    return (
+      <QuestRoad
+        onLeave={() => setStep(null)}
+        onWin={(n) => {
+          setRoadSpells(Array.from({ length: n }, () => rollHiddenSpell("Parcel", Math.random)));
+          finish(4);
+        }}
+      />
+    );
+  }
+  if (step === 5) {
+    return (
+      <QuestBoss
+        level={1}
+        held={[]}
+        fight={officerFight}
+        onWin={() => finish(5)}
         onLeave={() => setStep(null)}
       />
     );

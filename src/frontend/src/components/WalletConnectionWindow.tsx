@@ -279,6 +279,12 @@ export function spellImageFor(spellName: string | null | undefined): string | nu
       return "/assets/spells/luc-swhy.png";
     case "Vet Dolin Sao Moc":
       return "/assets/spells/vet-dolin-sao-moc.png";
+    case "Noisa":
+      return "/assets/spells/noisa.png";
+    case "Runray":
+      return "/assets/spells/runray.png";
+    case "Tin Twung":
+      return "/assets/spells/tin-twung.png";
     default:
       return null;
   }

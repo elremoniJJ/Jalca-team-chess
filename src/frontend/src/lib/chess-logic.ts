@@ -70,6 +70,9 @@ export interface SpellContext {
    * image spell has fired on Black's board. Set when White cast one of the
    * three image Balls spells. Independent of White's. */
   blackOpponentImage?: OpponentBoardImage | null;
+  /** Hex fear spells (Noisa, Runray, Tin Twung): how many more moves each team
+   * must make without moving any piece toward the enemy side. */
+  fear?: { white: number; black: number };
 }
 
 /** Castling availability per side. Defaults to all four available. */
@@ -701,7 +704,42 @@ export function getLegalMoves(
       legal.push(to);
     }
   }
+  // Fear: a frightened team may not move toward the enemy side, unless it
+  // would be left with no legal move at all (the backend applies the same rule).
+  const fear = options.spell?.fear;
+  const afraid = fear ? (team === Team.White ? fear.white : fear.black) > 0 : false;
+  if (afraid) {
+    const forward = (to: number) =>
+      team === Team.White ? Math.floor(to / 8) > rank : Math.floor(to / 8) < rank;
+    const calm = legal.filter((to) => !forward(to));
+    if (calm.length > 0) return calm;
+    // This piece has no calm move: it stays put, unless no piece of the team
+    // has one, in which case the fear is lifted for this move.
+    return teamHasCalmMove(board, team, options) ? [] : legal;
+  }
   return legal;
+}
+
+/** True when some piece of `team` has a sideways or backward legal move. */
+function teamHasCalmMove(
+  board: Array<Piece | null>,
+  team: Team,
+  options: LegalMoveOptions,
+): boolean {
+  const noFear: LegalMoveOptions = {
+    ...options,
+    spell: { ...(options.spell ?? {}), fear: undefined },
+  };
+  for (let from = 0; from < 64; from++) {
+    const p = board[from];
+    if (!p || p.color !== team) continue;
+    const r = Math.floor(from / 8);
+    for (const to of getLegalMoves(board, from, noFear)) {
+      const tr = Math.floor(to / 8);
+      if (team === Team.White ? tr <= r : tr >= r) return true;
+    }
+  }
+  return false;
 }
 
 /**

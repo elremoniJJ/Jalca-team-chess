@@ -34,6 +34,7 @@ import { MedievalPiece } from "./MedievalPieces";
 import { MoveTrail } from "./MoveTrail";
 import { WindFx, isWindFxSpell } from "./WindFx";
 import { spellTypeLevel } from "../lib/spell-type-level";
+import { FearBanner, FearDrops, FearFlash, fearClass, useFearFlash } from "./FearFx";
 
 /**
  * useReducedMotion — JS-side matchMedia hook for
@@ -296,6 +297,15 @@ export function Chessboard({
     return getLegalMoves(board, selectedSquare, { spell: spellContext });
   }, [board, selectedSquare, currentPlayer, spellContext]);
   const legalMoveSet = useMemo(() => new Set<number>(legalMoves), [legalMoves]);
+  // Hex fear spells: turns of fear left for each team (0 = not afraid).
+  const fearWhite = spellContext?.fear?.white ?? 0;
+  const fearBlack = spellContext?.fear?.black ?? 0;
+  const fearFlash = useFearFlash(fearWhite, fearBlack, "White", "Black");
+  const selectedForFear = selectedSquare !== null ? board[selectedSquare] : null;
+  const selectedAfraid =
+    selectedForFear !== null && canInteract
+      ? (selectedForFear.color === Team.White ? fearWhite : fearBlack) > 0
+      : false;
 
   // Explosive squares (Conu Bungno) revealed to the current viewer: only the
   // team that played each trap sees its 'X'. Hidden from the opponent.
@@ -1167,7 +1177,14 @@ export function Chessboard({
 
   return (
     <div className="flex flex-col items-center select-none">
+      <FearBanner
+        lines={[
+          { who: "White", turns: fearWhite },
+          { who: "Black", turns: fearBlack },
+        ]}
+      />
       <div className="relative">
+        <FearFlash flash={fearFlash} />
         {/* Coordinate overlays — file labels (a-h) along the top and bottom
          * edges of the board, rank labels (1-8) along the left and right
          * edges. These are absolutely-positioned overlays on top of the
@@ -1267,6 +1284,21 @@ export function Chessboard({
               const isExplosive = visibleExplosiveSquares.has(square);
               const isBlocked = visibleBlockedSquares.has(square);
               const sick = diseasedPieces.find((d) => d.square === square);
+              const afraidTurns = piece
+                ? piece.color === Team.White
+                  ? fearWhite
+                  : fearBlack
+                : 0;
+              // A frightened piece may not step toward the enemy side: hatch
+              // those squares while it is selected (unless the move is legal,
+              // which happens when the fear is lifted for lack of calm moves).
+              const forbidden =
+                selectedAfraid &&
+                selectedSquare !== null &&
+                !isLegalMove &&
+                (selectedForFear?.color === Team.White
+                  ? rank > selectedSquare >> 3
+                  : rank < selectedSquare >> 3);
               const isLastMove = lastMoveSquares.has(square);
               const isCheck = checkSquare !== null && checkSquare === square;
               const isOwnPiece =
@@ -1365,6 +1397,8 @@ export function Chessboard({
                       X
                     </span>
                   )}
+                  {forbidden && <span className="sq-fear-forbid" aria-hidden="true" />}
+                  {afraidTurns > 0 && <FearDrops turns={afraidTurns} />}
                   {/* Hex disease: a green tile under a Be Hoaitoo carrier, and
                       green stink lines rising from any diseased piece. */}
                   {sick && <DiseaseMark spreads={sick.spreads} />}
@@ -1399,7 +1433,7 @@ export function Chessboard({
                           : ""
                       }${
                         pieceFx.has(square) ? " invisible" : ""
-                      }`}
+                      }${fearClass(afraidTurns)}`}
                       aria-hidden="true"
                     >
                       <MedievalPiece

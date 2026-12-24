@@ -1,0 +1,42 @@
+=== signAt
+159-
+160-  /** The sign on this tile, or the sign of the building standing on it (tall roofs and towers count too). */
+161:  signAt(r: number, c: number): Sign | null {
+162-    const direct = SIGNS.find((s) => s.r === r && s.c === c);
+163-    if (direct) return direct;
+164-    for (const b of BUILDINGS) {
+165-      const up = isPlace(b.kind) ? 2 : 0;
+166-      if (r >= b.r - up && r < b.r + b.h && c >= b.c && c < b.c + b.w) return SIGNS.find((s) => s.place === b.id) ?? null;
+167-    }
+168-    return null;
+169-  }
+170-
+171-  /** Tmin answers to taps on his table, too. */
+172-  tableNpc(r: number, c: number): Npc | null {
+173-    const t = DECOR.find((d) => d.kind === "table");
+174-    if (t && r >= t.r && r < t.r + t.h && c >= t.c && c < t.c + t.w) return NPCS.find((n) => n.id === "tmin") ?? null;
+175-    return null;
+176-  }
+177-
+178-  npcAt(r: number, c: number): Npc | null {
+179-    // Utregg is on the move, so a tap within a tile of him finds him; Jerry stands still by the forge.
+180-    const u = this.runner;
+181-    if (Math.abs(r - Math.round(u.r)) <= 1 && Math.abs(c - Math.round(u.c)) <= 1) {
+182-      this.runner.hold = 6;
+183-      this.runner.path = [];
+184-      return { id: "utregg", name: "Utregg", role: "Crier", r: Math.round(u.r), c: Math.round(u.c), face: u.face < 0 ? -1 : 1 };
+185-    }
+186-    if (this.jerryHome && r === JERRY_HOME.r && c === JERRY_HOME.c) return { id: "jerry", name: "Jerry Banfield", role: "Reputation seeker", r: JERRY_HOME.r, c: JERRY_HOME.c, face: -1 };
+187-    return NPCS.find((n) => n.r === r && n.c === c && (!n.freed || this.freed)) ?? null;
+188-  }
+189-
+190-  /** Utregg runs about the town crying for help, until the hero has agreed to help (then he waits by the north road). */
+191-  updateFolk(dt: number) {
+=== places hit
+lib/quest/forum/scene.ts:5:import { isPlace, makePlace } from "./art-places";
+lib/quest/forum/scene.ts:109:    this.buildings = BUILDINGS.map((b) => ({ art: isPlace(b.kind) ? makePlace(b) : makeBuilding(b) }));
+lib/quest/forum/scene.ts:165:      const up = isPlace(b.kind) ? 2 : 0;
+lib/quest/forum/scene.ts:166:      if (r >= b.r - up && r < b.r + b.h && c >= b.c && c < b.c + b.w) return SIGNS.find((s) => s.place === b.id) ?? null;
+lib/quest/forum/scene.ts:307:      list.push({ y: (tr.r + 1) * TS - 1, draw: (gg) => gg.drawImage(art.cv, tr.c * TS + 8 - art.ox + sway, (tr.r + 1) * TS - 2 - art.oy) });
+lib/quest/forum/scene.ts:311:      list.push({ y: (bd.r + bd.h) * TS, draw: (gg) => gg.drawImage(b.art.cv, b.art.gx, b.art.gy) });
+lib/quest/forum/scene.ts:316:      list.push({ y: (d.r + d.h) * TS - 1, draw: (gg) => gg.drawImage(art.cv, d.c * TS - art.ox, (d.r + d.h) * TS - art.oy) });

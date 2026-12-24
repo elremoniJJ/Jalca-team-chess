@@ -1,12 +1,12 @@
 
 export const SL_W = 480;
 export const SL_H = 270;
-const GY = 205;
+export const GY = 205;
 
 type Pose = "stand" | "cheer" | "slump";
 
 /** The Stage 1 player sprite, standing off his bike. */
-function hero(c: CanvasRenderingContext2D, x: number, feet: number, s: number, pose: Pose, t: number): void {
+export function hero(c: CanvasRenderingContext2D, x: number, feet: number, s: number, pose: Pose, t: number): void {
   let dy = 0;
   let rot = 0;
   if (pose === "stand") dy = Math.floor(t / 5) % 2 ? 0 : -1;
@@ -43,7 +43,7 @@ function R(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: numb
 
 
 /** A wobbling, see-through green jelly with a dripping skirt and a scary face. Faces right. */
-function jelly(c: CanvasRenderingContext2D, x: number, y: number, r: number, mouth: number, t: number, squash: number) {
+export function jelly(c: CanvasRenderingContext2D, x: number, y: number, r: number, mouth: number, t: number, squash: number) {
   c.save();
   c.translate(x, y);
   c.scale(1, squash);
@@ -271,6 +271,77 @@ function truck(c: CanvasRenderingContext2D, t: number, wrecked: boolean) {
   c.restore();
 }
 
+/** Resignation: the hero lays his king down under a white flag; the slime hops and laughs. */
+function resignExtras(c: CanvasRenderingContext2D, t: number): void {
+  // The white flag on a pole beside the hero.
+  R(c, 126, GY - 62, 3, 70, "#d8d2c0");
+  c.beginPath();
+  c.moveTo(129, GY - 60);
+  for (let i = 0; i <= 6; i++) c.lineTo(129 + i * 6, GY - 60 + Math.sin(t / 3 + i) * 2.5);
+  for (let i = 6; i >= 0; i--) c.lineTo(129 + i * 6, GY - 40 + Math.sin(t / 3 + i) * 2.5);
+  c.closePath();
+  c.fillStyle = "#ffffff";
+  c.fill();
+  c.strokeStyle = "#8a8a8a";
+  c.lineWidth = 1;
+  c.stroke();
+  // His king, laid on its side on the walkway.
+  R(c, 150, GY + 1, 18, 7, "#f4f1ea");
+  R(c, 168, GY + 2, 5, 5, "#f4f1ea");
+  R(c, 173, GY + 4, 5, 1, "#222");
+  R(c, 175, GY + 2, 1, 5, "#222");
+  c.strokeStyle = "#222";
+  c.strokeRect(150.5, GY + 1.5, 17, 6);
+  // The slime laughs.
+  c.fillStyle = "#fff36b";
+  c.font = "bold 18px sans-serif";
+  c.textAlign = "center";
+  c.fillText("HA HA!", 250 + Math.sin(t / 3) * 4, 52 - Math.abs(Math.sin(t / 4)) * 6);
+}
+
+/** Draw: the two reach out and shake on it. */
+function drawExtras(c: CanvasRenderingContext2D, t: number): void {
+  const p = Math.min(1, t / 24);
+  const shake = t >= 24 ? Math.sin((t - 24) / 2) * 3 : 0;
+  const mx = 148;
+  const my = 181 + shake;
+  // The hero's arm, a white sleeve and a hand.
+  const ax = 112 + (mx - 112) * p;
+  R(c, 112, 177, ax - 112, 8, "#f1c9a0");
+  R(c, 112, 177, 12, 8, "#ffffff");
+  // The slime's tentacle reaches across.
+  const sx = 178;
+  const sy = 165;
+  const ex = sx + (mx - sx) * p;
+  const ey = sy + (my - sy) * p;
+  c.lineCap = "round";
+  c.strokeStyle = "#3fbf48";
+  c.lineWidth = 11;
+  c.beginPath();
+  c.moveTo(sx, sy);
+  c.quadraticCurveTo((sx + ex) / 2 + 6, Math.max(sy, ey) + 18, ex, ey);
+  c.stroke();
+  c.strokeStyle = "#bff7c0";
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(sx, sy - 3);
+  c.quadraticCurveTo((sx + ex) / 2 + 6, Math.max(sy, ey) + 14, ex, ey - 3);
+  c.stroke();
+  c.lineCap = "butt";
+  if (t >= 24) {
+    // Sparkles over the handshake and the result above.
+    c.fillStyle = "#fff36b";
+    for (let i = 0; i < 4; i++) {
+      const a = t / 4 + i * 1.6;
+      R(c, mx + Math.cos(a) * 18 - 1, my - 16 + Math.sin(a) * 10 - 1, 3, 3, i % 2 ? "#fff36b" : "#ffffff");
+    }
+    c.font = "bold 22px sans-serif";
+    c.textAlign = "center";
+    c.fillStyle = "#fff36b";
+    c.fillText("\u00bd \u2013 \u00bd", 240, 40);
+  }
+}
+
 /** The slime beside its crashed truck at the outfall. t = frame number. */
 export function drawSlimeScene(ctx: CanvasRenderingContext2D, scene: string, t: number): void {
   ctx.imageSmoothingEnabled = false;
@@ -288,7 +359,7 @@ export function drawSlimeScene(ctx: CanvasRenderingContext2D, scene: string, t: 
   ctx.translate(240, GY);
   ctx.scale(-1, 1);
   const talk = win ? 0.2 : scene === "start" ? (Math.sin(t / 2) + 1) / 2 : (Math.sin(t / 2.5) + 1) / 3 + 0.3;
-  const bounce = win ? 0 : Math.abs(Math.sin(t / 4)) * 2;
+  const bounce = win ? 0 : Math.abs(Math.sin(t / 4)) * (scene === "resign" ? 9 : 2);
   jelly(ctx, 0, -40 - bounce, 50, talk, t, squash);
   ctx.restore();
   hero(ctx, 90, GY + 8, 4, win ? "cheer" : scene === "mate" || scene === "resign" ? "slump" : "stand", t);
@@ -298,4 +369,6 @@ export function drawSlimeScene(ctx: CanvasRenderingContext2D, scene: string, t: 
     ctx.textAlign = "center";
     ctx.fillText("SQUELCH!", 240, 40);
   }
+  if (scene === "resign") resignExtras(ctx, t);
+  if (scene === "draw") drawExtras(ctx, t);
 }

@@ -18,6 +18,7 @@ import {
   applyMove,
   inCheck,
   legalFrom,
+  legalMoves,
   newGame,
   squareName,
   statusOf,
@@ -51,6 +52,7 @@ import {
 } from "../lib/spell-fx";
 import { MedievalPiece } from "./MedievalPieces";
 import { MoveTrail } from "./MoveTrail";
+import { FearBanner, FearDrops, FearFlash, fearClass, useFearFlash } from "./FearFx";
 import { type CastEntry, type PanelSpell, QuestBossPanel } from "./QuestBossPanel";
 import { QuestBossScene, type BossSceneButton } from "./QuestBossScene";
 import { OfficerCap, QuestDiseaseMark } from "./QuestDiseaseMark";
@@ -78,6 +80,8 @@ export interface FightConfig {
   sprite?: string;
   /** Own pictures and conversation for the start, win, loss and resignation. */
   scene?: (id: BossSceneId, buttons: BossSceneButton[]) => ReactNode;
+  /** The player has an Orc horn: a button cures the fear on their pieces (it never runs out and takes no turn). */
+  horn?: boolean;
 }
 
 interface QuestBossProps {
@@ -150,6 +154,19 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
   /** Turns the bot side has played; with two bots they alternate. */
   const botTurnNo = useRef(0);
   const diseaseRef = useRef<Diseased[]>([]);
+  /** Moves the boss must still make without moving forward (fear spells). */
+  const fearRef = useRef(0);
+  /** Moves the player must still make without moving forward (the officer's fear spells). */
+  const playerFearRef = useRef(0);
+  /** The player's legal moves from a square, honouring fear. */
+  const playerMoves = (g: Game, from: number) => {
+    const all = legalFrom(g, from);
+    if (playerFearRef.current <= 0) return all;
+    const calm = (m: { from: number; to: number }) => (m.to >> 3) <= (m.from >> 3);
+    const mine = all.filter(calm);
+    if (mine.length > 0) return mine;
+    return legalMoves(g).some(calm) ? [] : all;
+  };
   const [diseased, setDiseased] = useState<Diseased[]>([]);
   const bannerId = useRef(0);
   const [banner, setBanner] = useState<QuestBanner | null>(null);
@@ -164,6 +181,9 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     setBanner({ id: ++bannerId.current, name, sub });
   }, []);
   const shieldRef = useRef(0);
+  /** The boss's own Subao Ve (Nightmarish): its power, and whether it has been cast. */
+  const botShieldRef = useRef(0);
+  const botShieldDone = useRef(false);
   const timers = useRef<number[]>([]);
   const alive = useRef(true);
   const boardBox = useRef<HTMLDivElement | null>(null);
@@ -190,6 +210,15 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
   const [fx, setFx] = useState<FxEntry[]>([]);
   const [hidden, setHidden] = useState<number[]>([]);
   const [boardPx, setBoardPx] = useState(0);
+  // Fear spells: turns left for you and for the boss, mirrored from the refs
+  // after every render so the board can shake the frightened pieces.
+  const [fearView, setFearView] = useState({ player: 0, boss: 0 });
+  useEffect(() => {
+    if (fearView.player !== playerFearRef.current || fearView.boss !== fearRef.current) {
+      setFearView({ player: playerFearRef.current, boss: fearRef.current });
+    }
+  });
+  const fearFlash = useFearFlash(fearView.player, fearView.boss, "You", bossName);
   const [msg, setMsg] = useState<string>(
     `${bossName} sits across the board. You are White. Your move.`,
   );
@@ -337,7 +366,9 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
 
   const botMove = useCallback(() => {
     const g = gameRef.current;
-    const m = chooseMove(g, Math.random);
+    const frightened = fearRef.current > 0;
+    const m = chooseMove(g, Math.random, frightened);
+    if (frightened && m) fearRef.current -= 1;
     const bi = botTurnNo.current % bots.length;
     if (!m) {
       settle(g);
@@ -354,7 +385,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     setLast((p) => ({ move: m, n: (p?.n ?? 0) + 1 }));
     if (!step.over && !settle(step.game)) {
       if (diseaseRef.current.length === 0 || step.game === next) {
-        setMsg(inCheck(step.game.board, "White") ? "You are in check!" : "Your move.");
+        setMsg(inCheck(step.game.board, "White") ? "You are in check!" : playerFearRef.current > 0 ? `Your move. You are afraid: no forward moves (${playerFearRef.current} left).` : "Your move.");
       }
     }
     setCastThisTurn(false);
@@ -369,6 +400,16 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     later(() => {
       const g = gameRef.current;
       const mem = memsRef.current[bi];
+      if (tier.shield === true && !botNoSpells && !botShieldDone.current) {
+        // Nightmarish: the boss opens with a Subao Ve that can stop your killing spells.
+        botShieldDone.current = true;
+        botShieldRef.current = spellPower(Math.random);
+        setCasts((l) => [...l, { who: "Black", name: "Subao Ve", landed: true }]);
+        announce("Subao Ve", `${bot.name}: shield power ${botShieldRef.current}`);
+        setMsg(`${bot.name} casts Subao Ve: a shield of power ${botShieldRef.current}.`);
+        later(botMove, FX_MS);
+        return;
+      }
       if (!botNoSpells && spellDue(mem, g.board, "Black", tier)) {
         const spell = pickSpell(g.board, "Black", bot, mem, Math.random, tier, diseaseRef.current);
         if (spell) {
@@ -388,6 +429,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
             }
           }
           const cast = castSpell(g, "Black", spell, bot.name, Math.random, "your", diseaseRef.current);
+          if (cast.fear) playerFearRef.current = Math.max(playerFearRef.current, cast.fear);
           setCasts((l) => [...l, { who: "Black", name: spell.name, landed: true }]);
           if (cast.diseased) {
             diseaseRef.current = cast.diseased;
@@ -397,7 +439,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
           playFx(g.board, cast.game.board, cast.touched);
           announce(spell.name, `${bot.name}: landed`);
           if (isWindFxSpell(spell.name) && !reducedMotion()) setWindFx({ id: Date.now(), name: spell.name, black: true });
-          setMsg(`${bot.name}'s spell landed!`);
+          setMsg(cast.fear ? `${bot.name}'s spell landed! You are afraid: your pieces cannot move forward for ${cast.fear} ${cast.fear === 1 ? "turn" : "turns"}.` : `${bot.name}'s spell landed!`);
           if (cast.checkWin) {
             spellCheckEnd("Black");
             setBusy(false);
@@ -432,7 +474,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
       return;
     }
     if (selected === null) return;
-    const options = legalFrom(g, selected).filter((m) => m.to === sq);
+    const options = playerMoves(g, selected).filter((m) => m.to === sq);
     if (options.length === 0) {
       setSelected(null);
       setDest(null);
@@ -447,6 +489,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     // Tap 3: the same square again confirms the move.
     // A pawn that reaches the far rank becomes a queen.
     const m = options.find((o) => o.promo === "Queen") ?? options[0];
+    if (playerFearRef.current > 0) playerFearRef.current -= 1;
     const next = applyMove(g, m);
     const lost = lostPieces(g.board, next.board, "Black");
     if (lost.length > 0) setTakenByYou((l) => [...l, ...lost]);
@@ -486,7 +529,21 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
       return;
     }
     if (!sp.def) return;
+    // The boss's Subao Ve (Nightmarish) may stop a killing or hex spell of yours.
+    if (botShieldRef.current > 0 && sp.def.kind !== "summon") {
+      const hit = meetShield(botShieldRef.current, spellPower(Math.random));
+      botShieldRef.current = hit.shield;
+      if (!hit.fires) {
+        setCasts((l) => [...l, { who: "White", name: sp.name, landed: false }]);
+        announce(sp.def.name, `You: blocked by ${bossName}'s Subao Ve`);
+        setMsg(`${bossName}'s Subao Ve blocked your spell!`);
+        setBusy(true);
+        later(() => setBusy(false), reducedMotion() ? 0 : FX_MS);
+        return;
+      }
+    }
     const cast = castSpell(g, "White", sp.def, "You", Math.random, "his", diseaseRef.current);
+    if (cast.fear) fearRef.current = Math.max(fearRef.current, cast.fear);
     setCasts((l) => [...l, { who: "White", name: sp.name, landed: true }]);
     if (cast.diseased) {
       diseaseRef.current = cast.diseased;
@@ -496,7 +553,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     playFx(g.board, cast.game.board, cast.touched);
     announce(sp.def.name, "You: landed");
     if (isWindFxSpell(sp.def.name) && !reducedMotion()) setWindFx({ id: Date.now(), name: sp.def.name, black: false });
-    setMsg("Your spell landed!");
+    setMsg(cast.fear ? `${bossName} is afraid! He cannot move forward for ${cast.fear} ${cast.fear === 1 ? "turn" : "turns"}.` : "Your spell landed!");
     if (cast.checkWin) {
       spellCheckEnd("White");
       return;
@@ -525,6 +582,13 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     setMsg(`You resigned. ${bossName} wins this time.`);
   };
 
+  /** The Orc horn: the fear on the player's pieces is gone. */
+  const blowHorn = () => {
+    playerFearRef.current = 0;
+    setFearView((v) => ({ ...v, player: 0 }));
+    setMsg("You blow the Orc horn. Your pieces stand tall again: the fear is gone. Your move.");
+  };
+
   const again = () => {
     setIntro(false);
     setResigned(false);
@@ -533,10 +597,14 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     timers.current = [];
     memsRef.current = bots.map(() => newMemory());
     botTurnNo.current = 0;
+    fearRef.current = 0;
+    playerFearRef.current = 0;
     diseaseRef.current = [];
     setDiseased([]);
     setBanner(null);
     shieldRef.current = 0;
+    botShieldRef.current = 0;
+    botShieldDone.current = false;
     setShield(0);
     put(newGame());
     setSelected(null);
@@ -593,6 +661,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     sceneId = "draw";
     sceneButtons = [
       { label: "Play the rematch", onClick: again, primary: true, ocid: "quest.boss_scene.rematch" },
+      toLevel,
     ];
   }
 
@@ -614,7 +683,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
   });
 
   const targets =
-    selected !== null ? legalFrom(game, selected).map((m) => m.to) : [];
+    selected !== null ? playerMoves(game, selected).map((m) => m.to) : [];
   const diseaseMarks = new Map(diseased.map((d) => [d.square, d.spreads]));
   const cell = boardPx / 8;
   const rows: number[] = [];
@@ -637,6 +706,22 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
         >
           {msg}
         </div>
+        <FearBanner
+          lines={[
+            { who: "You", turns: fearView.player },
+            { who: bossName, turns: fearView.boss },
+          ]}
+        />
+        {fight?.horn && fearView.player > 0 && !busy && !result && !intro && (
+          <button
+            type="button"
+            onClick={blowHorn}
+            data-ocid="quest.boss_fight.horn"
+            className="rounded-lg border border-amber-300 bg-amber-100/10 px-4 py-2 text-sm font-medium hover:bg-amber-100/20"
+          >
+            Blow the Orc horn (cures your fear)
+          </button>
+        )}
         <div
           ref={boardBox}
           className="relative aspect-square w-full"
@@ -650,6 +735,13 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
                 const dark = (r + f) % 2 === 0;
                 const isSel = selected === sq;
                 const isTarget = targets.includes(sq);
+                const afraidTurns = p ? (p.c === "White" ? fearView.player : fearView.boss) : 0;
+                const forbidden =
+                  fearView.player > 0 &&
+                  selected !== null &&
+                  game.board[selected]?.c === "White" &&
+                  !isTarget &&
+                  r > selected >> 3;
                 let bg = dark ? "#b58863" : "#f0d9b5";
                 if (isSel) bg = "#7fc97f";
                 if (dest === sq) bg = "#5fcfb0";
@@ -665,7 +757,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
                   >
                     {p && (
                       <span
-                        className={`block h-full w-full${hidden.includes(sq) ? " invisible" : ""}`}
+                        className={`block h-full w-full${hidden.includes(sq) ? " invisible" : ""}${fearClass(afraidTurns)}`}
                       >
                         <MedievalPiece
                           pieceType={PieceType[p.t]}
@@ -673,6 +765,8 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
                         />
                       </span>
                     )}
+                    {forbidden && <span className="sq-fear-forbid" aria-hidden="true" />}
+                    {afraidTurns > 0 && <FearDrops turns={afraidTurns} />}
                     {p && p.t === "Pawn" && p.c === "Black" && fight?.pawnSkin === "officer" && (
                       <span className={`absolute inset-[6%]${hidden.includes(sq) ? " invisible" : ""}`}>
                         <OfficerCap />
@@ -697,6 +791,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
               }),
             )}
           </div>
+          <FearFlash flash={fearFlash} />
           {windFx && (
             <WindFx key={windFx.id} spellName={windFx.name} casterIsBlack={windFx.black} flipped={false} />
           )}

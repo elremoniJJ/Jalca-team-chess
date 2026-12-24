@@ -1,0 +1,203 @@
+=== lib/quest/forum/scene.ts
+97-  /** The Waifu is with the hero. */
+98-  pal = false;
+99-  /** The thing the hero holds (drawn beside him; the Waifu floats). */
+100:  held: ItemId | null = null;
+101-  /** Things lying on the ground (put down by the player). */
+102-  dropped: { id: ItemId; r: number; c: number }[] = [];
+103-
+104-  constructor() {
+105-    this.world = buildWorld();
+106-    this.ground = makeGround(this.world);
+107-    this.fog = makeFog();
+108-    this.trees = [0, 1, 2, 3].map((v) => makeTree(v));
+109-    this.buildings = BUILDINGS.map((b) => ({ art: isPlace(b.kind) ? makePlace(b) : makeBuilding(b) }));
+110-    this.decor = DECOR.map((d) => makeDecor(d));
+111-    for (const b of this.buildings) this.lights.push(...b.art.lights.map((l) => ({ ...l, x: l.x + b.art.gx, y: l.y + b.art.gy })));
+112-    for (const d of DECOR) if (d.kind === "post") this.lights.push({ x: d.c * TS + 13, y: d.r * TS - 8, r: 30, color: "rgba(255,190,90,0.45)" });
+444-          drawPerson(gg, LOOKS.hero, hx, hy - 7, this.face, 0, 0);
+445-          drawBike(gg, hx, hy, this.face, this.walkClock, this.moving, "front");
+446-        } else drawPerson(gg, LOOKS.hero, hx, hy, this.face, step, this.moving && step === 1 ? -1 : 0);
+447:        if (this.held === "waifu") drawPal(gg, hx - this.face * 10, hy - 2, t);
+448-        if (this.bikeSlow && !this.riding && !this.sitting) drawItem(gg, "bike", Math.round(hx - this.face * 15), Math.round(hy - 11), 1);
+449-        if (this.riding) {
+450-          // Both hands are on the handlebars.
+451:        } else if (this.held && !this.sitting) drawItem(gg, this.held, Math.round(hx + this.face * 7 - 6), Math.round(hy - 14 + (this.moving && step === 1 ? -1 : 0)), 1);
+452-      },
+453-    });
+454-    list.sort((a, b) => a.y - b.y);
+455-    for (const d of list) d.draw(g);
+456-
+457-    // The colour of the time of day, then the glow of lanterns, windows and the forge.
+458-    const tone = TONES[this.tod];
+459-    for (const veil of tone.veils) {
+460-      g.fillStyle = veil;
+461-      g.fillRect(cx, cy, VIEW_W, VIEW_H);
+462-    }
+463-    if (tone.lift) {
+=== lib/quest/forum/road.ts
+185-  /** Things lying on the ground (put down by the player). */
+186-  dropped: { id: ItemId; r: number; c: number }[] = [];
+187-  /** The thing the hero holds (drawn beside him; the Waifu floats). */
+188:  held: ItemId | null = null;
+189-
+190-  constructor() {
+191-    this.map = buildRoad();
+192-    this.ground = makeRoadGround(this.map);
+193-    this.fog = makeFog();
+194-    this.trees = [0, 1, 2, 3].map((v) => makeTree(v));
+195-    this.snapCamera();
+196-  }
+197-
+198-  tile() {
+199-    return { r: Math.floor(this.hy), c: Math.floor(this.hx) };
+200-  }
+267-        const hx = this.hx * TS, hy = this.hy * TS + 7;
+268-        drawCourageAura(gg, hx, hy, t);
+269-        drawPerson(gg, LOOKS.hero, hx, hy, this.face, step, this.moving && step === 1 ? -1 : 0);
+270:        if (this.held === "waifu") drawPal(gg, hx - this.face * 10, hy - 2, t);
+271:        else if (this.held) drawItem(gg, this.held, Math.round(hx + this.face * 7 - 6), Math.round(hy - 14 + (this.moving && step === 1 ? -1 : 0)), 1);
+272-      },
+273-    });
+274-    list.sort((a, b) => a.y - b.y);
+275-    for (const d of list) d.draw(g);
+276-
+277-    const tone = TONES[this.tod];
+278-    for (const veil of tone.veils) {
+279-      g.fillStyle = veil;
+280-      g.fillRect(cx, cy, VIEW_W, VIEW_H);
+281-    }
+282-    if (tone.lift) {
+283-      g.globalCompositeOperation = "lighter";
+=== lib/quest/forum/plain.ts
+341-  walkClock = 0;
+342-  moving = false;
+343-  cam = { x: 0, y: 0 };
+344:  held: ItemId | null = null;
+345-  paused = false;
+346-  phase: PlainPhase = "play";
+347-  hp = HERO_MAX;
+348-  /** Seconds of courage left: it is shared across every map, so the horn can be blown anywhere. */
+349-  get courage() {
+350-    return courageLeft();
+351-  }
+352-  snake: Snake | null = null;
+353-  wait = 3;
+354-  corpses: { x: number; y: number }[] = [];
+355-  banner: Banner | null = null;
+356-  private bannerT = 0;
+606-    return this.courage <= 0;
+607-  }
+608-  get hasWeapon() {
+609:    return !!this.held && WEAPONS.includes(this.held);
+610-  }
+611-  /** Where Freddy's arms were drawn last (shoulder and hand, world pixels): what a tap can hit. */
+612-  private hands: { sx: number; sy: number; x: number; y: number }[] = [];
+613-
+614-  /** Tap Freddy, his arms or his hands, to hit him when he is open to it. */
+615-  tapFreddy(wx: number, wy: number): boolean {
+616-    const f = this.freddy;
+617-    if (!f || this.phase !== "play") return false;
+618-    const fx = f.x * TS, fy = f.y * TS - 6;
+619-    let hit = Math.hypot(wx - fx, wy - fy) <= 16;
+620-    for (const h of this.hands) {
+621-      if (Math.hypot(wx - h.x, wy - h.y) <= 13) hit = true;
+705-    const s = this.snake;
+706-    const p = this.snakePos();
+707-    if (!s || !p || !this.snakeReady || p.k < 0.3 || Math.hypot(wx - p.x, wy - p.y) > 20) return false;
+708:    const w = this.held;
+709-    s.struck = true;
+710-    s.phase = "leave";
+711-    s.t = 0;
+712-    this.beaten++;
+713-    this.face = s.dir;
+714-    if (w === "chair") {
+715-      s.end = "dead";
+716-      this.say("You smash the folding chair down on the snake. It does not get up again.", "info");
+717-    } else if (w === "waifu") {
+718-      s.end = "stunned";
+719-      this.say(`Waifu: "${WAIFU_SHOUTS[this.shout++ % WAIFU_SHOUTS.length]}" The snake drops, dazed. It will be back in a few seconds.`, "waifu", 3.6);
+720-      this.wait = 3.5;
+729-  /** Swing what is in hand at Freddy's arms, or at Freddy himself. */
+730-  strike(): boolean {
+731-    if (!this.strikeOpen) return false;
+732:    const w = this.held;
+733-    const f = this.freddy;
+734-    if (!f) return false;
+735-    this.face = f.x < this.hx ? -1 : 1;
+736-    if (this.armsOut) {
+737-      f.state = "stagger";
+738-      f.t = 0;
+739-      f.dur = 1.5;
+740-      f.cool = 1.3;
+741-      this.say(w === "waifu" ? `Waifu: "${WAIFU_SHOUTS[this.shout++ % WAIFU_SHOUTS.length]}" Freddy snatches his hands back.` : "You crack the hands away. Freddy snatches them back, shaking his stinging fingers.", w === "waifu" ? "waifu" : "info");
+742-      return true;
+743-    }
+744-    // Freddy himself.
+1199-        drawCourageAura(gg, x, hy, t);
+1200-        const hurt = this.flash > 0 && Math.floor(this.flash * 20) % 2 === 0;
+1201-        if (!hurt) drawPerson(gg, LOOKS.hero, x, hy, this.face, step, this.moving && step === 1 ? -1 : 0);
+1202:        if (this.held === "waifu") drawPal(gg, x - this.face * 10, hy - 2, t);
+1203:        else if (this.held) {
+1204-          const swing = this.snake?.struck && this.snake.t < 0.25 ? 6 : 0;
+1205:          drawItem(gg, this.held, Math.round(x + this.face * (7 + swing) - 6), Math.round(hy - 14 + (this.moving && step === 1 ? -1 : 0)), 1);
+1206-        }
+1207-      },
+1208-    });
+1209-    list.sort((a, b) => a.y - b.y);
+1210-    for (const d of list) d.draw(g);
+1211-    // The snake itself, flying above everything.
+1212-    if (s) this.flyingSnake(g, s, hx, hy, t);
+1213-
+1214-    const tone = TONES[this.tod];
+1215-    for (const veil of tone.veils) {
+1216-      g.fillStyle = veil;
+1217-      g.fillRect(cx, cy, VIEW_W, VIEW_H);
+=== inventory-art waifu
+    "...yoOoy....",
+    "...yoOoy....",
+    "....yoy.....",
+    ".....b......",
+    ".....b......",
+    ".....b......",
+    ".....b......",
+    ".....b......",
+    ".....B......",
+    "............",
+  ],
+  waifu: [
+    "............",
+    ".pppppppppp.",
+    "pPPPPPPPPPPp",
+    "pPPPPPPPPPPp",
+    "pPPkPPPPkPPp",
+    "pPPPPPPPPPPp",
+    "pPPPPmmPPPPp",
+    "pPPPPPPPPPPp",
+    "pPPPPPPPPPPp",
+    ".pppppppppp.",
+    "............",
+    "............",
+  ],
+  horn: [
+    "............",
+    "............",
+    "...........b",
+    "...........w",
+    "..yy......Ww",
+    ".yKKY.....Ww",
+    ".yKKWWW.WWw.",
+    "..YwWWWWWww.",
+    "...wwwwwww..",
+    "....wwww....",
+=== pal
+./components/QuestForum.tsx:199:      scene.pal = heldRef.current === "waifu";
+./components/Sprite.tsx:130:      g[yy][xx] = tint && ch !== "k" ? tint : (def.pal[ch] ?? "#888888");
+./components/QuestCyclops.tsx:47:        const col = def.pal[row[x]];
+./lib/sprites.ts:67:  pal: { ...BOT_PAL, ...pal },
+./lib/quest/draw.ts:221:      ctx.fillStyle = def.pal[ch] ?? "#888888";
+./lib/quest/leprechaun-art.ts:55:      ctx.fillStyle = LEPRECHAUN.pal[ch] ?? "#888";
+./lib/quest/boss-art.ts:772:        c.fillStyle = only ?? def.pal[ch] ?? "#a3adb8";
+./lib/quest/boss-art.ts:779:  const arm = def.pal.m ?? "#a3adb8";
+./lib/quest/boss-art.ts:780:  const dark = def.pal.d ?? "#5f6a76";
+./lib/quest/stage2/officer-art.ts:22:      const col = d.pal[row[rx]];

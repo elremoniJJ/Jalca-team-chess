@@ -1009,7 +1009,14 @@ export interface backendInterface {
     getSprites(): Promise<Array<[string, string]>>;
     getMyQuestProgress(): Promise<QuestProgress>;
     saveMyQuestProgress(progress: QuestProgress): Promise<QuestProgress>;
+    removeMyQuestPerks(perks: Array<string>): Promise<QuestProgress>;
     getDiseasedPieces(): Promise<Array<DiseasedPiece>>;
+    getMySpeedRunName(): Promise<[] | [string]>;
+    getSpeedBoard(): Promise<{ mine: Array<[string, bigint]>; levels: Array<[string, Array<{ ms: bigint; name: string }>]>; stages: Array<[bigint, Array<{ ms: bigint; name: string }>]> }>;
+    startSpeedLevel(key: string): Promise<boolean>;
+    setSpeedRunName(name: string): Promise<boolean>;
+    finishSpeedLevel(key: string): Promise<[] | [bigint]>;
+    getFearStatus(): Promise<{ white: bigint; black: bigint }>;
     burnNft(tokenId: bigint): Promise<BurnOutcome>;
     burnNfts(tokenIds: Array<bigint>): Promise<Array<BurnOutcome>>;
     castKickVote(principal: PseudoPrincipal, target: PseudoPrincipal): Promise<KickResult>;
@@ -1398,6 +1405,18 @@ export class Backend implements backendInterface {
             return await this.actor.saveMyQuestProgress(arg0);
         }
     }
+    async removeMyQuestPerks(arg0: Array<string>): Promise<QuestProgress> {
+        if (this.processError) {
+            try {
+                return await this.actor.removeMyQuestPerks(arg0);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            return await this.actor.removeMyQuestPerks(arg0);
+        }
+    }
     async getDiseasedPieces(): Promise<Array<DiseasedPiece>> {
         if (this.processError) {
             try {
@@ -1408,6 +1427,78 @@ export class Backend implements backendInterface {
             }
         } else {
             return await this.actor.getDiseasedPieces();
+        }
+    }
+    async getMySpeedRunName(): Promise<[] | [string]> {
+        if (this.processError) {
+            try {
+                return await this.actor.getMySpeedRunName();
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            return await this.actor.getMySpeedRunName();
+        }
+    }
+    async getSpeedBoard(): Promise<{ mine: Array<[string, bigint]>; levels: Array<[string, Array<{ ms: bigint; name: string }>]>; stages: Array<[bigint, Array<{ ms: bigint; name: string }>]> }> {
+        if (this.processError) {
+            try {
+                return await this.actor.getSpeedBoard();
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            return await this.actor.getSpeedBoard();
+        }
+    }
+    async startSpeedLevel(key: string): Promise<boolean> {
+        if (this.processError) {
+            try {
+                return await this.actor.startSpeedLevel(key);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            return await this.actor.startSpeedLevel(key);
+        }
+    }
+    async setSpeedRunName(name: string): Promise<boolean> {
+        if (this.processError) {
+            try {
+                return await this.actor.setSpeedRunName(name);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            return await this.actor.setSpeedRunName(name);
+        }
+    }
+    async finishSpeedLevel(key: string): Promise<[] | [bigint]> {
+        if (this.processError) {
+            try {
+                return await this.actor.finishSpeedLevel(key);
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            return await this.actor.finishSpeedLevel(key);
+        }
+    }
+    async getFearStatus(): Promise<{ white: bigint; black: bigint }> {
+        if (this.processError) {
+            try {
+                return await this.actor.getFearStatus();
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            return await this.actor.getFearStatus();
         }
     }
     async burnNft(arg0: bigint): Promise<BurnOutcome> {

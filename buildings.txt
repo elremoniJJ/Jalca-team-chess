@@ -1,0 +1,113 @@
+=== world.ts
+4: * This file holds the layout only (terrain, buildings, trees, people, collision
+15:export type BuildingKind =
+18:export interface Building {
+20:  kind: BuildingKind;
+21:  /** Top-left tile of the footprint (the part that blocks walking). */
+36:  /** Footprint in tiles. */
+41:  solid: boolean;
+60:export const BUILDINGS: Building[] = [
+83:/** A readable sign: stand next to it and read the note. `place` is the building it belongs to. */
+124:  { kind: "bench", r: 14, c: 13, h: 1, w: 2, variant: 0, solid: true },
+125:  { kind: "crate", r: 13, c: 7, h: 1, w: 1, variant: 0, solid: true },
+126:  { kind: "anvil", r: 7, c: 16, h: 1, w: 1, variant: 0, solid: true },
+127:  { kind: "dummy", r: 10, c: 14, h: 1, w: 1, variant: 0, solid: true },
+128:  { kind: "dummy", r: 10, c: 15, h: 1, w: 1, variant: 1, solid: true },
+129:  { kind: "villager", r: 11, c: 9, h: 1, w: 1, variant: 0, solid: true },
+130:  { kind: "villager", r: 12, c: 9, h: 1, w: 1, variant: 1, solid: true },
+131:  { kind: "villager", r: 13, c: 9, h: 1, w: 1, variant: 2, solid: true },
+132:  { kind: "villager", r: 12, c: 10, h: 1, w: 1, variant: 3, solid: true },
+133:  { kind: "villager", r: 13, c: 10, h: 1, w: 1, variant: 4, solid: true },
+134:  { kind: "grave", r: 7, c: 9, h: 1, w: 1, variant: 0, solid: true },
+135:  { kind: "cross", r: 8, c: 13, h: 1, w: 1, variant: 1, solid: true },
+136:  { kind: "grave", r: 7, c: 14, h: 1, w: 1, variant: 2, solid: true },
+137:  { kind: "cross", r: 8, c: 9, h: 1, w: 1, variant: 0, solid: true },
+138:  { kind: "barrel", r: 12, c: 6, h: 1, w: 1, variant: 0, solid: true },
+139:  { kind: "barrel", r: 8, c: 3, h: 1, w: 1, variant: 1, solid: true },
+140:  { kind: "barrel", r: 19, c: 16, h: 1, w: 1, variant: 0, solid: true },
+141:  { kind: "post", r: 12, c: 8, h: 1, w: 1, variant: 0, solid: true },
+142:  { kind: "post", r: 11, c: 15, h: 1, w: 1, variant: 0, solid: true },
+143:  { kind: "post", r: 17, c: 10, h: 1, w: 1, variant: 0, solid: true },
+144:  { kind: "post", r: 8, c: 12, h: 1, w: 1, variant: 0, solid: true },
+146:  { kind: "table", r: 13, c: 13, h: 1, w: 2, variant: 0, solid: true },
+148:  { kind: "train", r: 37, c: 1, h: 1, w: 9, variant: 0, solid: true },
+150:  { kind: "cart", r: 22, c: 32, h: 1, w: 1, variant: 0, solid: true },
+151:  { kind: "pile", r: 21, c: 37, h: 1, w: 1, variant: 0, solid: true },
+153:  { kind: "pillar", r: 6, c: 34, h: 1, w: 1, variant: 0, solid: true },
+154:  { kind: "pillar", r: 6, c: 37, h: 1, w: 1, variant: 0, solid: true },
+156:  { kind: "post", r: 26, c: 12, h: 1, w: 1, variant: 0, solid: true },
+157:  { kind: "post", r: 35, c: 12, h: 1, w: 1, variant: 0, solid: true },
+158:  { kind: "post", r: 13, c: 26, h: 1, w: 1, variant: 0, solid: true },
+159:  { kind: "post", r: 10, c: 37, h: 1, w: 1, variant: 0, solid: true },
+160:  { kind: "post", r: 26, c: 24, h: 1, w: 1, variant: 0, solid: true },
+162:  { kind: "barrel", r: 28, c: 20, h: 1, w: 1, variant: 0, solid: true },
+163:  { kind: "crate", r: 29, c: 20, h: 1, w: 1, variant: 0, solid: true },
+165:  ...SIGNS.map((g): Decor => ({ kind: "sign", r: g.r, c: g.c, h: 1, w: 1, variant: g.variant, solid: true })),
+254:export function buildTrees(t: Uint8Array, blocked: Set<number>, clear: Set<number> = new Set()): Tree[] {
+260:    if (blocked.has(r * FW + c)) return false;
+308:  walkable: Uint8Array;
+313:  const blocked = new Set<number>();
+315:    if (r >= 0 && c >= 0 && r < FH && c < FW) blocked.add(r * FW + c);
+317:  for (const b of BUILDINGS) {
+321:    if (!d.solid) continue;
+330:  for (const b of BUILDINGS.slice(9)) ring(b.r, b.c, b.r + b.h - 1, b.c + b.w - 1, 1);
+333:  const trees = buildTrees(terrain, blocked, clear);
+335:  const walkable = new Uint8Array(FW * FH);
+338:    walkable[i] = ter !== WATER && !blocked.has(i) ? 1 : 0;
+340:  return { terrain, trees, walkable };
+346:  if (!w.walkable[key(b.r, b.c)]) return [];
+357:      if (prev.has(k) || !w.walkable[k]) continue;
+=== BUILDINGS def
+60:export const BUILDINGS: Building[] = [
+61-  { id: "church", kind: "church", r: 3, c: 9, h: 3, w: 6, style: 0 },
+62-  { id: "smith", kind: "smith", r: 3, c: 16, h: 3, w: 3, style: 0 },
+63-  { id: "tavern", kind: "tavern", r: 9, c: 2, h: 3, w: 4, style: 0 },
+64-  { id: "shop", kind: "shop", r: 16, c: 13, h: 3, w: 3, style: 0 },
+65-  { id: "houseA", kind: "house", r: 6, c: 4, h: 2, w: 2, style: 0 },
+66-  { id: "houseB", kind: "house", r: 15, c: 3, h: 2, w: 2, style: 1 },
+67-  { id: "houseC", kind: "house", r: 19, c: 5, h: 2, w: 2, style: 2 },
+68-  { id: "houseD", kind: "house", r: 20, c: 17, h: 2, w: 2, style: 1 },
+69-  { id: "houseE", kind: "house", r: 17, c: 18, h: 2, w: 2, style: 0 },
+70-  // The clue places.
+71-  { id: "clock", kind: "clocktower", r: 16, c: 7, h: 2, w: 2, style: 0 },
+72-  { id: "watertower", kind: "watertower", r: 29, c: 14, h: 2, w: 2, style: 0 },
+73-  { id: "landoffice", kind: "office", r: 25, c: 4, h: 3, w: 4, style: 0 },
+74-  { id: "station", kind: "station", r: 31, c: 1, h: 3, w: 7, style: 0 },
+75-  { id: "census", kind: "office", r: 7, c: 24, h: 3, w: 4, style: 1 },
+76-  { id: "bank", kind: "bank", r: 7, c: 29, h: 3, w: 4, style: 0 },
+77-  { id: "mansion", kind: "mansion", r: 2, c: 32, h: 4, w: 7, style: 0 },
+78-  { id: "mine", kind: "mine", r: 19, c: 33, h: 3, w: 4, style: 0 },
+79-  { id: "factory", kind: "factory", r: 28, c: 27, h: 4, w: 7, style: 0 },
+80-  { id: "workshop", kind: "workshop", r: 27, c: 16, h: 3, w: 4, style: 0 },
+81-];
+82-
+83-/** A readable sign: stand next to it and read the note. `place` is the building it belongs to. */
+84-export interface Sign {
+85-  id: string;
+86-  r: number;
+87-  c: number;
+88-  place?: string;
+89-  /** 0 post with a board, 1 notice board, 2 boundary stone. */
+90-  variant: number;
+91-}
+92-export const SIGNS: Sign[] = [
+93-  { id: "watertower", r: 31, c: 14, place: "watertower", variant: 0 },
+94-  { id: "station", r: 35, c: 3, place: "station", variant: 1 },
+95-  { id: "timetable", r: 35, c: 6, variant: 1 },
+96-  { id: "landoffice", r: 28, c: 5, place: "landoffice", variant: 0 },
+97-  { id: "tavern", r: 12, c: 3, place: "tavern", variant: 1 },
+98-  { id: "clock", r: 18, c: 7, place: "clock", variant: 0 },
+99-  { id: "bank", r: 10, c: 30, place: "bank", variant: 0 },
+100-  { id: "census", r: 10, c: 25, place: "census", variant: 1 },
+=== QuestForum tap
+40: * around, tap a person to speak to them and tap a sign or a building to read its note.
+559:  const onTap = (e: React.PointerEvent<HTMLCanvasElement>) => {
+581:    const npc = scene.npcAt(r, c) ?? scene.npcAt(r + 1, c) ?? scene.tableNpc(r, c);
+598:    scene.walkTo(r, c);
+701:        onPointerDown={onDown}
+702:        onPointerMove={onMove}
+703:        onPointerUp={onUp}
+704:        onPointerCancel={() => {
+711:        aria-label="The ghost town. Tap the ground to walk, tap a person to speak to them, or tap a sign or building to read its note."
+850:            Tap the ground to walk. Tap a person to speak to them. Tap a sign or a building to read its note (a little scroll
+1033:                <p className="text-sm text-pink-100">"I only remember the places you have read. Read a sign or a building's note in the ghost town, or the signpost at the crossroads, and I will remember it."</p>

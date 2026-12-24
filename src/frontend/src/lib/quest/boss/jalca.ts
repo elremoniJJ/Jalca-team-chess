@@ -25,6 +25,8 @@ export interface Persona {
   name: string;
   /** Favours the five Hex disease spells (the Rat King). */
   hex?: boolean;
+  /** Favours the three Hex fear spells (the traffic officer). */
+  fear?: boolean;
   /** His first-choice killing spell, if he has one. */
   kill: string | null;
   /** His own summon. */
@@ -63,11 +65,15 @@ export interface TierDef {
   levelHi: number;
   every: number;
   cutoff: number;
+  /** Casts Subao Ve on his first turn (Nightmarish). */
+  shield?: boolean;
 }
 
 export const TIERS = {
-  easy: { name: "Easy", maxSummon: 2, maxNecro: 2, levelHi: 2, every: 3, cutoff: 5 },
-  tricky: { name: "Tricky", maxSummon: 5, maxNecro: 5, levelHi: 3, every: 3, cutoff: 10 },
+  easy: { name: "Easy", maxSummon: 2, maxNecro: 2, levelHi: 2, every: 3, cutoff: 5, shield: false },
+  tricky: { name: "Tricky", maxSummon: 5, maxNecro: 5, levelHi: 3, every: 3, cutoff: 10, shield: false },
+  challenging: { name: "Challenging", maxSummon: 5, maxNecro: 5, levelHi: 4, every: 2, cutoff: 10, shield: false },
+  nightmarish: { name: "Nightmarish", maxSummon: 1000, maxNecro: 1000, levelHi: 4, every: 2, cutoff: 10, shield: true },
 } as const satisfies Record<string, TierDef>;
 export type TierKey = keyof typeof TIERS;
 export const EASY: TierDef = TIERS.easy;
@@ -80,6 +86,7 @@ type Effect =
   | { k: "queenToKnight" }
   | { k: "summon"; t: PT; random?: boolean }
   | { k: "disease"; name: string }
+  | { k: "fear"; turns: number }
   | { k: "wind"; name: string };
 
 export interface SpellDef {
@@ -123,6 +130,9 @@ export const SPELLS: SpellDef[] = [
   { name: "Conbaotu Benchai", kind: "elemental", level: 3, effect: { k: "wind", name: "Conbaotu Benchai" }, says: "blows a hurricane from the left across six ranks" },
   { name: "Luc Swhy", kind: "elemental", level: 4, effect: { k: "wind", name: "Luc Swhy" }, says: "sends a tornado over the board, shifting every piece" },
   { name: "Vet Dolin Sao Moc", kind: "elemental", level: 5, effect: { k: "wind", name: "Vet Dolin Sao Moc" }, says: "unleashes Jupiter's great red spot, flinging every piece across the board" },
+  { name: "Noisa", kind: "hex", level: 3, effect: { k: "fear", turns: 1 }, says: "frightens {their} pieces so they cannot move forward for 1 turn" },
+  { name: "Runray", kind: "hex", level: 4, effect: { k: "fear", turns: 2 }, says: "makes {their} pieces tremble so they cannot move forward for 2 turns" },
+  { name: "Tin Twung", kind: "hex", level: 5, effect: { k: "fear", turns: 3 }, says: "traumatises {their} pieces so they cannot move forward for 3 turns" },
 ];
 
 /** The closest-to-centre order the backend uses to place summoned pieces. */
@@ -190,6 +200,8 @@ export function hasEffect(
       return (e.random ? randomSummonSquare(board, team, e.t, () => 0) : summonSquare(board, team, e.t)) >= 0;
     case "disease":
       return hexTargets(board, diseased, team, e.name).length > 0;
+    case "fear":
+      return true;
     case "wind":
       return true;
   }
@@ -229,18 +241,23 @@ export function pickSpell(
 ): SpellDef | null {
   const hi = p.unchained ? 4 : tier.levelHi;
   const isSig = (name: string) =>
-    name === p.summon || p.kill === name || (p.hex === true && isDiseaseSpell(name));
+    name === p.summon ||
+    p.kill === name ||
+    (p.hex === true && isDiseaseSpell(name)) ||
+    (p.fear === true && SPELLS.some((x) => x.name === name && x.effect.k === "fear"));
   const summons: SpellDef[] = [];
   const kills: SpellDef[] = [];
   for (const s of SPELLS) {
     const sig = isSig(s.name);
+    // Only the traffic officer (and the player) casts the fear spells.
+    if (s.effect.k === "fear" && p.fear !== true) continue;
     // Two spells stay locked for the Easy bosses: Peon's Bendika and
     // Juggernaut's Mayban Dadoy Tron.
     const locked =
       (p.name === "Peon Jalca" && s.name === "Bendika") ||
       (p.name === "Juggernaut Jalca" && s.name === "Mayban Dadoy Tron");
     // Only the Rat King casts the disease spells; every boss may whip up a wind.
-    const hexOk = s.kind !== "hex" || p.hex === true || s.effect.k === "wind";
+    const hexOk = s.kind !== "hex" || p.hex === true || s.effect.k === "wind" || s.effect.k === "fear";
     if (hexOk && (s.level <= hi || sig) && !locked && hasEffect(board, team, s, diseased)) {
       if (s.kind === "summon") {
         if (mem.summonsCast < tier.maxSummon) summons.push(s);
@@ -287,6 +304,8 @@ export interface CastResult {
   game: Game;
   /** The diseased pieces after the cast (Hex spells only). */
   diseased?: Diseased[];
+  /** Moves the other side must make without moving forward (fear spells only). */
+  fear?: number;
   /** One line for the message box. */
   text: string;
   /** Squares that changed, for a short flash on the board. */
@@ -347,6 +366,15 @@ export function castSpell(
       if (myKing >= 0 && knightHits(sq, myKing)) board[sq] = null;
       touched.push(sq);
     }
+  } else if (e.k === "fear") {
+    const verbF = who === "You" ? "cast" : "casts";
+    return {
+      game: { ...g, ep: null },
+      fear: e.turns,
+      text: `${who} ${verbF} ${s.name}: it ${s.says.replace("{their}", their)}.`,
+      touched: [],
+      checkWin: false,
+    };
   } else if (e.k === "wind") {
     const r = castWind(e.name, board, team, rnd);
     const verbW = who === "You" ? "cast" : "casts";
@@ -404,9 +432,14 @@ function allowsMateInOne(g: Game, m: Move): boolean {
 }
 
 /** His move: mate when he can, never allow a mate in one, capture when he can. */
-export function chooseMove(g: Game, rnd: () => number): Move | null {
-  const legal = legalMoves(g);
+export function chooseMove(g: Game, rnd: () => number, noForward = false): Move | null {
+  let legal = legalMoves(g);
   if (legal.length === 0) return null;
+  // Fear: no piece may move toward the player's side (unless nothing else is left).
+  if (noForward) {
+    const calm = legal.filter((m) => (g.turn === "White" ? (m.to >> 3) <= (m.from >> 3) : (m.to >> 3) >= (m.from >> 3)));
+    if (calm.length > 0) legal = calm;
+  }
   const choose = (arr: Move[]) => arr[Math.floor(rnd() * arr.length) % arr.length];
   const mates = legal.filter((m) => givesMate(g, m));
   if (mates.length > 0) return choose(mates);

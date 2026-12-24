@@ -14,7 +14,9 @@ import { useEffect, useRef, useState } from "react";
 import { type GameStateSnapshot, WalletSource } from "../backend";
 import { MusicToggle } from "../components/MusicToggle";
 import { OpenChatIcon } from "../components/OpenChatIcon";
+import { HeroPortrait } from "../components/HeroPortrait";
 import { Wordmark } from "../components/Wordmark";
+import { type HeroGender, readHeroGender, writeHeroGender } from "../lib/quest/hero-gender";
 import {
   clearRankedIdentity,
   clearRankedSession,
@@ -129,6 +131,8 @@ function LoginRoute() {
   const [entryStep, setEntryStep] = useState<null | "battle" | "quest">(null);
   const [questPending, setQuestPending] = useState(false);
   const [spectating, setSpectating] = useState(false);
+  // Which hero Quest mode is played as (male by default).
+  const [heroGender, setHeroGender] = useState<HeroGender>(() => readHeroGender());
 
   // "Show guide" toggle — on by default (an absent tco-guide-pref means true).
   // Persisted to localStorage as a JSON boolean using the same read/write
@@ -497,6 +501,104 @@ function LoginRoute() {
             />
           </div>
 
+          {/* Quest mode, and which hero to play it as (male is the default; the choice is kept in this browser). */}
+          <div className="flex items-stretch gap-2" data-ocid="login.quest_row">
+            <button
+              type="button"
+              onClick={pressQuest}
+              disabled={loading || spectating}
+              data-ocid="login.play_quest_button"
+              className="inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-3 font-medium text-foreground transition-smooth hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Compass className="size-4" aria-hidden="true" />
+              Play Quest
+            </button>
+            <div className="flex shrink-0 gap-1" role="group" aria-label="Quest hero" data-ocid="login.quest_hero">
+              {(["male", "female"] as HeroGender[]).map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => {
+                    setHeroGender(g);
+                    writeHeroGender(g);
+                  }}
+                  aria-pressed={heroGender === g}
+                  aria-label={g === "male" ? "Male hero" : "Female hero"}
+                  data-ocid={`login.quest_hero.${g}`}
+                  className={`flex flex-col items-center rounded-lg border px-1.5 pb-0.5 pt-0.5 transition-smooth focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    heroGender === g ? "border-accent bg-accent/15" : "border-border bg-background hover:bg-muted"
+                  }`}
+                >
+                  <HeroPortrait female={g === "female"} scale={2} />
+                  <span className="text-[10px] text-muted-foreground">{g === "male" ? "Male" : "Female"}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Battle arena: play, and spectate, side by side. */}
+          <div className="grid grid-cols-2 gap-2" data-ocid="login.entry_buttons">
+            <button
+              type="button"
+              onClick={pressBattle}
+              disabled={loading || spectating}
+              data-ocid="login.play_battle_button"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-2 py-3 text-center text-sm font-medium leading-tight text-primary-foreground transition-smooth hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Swords className="size-4 shrink-0" aria-hidden="true" />
+              {loading ? "Joining…" : "Play Battle arena"}
+            </button>
+            <button
+              type="button"
+              onClick={handleSpectate}
+              disabled={loading || spectating}
+              data-ocid="login.spectate_button"
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-2 py-3 text-center text-sm font-medium leading-tight text-foreground transition-smooth hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Eye className="size-4 shrink-0" aria-hidden="true" />
+              {spectating ? "Entering…" : "Spectate Battle arena"}
+            </button>
+          </div>
+
+          {error && (
+            <p
+              role="alert"
+              data-ocid="login.error_state"
+              className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-3 py-2"
+            >
+              {error}
+            </p>
+          )}
+
+          {/* "Show guide" toggle — on by default, remembered in localStorage.
+           * When on, a successful login arms the guided tour on /game. It is
+           * a button-based switch (not a checkbox input) so the username
+           * field stays the only text input on the page. */}
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2.5">
+            <span
+              id="show-guide-label"
+              className="text-sm font-medium text-foreground"
+            >
+              Tour guide
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showGuide}
+              aria-labelledby="show-guide-label"
+              onClick={handleToggleGuide}
+              data-ocid="login.guide_toggle"
+              className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-muted transition-smooth focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-checked:bg-primary"
+            >
+              <span
+                aria-hidden="true"
+                className={`size-4 rounded-full bg-background shadow-sm transition-smooth ${
+                  showGuide ? "translate-x-4" : "translate-x-0.5"
+                }`}
+              />
+            </button>
+          </div>
+
           {(
             <div className="space-y-2" data-ocid="login.sprite_picker">
               <span className="text-sm font-medium text-foreground">
@@ -550,78 +652,6 @@ function LoginRoute() {
               </div>
             </div>
           )}
-
-          {/* "Show guide" toggle — on by default, remembered in localStorage.
-           * When on, a successful login arms the guided tour on /game. It is
-           * a button-based switch (not a checkbox input) so the username
-           * field stays the only text input on the page. */}
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2.5">
-            <span
-              id="show-guide-label"
-              className="text-sm font-medium text-foreground"
-            >
-              Tour guide
-            </span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={showGuide}
-              aria-labelledby="show-guide-label"
-              onClick={handleToggleGuide}
-              data-ocid="login.guide_toggle"
-              className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-muted transition-smooth focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-checked:bg-primary"
-            >
-              <span
-                aria-hidden="true"
-                className={`size-4 rounded-full bg-background shadow-sm transition-smooth ${
-                  showGuide ? "translate-x-4" : "translate-x-0.5"
-                }`}
-              />
-            </button>
-          </div>
-
-          {error && (
-            <p
-              role="alert"
-              data-ocid="login.error_state"
-              className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-3 py-2"
-            >
-              {error}
-            </p>
-          )}
-
-          <div className="space-y-2" data-ocid="login.entry_buttons">
-            <button
-              type="button"
-              onClick={pressBattle}
-              disabled={loading || spectating}
-              data-ocid="login.play_battle_button"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 font-medium text-primary-foreground transition-smooth hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Swords className="size-4" aria-hidden="true" />
-              {loading ? "Joining…" : "Play Battle arena"}
-            </button>
-            <button
-              type="button"
-              onClick={handleSpectate}
-              disabled={loading || spectating}
-              data-ocid="login.spectate_button"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-3 font-medium text-foreground transition-smooth hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Eye className="size-4" aria-hidden="true" />
-              {spectating ? "Entering…" : "Spectate Battle arena"}
-            </button>
-            <button
-              type="button"
-              onClick={pressQuest}
-              disabled={loading || spectating}
-              data-ocid="login.play_quest_button"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-3 font-medium text-foreground transition-smooth hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Compass className="size-4" aria-hidden="true" />
-              Play Quest
-            </button>
-          </div>
 
           {loginError && (
             <p

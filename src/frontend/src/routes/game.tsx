@@ -96,6 +96,7 @@ import { useSoundEffects } from "../hooks/use-sound-effects";
 import { usePieceVoices } from "../hooks/use-piece-voices";
 import { useSpellBoardState } from "../hooks/use-spell-board-state";
 import { useDiseasedPieces } from "../hooks/use-diseased-pieces";
+import { useFearStatus } from "../hooks/use-fear-status";
 import { useCastVote } from "../hooks/use-voting";
 import { useBotSlain } from "../hooks/use-bot-slain";
 import { getActor, useActorState } from "../lib/backend-actor";
@@ -439,6 +440,13 @@ function GameRoute() {
   // legal-move highlighting applies.
   const { spellContext } = useSpellBoardState();
   const diseasedPieces = useDiseasedPieces();
+  const fearStatus = useFearStatus();
+  // The live spell context plus the fear spells, so the board only offers
+  // sideways and backward moves to a frightened team.
+  const boardSpellContext =
+    fearStatus.white > 0 || fearStatus.black > 0
+      ? { ...(spellContext ?? {}), fear: fearStatus }
+      : spellContext;
 
   // Burn-and-play result — polls getShieldResolutionSnapshot() every 1500ms
   // (matching useBurnState / useGameState). The snapshot carries the shield
@@ -2106,7 +2114,7 @@ function GameRoute() {
                       manualFlip={manualFlip}
                       animation={replaying ? null : animation}
                       openingName={gameState?.openingName}
-                      spellContext={replaying ? undefined : spellContext}
+                      spellContext={replaying ? undefined : boardSpellContext}
                       lastBurnAndPlay={
                         replaying ? null : (shieldSnapshot?.lastBurnAndPlay ?? null)
                       }

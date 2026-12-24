@@ -39,6 +39,9 @@ const SPELL_TYPE_LEVEL: Record<string, string> = {
   "Conbaotu Benchai": "Elemental · Advanced",
   "Luc Swhy": "Elemental · Mastery",
   "Vet Dolin Sao Moc": "Elemental · OP",
+  "Noisa": "Hex · Advanced",
+  "Runray": "Hex · Mastery",
+  "Tin Twung": "Hex · OP",
 };
 
 export function spellTypeLevel(spellName: string): string | null {

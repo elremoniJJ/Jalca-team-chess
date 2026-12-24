@@ -5125,3 +5125,79 @@
 @media (prefers-reduced-motion: reduce) {
   .wind-gust, .tornado-funnel, .tornado-ring, .tornado-spin, .redspot-eye, .redspot-swirl { animation: none; }
 }
+
+/* Hex fear spells (Noisa, Runray, Tin Twung): frightened pieces shake harder
+ * the more turns of fear are left, with sweat drops and a cold halo; squares
+ * they may not enter are hatched; a ripple plays when a fear spell lands. */
+.piece-afraid { animation: afraid-shake-1 1.3s ease-in-out infinite; }
+.piece-afraid-2 { animation-name: afraid-shake-2; animation-duration: 0.38s; }
+.piece-afraid-3 { animation-name: afraid-shake-3; animation-duration: 0.15s; }
+@keyframes afraid-shake-1 {
+  0%, 100% { translate: 0 0; }
+  25% { translate: 1px 0; }
+  75% { translate: -1px 0; }
+}
+@keyframes afraid-shake-2 {
+  0%, 100% { translate: 0 0; }
+  25% { translate: 2px -1px; }
+  75% { translate: -2px 1px; }
+}
+@keyframes afraid-shake-3 {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  25% { translate: 3px -1px; rotate: 2deg; }
+  75% { translate: -3px 1px; rotate: -2deg; }
+}
+.afraid-drops::before {
+  content: ""; position: absolute; inset: 8%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(170, 185, 255, 0.5), rgba(120, 90, 200, 0.18) 55%, transparent 72%);
+  animation: afraid-halo 1.6s ease-in-out infinite;
+}
+.afraid-l2::before { animation-duration: 1s; }
+.afraid-l3::before { animation-duration: 0.5s; }
+@keyframes afraid-halo { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+.afraid-drops i {
+  position: absolute; top: 10%; width: 11%; height: 16%;
+  background: #aee0ff; border: 1px solid #5fa8d8;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  opacity: 0; animation: afraid-drip 1.4s ease-in infinite;
+}
+.afraid-drops i:nth-of-type(1) { right: 14%; }
+.afraid-drops i:nth-of-type(2) { left: 14%; animation-delay: 0.7s; }
+.afraid-l3 i { animation-duration: 0.8s; }
+@keyframes afraid-drip {
+  0% { opacity: 0; transform: translateY(-20%); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(260%); }
+}
+.sq-fear-forbid {
+  position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background: repeating-linear-gradient(45deg, rgba(45, 20, 80, 0.3) 0 4px, transparent 4px 9px);
+}
+.fear-banner {
+  width: 100%; margin-bottom: 6px; padding: 4px 10px;
+  border-radius: 8px; border: 1px solid rgba(130, 100, 210, 0.6);
+  background: rgba(80, 50, 140, 0.18); font-size: 0.8rem; text-align: center;
+}
+.fear-flash { display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.fear-flash-ring {
+  position: absolute; left: 50%; top: 50%; width: 30%; aspect-ratio: 1;
+  margin: -15% 0 0 -15%; border-radius: 50%;
+  border: 6px solid rgba(160, 120, 255, 0.85);
+  box-shadow: 0 0 24px rgba(160, 120, 255, 0.7);
+  animation: fear-ripple 1.5s ease-out forwards;
+}
+.fear-flash-text {
+  position: relative; padding: 6px 14px; border-radius: 9999px;
+  background: rgba(40, 20, 80, 0.85); color: #fff; font-weight: 600;
+  animation: fear-text 1.5s ease-out forwards;
+}
+@keyframes fear-ripple {
+  0% { transform: scale(0.2); opacity: 1; }
+  100% { transform: scale(4.5); opacity: 0; }
+}
+@keyframes fear-text { 0% { opacity: 0; } 15%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .piece-afraid, .afraid-drops::before, .afraid-drops i, .fear-flash-ring { animation: none; }
+  .afraid-drops i { opacity: 0.9; }
+}

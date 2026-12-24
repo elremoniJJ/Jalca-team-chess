@@ -36,6 +36,7 @@ type Wire = {
 type ProgressActor = {
   getMyQuestProgress?: () => Promise<Wire>;
   saveMyQuestProgress?: (p: Wire) => Promise<Wire>;
+  removeMyQuestPerks?: (perks: string[]) => Promise<Wire>;
 };
 
 function emptyProgress(): QuestProgressLocal {
@@ -164,6 +165,35 @@ export async function syncQuestProgress(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/**
+ * Take perks out of the progress ("Redo quest"). A signed-in player's account is asked first, because the
+ * account copy is merged back in on every sync and would bring the perks back; only when it has let them go
+ * are they taken out of this browser too. Returns "failed" (the account could not be reached) or "old-server" (the
+ * server has not been updated to know the call yet), having changed nothing.
+ */
+export async function removeQuestPerks(remove: string[], signedIn: boolean): Promise<true | "old-server" | "failed"> {
+  if (remove.length === 0) return true;
+  if (signedIn) {
+    try {
+      const actor = (await getActor()) as unknown as ProgressActor;
+      if (!actor.removeMyQuestPerks) return "old-server";
+      await actor.removeMyQuestPerks(remove);
+    } catch (e) {
+      // A canister that was not updated yet has no such method.
+      return /no (update|query) method|has no method|not a function/i.test(String(e)) ? "old-server" : "failed";
+    }
+  }
+  const gone = new Set(remove);
+  const local = readLocalProgress();
+  writeLocalProgress({ ...local, perks: local.perks.filter((p) => !gone.has(p)) });
+  try {
+    window.localStorage.removeItem("jalca-held");
+  } catch {
+    // Storage unavailable: nothing is held here.
+  }
+  return true;
 }
 
 /** Record progress locally and, when signed in, in the account. */

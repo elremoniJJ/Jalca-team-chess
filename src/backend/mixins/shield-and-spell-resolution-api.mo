@@ -12,6 +12,8 @@ import SpellInventory "../lib/spell-inventory";
 import Spells "../lib/spells";
 import DiseaseTypes "../types/disease";
 import Disease "../lib/disease";
+import FearTypes "../types/fear";
+import Fear "../lib/fear";
 
 mixin (
   shieldResolutionStore : Types.ShieldResolutionStore,
@@ -26,6 +28,7 @@ mixin (
   spellInventoryStore : InvTypes.SpellInventoryStore,
   guestSpells : InvTypes.GuestSpellStore,
   diseaseStore : DiseaseTypes.DiseaseStore,
+  fearStore : FearTypes.FearStore,
 ) {
   // Burn-in-progress guard: true while a burnAndPlay is mid-flight (between
   // the guard set and its clear). Prevents a second concurrent burnAndPlay
@@ -68,6 +71,11 @@ mixin (
               let infected = Disease.infect(gameState.board, diseaseStore.items, burn.team, burn.spellName);
               diseaseStore.items := infected.items;
             };
+          };
+          // A Hex fear spell that got through the shield frightens the other team.
+          if (Fear.isFearSpell(burn.spellName)) {
+            let fearFired = switch (burn.resolution) { case (?x) x.firesOnBoard; case null false };
+            if (fearFired) { Fear.cast(fearStore, burn.team, burn.spellName) };
           };
           BoardFrames.addSpell(boardFrames, gameState.board, BoardFrames.teamName(burn.team), burn.spellName, switch (burn.resolution) { case (?x) x.firesOnBoard; case null true });
           switch (burn.spellCheckWin) {

@@ -212,6 +212,26 @@ type SpellBoardState =
    whiteBallsColour: opt BallsColourFamily;
    whiteOpponentImage: opt OpponentBoardImage;
  };
+type SpeedEntry = 
+ record {
+   ms: nat;
+   name: text;
+ };
+type SpeedBoard = 
+ record {
+   levels: vec record {
+                 text;
+                 vec SpeedEntry;
+               };
+   mine: vec record {
+               text;
+               nat;
+             };
+   stages: vec record {
+                 nat;
+                 vec SpeedEntry;
+               };
+ };
 type ShieldState = 
  record {
    blackShield: nat;
@@ -309,6 +329,17 @@ type RealBet =
    pot_tier: nat;
    username: text;
    wallet_address: text;
+ };
+type QuestProgress = 
+ record {
+   perks: vec text;
+   realmsDone: vec nat;
+   sectionReached: vec record {
+                         nat;
+                         nat;
+                       };
+   unlockedStages: vec text;
+   updatedAt: int;
  };
 type PseudoPrincipal = text;
 type PrizeWarning = variant {lowRanksBelowFee;};
@@ -690,6 +721,12 @@ type DrinkingAssignment =
    timestamp: Timestamp;
    trigger: opt TriggerType;
  };
+type DiseasedPiece = 
+ record {
+   spreads: bool;
+   square: nat;
+   turnsLeft: nat;
+ };
 type DestinationInfo = 
  record {
    bound: bool;
@@ -996,6 +1033,7 @@ service : {
    moveIndex: nat) -> (ExerciseAssignment);
   execute: (qJson: text) -> (Result) query;
   fillStoryGap: (index: nat, "text": text) -> ();
+  finishSpeedLevel: (key: text) -> (opt nat);
   fireApproval: (player: PseudoPrincipal) -> (ApprovalResult);
   getAdminAllocatedCompetitionDates: () -> (vec AdminCompetitionDate);
   getAdminCompetitionDetail: (sunday: Timestamp) -> (AdminCompetitionDetail);
@@ -1013,8 +1051,13 @@ service : {
   getCompFinalizeState: () -> (CompFinalizeState) query;
   getCompetitionBoost: () -> (bool) query;
   getCurrentPrizePool: () -> (PrizePool) query;
+  getDiseasedPieces: () -> (vec DiseasedPiece) query;
   getDrinkingAssignments: () -> (vec DrinkingAssignment) query;
   getExerciseAssignments: () -> (vec ExerciseAssignment) query;
+  getFearStatus: () -> (record {
+                          black: nat;
+                          white: nat;
+                        }) query;
   getFirstPrizeForSunday: (sunday: Timestamp) -> (opt nat) query;
   getGameNumber: () -> (nat) query;
   getGameRecord: () -> (GameRecord) query;
@@ -1025,6 +1068,8 @@ service : {
   getMintStatusForPlayer: (walletAddress: text) -> (opt MintOutcome) query;
   getMintStatusesForGame: () -> (vec MintStatusEntry) query;
   getMyPrize: () -> (opt MyPrize);
+  getMyQuestProgress: () -> (QuestProgress) query;
+  getMySpeedRunName: () -> (opt text) query;
   getMySpells: ("principal": PseudoPrincipal) -> (vec InventoryItem) query;
   getMyWins: () -> (MyWins) query;
   getNextGameSettings: () -> (NextGameSettings) query;
@@ -1043,6 +1088,7 @@ service : {
   getSettlements: () -> (vec SettlementRecord) query;
   getShieldResolutionSnapshot: () -> (ShieldResolutionSnapshot) query;
   getShieldState: () -> (ShieldState) query;
+  getSpeedBoard: () -> (SpeedBoard) query;
   getSpellBoardState: () -> (SpellBoardView) query;
   getSpellNameForGame: (gameNumber: nat, walletAddress: text) ->
    (opt text) query;
@@ -1092,12 +1138,14 @@ service : {
    (BurnResult);
   recordConsentError: (player: PseudoPrincipal, error: text) -> ();
   recordGameResult: (result: GameResult) -> (ResultRecord);
+  removeMyQuestPerks: (perks: vec text) -> (QuestProgress);
   reportOutcome: (args: ReportOutcomeArgs) -> (ReportOutcomeResult);
   requestNewGame: ("principal": PseudoPrincipal) -> (variant {
                                                        err: text;
                                                        ok;
                                                      });
   runMaintenance: (now: Timestamp) -> ();
+  saveMyQuestProgress: (progress: QuestProgress) -> (QuestProgress);
   savePrizeAllocation: (sunday: Timestamp, poolE8s: nat) ->
    (AllocationResult);
   schema: () -> (text) query;
@@ -1109,8 +1157,10 @@ service : {
   setPbppCanisterPrincipal: ("principal": principal) -> ();
   setPrizeCanisterPrincipal: ("principal": principal) -> ();
   setRewardDestination: ("principal": PseudoPrincipal, wallet: bool) -> ();
+  setSpeedRunName: (name: text) -> (bool);
   setSprite: ("principal": PseudoPrincipal, sprite: text) -> ();
   startGame: (args: StartGameArgs) -> (StartGameResult);
+  startSpeedLevel: (key: text) -> (bool);
   startVsBot: ("principal": PseudoPrincipal, tier: nat, persona: nat) ->
    (text);
   submitBet: (pot: Pot, prediction: Prediction, playerPrincipal:

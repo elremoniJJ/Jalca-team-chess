@@ -4,6 +4,7 @@
  * the shroud, the boss-gate beacon and the red warning edge.
  */
 import type { Danger, DangerType, QuestState } from "./engine";
+import { LEPRECHAUN } from "./leprechaun-art";
 import { findTile, seeing } from "./engine";
 import { SPRITES, type SpriteDef } from "../sprites";
 import type { WizardState } from "./wizard";
@@ -343,7 +344,7 @@ export function drawScene(
     }
   }
   const cyclopsAt = findTile(map, "9");
-  const cyclopsDef = SPRITES.cyclops;
+  const cyclopsDef = lv === 2 ? LEPRECHAUN : SPRITES.cyclops;
   if (cyclopsAt && cyclopsDef) drawTeacher(cyclopsDef, cyclopsAt.r, cyclopsAt.c, true);
   const chefAt = findTile(map, "8");
   if (chefAt) drawChef(chefAt.r, chefAt.c);

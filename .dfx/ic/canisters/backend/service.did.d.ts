@@ -191,6 +191,11 @@ export interface DestinationInfo {
   'bound' : boolean,
   'chosen' : [] | [boolean],
 }
+export interface DiseasedPiece {
+  'square' : bigint,
+  'spreads' : boolean,
+  'turnsLeft' : bigint,
+}
 export interface DrinkingAssignment {
   'capturedPiece' : PieceType,
   'trigger' : [] | [TriggerType],
@@ -467,6 +472,13 @@ export type PrizeRejection = { 'rank10RoundsToZero' : null } |
   { 'aboveMaximumPool' : null };
 export type PrizeWarning = { 'lowRanksBelowFee' : null };
 export type PseudoPrincipal = string;
+export interface QuestProgress {
+  'realmsDone' : Array<bigint>,
+  'unlockedStages' : Array<string>,
+  'updatedAt' : bigint,
+  'sectionReached' : Array<[bigint, bigint]>,
+  'perks' : Array<string>,
+}
 export interface RealBet {
   'username' : string,
   'block_index' : bigint,
@@ -539,6 +551,12 @@ export interface ShieldResolutionSnapshot {
   'lastBurnAndPlay' : [] | [BurnAndPlayResult],
 }
 export interface ShieldState { 'whiteShield' : bigint, 'blackShield' : bigint }
+export interface SpeedBoard {
+  'stages' : Array<[bigint, Array<SpeedEntry>]>,
+  'mine' : Array<[string, bigint]>,
+  'levels' : Array<[string, Array<SpeedEntry>]>,
+}
+export interface SpeedEntry { 'ms' : bigint, 'name' : string }
 export interface SpellBoardState {
   'blockedSquareOwners' : Array<BlockedSquare>,
   'blackBallsColour' : [] | [BallsColourFamily],
@@ -754,6 +772,7 @@ export interface _SERVICE {
   >,
   'execute' : ActorMethod<[string], Result>,
   'fillStoryGap' : ActorMethod<[bigint, string], undefined>,
+  'finishSpeedLevel' : ActorMethod<[string], [] | [bigint]>,
   'fireApproval' : ActorMethod<[PseudoPrincipal], ApprovalResult>,
   'getAdminAllocatedCompetitionDates' : ActorMethod<
     [],
@@ -777,8 +796,10 @@ export interface _SERVICE {
   'getCompFinalizeState' : ActorMethod<[], CompFinalizeState>,
   'getCompetitionBoost' : ActorMethod<[], boolean>,
   'getCurrentPrizePool' : ActorMethod<[], PrizePool>,
+  'getDiseasedPieces' : ActorMethod<[], Array<DiseasedPiece>>,
   'getDrinkingAssignments' : ActorMethod<[], Array<DrinkingAssignment>>,
   'getExerciseAssignments' : ActorMethod<[], Array<ExerciseAssignment>>,
+  'getFearStatus' : ActorMethod<[], { 'black' : bigint, 'white' : bigint }>,
   'getFirstPrizeForSunday' : ActorMethod<[Timestamp], [] | [bigint]>,
   'getGameNumber' : ActorMethod<[], bigint>,
   'getGameRecord' : ActorMethod<[], GameRecord>,
@@ -789,6 +810,8 @@ export interface _SERVICE {
   'getMintStatusForPlayer' : ActorMethod<[string], [] | [MintOutcome]>,
   'getMintStatusesForGame' : ActorMethod<[], Array<MintStatusEntry>>,
   'getMyPrize' : ActorMethod<[], [] | [MyPrize]>,
+  'getMyQuestProgress' : ActorMethod<[], QuestProgress>,
+  'getMySpeedRunName' : ActorMethod<[], [] | [string]>,
   'getMySpells' : ActorMethod<[PseudoPrincipal], Array<InventoryItem>>,
   'getMyWins' : ActorMethod<[], MyWins>,
   'getNextGameSettings' : ActorMethod<[], NextGameSettings>,
@@ -809,6 +832,7 @@ export interface _SERVICE {
   'getSettlements' : ActorMethod<[], Array<SettlementRecord>>,
   'getShieldResolutionSnapshot' : ActorMethod<[], ShieldResolutionSnapshot>,
   'getShieldState' : ActorMethod<[], ShieldState>,
+  'getSpeedBoard' : ActorMethod<[], SpeedBoard>,
   'getSpellBoardState' : ActorMethod<[], SpellBoardView>,
   'getSpellNameForGame' : ActorMethod<[bigint, string], [] | [string]>,
   'getSpellTable' : ActorMethod<[], SpellTable>,
@@ -861,6 +885,7 @@ export interface _SERVICE {
   'recordBurn' : ActorMethod<[PseudoPrincipal, BurnRequest], BurnResult>,
   'recordConsentError' : ActorMethod<[PseudoPrincipal, string], undefined>,
   'recordGameResult' : ActorMethod<[GameResult], ResultRecord>,
+  'removeMyQuestPerks' : ActorMethod<[Array<string>], QuestProgress>,
   'reportOutcome' : ActorMethod<[ReportOutcomeArgs], ReportOutcomeResult>,
   'requestNewGame' : ActorMethod<
     [PseudoPrincipal],
@@ -868,6 +893,7 @@ export interface _SERVICE {
       { 'err' : string }
   >,
   'runMaintenance' : ActorMethod<[Timestamp], undefined>,
+  'saveMyQuestProgress' : ActorMethod<[QuestProgress], QuestProgress>,
   'savePrizeAllocation' : ActorMethod<[Timestamp, bigint], AllocationResult>,
   'schema' : ActorMethod<[], string>,
   'seedStorySections' : ActorMethod<[Array<string>], bigint>,
@@ -880,8 +906,10 @@ export interface _SERVICE {
   'setPbppCanisterPrincipal' : ActorMethod<[Principal], undefined>,
   'setPrizeCanisterPrincipal' : ActorMethod<[Principal], undefined>,
   'setRewardDestination' : ActorMethod<[PseudoPrincipal, boolean], undefined>,
+  'setSpeedRunName' : ActorMethod<[string], boolean>,
   'setSprite' : ActorMethod<[PseudoPrincipal, string], undefined>,
   'startGame' : ActorMethod<[StartGameArgs], StartGameResult>,
+  'startSpeedLevel' : ActorMethod<[string], boolean>,
   'startVsBot' : ActorMethod<[PseudoPrincipal, bigint, bigint], string>,
   'submitBet' : ActorMethod<
     [Pot, Prediction, PseudoPrincipal, string, boolean],

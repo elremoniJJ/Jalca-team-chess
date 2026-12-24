@@ -43,6 +43,10 @@ import PrizeClaimTypes "../types/prize-claim";
 import InvTypes "../types/spell-inventory";
 import DiseaseTypes "../types/disease";
 import Disease "../lib/disease";
+import FearTypes "../types/fear";
+import Fear "../lib/fear";
+import SpeedRunTypes "../types/speed-run";
+import SpeedRun "../lib/speed-run";
 
 mixin (
   gameState : Types.GameState,
@@ -73,6 +77,8 @@ mixin (
   spellInventoryStore : InvTypes.SpellInventoryStore,
   guestSpells : InvTypes.GuestSpellStore,
   diseaseStore : DiseaseTypes.DiseaseStore,
+  fearStore : FearTypes.FearStore,
+  speedRunStore : SpeedRunTypes.SpeedRunStore,
 ) {
   // Re-entry guard: true while a startNewGame is mid-flight (between the
   // caller's gate check and startNewGame's commit). Prevents a second
@@ -577,6 +583,7 @@ mixin (
     // carry over from the previous one.
     gameState.spellBoardState := SpellState.emptySpellBoardState();
     diseaseStore.items := [];
+    Fear.reset(fearStore);
     // Reset the per-game turn counter for every player at new-game start,
     // alongside the other per-game resets. turnsThisGame counts real turns
     // taken this game and drives the fair Move_Maker selection; it must not
@@ -1536,11 +1543,13 @@ mixin (
       // a later tick, so the spell (and its video) can be seen first.
       if (botSpellMoves == ?recorder.moves.size() and Time.now() - botSpellAtNs < 4_000_000_000) { return };
 
-      let legal = ChessGame.allLegalMovesWithBlocked(
+      let legalAll = ChessGame.allLegalMovesWithBlocked(
         gameState.board,
         gameState.currentTurn,
         gameState.spellBoardState.blockedSquares,
       );
+      // A frightened bot cannot move forward either.
+      let legal = Fear.filterMoves(fearStore, gameState.currentTurn, legalAll);
       if (legal.size() == 0) return;
       let me = gameState.currentTurn;
       // Every Jalca: mate when he can, never allow a mate in one, capture when
@@ -2466,6 +2475,20 @@ mixin (
       return #err("Illegal move");
     };
 
+    // Hex fear spells (Noisa, Runray, Tin Twung): while the mover's team is
+    // frightened none of its pieces may move toward the enemy side, unless
+    // that would leave it no legal move at all.
+    if (Fear.turnsLeft(fearStore, team) > 0) {
+      let allLegal = ChessGame.allLegalMovesWithBlocked(
+        gameState.board,
+        team,
+        gameState.spellBoardState.blockedSquares,
+      );
+      if (Fear.forbids(fearStore, team, move, allLegal)) {
+        return #err("Fear: your pieces cannot move forward right now");
+      };
+    };
+
     // Move-in-progress guard: set as the very first thing after the basic
     // checks above and BEFORE the first await (Random.natRange below). A
     // second attemptMove arriving while this one is mid-flight is rejected
@@ -2659,6 +2682,10 @@ mixin (
     // previous turn. The shields are NOT reset here — they persist for the
     // whole game.
     ShieldResolution.clearBurnAndPlayForNewTurn(shieldResolutionStore);
+
+    // Hex fear: the mover has used up one of the moves it had to make
+    // without moving forward.
+    Fear.afterMove(fearStore, team);
 
     // Hex diseases: the diseased pieces follow their moves, count one move for
     // their owner and die on the third (carriers of Be Hoaitoo infect their
@@ -2937,6 +2964,7 @@ mixin (
     // '_copy'-adjusted roster name.
     let displayName = sanitizeName(username);
     rosterBindings.items.add(rosterKey, { principal = caller; displayName });
+    SpeedRun.rememberName(speedRunStore, caller, displayName, Time.now());
     // Refresh the stored display name if the principal already has a winner
     // entry.
     switch (winnerStore.items.get(caller)) {
@@ -2956,6 +2984,7 @@ mixin (
     // on the roster — cannot drop a binding for a key that is now present.
     // Same principal and same sanitized display name as the pre-await write.
     rosterBindings.items.add(rosterKey, { principal = caller; displayName });
+    SpeedRun.rememberName(speedRunStore, caller, displayName, Time.now());
     // Prune bindings whose key no longer exists on the roster (matched by
     // key, never by principal).
     pruneBindings();

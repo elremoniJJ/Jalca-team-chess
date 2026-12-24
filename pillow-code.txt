@@ -1,0 +1,315 @@
+=== companions.ts
+/**
+ * Henry's two rewards, as they look on the map: his folding chair, and the Waifu, who stays beside the hero
+ * as a small floating pillow.
+ */
+import type { Look } from "./art";
+
+type G = CanvasRenderingContext2D;
+
+/**
+ * Henry's chair is a plain wooden stool. The hero sits on it seen from the side, back straight, thighs level and
+ * knees bent, with his hands on his knees. (x, y) is the ground under him. He faces right; `face` < 0 mirrors him.
+ */
+const WOOD = { dark: "#4e3418", mid: "#6e4a24", light: "#9a6a36", hi: "#c08a4a" };
+
+const SEATED = [
+  "...hhhh.....",
+  "..hhhhhh....",
+  "..hhhsss....",
+  "..hhssse....",
+  "...hssss....",
+  "....bbbb....",
+  "...bbbbbb...",
+  "...bbbbbb...",
+  "...bbbbbb...",
+  "...bbbbbbss.",
+  "...LLLLLLLL.",
+  "...llllllll.",
+  ".........ll.",
+  ".........ll.",
+  ".........ll.",
+  ".........kkk",
+];
+// The stool, under the thighs: a seat of two planks and two legs. Rows are counted from the top of SEATED.
+const STOOL = [
+  { c: WOOD.hi, x: 2, y: 12, w: 7, h: 1 },
+  { c: WOOD.mid, x: 2, y: 13, w: 7, h: 1 },
+  { c: WOOD.dark, x: 3, y: 14, w: 1, h: 2 },
+  { c: WOOD.dark, x: 7, y: 14, w: 1, h: 2 },
+];
+
+/** The hero sitting on Henry's stool, seen from the side. */
+export function drawSeatedHero(g: G, look: Look, x: number, y: number, face: number) {
+  const X = Math.round(x), Y = Math.round(y);
+  const W = 12;
+  const ox = X - W / 2, oy = Y - 16;
+  const px = (cx: number) => (face < 0 ? ox + W - 1 - cx : ox + cx);
+  g.fillStyle = "rgba(0,0,0,0.3)";
+  g.fillRect(ox + 1, Y - 1, W - 2, 2);
+  const lighter = (hex: string) => {
+    const n = parseInt(hex.slice(1), 16);
+    const c = (v: number) => Math.min(255, v + 28).toString(16).padStart(2, "0");
+    return `#${c((n >> 16) & 255)}${c((n >> 8) & 255)}${c(n & 255)}`;
+  };
+  const pal: Record<string, string> = { h: look.hair, s: look.skin, b: look.body, a: look.accent, l: look.legs, L: lighter(look.legs), k: "#1a1512", e: "#1a1a1a" };
+  for (const r of STOOL) {
+    g.fillStyle = r.c;
+    for (let i = 0; i < r.w; i++) g.fillRect(px(r.x + i), oy + r.y, 1, r.h);
+  }
+  for (let j = 0; j < SEATED.length; j++) {
+    for (let i = 0; i < W; i++) {
+      const ch = SEATED[j][i];
+      if (ch === ".") continue;
+      g.fillStyle = pal[ch] ?? "#f0f";
+      g.fillRect(px(i), oy + j, 1, 1);
+    }
+  }
+}
+
+/** The Waifu beside the hero: a tiny pillow with pink hair, bobbing a little. */
+export function drawPal(g: G, x: number, y: number, t: number) {
+  const bob = Math.round(Math.sin(t * 2.4) * 1.2);
+  const X = Math.round(x) - 4, Y = Math.round(y) - 14 + bob;
+  g.fillStyle = "rgba(0,0,0,0.25)";
+  g.fillRect(X, Y + 13 - bob, 8, 2);
+  g.fillStyle = "#e9dfca";
+  g.fillRect(X, Y, 8, 10);
+  g.fillStyle = "#cfc4aa";
+  g.fillRect(X, Y + 9, 8, 1);
+  g.fillStyle = "#e8b8c8";
+  g.fillRect(X - 1, Y - 1, 2, 2);
+  g.fillRect(X + 7, Y - 1, 2, 2);
+  g.fillRect(X - 1, Y + 9, 2, 2);
+  g.fillRect(X + 7, Y + 9, 2, 2);
+  g.fillStyle = "#e88fb0";
+  g.fillRect(X + 1, Y + 1, 6, 8);
+  g.fillStyle = "#fbe4d4";
+  g.fillRect(X + 2, Y + 2, 4, 5);
+  g.fillStyle = "#3a78e0";
+  g.fillRect(X + 2, Y + 4, 1, 2);
+  g.fillRect(X + 5, Y + 4, 1, 2);
+  g.fillStyle = "#c04a5a";
+  g.fillRect(X + 3, Y + 6, 2, 1);
+  if (Math.floor(t * 1.6) % 4 === 0) {
+    g.fillStyle = "rgba(255,200,230,0.9)";
+    g.fillRect(X + 9, Y + 1, 1, 3);
+    g.fillRect(X + 8, Y + 2, 3, 1);
+  }
+}
+
+/**
+ * Lorimer's dual-cycle, seen from the side with the hero on it: two wheels (spokes turning while it moves), a red frame,
+ * a saddle and handlebars. (x, y) is the ground under it; `face` < 0 mirrors it. It is drawn in two parts so the hero
+ * sits between them: the "back" (rear wheel, frame, saddle) first, then the hero, then the "front" (front wheel and
+ * handlebars) over his knee.
+ */
+export function drawBike(g: G, x: number, y: number, face: number, clock: number, moving: boolean, part: "back" | "front" = "back") {
+  const f = face < 0 ? -1 : 1;
+  const ox = Math.round(x);
+  const oy = Math.round(y);
+  const px = (cx: number, cy: number, w: number, h: number, col: string) => {
+    g.fillStyle = col;
+    g.fillRect(ox + (f > 0 ? cx : -cx - w), oy + cy, w, h);
+  };
+  const wheel = (cx: number) => {
+    const r = 5;
+    const cy = -6;
+    const a0 = moving ? clock * 14 : 0;
+    for (let i = 0; i < 28; i++) {
+      const a = (i / 28) * Math.PI * 2;
+      const wx = cx + Math.round(Math.cos(a) * r);
+      const wy = cy + Math.round(Math.sin(a) * r);
+      px(wx, wy, 1, 1, "#1c1c22");
+      if (i % 2 === 0) px(wx, wy, 1, 1, "#e8eaf0");
+    }
+    for (let i = 0; i < 3; i++) {
+      const a = a0 + (i * Math.PI) / 1.5;
+      px(cx + Math.round(Math.cos(a) * 3), cy + Math.round(Math.sin(a) * 3), 1, 1, "#b8bec8");
+      px(cx + Math.round(Math.cos(a) * 1.5), cy + Math.round(Math.sin(a) * 1.5), 1, 1, "#b8bec8");
+    }
+    px(cx, cy, 1, 1, "#ffd24a");
+  };
+  if (part === "back") {
+    wheel(-7);
+    // Frame: rear hub up to the saddle, along the top tube, down the front, and the lower bar with the pedals.
+    for (let i = 0; i <= 6; i++) px(-7 + i, -6 - Math.round(i), 1, 1, "#c0392b");
+    for (let i = 0; i <= 8; i++) px(-1 + i, -12, 1, 1, "#c0392b");
+    for (let i = 0; i <= 7; i++) px(-7 + i, -6, 1, 1, "#962d22");
+    for (let i = 0; i <= 6; i++) px(0 + i, -6 - Math.round((6 - i) * 1), 1, 1, "#962d22");
+    px(-3, -14, 5, 2, "#2a2018");
+    px(0, -3, 3, 1, "#2a2a30");
+  } else {
+    wheel(7);
+    // Front fork and handlebars.
+    for (let i = 0; i <= 6; i++) px(7, -12 + i, 1, 1, "#b8bec8");
+    px(6, -13, 4, 1, "#2a2018");
+    px(9, -14, 1, 2, "#2a2018");
+  }
+}
+=== floor.ts drawWaifu
+  g.fillRect(hx - 2, hy - 2, 5, 1);
+  if (swing > 0 && k > 0.55) {
+    g.fillStyle = "rgba(255,240,200,0.7)";
+    g.fillRect(hx + dir * 3, hy + 2, 3, 1);
+  }
+}
+
+/** A pillow with an anime girl printed on it, lying on a flat stone: faded, crumpled and coming unstitched. */
+function drawWaifu(g: CanvasRenderingContext2D, x: number, y: number, t: number, talking: boolean) {
+  const px = Math.round(x) - 11, py = Math.round(y) - 28;
+  g.fillStyle = "rgba(0,0,0,0.4)";
+  g.fillRect(px - 2, py + 27, 28, 3);
+  // The stone: flat, chipped, with a crack.
+  g.fillStyle = "#4a423a";
+  g.fillRect(px - 1, py + 24, 24, 5);
+  g.fillStyle = "#6a6054";
+  g.fillRect(px - 1, py + 24, 24, 1);
+  g.fillStyle = "#2a2622";
+  g.fillRect(px + 15, py + 25, 1, 3);
+  g.fillRect(px + 16, py + 27, 2, 1);
+  const bob = Math.round(Math.sin(t * 2.2) * 0.6);
+  const y0 = py + bob;
+  // The pillow: plump in the middle, pinched at the corners, a little flat on its left side.
+  g.fillStyle = "#e9dfca";
+  g.fillRect(px + 2, y0 + 1, 18, 23);
+  g.fillRect(px + 1, y0 + 3, 20, 19);
+  g.fillRect(px, y0 + 6, 22, 13);
+  // Shading: a dirty, damp lower left, a lit upper right.
+  g.fillStyle = "#cfc4aa";
+  g.fillRect(px + 2, y0 + 23, 18, 1);
+  g.fillRect(px + 21, y0 + 6, 1, 13);
+  g.fillStyle = "#bdb092";
+  g.fillRect(px, y0 + 15, 4, 5);
+  g.fillRect(px + 2, y0 + 19, 7, 3);
+  g.fillStyle = "#f6efe0";
+  g.fillRect(px + 14, y0 + 2, 5, 1);
+  g.fillRect(px + 18, y0 + 3, 2, 3);
+  // Creases from the fall.
+  g.fillStyle = "#cdc1a6";
+  g.fillRect(px + 3, y0 + 4, 4, 1);
+  g.fillRect(px + 17, y0 + 20, 4, 1);
+  g.fillRect(px + 10, y0 + 22, 1, 2);
+  // Stitched edge: short dashes, and a corner where the stitches have given way.
+  g.fillStyle = "#b3a78a";
+  for (let i = 3; i < 19; i += 3) {
+    g.fillRect(px + i, y0 + 2, 1, 1);
+    g.fillRect(px + i, y0 + 22, 1, 1);
+  }
+  for (let j = 7; j < 18; j += 3) {
+    g.fillRect(px + 1, y0 + j, 1, 1);
+    g.fillRect(px + 20, y0 + j, 1, 1);
+  }
+  // The loose corner: a gap and a thread hanging out of it.
+  g.fillStyle = "#6a6050";
+  g.fillRect(px + 19, y0 + 21, 3, 1);
+  g.fillStyle = "#e8dcc0";
+  g.fillRect(px + 22, y0 + 22, 1, 3);
+  g.fillRect(px + 23, y0 + 24, 1, 1);
+  // Tassels at the corners (the lower right one is gone).
+  g.fillStyle = "#e8b8c8";
+  g.fillRect(px, y0 + 1, 2, 3);
+  g.fillRect(px + 20, y0 + 1, 2, 3);
+  g.fillRect(px, y0 + 21, 2, 3);
+  g.fillStyle = "#c98aa0";
+  g.fillRect(px, y0 + 3, 2, 1);
+  g.fillRect(px + 20, y0 + 3, 2, 1);
+  // The printed girl, a little faded: long pink hair, a pale face, big blue eyes.
+  g.fillStyle = "#e88fb0";
+  g.fillRect(px + 5, y0 + 4, 12, 16);
+  g.fillRect(px + 4, y0 + 7, 14, 12);
+  g.fillStyle = "#d4739a";
+  g.fillRect(px + 4, y0 + 15, 3, 5);
+  g.fillRect(px + 15, y0 + 15, 3, 5);
+  // Two long locks of hair and a bow.
+  g.fillStyle = "#f4a8c4";
+  g.fillRect(px + 6, y0 + 5, 2, 12);
+  g.fillRect(px + 14, y0 + 5, 2, 12);
+  g.fillStyle = "#fff4a0";
+  g.fillRect(px + 14, y0 + 5, 3, 2);
+  g.fillRect(px + 15, y0 + 4, 1, 4);
+  // The face.
+  g.fillStyle = "#fbe4d4";
+  g.fillRect(px + 7, y0 + 7, 8, 9);
+  g.fillStyle = "#e88fb0";
+  g.fillRect(px + 7, y0 + 6, 8, 2);
+  g.fillRect(px + 10, y0 + 8, 2, 1);
+  g.fillRect(px + 7, y0 + 8, 1, 3);
+  g.fillRect(px + 14, y0 + 8, 1, 3);
+  // Big eyes with lashes and a shine.
+  g.fillStyle = "#3a2a4a";
+  g.fillRect(px + 8, y0 + 9, 2, 1);
+  g.fillRect(px + 12, y0 + 9, 2, 1);
+  g.fillStyle = "#3a78e0";
+  g.fillRect(px + 8, y0 + 10, 2, 3);
+  g.fillRect(px + 12, y0 + 10, 2, 3);
+  g.fillStyle = "#1a2a5a";
+  g.fillRect(px + 9, y0 + 11, 1, 2);
+  g.fillRect(px + 13, y0 + 11, 1, 2);
+  g.fillStyle = "#ffffff";
+  g.fillRect(px + 8, y0 + 10, 1, 1);
+  g.fillRect(px + 12, y0 + 10, 1, 1);
+  // Blush, and the mouth, which moves when she talks.
+  g.fillStyle = "#f4a0a8";
+  g.fillRect(px + 7, y0 + 13, 2, 1);
+  g.fillRect(px + 13, y0 + 13, 2, 1);
+  g.fillStyle = "#c04a5a";
+  if (talking && Math.floor(t * 7) % 2 === 0) {
+    g.fillRect(px + 10, y0 + 14, 2, 2);
+    g.fillStyle = "#6a1a2a";
+    g.fillRect(px + 10, y0 + 15, 2, 1);
+  } else {
+=== beach.ts
+    g.fillStyle = "rgba(20,10,0,0.28)";
+    g.beginPath();
+    g.ellipse(x, y, w, w * 0.28, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  private drawHero(g: CanvasRenderingContext2D, step: number, t: number) {
+    const x = this.hx;
+    const y = this.hy;
+    this.shadow(g, x, y, 11);
+    this.people(g, LOOKS.hero, x, y, this.face, step, this.moving && step === 1 ? -1 : 0);
+    const held = this.held;
+    if (held === "waifu") {
+      g.save();
+      g.scale(2, 2);
+      g.imageSmoothingEnabled = false;
+      drawPal(g, x / 2 - this.face * 10, y / 2 - 2, t);
+      g.restore();
+    } else if (held) {
+      const sw = this.swing > 0 ? Math.sin((1 - this.swing / 0.28) * Math.PI) : 0;
+      g.save();
+      g.imageSmoothingEnabled = false;
+      g.translate(x + this.face * (14 + sw * 14), y - 30 + sw * 6);
+      g.rotate(this.face * sw * 0.9);
+      g.scale(2, 2);
+      drawItem(g, held, -6, 0, 1);
+      g.restore();
+    }
+    // The swish of a swing.
+    if (this.swing > 0) {
+      g.strokeStyle = `rgba(255,240,200,${this.swing / 0.28})`;
+      g.lineWidth = 3;
+      g.beginPath();
+      g.arc(x + this.swingAt * 22, y - 20, 16, this.swingAt > 0 ? -1.2 : Math.PI - 0.3, this.swingAt > 0 ? 0.3 : Math.PI + 1.2);
+      g.stroke();
+    }
+  }
+
+  private drawBard(g: CanvasRenderingContext2D, b: Bard, t: number) {
+    const x = b.x;
+    const y = b.y;
+=== scene.ts
+        drawCourageAura(gg, hx, hy, t);
+        if (this.sitting) drawSeatedHero(gg, LOOKS.hero, hx, hy + 1, this.face);
+        else if (this.riding) {
+          drawBike(gg, hx, hy, this.face, this.walkClock, this.moving, "back");
+          drawPerson(gg, LOOKS.hero, hx, hy - 7, this.face, 0, 0);
+          drawBike(gg, hx, hy, this.face, this.walkClock, this.moving, "front");
+        } else drawPerson(gg, LOOKS.hero, hx, hy, this.face, step, this.moving && step === 1 ? -1 : 0);
+        if (this.held === "waifu") drawPal(gg, hx - this.face * 10, hy - 2, t);
+        if (this.bikeSlow && !this.riding && !this.sitting) drawItem(gg, "bike", Math.round(hx - this.face * 15), Math.round(hy - 11), 1);
+        if (this.riding) {
+          // Both hands are on the handlebars.

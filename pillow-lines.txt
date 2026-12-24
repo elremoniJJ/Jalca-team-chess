@@ -1,0 +1,138 @@
+./components/CanyonRoad.tsx:22:  /** The Waifu has been found; she takes the hero home. */
+./components/CanyonRoad.tsx:37:  /** The hero has read the signpost at the crossroads (the Waifu will remember it). */
+./components/CanyonRoad.tsx:39:  /** The Waifu took the hero to the signpost: begin there. */
+./components/CanyonRoad.tsx:326:            {inv.items.includes("waifu") && (
+./components/CanyonRoad.tsx:330:                  inv.use("waifu");
+./components/CanyonRoad.tsx:333:                data-ocid="quest.canyon.hero_waifu"
+./components/CanyonRoad.tsx:336:                Ask the Waifu to teleport you
+./components/CanyonRoad.tsx:391:                ? "The ground simply stops. The canyon runs away to the left and to the right, further than you can see, and the far wall is only a smudge in the haze. Somewhere below is Henry's Waifu. You check the rope, the te
+./components/FudBeach.tsx:33:const WEAPONS: ItemId[] = ["club", "waifu", "hammer", "chair"];
+./components/FudBeach.tsx:34:const SAFE: ItemId[] = ["club", "waifu"];
+./components/QuestForum.tsx:25:/** Where the hero stands, beside Henry, when the Waifu brings them home. */
+./components/QuestForum.tsx:59:  // Where the road begins: the town's end of it, or (when the Waifu brings the hero) at the signpost.
+./components/QuestForum.tsx:79:  // Back from the canyon with the Waifu: Henry's talk opens at once.
+./components/QuestForum.tsx:86:  const waitingAtStart = (["chair", "waifu"] as ItemId[]).filter((id) => {
+./components/QuestForum.tsx:95:  const [waifuOpen, setWaifuOpen] = useState(false);
+./components/QuestForum.tsx:98:  // The Waifu's list of places, asked for from the canyon road.
+./components/QuestForum.tsx:99:  const [roadWaifu, setRoadWaifu] = useState(false);
+./components/QuestForum.tsx:100:  // What the hero holds: a choice made in the bag (undefined: not chosen yet, so the Waifu floats beside him when he has her).
+./components/QuestForum.tsx:161:      // A note read is remembered on the account (the Waifu can take the hero back to it).
+./components/QuestForum.tsx:199:      scene.pal = heldRef.current === "waifu";
+./components/QuestForum.tsx:295:  /** Back from the canyon road: the hero stands at the west lane again (or, with the Waifu, by Henry's workshop). */
+./components/QuestForum.tsx:329:  /** The Waifu takes the hero to a sign they have read. */
+./components/QuestForum.tsx:366:    heldChoice === "none" ? null : heldChoice && items.includes(heldChoice) ? heldChoice : heldChoice === undefined && items.includes("waifu") ? "waifu" : null;
+./components/QuestForum.tsx:460:    if (id === "waifu") {
+./components/QuestForum.tsx:463:        setRoadWaifu(true);
+./components/QuestForum.tsx:468:      setWaifuOpen(true);
+./components/QuestForum.tsx:644:    hasWaifu: items.includes("waifu"),
+./components/QuestForum.tsx:651:    waifuOpen,
+./components/QuestForum.tsx:652:    onWaifuOpen: setWaifuOpen,
+./components/QuestForum.tsx:913:              giveItems(["waifu"]);
+./components/QuestForum.tsx:1027:      {roadWaifu && road && (
+./components/QuestForum.tsx:1028:        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-3 text-white" data-ocid="quest.forum.waifu_road">
+./components/QuestForum.tsx:1043:                          setRoadWaifu(false);
+./components/QuestForum.tsx:1047:                        data-ocid="quest.forum.waifu_road_go"
+./components/QuestForum.tsx:1057:            <button type="button" onClick={() => setRoadWaifu(false)} data-ocid="quest.forum.waifu_road_close" className="rounded-lg border border-white/50 px-3 py-1.5 text-sm hover:bg-white/10">
+./components/CanyonFloor.tsx:2:import { FLH, FLW, FloorScene, HERO_MAX_HP, WAIFU_AT } from "../lib/quest/forum/floor";
+./components/CanyonFloor.tsx:22:  who: "waifu" | "you";
+./components/CanyonFloor.tsx:30:/** The talk with the pillow. Henry's Waifu is a pillow with an anime girl printed on it, and she talks. */
+./components/CanyonFloor.tsx:35:      { label: "Are you Henry's Waifu?", to: "who" },
+./components/CanyonFloor.tsx:48:    say: "He had me in his arms, out by the edge. He put me down on a rock to straighten that hat of his, and a gust of wind got under me. Over I went. It is a very long way down when you are a pillow.",
+./components/CanyonFloor.tsx:62:    say: "Climb? I am a pillow. I have no legs at all! But I do have one trick. I can teleport. Whoever I am held by goes wherever I have been, in an instant. I could take you right back to Henry's workshop, this very moment.",
+./components/CanyonFloor.tsx:77: * A voice and a faint pink glow lead to the Waifu.
+./components/CanyonFloor.tsx:128:    setLines((l) => [...l, { who: "you", text: label }, { who: "waifu", text: TALK[to].say }]);
+./components/CanyonFloor.tsx:133:  const talkLines: Line[] = lines.length ? lines : [{ who: "waifu", text: TALK.hello.say }];
+./components/CanyonFloor.tsx:145:        const wx = pct((WAIFU_AT.c + 0.5) * TS - cam.x, VIEW_W);
+./components/CanyonFloor.tsx:146:        const wy = pct((WAIFU_AT.r + 0.5) * TS - cam.y, VIEW_H);
+./components/CanyonFloor.tsx:149:        const said = talkLines.filter((l) => l.who === "waifu").slice(-1)[0];
+./components/CanyonFloor.tsx:151:        // The pillow and the hero: no bubble may cover either of them.
+./components/CanyonFloor.tsx:152:        const pillow = personBox(wx, wy + 3, 18, 18, VIEW_W, VIEW_H);
+./components/CanyonFloor.tsx:154:        const people = [pillow, hero];
+./components/CanyonFloor.tsx:157:            <FrameBubble ax={wx} ay={wy} speaker={pillow} avoid={people} tone="pink" ocid="quest.floor.waifu_bubble">
+./components/CanyonFloor.tsx:158:              {!lines.length && <span className="mb-1 block text-[10px] italic text-pink-200/80">A faded pillow with an anime girl printed on it, glowing softly pink.</span>}
+./components/ForumTalk.tsx:27:  /** The person's errand gave the player an item (Henry's chair or Waifu). */
+./components/ForumTalk.tsx:38:  /** The talk opens straight on the errand (the hero has just come back with the Waifu). */
+./components/ForumTalk.tsx:150:          ? "Before you go: about the Waifu, and what I owe you. Shall we talk?"
+./components/ForumTalk.tsx:327:              : "The Waifu is yours as well. A button under the map asks her to teleport you to any sign you have read."}
+./components/CanyonDescent.tsx:295:              Your boots touch firm ground. It is pitch dark down here, and somewhere in it is Henry's Waifu. You relight the torch,
+./components/SnakePlain.tsx:111: * Caught by him, you are put in the box, and the way out is the Waifu, or the folding chair and the clock.
+./components/SnakePlain.tsx:145:  // Tapping the hero opens a small menu beside him: the bag, the Waifu, what he holds.
+./components/SnakePlain.tsx:316:  const tone = hud.banner?.who === "bad" ? "text-red-200" : hud.banner?.who === "waifu" ? "text-pink-200" : "text-amber-100";
+./components/SnakePlain.tsx:420:            {inv.items.includes("waifu") && (
+./components/SnakePlain.tsx:425:                  inv.use("waifu");
+./components/SnakePlain.tsx:427:                data-ocid="quest.plain.hero_waifu"
+./components/SnakePlain.tsx:430:                Ask the Waifu to teleport you
+./components/SnakePlain.tsx:519:                <li>The Waifu pillow only dazes him for three seconds, so another weapon can then hit.</li>
+./components/SnakePlain.tsx:609:              {hasChair ? "You have your folding chair. A gentleman can sit anywhere. While he sits, the clock listens to him." : "Is there a way out? The Waifu pillow could teleport you out, but she can take only you. Henry's f
+./components/ForumPack.tsx:7:  hasWaifu: boolean;
+./components/ForumPack.tsx:16:  /** The Waifu's list of places is shown. */
+./components/ForumPack.tsx:17:  waifuOpen: boolean;
+./components/ForumPack.tsx:18:  onWaifuOpen: (open: boolean) => void;
+./components/ForumPack.tsx:26:/** Under the map: the bag, things to pick up, Henry's chair and the Waifu's teleport (the latter two also from the bag). */
+./components/ForumPack.tsx:27:export function ForumPack({ hasChair, hasWaifu, sitting, onSit, readIds, onTeleport, near, onPickUp, waifuOpen, onWaifuOpen, compact }: ForumPackProps) {
+./components/ForumPack.tsx:44:        {hasWaifu && (
+./components/ForumPack.tsx:45:          <button type="button" onClick={() => onWaifuOpen(!waifuOpen)} data-ocid="quest.forum.waifu" aria-expanded={waifuOpen} className={btn}>
+./components/ForumPack.tsx:46:            Ask the Waifu to teleport you
+./components/ForumPack.tsx:50:      {hasWaifu && waifuOpen && (
+./components/ForumPack.tsx:51:        <div className={compact ? "w-full rounded-lg border border-pink-200/40 bg-fuchsia-950/70 px-2 py-2 text-xs" : "w-full rounded-lg border border-pink-200/40 bg-fuchsia-950/70 px-4 py-3"} data-ocid="quest.forum.waifu_list">
+./components/ForumPack.tsx:63:                      onWaifuOpen(false);
+./components/ForumPack.tsx:66:                    data-ocid="quest.forum.waifu_go"
+./lib/quest/inventory.ts:10:export type ItemId = "rope" | "spikes" | "hammer" | "torch" | "waifu" | "chair" | "horn" | "club" | "bike";
+./lib/quest/inventory.ts:11:export const ITEM_IDS: ItemId[] = ["rope", "spikes", "hammer", "torch", "waifu", "chair", "horn", "club", "bike"];
+./lib/quest/inventory.ts:30:  waifu: { name: "Waifu pillow", blurb: "Henry's Waifu. She can teleport you to any sign or note you have already read." },
+./lib/quest/inventory.ts:37:const RE = /^i([bdx])-(rope|spikes|hammer|torch|waifu|chair|horn|club|bike)-(\d+)(?:-([fr])(\d+)c(\d+))?$/;
+./lib/quest/inventory.ts:55:    case "waifu":
+./lib/quest/inventory.ts:56:      if (perks.includes("fi-waifu")) return { at: "bag" };
+./lib/quest/quests.ts:43:    id: "henrys-waifu",
+./lib/quest/quests.ts:44:    name: "Henry's lost Waifu",
+./lib/quest/quests.ts:49:    items: ["rope", "spikes", "hammer", "torch", "waifu", "chair"],
+./lib/quest/inventory-art.ts:66:  waifu: [
+./lib/quest/forum/errands.ts:20:  item?: "chair" | "waifu";
+./lib/quest/forum/errands.ts:46:export function henryPrize(owned: string[]): "chair" | "waifu" | null {
+./lib/quest/forum/errands.ts:48:  const waifu = owned.includes(itemPerk("waifu"));
+./lib/quest/forum/errands.ts:49:  if (chair && !waifu) return "waifu";
+./lib/quest/forum/errands.ts:50:  if (waifu && !chair) return "chair";
+./lib/quest/forum/errands.ts:183:      return prize === "waifu" ? "rematch_waifu" : prize === "chair" ? "rematch_chair" : "thanks";
+./lib/quest/forum/errands.ts:187:        say: "She is ALIVE! My dear Waifu, you are all right! A little flat, a little damp, but all right! And look at you, rescued by a perfect stranger. I do believe a gentleman may be allowed to weep a little into his beanie
+./lib/quest/forum/errands.ts:205:          { label: "I will keep the Waifu.", to: "waifu" },
+./lib/quest/forum/errands.ts:213:          { label: "I will keep the Waifu.", to: "waifu" },
+./lib/quest/forum/errands.ts:220:        takes: ["waifu"],
+./lib/quest/forum/errands.ts:221:        gift: "Henry gives you his folding chair, and takes the Waifu back to her shelf. Open your bag and tap Use to sit down anywhere. While you sit, the time-of-day button at the top works.",
+./lib/quest/forum/errands.ts:227:      waifu: {
+./lib/quest/forum/errands.ts:230:        item: "waifu",
+./lib/quest/forum/errands.ts:231:        gift: "The Waifu stays in your bag. Open it and tap Use to ask her to teleport you to any sign you have read.",
+./lib/quest/forum/errands.ts:241:      rematch_waifu: {
+./lib/quest/forum/errands.ts:256:        say: "Ah, my friend. The Waifu is with you, and the chair too. A gentleman could not ask for a better neighbour. And do remember: sit on the chair and the button at the top turns the hours of the day. The ghost town is 
+./lib/quest/forum/errands.ts:260:        say: "Friend, I have a small problem, and it is rather a deep one. I have lost my Waifu. She fell down a canyon. I would go and fetch her myself, but I am far too busy in the workshop. Could you bring her back? I will g
+./lib/quest/forum/errands.ts:419:      say: "Then more boats come. And if you hit a bard with something heavy, a hammer or a stool, far too many boats come, and the bards walk into the town centre and shout at everybody. Use the club, or something soft, like a
+./lib/quest/forum/scene.ts:97:  /** The Waifu is with the hero. */
+./lib/quest/forum/scene.ts:99:  /** The thing the hero holds (drawn beside him; the Waifu floats). */
+./lib/quest/forum/scene.ts:447:        if (this.held === "waifu") drawPal(gg, hx - this.face * 10, hy - 2, t);
+./lib/quest/forum/duel-talk.ts:369:    { title: "Waifu.ai", url: "https://codiehub.com/en/workshop/works/fb558518-589b-47f9-af54-7b8ee17c1b66" },
+./lib/quest/forum/road.ts:187:  /** The thing the hero holds (drawn beside him; the Waifu floats). */
+./lib/quest/forum/road.ts:270:        if (this.held === "waifu") drawPal(gg, hx - this.face * 10, hy - 2, t);
+./lib/quest/forum/beach.ts:502:    if (held === "waifu") {
+./lib/quest/forum/plain.ts:26:export const WEAPONS: ItemId[] = ["hammer", "torch", "chair", "waifu"];
+./lib/quest/forum/plain.ts:29:const WAIFU_SHOUTS = ["Take that, snake!", "Got you!", "Stay away from us!"];
+./lib/quest/forum/plain.ts:328:export type Banner = { text: string; who: "info" | "waifu" | "bad" };
+./lib/quest/forum/plain.ts:717:    } else if (w === "waifu") {
+./lib/quest/forum/plain.ts:719:      this.say(`Waifu: "${WAIFU_SHOUTS[this.shout++ % WAIFU_SHOUTS.length]}" The snake drops, dazed. It will be back in a few seconds.`, "waifu", 3.6);
+./lib/quest/forum/plain.ts:741:      this.say(w === "waifu" ? `Waifu: "${WAIFU_SHOUTS[this.shout++ % WAIFU_SHOUTS.length]}" Freddy snatches his hands back.` : "You crack the hands away. Freddy snatches them back, shaking his stinging fingers.", w === "waifu" ?
+./lib/quest/forum/plain.ts:745:    if (w === "waifu") {
+./lib/quest/forum/plain.ts:749:      this.say(`Waifu: "${WAIFU_SHOUTS[this.shout++ % WAIFU_SHOUTS.length]}" Freddy reels, and his eyes go round and round.`, "waifu", 3.4);
+./lib/quest/forum/plain.ts:1202:        if (this.held === "waifu") drawPal(gg, x - this.face * 10, hy - 2, t);
+./lib/quest/forum/floor.ts:4: * belong to Henry's Waifu. Walks like the town (tap to go), and a tap on a monster beside you swings the hammer.
+./lib/quest/forum/floor.ts:22:export const WAIFU_AT = { r: 39, c: 49 };
+./lib/quest/forum/floor.ts:200:    this.wdist = distanceField(this.map, WAIFU_AT.r, WAIFU_AT.c);
+./lib/quest/forum/floor.ts:387:      // The Waifu.
+./lib/quest/forum/floor.ts:388:      if (Math.hypot(this.hx - (WAIFU_AT.c + 0.5), this.hy - (WAIFU_AT.r + 0.5)) < 2.2 && !this.reached) {
+./lib/quest/forum/floor.ts:520:    list.push({ y: (WAIFU_AT.r + 0.5) * TS + 6, draw: (gg) => drawWaifu(gg, (WAIFU_AT.c + 0.5) * TS, (WAIFU_AT.r + 0.5) * TS + 8, t, this.phase === "talk") });
+./lib/quest/forum/floor.ts:569:    const wxp = (WAIFU_AT.c + 0.5) * TS - cx, wyp = (WAIFU_AT.r + 0.5) * TS - cy;
+./lib/quest/forum/floor.ts:570:    const wd = Math.hypot(this.hx - (WAIFU_AT.c + 0.5), this.hy - (WAIFU_AT.r + 0.5));
+./lib/quest/forum/floor.ts:797:/** A pillow with an anime girl printed on it, lying on a flat stone: faded, crumpled and coming unstitched. */
+./lib/quest/forum/floor.ts:798:function drawWaifu(g: CanvasRenderingContext2D, x: number, y: number, t: number, talking: boolean) {
+./lib/quest/forum/floor.ts:812:  // The pillow: plump in the middle, pinched at the corners, a little flat on its left side.
+./lib/quest/forum/readings.ts:113:      "Below the boards, someone has scratched: \"Read me once, and the Waifu will remember this place.\"",
+./lib/quest/forum/companions.ts:2: * Henry's two rewards, as they look on the map: his folding chair, and the Waifu, who stays beside the hero
+./lib/quest/forum/companions.ts:3: * as a small floating pillow.
+./lib/quest/forum/companions.ts:69:/** The Waifu beside the hero: a tiny pillow with pink hair, bobbing a little. */

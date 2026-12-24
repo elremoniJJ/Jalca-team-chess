@@ -260,6 +260,69 @@ function placeCyclops(
   return map;
 }
 
+/**
+ * The leprechaun of the forest (level 2) uses the same map tile as the cyclops
+ * ("9"). He stands on a random open tile right next to the trees, never close
+ * to the entrance, the dangers or a villager, and only where the gate and every
+ * villager can still be reached.
+ */
+function placeLeprechaun(
+  map: string[],
+  dangers: Danger[],
+  rnd: () => number,
+): string[] {
+  const ent = findTile(map, "@") as Pos;
+  for (const nearTrees of [true, false]) {
+    const out: Pos[] = [];
+    for (let r = 1; r < 15; r++) {
+      for (let c = 1; c < 15; c++) {
+        if (map[r][c] !== "." && map[r][c] !== "p") continue;
+        if (Math.abs(ent.r - r) + Math.abs(ent.c - c) < 5) continue;
+        if (dangers.some((x) => Math.abs(x.r - r) + Math.abs(x.c - c) < 3)) continue;
+        let open = 0;
+        let trees = false;
+        let near = false;
+        for (const [a, b] of DIRS) {
+          const q = tileAt(map, r + a, c + b);
+          if (WALKABLE.includes(q)) open++;
+          if (isSprite(q)) near = true;
+        }
+        for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1], ...DIRS]) {
+          const q = tileAt(map, r + a, c + b);
+          if (q === "T" || q === "D") trees = true;
+        }
+        for (let i = 1; i <= 6; i++) {
+          const p = findTile(map, String(i));
+          if (p && Math.abs(p.r - r) + Math.abs(p.c - c) < 2) near = true;
+        }
+        if (open >= 2 && !near && (trees || !nearTrees)) out.push({ r, c });
+      }
+    }
+    const order = out
+      .map((p) => ({ p, k: rnd() }))
+      .sort((x, y) => x.k - y.k)
+      .map((x) => x.p);
+    for (const p of order) {
+      const rows = map.map((row, r) =>
+        r === p.r ? row.slice(0, p.c) + CYCLOPS_TILE + row.slice(p.c + 1) : row,
+      );
+      if (openWorld(rows)) return rows;
+    }
+  }
+  return map;
+}
+
+/** The leprechaun vanishes (after a wrong answer): his tile becomes open ground again. */
+export function removeLeprechaun(st: QuestState): void {
+  const t = findTile(st.map, CYCLOPS_TILE);
+  if (!t) return;
+  const under = MAPS[st.lv]?.[t.r]?.[t.c];
+  const ch = under && under !== CYCLOPS_TILE ? under : ".";
+  st.map = st.map.map((row, r) =>
+    r === t.r ? row.slice(0, t.c) + ch + row.slice(t.c + 1) : row,
+  );
+}
+
 /** True when the gate and a tile next to every villager can still be reached. */
 function openWorld(map: string[]): boolean {
   const ent = findTile(map, "@") as Pos;
@@ -413,6 +476,8 @@ export function newLevel(
   if (lv === 1) map = placeTeacher(map, dangers, rnd);
   // Level 4 has the cyclops, who lets the player pick spells for testing.
   if (lv === 4) map = placeCyclops(map, dangers, rnd);
+  // Level 2 has a leprechaun near the trees, who guards the secret question.
+  if (lv === 2) map = placeLeprechaun(map, dangers, rnd);
   const st: QuestState = {
     lv,
     map,

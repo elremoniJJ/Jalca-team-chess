@@ -483,6 +483,42 @@ module {
         magicCategory = ?#Elemental;
         level = ?#OP;
       },
+      {
+        id = 47;
+        name = "Noisa";
+        meaning = "Fear";
+        spell = "Fear grips the enemy. For their next turn, none of the opponent's pieces can move forward, toward your side of the board. They can only move backward or sideways. If a team has no other legal move, the fear is lifted for that move. Spells do not stack: the longer one counts.";
+        category = #Minor;
+        dropChance = 10;
+        complexity = #Moderate;
+        nftEligible = true;
+        magicCategory = ?#Hex;
+        level = ?#Advanced;
+      },
+      {
+        id = 48;
+        name = "Runray";
+        meaning = "Tremble";
+        spell = "Fear grips the enemy. For their next two turns, none of the opponent's pieces can move forward, toward your side of the board. They can only move backward or sideways. If a team has no other legal move, the fear is lifted for that move. Spells do not stack: the longer one counts.";
+        category = #Minor;
+        dropChance = 10;
+        complexity = #Moderate;
+        nftEligible = true;
+        magicCategory = ?#Hex;
+        level = ?#Mastery;
+      },
+      {
+        id = 49;
+        name = "Tin Twung";
+        meaning = "Trauma";
+        spell = "Fear grips the enemy. For their next three turns, none of the opponent's pieces can move forward, toward your side of the board. They can only move backward or sideways. If a team has no other legal move, the fear is lifted for that move. Spells do not stack: the longer one counts.";
+        category = #Minor;
+        dropChance = 10;
+        complexity = #Moderate;
+        nftEligible = true;
+        magicCategory = ?#Hex;
+        level = ?#OP;
+      },
     ];
     balls = [
       {
@@ -792,18 +828,9 @@ module {
     if (entries.size() == 0) {
       return null;
     };
-    let categories = categoriesOf(entries);
-    if (categories.size() == 0) {
-      return null;
-    };
-    let category = categories[q % categories.size()];
-    let spells = spellsInCategoryAtLevel(entries, category);
-    if (spells.size() == 0) {
-      return null;
-    };
-    // The spell uses the digits the kind pick did not (q / number of kinds),
-    // so the two picks are independent and every spell in a kind can come up.
-    let entry = spells[(q / categories.size()) % spells.size()];
+    // ODDS_EQUAL_PER_SPELL: every eligible spell at the drawn level has the
+    // same chance, whatever its magic category (no school-first split).
+    let entry = entries[q % entries.size()];
     ?{ category = dropCategoryOf(entry.category); entry };
   };
 

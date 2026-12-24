@@ -456,3 +456,31 @@ Five new Hex spells exist in the arena (Be Ben, Rat Ben, Be Neyum Ben, Rat Neyum
 For Quest mode:
 - Rat tails picked up in the sewers give these spells far more often than the normal spell odds; the Rat-King (section 1.2) also likes to cast them.
 - The Quest chess engine is separate from the arena backend, so the same rules must be re-implemented in the Quest chess code (`lib/quest/boss/chess.ts` and `jalca.ts`) when section 1 is built.
+
+## Addendum 2026-12-14: what is built so far, and the rules we agreed
+
+### Stage 2 levels built
+- **1.1 Sewer / 1.2 Rat King:** the Rat King has his own sprite (`rat-king`) and his own four end scenes. He plays like Jalca Unchained and prefers the disease Hex spells.
+- **2.1 Motorbike chase (outfall):** steer up and down by holding above or below the bike (or with the arrow keys). The bike runs by itself for about 40 seconds. Debris slows the bike and lets the truck gain; if the truck catches up the player loses and restarts. At the end the tunnel narrows and the truck crashes. About five popped fish ride along: scooping one gives a random Basic or Skilled spell and counts as debris (it slows the bike), so the player decides whether it is worth it.
+- **2.2 Slime trucker:** own sprite (`slime-trucker`), jellyfish-style slime. The player may cast the fish spells; the slime casts none. Played against an Easy bot.
+
+### ESL practice in Stage 2 bosses
+- Every Stage 2 boss is spoken to with ESL questions: one word missing, four options (a two-word option such as "hold of" counts as one option).
+- A wrong answer: the boss says "Huh?", "Excuse me, what?" or "I didn't get that, could you repeat?". A second wrong answer: the boss says "Did you mean *correct answer*?", the player taps Yes, the boss says "Ok" and the dialogue goes on. The player can never fail this part.
+- After a correct answer the boss only says his scripted line.
+- Scripts live in `lib/quest/stage2/esl.ts`.
+
+### End-of-fight scenes (every boss)
+Every boss needs four animated scenes with their own text: **win**, **loss by resignation**, **loss by checkmate** and **draw**. A draw offers "Play the rematch" and "Back to the level". Stage 1 bosses, the Rat King and the Slime trucker have all four; every new Stage 2 boss must get its own set.
+
+### Hex wind spells (Elemental)
+Eight spells, all Elemental: Zotu Benfy and Zoto Benchai (Basic, gust from the right or left, ranks 4 and 5, 1 square), Zomantu Benfy and Benchai (Skilled, gale, ranks 3-6, 1 or 2 squares), Conbaotu Benfy and Benchai (Advanced, hurricane, ranks 2-7, 1 to 3 squares), Luc Swhy (Mastery, tornado: every piece shifts one square, centre first) and Vet Dolin Sao Moc (OP, Jupiter's great red spot: pieces jump up to eight squares). Rules: left and right are as the caster sees the board; pieces always move the maximum they can; blocked pieces stay; a piece stays put if blowing it would leave either king in check; pawns never land on rank 1 or 8. Every player, boss and bot may get and cast them; the Rat King simply prefers the disease Hex spells.
+
+### Hipsy Tan Chin (the Paladin spell)
+A Conjuring OP spell. It summons a new Paladin (moves as a knight and a bishop, drawn as a knight wearing a bishop's mitre) on a random free square of the caster's own half of the board. Nothing is sacrificed and there is no limit. It never lands on a blocked square or where it would give check. The old Minor "Paladin" merge spell was retired. Available in the arena and in Quest.
+
+### Cyclops spell tester
+In Stage 1 level 4 (the mountain) a cyclops stands on a random reachable path tile. He asks "Do you know the secret?"; the answer `eye do` opens a scrollable list of every spell, and tapped spells go into the player's list for the fight against Juggernaut Jalca. They vanish on death, robbery or the next level. The level 1 spell teacher hints at him after the practice. Remove him before a public release (or hide him behind a secret link).
+
+### Arena award odds (end of a game)
+Nothing 50%, Subao Ve 25%, Basic 12%, Skilled 6%, Advanced 4%, Mastery 2%, OP 1%. Inside a level the four schools (Necromancy, Conjuring, Elemental, Hex) share equally, then the spells in a school share equally. Quest spells are not random: a villager's tier is the number of questions answered correctly, capped by level.

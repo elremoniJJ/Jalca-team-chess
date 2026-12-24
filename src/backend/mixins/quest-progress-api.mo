@@ -93,7 +93,7 @@ mixin (questProgressStore : Types.QuestProgressStore) {
       realmsDone = unionNat(have.realmsDone, progress.realmsDone, 32);
       sectionReached = mergeSections(have.sectionReached, progress.sectionReached);
       unlockedStages = unionText(have.unlockedStages, progress.unlockedStages, 32);
-      perks = unionText(have.perks, progress.perks, 64);
+      perks = unionText(have.perks, progress.perks, 256);
       updatedAt = Time.now();
     };
     questProgressStore.items.add(caller, merged);

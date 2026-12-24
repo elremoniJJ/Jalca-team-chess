@@ -80,7 +80,7 @@ export function subaoVeSpell(power = 4): PlayerSpell {
  * Roll the spell inside a rat tail or a bird: a random Basic or Skilled spell.
  * A rat tail favours the Hex spells that the Rat King likes (Be Ben, Rat Ben).
  */
-export function rollHiddenSpell(kind: "Rat tail" | "Bird" | "Fish", rnd: () => number): PlayerSpell {
+export function rollHiddenSpell(kind: "Rat tail" | "Bird" | "Fish" | "Parcel", rnd: () => number): PlayerSpell {
   const pool = SPELLS.filter((s) => s.level <= 2);
   // Rat tails and birds favour the disease spells; the winds are in the rest.
   const hex = pool.filter((s) => s.kind === "hex" && s.effect.k === "disease");

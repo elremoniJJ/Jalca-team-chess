@@ -1,0 +1,391 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { QUESTIONS, TALKS, type ForumQuestion } from "../lib/quest/forum/dialogue";
+import { DUEL_TALK, PROJECTS } from "../lib/quest/forum/duel-talk";
+import { type DuelResult, REWARD_COUNTS, TIER_NAMES, tiersBeaten } from "../lib/quest/forum/duel";
+import { READINGS } from "../lib/quest/forum/readings";
+import { CUPS_TALK } from "../lib/quest/forum/cups-talk";
+import { ERRANDS, errandStep, henryPrize } from "../lib/quest/forum/errands";
+import { ForumErrand } from "./ForumErrand";
+import { type Reward, answeredPerk, collectionFromPerks, ownsItem, rewardPerk, rollReward } from "../lib/quest/forum/rewards";
+import type { Npc } from "../lib/quest/forum/world";
+
+interface ForumTalkProps {
+  npc: Npc;
+  /** True the first time the player speaks to this person. */
+  first: boolean;
+  /** Signs read since the last wrong answer on them (this visit). */
+  readNow: Set<string>;
+  /** Questions already won this visit. */
+  won: Set<string>;
+  /** Perks the player already owns (spells, shields and games won). */
+  owned: string[];
+  onReward: (r: Reward, npcId: string) => void;
+  /** Sit down at Tmin's table for the cups and ball game. */
+  onCups: () => void;
+  /** A step of the person's errand has been reached. */
+  onStep: (npcId: string, step: number) => void;
+  /** The person's errand gave the player an item (Henry's chair or Waifu). */
+  onItem: (npcId: string, item: string) => void;
+  /** What the player carries, and how the bag changes (the errand hands out and takes back things). */
+  bag: string[];
+  onGive: (items: string[]) => void;
+  onTake: (items: string[]) => void;
+  onKit: () => void;
+  /** Lorimer mends the player's dual-cycle. */
+  onMend?: () => void;
+  /** Play a game of Nightmarish chess for the gift that is still missing. */
+  onPlayPrize: (prize: string) => void;
+  /** The talk opens straight on the errand (the hero has just come back with the Waifu). */
+  opening?: boolean;
+  /** Start a game of spell chess at this tier (0 Easy .. 3 Nightmarish). */
+  onPlay: (tier: number) => void;
+  /** How the last game ended, so the talk can go on from there. */
+  result: DuelResult | null;
+  onClose: () => void;
+}
+
+type View =
+  | { t: "menu" }
+  | { t: "ask"; q: ForumQuestion; order: number[] }
+  | { t: "right"; reward: Reward | null; had: boolean }
+  | { t: "wrong"; q: ForumQuestion }
+  | { t: "offer"; tier: number }
+  | { t: "notnow" }
+  | { t: "afterwin"; tier: number; rewards: Reward[]; fresh: boolean[] }
+  | { t: "quest"; refused: boolean }
+  | { t: "questmore" }
+  | { t: "prizewin"; prize: string }
+  | { t: "prizelost"; prize: string }
+  | { t: "projoffer" }
+  | { t: "projects" };
+
+function shuffled(n: number): number[] {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const btn = "rounded-lg border border-white/50 px-3 py-1.5 text-sm hover:bg-white/10";
+const btnGold = "rounded-lg border border-amber-200/60 px-3 py-1.5 text-sm hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40";
+const note = "rounded-lg border border-amber-200/50 bg-amber-100/10 px-3 py-2 text-sm text-amber-100";
+
+const rewardText = (r: Reward) => (r.kind === "spell" ? `${r.name} (${r.school} · ${r.level})` : `Subao Ve shield, power ${r.power}`);
+
+/**
+ * Talking to one of the eight people: their greeting and question, the prize for a right answer, the
+ * offer of a game of spell chess and its rematches, then the small errand and their projects.
+ */
+export function ForumTalk({ npc, first, readNow, won, owned, onReward, onCups, onStep, onItem, bag, onGive, onTake, onKit, onMend, onPlayPrize, opening, onPlay, result, onClose }: ForumTalkProps) {
+  const talk = TALKS[npc.id];
+  const duel = DUEL_TALK[npc.id];
+  const [view, setView] = useState<View>(opening && ERRANDS[npc.id] ? { t: "questmore" } : { t: "menu" });
+  const [, bump] = useState(0);
+  const qs = useMemo(() => QUESTIONS.filter((q) => q.npc === npc.id), [npc.id]);
+  const current = qs.find((q) => !won.has(q.id));
+  const chatLine = useMemo(() => (talk.chat ? talk.chat[Math.floor(Math.random() * talk.chat.length)] : ""), [talk]);
+  const beaten = tiersBeaten(owned, npc.id);
+  const col = collectionFromPerks(owned);
+  const haveSpell = col.spells.length + col.shields.length > 0;
+  // The people only play spell chess with someone who has answered their question correctly.
+  const answered = qs.length === 0 || owned.includes(answeredPerk(npc.id)) || beaten >= 1;
+  const projects = PROJECTS[npc.id] ?? [];
+
+  // Carry on from a game that has just ended.
+  const lastKey = useRef(0);
+  useEffect(() => {
+    if (!result || result.npcId !== npc.id || result.key === lastKey.current) return;
+    lastKey.current = result.key;
+    if (result.prize) {
+      setView(result.won ? { t: "prizewin", prize: result.prize } : { t: "prizelost", prize: result.prize });
+      return;
+    }
+    setView(result.won ? { t: "afterwin", tier: result.tier, rewards: result.rewards, fresh: result.fresh } : { t: "offer", tier: result.tier });
+  }, [result, npc.id]);
+
+  const answer = (q: ForumQuestion, picked: number) => {
+    if (picked === q.answer) {
+      won.add(q.id);
+      const reward = rollReward(npc.id);
+      const had = reward ? ownsItem(owned, rewardPerk(reward)) : false;
+      if (reward) onReward(reward, npc.id);
+      setView({ t: "right", reward, had });
+    } else {
+      // The question stays locked until the player has read the sign again.
+      readNow.delete(q.sign);
+      bump((n) => n + 1);
+      setView({ t: "wrong", q });
+    }
+  };
+
+  const signTitle = (id: string) => READINGS[id]?.title.split(":")[0] ?? "sign";
+  const ready = current ? readNow.has(current.sign) : false;
+  const decline = (tier: number) => setView(tier === 0 ? { t: "notnow" } : { t: "quest", refused: true });
+
+  /** The offer of the game at this tier, with Play and Not now. */
+  const offer = (tier: number, playLabel: string) => (
+    <>
+      <p className="text-sm leading-relaxed">{duel.offer[tier]}</p>
+      <p className="text-xs text-white/60">
+        {TIER_NAMES[tier]} game: win it and take {REWARD_COUNTS[tier]} spells.
+      </p>
+      <div className="flex flex-wrap gap-2 pt-1">
+        <button type="button" onClick={() => onPlay(tier)} data-ocid="quest.forum.play" className={btnGold}>
+          {playLabel}
+        </button>
+        <button type="button" onClick={() => decline(tier)} data-ocid="quest.forum.notnow" className={btn}>
+          {tier === 0 ? "Not now" : "No more games"}
+        </button>
+      </div>
+    </>
+  );
+
+  const questBlock = (refused: boolean) => (
+    <>
+      {refused && <p className="text-sm leading-relaxed text-white/80">{duel.refuse}</p>}
+      <p className="text-sm leading-relaxed">
+        {npc.id === "henrysuso" && errandStep(owned, npc.id) >= 4
+          ? "Before you go: about the Waifu, and what I owe you. Shall we talk?"
+          : errandStep(owned, npc.id) >= 1
+            ? "Before you go: how is my errand coming along? Do you need anything?"
+            : duel.quest}
+      </p>
+      <div className="flex flex-wrap gap-2 pt-1">
+        <button type="button" onClick={() => setView({ t: "questmore" })} data-ocid="quest.forum.quest_more" className={btnGold}>
+          Tell me about it
+        </button>
+        <button type="button" onClick={() => setView({ t: "projoffer" })} data-ocid="quest.forum.quest_no" className={btn}>
+          Not now
+        </button>
+      </div>
+    </>
+  );
+
+  return (
+    <div className="space-y-2" data-ocid="quest.forum.talk">
+      <p className="text-sm font-medium text-amber-100">
+        {npc.name} <span className="text-xs font-normal text-white/60">{npc.role}</span>
+      </p>
+
+      {view.t === "menu" && (
+        <>
+          <p className="text-sm leading-relaxed">{first ? talk.meet : talk.greet}</p>
+          {qs.length === 0 && <p className="text-sm leading-relaxed text-white/80">{chatLine}</p>}
+          {qs.length > 0 && !current && <p className="text-sm leading-relaxed text-white/80">{talk.won}</p>}
+          {current && (
+            <>
+              <p className="text-sm leading-relaxed text-amber-100">{talk.hints[current.id]}</p>
+              {!ready && (
+                <p className="text-xs text-white/60">
+                  Read the sign first: tap {signTitle(current.sign).toLowerCase()} on the map. Then come back to me.
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={!ready}
+                onClick={() => setView({ t: "ask", q: current, order: shuffled(current.options.length) })}
+                data-ocid="quest.forum.ask"
+                className={btnGold}
+              >
+                Answer {npc.name}'s question
+              </button>
+            </>
+          )}
+          {npc.id === "tmin" && haveSpell && (
+            <div className="space-y-1 pt-1">
+              <p className="text-sm leading-relaxed text-amber-100">{CUPS_TALK.offer}</p>
+              <button type="button" onClick={onCups} data-ocid="quest.forum.cups" className={btnGold}>
+                Cups and ball
+              </button>
+            </div>
+          )}
+          {(answered && beaten < 4) || beaten >= 1 ? (
+            <div className="flex flex-wrap gap-2 pt-1">
+              {answered && beaten < 4 && (
+                <button type="button" onClick={() => setView({ t: "offer", tier: beaten })} data-ocid="quest.forum.chess" className={btnGold}>
+                  {beaten === 0 ? "Spell chess" : `Spell chess: ${TIER_NAMES[beaten]}`}
+                </button>
+              )}
+              {beaten >= 1 && (
+                <button type="button" onClick={() => setView({ t: "quest", refused: false })} data-ocid="quest.forum.errand" className={btn}>
+                  About that errand
+                </button>
+              )}
+              {beaten >= 1 && (
+                <button type="button" onClick={() => setView({ t: "projoffer" })} data-ocid="quest.forum.projects" className={btn}>
+                  What are you working on?
+                </button>
+              )}
+            </div>
+          ) : null}
+        </>
+      )}
+
+      {view.t === "ask" && (
+        <>
+          <p className="text-sm leading-relaxed">{view.q.prompt}</p>
+          <div className="grid gap-2">
+            {view.order.map((i) => (
+              <button
+                key={view.q.options[i]}
+                type="button"
+                onClick={() => answer(view.q, i)}
+                data-ocid="quest.forum.option"
+                className="rounded-lg border border-white/40 px-3 py-1.5 text-left text-sm hover:bg-white/10"
+              >
+                {view.q.options[i]}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {view.t === "right" && (
+        <>
+          <p className="text-sm leading-relaxed">{talk.right}</p>
+          {view.reward?.kind === "spell" && (
+            <p className={note}>
+              You win the spell {view.reward.name} ({view.reward.school} · {view.reward.level}).
+              {view.had ? " It was already in your collection." : " It is added to your collection."}
+            </p>
+          )}
+          {view.reward?.kind === "shield" && (
+            <p className={note}>
+              You win a Subao Ve shield of power {view.reward.power}.
+              {view.had ? " You already had one of that power." : " It is added to your collection."}
+            </p>
+          )}
+          {view.reward && beaten < 4 && offer(beaten, "Play spell chess")}
+        </>
+      )}
+
+      {view.t === "wrong" && (
+        <>
+          <p className="text-sm leading-relaxed">{talk.wrong}</p>
+          <p className="text-xs text-amber-100">
+            Go and read the {signTitle(view.q.sign).toLowerCase()} again. Then come back and I will ask once more.
+          </p>
+        </>
+      )}
+
+      {view.t === "offer" && offer(view.tier, view.tier === 0 ? "Play spell chess" : "Play the rematch")}
+
+      {view.t === "notnow" && <p className="text-sm leading-relaxed">{duel.notNow}</p>}
+
+      {view.t === "afterwin" && (
+        <>
+          <p className="text-sm leading-relaxed">{duel.win[view.tier]}</p>
+          <div className={note}>
+            <p>You beat {npc.name} at {TIER_NAMES[view.tier]} and win {view.rewards.length} spells:</p>
+            <ul className="mt-1 list-disc pl-5 text-xs text-amber-50/90">
+              {view.rewards.map((r, i) => (
+                <li key={`${rewardText(r)}-${i}`}>
+                  {rewardText(r)}
+                  {view.fresh[i] === false && <span className="text-white/50"> (you already had this)</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+          {view.tier < 3 ? offer(view.tier + 1, "Play the rematch") : questBlock(false)}
+        </>
+      )}
+
+      {view.t === "quest" && questBlock(view.refused)}
+
+      {view.t === "questmore" &&
+        (ERRANDS[npc.id] ? (
+          <ForumErrand
+            errand={ERRANDS[npc.id]}
+            step={errandStep(owned, npc.id)}
+            owned={owned}
+            onStep={(n) => onStep(npc.id, n)}
+            onItem={(item) => onItem(npc.id, item)}
+            bag={bag}
+            onGive={onGive}
+            onTake={onTake}
+            onKit={onKit}
+            onMend={onMend}
+            onPlay={() => {
+              const prize = npc.id === "henrysuso" ? henryPrize(owned) : null;
+              if (prize) onPlayPrize(prize);
+            }}
+          />
+        ) : (
+          <p className="text-sm leading-relaxed">{duel.questMore}</p>
+        ))}
+
+      {view.t === "prizewin" && (
+        <>
+          <p className="text-sm leading-relaxed">
+            Well, I will be. A gentleman knows when he has been beaten, and by a better player, at that. Take it, with my compliments.
+          </p>
+          <p className={note}>
+            {view.prize === "chair"
+              ? "Henry gives you the folding chair as well. Open your bag to sit down anywhere. While you sit, the time-of-day button at the top works."
+              : "The Waifu is yours as well. A button under the map asks her to teleport you to any sign you have read."}
+          </p>
+        </>
+      )}
+
+      {view.t === "prizelost" && (
+        <>
+          <p className="text-sm leading-relaxed">Ha! Not yet, my friend, not yet. The offer stands. Come back whenever you feel brave.</p>
+          <button type="button" onClick={() => onPlayPrize(view.prize)} data-ocid="quest.forum.prize_again" className={btnGold}>
+            Play again
+          </button>
+        </>
+      )}
+
+      {view.t === "projoffer" && (
+        <>
+          <p className="text-sm leading-relaxed">{duel.projects}</p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button type="button" onClick={() => setView({ t: "projects" })} data-ocid="quest.forum.projects_yes" className={btnGold}>
+              Show me
+            </button>
+            <button type="button" onClick={() => setView({ t: "menu" })} data-ocid="quest.forum.projects_no" className={btn}>
+              No thanks
+            </button>
+          </div>
+        </>
+      )}
+
+      {view.t === "projects" && (
+        <>
+          <p className="text-sm leading-relaxed">{projects.length > 0 ? duel.showing : duel.none}</p>
+          {projects.length > 0 && (
+            <ul className="space-y-1">
+              {projects.map((p) => (
+                <li key={p.url}>
+                  <a
+                    href={p.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-ocid="quest.forum.project_link"
+                    className="text-sm text-sky-300 underline underline-offset-2"
+                  >
+                    {p.title}
+                  </a>
+                  {p.blurb && <span className="block text-xs text-white/60">{p.blurb}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+
+      <div className="flex flex-wrap gap-2 pt-1">
+        {view.t !== "menu" && view.t !== "ask" && (
+          <button type="button" onClick={() => setView({ t: "menu" })} data-ocid="quest.forum.next" className={btn}>
+            Talk some more
+          </button>
+        )}
+        <button type="button" onClick={onClose} data-ocid="quest.forum.talk_close" className={btn}>
+          Walk on
+        </button>
+      </div>
+    </div>
+  );
+}

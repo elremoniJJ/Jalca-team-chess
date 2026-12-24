@@ -425,6 +425,11 @@ export const idlFactory = ({ IDL }) => {
     'currentStart' : Timestamp,
     'nextOrder' : IDL.Nat,
   });
+  const DiseasedPiece = IDL.Record({
+    'square' : IDL.Nat,
+    'spreads' : IDL.Bool,
+    'turnsLeft' : IDL.Nat,
+  });
   const GameResult__1 = IDL.Variant({
     'Draw' : IDL.Null,
     'BlackWin' : IDL.Null,
@@ -531,6 +536,13 @@ export const idlFactory = ({ IDL }) => {
     'sunday' : Timestamp,
     'amountE8s' : IDL.Nat,
   });
+  const QuestProgress = IDL.Record({
+    'realmsDone' : IDL.Vec(IDL.Nat),
+    'unlockedStages' : IDL.Vec(IDL.Text),
+    'updatedAt' : IDL.Int,
+    'sectionReached' : IDL.Vec(IDL.Tuple(IDL.Nat, IDL.Nat)),
+    'perks' : IDL.Vec(IDL.Text),
+  });
   const InventoryItem = IDL.Record({
     'id' : IDL.Nat,
     'spellName' : IDL.Text,
@@ -633,6 +645,12 @@ export const idlFactory = ({ IDL }) => {
     'whiteShield' : IDL.Nat,
     'blackShield' : IDL.Nat,
     'lastBurnAndPlay' : IDL.Opt(BurnAndPlayResult),
+  });
+  const SpeedEntry = IDL.Record({ 'ms' : IDL.Nat, 'name' : IDL.Text });
+  const SpeedBoard = IDL.Record({
+    'stages' : IDL.Vec(IDL.Tuple(IDL.Nat, IDL.Vec(SpeedEntry))),
+    'mine' : IDL.Vec(IDL.Tuple(IDL.Text, IDL.Nat)),
+    'levels' : IDL.Vec(IDL.Tuple(IDL.Text, IDL.Vec(SpeedEntry))),
   });
   const SpellBoardView = IDL.Record({
     'blockedSquareOwners' : IDL.Vec(BlockedSquare),
@@ -869,6 +887,7 @@ export const idlFactory = ({ IDL }) => {
       ),
     'execute' : IDL.Func([IDL.Text], [Result], ['query']),
     'fillStoryGap' : IDL.Func([IDL.Nat, IDL.Text], [], []),
+    'finishSpeedLevel' : IDL.Func([IDL.Text], [IDL.Opt(IDL.Nat)], []),
     'fireApproval' : IDL.Func([PseudoPrincipal], [ApprovalResult], []),
     'getAdminAllocatedCompetitionDates' : IDL.Func(
         [],
@@ -902,6 +921,7 @@ export const idlFactory = ({ IDL }) => {
     'getCompFinalizeState' : IDL.Func([], [CompFinalizeState], ['query']),
     'getCompetitionBoost' : IDL.Func([], [IDL.Bool], ['query']),
     'getCurrentPrizePool' : IDL.Func([], [PrizePool], ['query']),
+    'getDiseasedPieces' : IDL.Func([], [IDL.Vec(DiseasedPiece)], ['query']),
     'getDrinkingAssignments' : IDL.Func(
         [],
         [IDL.Vec(DrinkingAssignment)],
@@ -910,6 +930,11 @@ export const idlFactory = ({ IDL }) => {
     'getExerciseAssignments' : IDL.Func(
         [],
         [IDL.Vec(ExerciseAssignment)],
+        ['query'],
+      ),
+    'getFearStatus' : IDL.Func(
+        [],
+        [IDL.Record({ 'black' : IDL.Nat, 'white' : IDL.Nat })],
         ['query'],
       ),
     'getFirstPrizeForSunday' : IDL.Func(
@@ -942,6 +967,8 @@ export const idlFactory = ({ IDL }) => {
         ['query'],
       ),
     'getMyPrize' : IDL.Func([], [IDL.Opt(MyPrize)], []),
+    'getMyQuestProgress' : IDL.Func([], [QuestProgress], ['query']),
+    'getMySpeedRunName' : IDL.Func([], [IDL.Opt(IDL.Text)], ['query']),
     'getMySpells' : IDL.Func(
         [PseudoPrincipal],
         [IDL.Vec(InventoryItem)],
@@ -975,6 +1002,7 @@ export const idlFactory = ({ IDL }) => {
         ['query'],
       ),
     'getShieldState' : IDL.Func([], [ShieldState], ['query']),
+    'getSpeedBoard' : IDL.Func([], [SpeedBoard], ['query']),
     'getSpellBoardState' : IDL.Func([], [SpellBoardView], ['query']),
     'getSpellNameForGame' : IDL.Func(
         [IDL.Nat, IDL.Text],
@@ -1050,6 +1078,7 @@ export const idlFactory = ({ IDL }) => {
     'recordBurn' : IDL.Func([PseudoPrincipal, BurnRequest], [BurnResult], []),
     'recordConsentError' : IDL.Func([PseudoPrincipal, IDL.Text], [], []),
     'recordGameResult' : IDL.Func([GameResult], [ResultRecord], []),
+    'removeMyQuestPerks' : IDL.Func([IDL.Vec(IDL.Text)], [QuestProgress], []),
     'reportOutcome' : IDL.Func([ReportOutcomeArgs], [ReportOutcomeResult], []),
     'requestNewGame' : IDL.Func(
         [PseudoPrincipal],
@@ -1057,6 +1086,7 @@ export const idlFactory = ({ IDL }) => {
         [],
       ),
     'runMaintenance' : IDL.Func([Timestamp], [], []),
+    'saveMyQuestProgress' : IDL.Func([QuestProgress], [QuestProgress], []),
     'savePrizeAllocation' : IDL.Func(
         [Timestamp, IDL.Nat],
         [AllocationResult],
@@ -1074,8 +1104,10 @@ export const idlFactory = ({ IDL }) => {
     'setPbppCanisterPrincipal' : IDL.Func([IDL.Principal], [], []),
     'setPrizeCanisterPrincipal' : IDL.Func([IDL.Principal], [], []),
     'setRewardDestination' : IDL.Func([PseudoPrincipal, IDL.Bool], [], []),
+    'setSpeedRunName' : IDL.Func([IDL.Text], [IDL.Bool], []),
     'setSprite' : IDL.Func([PseudoPrincipal, IDL.Text], [], []),
     'startGame' : IDL.Func([StartGameArgs], [StartGameResult], []),
+    'startSpeedLevel' : IDL.Func([IDL.Text], [IDL.Bool], []),
     'startVsBot' : IDL.Func(
         [PseudoPrincipal, IDL.Nat, IDL.Nat],
         [IDL.Text],

@@ -1,0 +1,108 @@
+=== art.ts makeBuilding area
+export interface BuildingArt { cv: Cvs; gx: number; gy: number; lights: Light[] }
+
+/** A building drawn in 3/4 view: its roof above its front wall, standing on the footprint's bottom edge. */
+export function makeBuilding(b: Building): BuildingArt {
+  const extra = b.kind === "church" ? 30 : b.kind === "smith" ? 10 : 0;
+  const W = b.w * TS + 8, H = (b.h + 1) * TS + extra;
+  const { cv, g } = mk(W, H);
+  const lights: Light[] = [];
+  const x0 = 4;
+  const wallY = H - TS; // top of the front wall
+  const roofTop = extra;
+  const roofH = wallY - roofTop;
+  const seed = 40 + b.id.length * 7 + b.style * 13;
+  const lit = (x: number, y: number, r = 20, color = "rgba(255,170,70,0.55)") => lights.push({ x: x + 2, y: y + 3, r, color });
+  // Ground shadow.
+  rr(g, "rgba(0,0,0,0.3)", x0 - 2, H - 3, b.w * TS + 4, 4);
+  if (b.kind === "house") {
+    planks(g, x0 + 1, wallY, b.w * TS - 2, TS, b.style === 1 ? "#5b4d40" : b.style === 2 ? "#4f5149" : "#564534", "#2e251d", seed);
+    shingles(g, x0 - 2, roofTop + 2, b.w * TS + 4, roofH - 2, b.style === 1 ? "#43403f" : "#4a3a33", "#241c18", seed + 1);
+    rr(g, "#241c18", x0 - 2, wallY - 1, b.w * TS + 4, 2);
+    shingles(g, x0 - 2, roofTop + 2, b.w * TS + 4, roofH - 2, "#3f4a47", "#1f2826", seed + 1);
+    rr(g, "#1f2826", x0 - 2, wallY - 1, b.w * TS + 4, 2);
+    // Faded striped awning.
+    for (let i = 0; i < b.w * TS; i += 4) {
+      rr(g, (i / 4) % 2 ? "#8a5a50" : "#b9a98a", x0 + i, wallY, 4, 5);
+      rr(g, "rgba(0,0,0,0.25)", x0 + i, wallY + 4, 4, 1);
+    }
+    window_(g, x0 + 4, wallY + 7, true, false);
+    door(g, x0 + b.w * TS - 14, wallY + 6, 7, 10);
+    lit(x0 + 4, wallY + 7, 20, "rgba(255,200,110,0.4)");
+    // Hanging sign: a bottle.
+    rr(g, "#2a1e14", x0 + b.w * TS - 1, wallY, 1, 8);
+    rr(g, "#6b4a28", x0 + b.w * TS - 6, wallY + 2, 6, 6);
+    rr(g, "#6aa0b0", x0 + b.w * TS - 4, wallY + 3, 2, 4);
+  } else {
+    // Church: dirty stone, slate roof, bell tower, a broken rose window and the golden rainbow.
+    const cw = b.w * TS;
+    stonewall(g, x0 + 1, wallY, cw - 2, TS, "#7a756c", "#3a3733", seed);
+    for (let i = 0; i < 9; i++) {
+      // Grime streaks running down the wall.
+      rr(g, "rgba(30,26,20,0.28)", x0 + 3 + i * 10 + (i % 3), wallY, 2, 6 + (i * 5) % 9);
+    }
+    shingles(g, x0 - 2, roofTop + 26, cw + 4, roofH - 26, "#4a4a52", "#25252b", seed + 1, 0.12);
+    rr(g, "#25252b", x0 - 2, wallY - 1, cw + 4, 2);
+    // Tower.
+    const tx = x0 + Math.floor(cw / 2) - 9;
+    stonewall(g, tx, roofTop + 6, 18, 28, "#85807a", "#3a3733", seed + 5);
+    rr(g, "#14100c", tx + 6, roofTop + 12, 6, 9);
+    rr(g, "#6a5a30", tx + 7, roofTop + 14, 4, 6);
+    g.fillStyle = "#33333c";
+    for (let i = 0; i < 12; i++) g.fillRect(tx + 9 - i - 0, roofTop + 6 - 0 - i, 1, 1);
+    // Spire.
+    for (let i = 0; i < 12; i++) {
+      rr(g, i % 2 ? "#33333c" : "#3b3b45", tx + 1 + i, roofTop + 5 - i, 18 - i * 2, 1);
+    }
+    rr(g, "#22222a", tx + 8, roofTop - 8, 2, 4);
+    rr(g, "#c8b078", tx + 8, roofTop - 12, 2, 6);
+    rr(g, "#c8b078", tx + 6, roofTop - 10, 6, 2);
+    // Door and windows.
+    door(g, x0 + Math.floor(cw / 2) - 5, wallY + 3, 10, 13, true);
+    window_(g, x0 + 10, wallY + 5, false, false);
+    window_(g, x0 + cw - 15, wallY + 5, false, false);
+    // Rose window, cracked.
+    rr(g, "#14100c", tx + 5, roofTop + 24, 8, 8);
+    rr(g, "#2a3a55", tx + 6, roofTop + 25, 6, 6);
+    rr(g, "#14100c", tx + 8, roofTop + 25, 1, 6);
+    // The golden rainbow being painted, left of the door: finished arcs, then sketch lines.
+    const cx = x0 + 22, cyc = wallY + 15;
+    const bands = ["#f6d24a", "#e9a825", "#ffe08a", "#c88a1a", "#f2c13a"];
+    for (let k = 0; k < bands.length; k++) {
+      const rad = 14 - k * 2;
+      for (let a = Math.PI; a <= Math.PI * 2; a += 0.04) {
+        const px = Math.round(cx + Math.cos(a) * rad), py = Math.round(cyc + Math.sin(a) * rad);
+        const done = a < Math.PI * 1.72;
+        if (px < x0 + 2 || px > x0 + 42) continue;
+        if (done) { g.fillStyle = bands[k]; g.fillRect(px, py, 1, 2); }
+        else if ((px + py) % 3 === 0) { g.fillStyle = "#5a5240"; g.fillRect(px, py, 1, 1); }
+      }
+    }
+    lit(x0 + 10, wallY + 5, 14, "rgba(120,140,200,0.18)");
+    lights.push({ x: x0 + Math.floor(cw / 2), y: wallY + 8, r: 22, color: "rgba(255,200,110,0.25)" });
+  }
+  // Wall base shadow.
+  rr(g, "rgba(0,0,0,0.25)", x0, H - 3, b.w * TS, 3);
+  return { cv, gx: b.c * TS - x0, gy: (b.r + b.h) * TS - H, lights };
+}
+
+=== walkTo
+124:  walkTo(r: number, c: number): boolean {
+125-    const p = findPath(this.world, this.tile(), { r, c });
+126-    if (!p.length && !(this.tile().r === r && this.tile().c === c)) return false;
+127-    this.path = p;
+128-    return true;
+129-  }
+130-
+131-  /** Walk to a free tile next to (r, c). Returns false when there is no way. */
+132-  walkNextToTile(tr: number, tc: number): boolean {
+133-    let best: { r: number; c: number }[] | null = null;
+134-    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+135-      const r = tr + a, c = tc + b;
+136-      if (r < 0 || c < 0 || r >= FH || c >= FW || !this.world.walkable[r * FW + c]) continue;
+137-      const here = this.tile();
+138-      const p = here.r === r && here.c === c ? [] : findPath(this.world, here, { r, c });
+139-      if (here.r !== r || here.c !== c) if (!p.length) continue;
+140-      if (!best || p.length < best.length) best = p;
+141-    }
+142-    if (!best) return false;

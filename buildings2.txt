@@ -1,0 +1,106 @@
+=== world.ts 305-345
+export interface World {
+  terrain: Uint8Array;
+  trees: Tree[];
+  walkable: Uint8Array;
+}
+
+export function buildWorld(): World {
+  const terrain = buildTerrain();
+  const blocked = new Set<number>();
+  const block = (r: number, c: number) => {
+    if (r >= 0 && c >= 0 && r < FH && c < FW) blocked.add(r * FW + c);
+  };
+  for (const b of BUILDINGS) {
+    for (let r = b.r; r < b.r + b.h; r++) for (let c = b.c; c < b.c + b.w; c++) block(r, c);
+  }
+  for (const d of DECOR) {
+    if (!d.solid) continue;
+    for (let r = d.r; r < d.r + d.h; r++) for (let c = d.c; c < d.c + d.w; c++) block(r, c);
+  }
+  for (const n of NPCS) block(n.r, n.c);
+  // Keep the ground in front of the new places and around every sign free of trees.
+  const clear = new Set<number>();
+  const ring = (r0: number, c0: number, r1: number, c1: number, pad: number) => {
+    for (let r = r0 - pad; r <= r1 + pad; r++) for (let c = c0 - pad; c <= c1 + pad; c++) if (r >= 0 && c >= 0 && r < FH && c < FW) clear.add(r * FW + c);
+  };
+  for (const b of BUILDINGS.slice(9)) ring(b.r, b.c, b.r + b.h - 1, b.c + b.w - 1, 1);
+  for (const g of SIGNS) ring(g.r, g.c, g.r, g.c, 1);
+  for (const x of EXITS) ring(x.r, 0, x.r, 11, 1);
+  const trees = buildTrees(terrain, blocked, clear);
+  for (const tr of trees) block(tr.r, tr.c);
+  const walkable = new Uint8Array(FW * FH);
+  for (let i = 0; i < FW * FH; i++) {
+    const ter = terrain[i];
+    walkable[i] = ter !== WATER && !blocked.has(i) ? 1 : 0;
+  }
+  return { terrain, trees, walkable };
+}
+
+/** Walking path (4 directions) between tiles; empty when there is none. */
+export function findPath(w: World, a: { r: number; c: number }, b: { r: number; c: number }): { r: number; c: number }[] {
+  const key = (r: number, c: number) => r * FW + c;
+=== QuestForum onTap
+    setDuelResult({ key: ++duelKey.current, npcId: npc.id, tier, won, rewards, fresh });
+    setDuel(null);
+  };
+
+  const onTap = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const scene = sceneRef.current;
+    const cv = canvasRef.current;
+    if (!scene || !cv || panelRef.current || roadRef.current) return;
+    setLaneNote(false);
+    setEastNote(false);
+    setNorthNote(false);
+    setWakeNote(false);
+    setBikeNote(false);
+    const rect = cv.getBoundingClientRect();
+    const wx = ((e.clientX - rect.left) / rect.width) * VIEW_W + scene.cam.x;
+    const wy = ((e.clientY - rect.top) / rect.height) * VIEW_H + scene.cam.y;
+    const c = Math.floor(wx / TS);
+    const r = Math.floor(wy / TS);
+    // Tapping the hero himself opens the carried things over the picture.
+    if (Math.abs(wx - scene.hx * TS) < 10 && wy > scene.hy * TS - 10 && wy < scene.hy * TS + 9) {
+      pendingRef.current = null;
+      scene.path = [];
+      setHeroMenu((o) => !o);
+      return;
+    }
+    // A person is tapped on their tile or on the tile just above (their head); so is Tmin's table.
+    const npc = scene.npcAt(r, c) ?? scene.npcAt(r + 1, c) ?? scene.tableNpc(r, c);
+    const sign = npc ? null : scene.signAt(r, c);
+    const target: Target | null = npc ? { type: "npc", npc } : sign ? { type: "sign", sign } : null;
+    scene.free = false;
+    setLooking(false);
+    setHeroMenu(false);
+    if (target) {
+      if (nextTo(scene, target)) {
+        pendingRef.current = null;
+        arrive(scene, target);
+        return;
+      }
+      const ok = target.type === "npc" ? scene.walkNextTo(target.npc) : scene.walkNextToTile(target.sign.r, target.sign.c);
+      if (ok) pendingRef.current = target;
+      return;
+    }
+    pendingRef.current = null;
+    scene.walkTo(r, c);
+  };
+
+  const onDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, moved: false };
+  };
+  const onMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+=== scene.ts building draw
+58:  buildings: { art: BuildingArt }[];
+109:    this.buildings = BUILDINGS.map((b) => ({ art: isPlace(b.kind) ? makePlace(b) : makeBuilding(b) }));
+111:    for (const b of this.buildings) this.lights.push(...b.art.lights.map((l) => ({ ...l, x: l.x + b.art.gx, y: l.y + b.art.gy })));
+309:    for (const b of this.buildings) {
+310:      const bd = BUILDINGS[this.buildings.indexOf(b)];
+311:      list.push({ y: (bd.r + bd.h) * TS, draw: (gg) => gg.drawImage(b.art.cv, b.art.gx, b.art.gy) });
+=== art.ts gx gy
+241:export interface BuildingArt { cv: Cvs; gx: number; gy: number; lights: Light[] }
+364:  return { cv, gx: b.c * TS - x0, gy: (b.r + b.h) * TS - H, lights };
+759:        const gx = (a / S) * sc, gy = (b / S) * sc;
+760:        const xi = Math.floor(gx), yi = Math.floor(gy), xf = gx - xi, yf = gy - yi;

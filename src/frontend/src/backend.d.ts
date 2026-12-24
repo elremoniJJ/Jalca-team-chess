@@ -956,7 +956,14 @@ export interface backendInterface {
     getSprites(): Promise<Array<[string, string]>>;
     getMyQuestProgress(): Promise<QuestProgress>;
     saveMyQuestProgress(progress: QuestProgress): Promise<QuestProgress>;
+    removeMyQuestPerks(perks: Array<string>): Promise<QuestProgress>;
     getDiseasedPieces(): Promise<Array<DiseasedPiece>>;
+    getMySpeedRunName(): Promise<[] | [string]>;
+    getSpeedBoard(): Promise<{ mine: Array<[string, bigint]>; levels: Array<[string, Array<{ ms: bigint; name: string }>]>; stages: Array<[bigint, Array<{ ms: bigint; name: string }>]> }>;
+    startSpeedLevel(key: string): Promise<boolean>;
+    setSpeedRunName(name: string): Promise<boolean>;
+    finishSpeedLevel(key: string): Promise<[] | [bigint]>;
+    getFearStatus(): Promise<{ white: bigint; black: bigint }>;
     burnNft(tokenId: bigint): Promise<BurnOutcome>;
     burnNfts(tokenIds: Array<bigint>): Promise<Array<BurnOutcome>>;
     castKickVote(principal: PseudoPrincipal, target: PseudoPrincipal): Promise<KickResult>;
