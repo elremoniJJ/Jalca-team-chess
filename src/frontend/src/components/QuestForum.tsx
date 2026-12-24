@@ -187,8 +187,9 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       scene.beachOpen = errandStep(ownedRef.current, "lorimer") >= 1;
       {
         const us = errandStep(ownedRef.current, "utregg");
-        scene.hillsOpen = us >= 1 && us < 3;
-        scene.utreggMode = us >= 3 ? "calm" : us >= 1 ? "post" : "run";
+        // The road north is always open until Jerry is home, and Utregg keeps running about looking for more help.
+        scene.hillsOpen = us < 3;
+        scene.utreggMode = us >= 3 ? "calm" : "run";
         scene.jerryHome = us >= 3;
       }
       const bagNow = bagItems(ownedRef.current);
@@ -870,7 +871,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       )}
       {eastNote && panel === null && !beach && (
         <p className="max-w-[960px] text-center text-sm text-amber-100" data-ocid="quest.forum.east_note">
-          The cobbled road goes on east, towards the sound of the sea. You have no reason to go that way yet.
+          The cobbled road goes on east, towards the sound of the sea. Jerry is home and safe now, so there is nothing to find there.
         </p>
       )}
       {bikeNote && panel === null && !beach && (

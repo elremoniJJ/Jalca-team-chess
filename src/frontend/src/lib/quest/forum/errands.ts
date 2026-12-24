@@ -326,7 +326,7 @@ export const ERRANDS: Record<string, Errand> = {
         ],
       },
       agree: {
-        say: "Bless you! The road north is open now. I will wait there. Bears hate nothing so much as a distraction: conjure a chess piece with one of your Conjuring spells and they will chase it. While they do, lead Jerry home. But he is stubborn. You must make him want to come.",
+        say: "Bless you! The road north is open. Bears hate nothing so much as a distraction: conjure a chess piece with one of your Conjuring spells and they will chase it. While they do, lead Jerry home. But he is stubborn. You must make him want to come. And forgive me, I cannot stand still. I do not think one traveller can save him, and the bears will eat you too. I will keep running about and find more help!",
         step: 1,
         choices: [{ label: "What do I tell him?", to: "tell" }],
       },
@@ -339,7 +339,7 @@ export const ERRANDS: Record<string, Errand> = {
         choices: [],
       },
       again: {
-        say: "Please hurry! Take the road north. Conjure a chess piece with a Conjuring spell to draw the bears off, and lead Jerry home. Remember: tell him about Lorimer.",
+        say: "Are you still here? Hurry! Take the road north. Conjure a chess piece with a Conjuring spell to draw the bears off, and lead Jerry home. Remember: tell him about Lorimer. I do not think you will manage it, so I am off to find somebody stronger. Help! Help!",
         choices: [{ label: "What should I tell him again?", to: "tell" }],
       },
       done: {
