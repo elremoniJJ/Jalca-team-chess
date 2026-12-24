@@ -153,6 +153,8 @@ export class BearScene {
     }
     this.tx = Math.max(6, Math.min(HW - 6, x));
     this.ty = Math.max(60, Math.min(HH - 2, y));
+    // A tap near the bottom edge means "go home": walk right out of the map.
+    if (y > HH - 40) this.ty = HH - 2;
   }
 
   /** Conjure a chess piece at (x, y) with a spell of this level (0 = Basic ... 4 = OP). */
@@ -221,12 +223,12 @@ export class BearScene {
       }
     }
     // The way home is the bottom of the map.
-    if (this.hy >= HH - 2) {
+    if (this.hy >= HH - 8) {
       if (this.follow && Math.hypot(this.hx - this.jx, this.hy - this.jy) > 90) {
         // Not without Jerry: wait for him to catch up.
         this.hy = HH - 10;
         this.tx = null;
-        this.setBanner("Wait for Jerry to catch up before you leave.", "info");
+        this.setBanner("Wait for Jerry to catch up before you leave. Or tap Back to town, at the top, to go alone.", "info");
       } else {
         this.exited = true;
         if (this.follow) this.rescued = true;
