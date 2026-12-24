@@ -203,6 +203,9 @@ export function buildTerrain(): Uint8Array {
   rect(t, 22, 11, 22, 18, DIRT);
   rect(t, 19, 10, 19, 19, DIRT);
   rect(t, 9, 23, 14, 23, DIRT);
+  // The north road: a worn track of earth from the town up the east bank of the river to the Bear Hills.
+  rect(t, 0, 23, 8, 24, DIRT, [0, 4]);
+  rect(t, 7, 23, 8, 23, DIRT, [0, 4]);
   // The new roads: south to the station, over the south bridge, east to the bank and mansion.
   rect(t, 24, 10, 38, 11, DIRT);
   rect(t, 24, 12, 25, 19, DIRT);

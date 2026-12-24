@@ -234,7 +234,7 @@ export class ForumScene {
       return;
     }
     if (!u.path.length) {
-      const spots = [[11, 16], [11, 28], [12, 8], [8, 22], [16, 17], [10, 18], [23, 14], [6, 24], [11, 34], [14, 8], [18, 24], [4, 24]];
+      const spots = [[11, 16], [11, 28], [12, 8], [8, 22], [16, 17], [10, 18], [23, 14], [20, 24], [11, 34], [14, 8], [18, 24], [11, 26]];
       const pick = spots[Math.floor(Math.random() * spots.length)];
       u.path = findPath(this.world, { r: Math.round(u.r), c: Math.round(u.c) }, { r: pick[0], c: pick[1] }).slice(1);
       u.wait = u.path.length ? 0 : 0.5;
@@ -401,10 +401,14 @@ export class ForumScene {
           drawPerson(gg, LOOKS.utregg, ux, uy, u.face, step, 0);
           if (this.utreggMode !== "calm") {
             // Both arms in the air, and the cry over his head.
-            gg.fillStyle = LOOKS.utregg.skin;
+            // The sleeves rise from his shoulders, with a hand at the end of each.
             const w = Math.round(Math.sin(t * 12) * 1);
-            gg.fillRect(ux - 6, uy - 21 + w, 2, 7);
-            gg.fillRect(ux + 4, uy - 21 - w, 2, 7);
+            gg.fillStyle = LOOKS.utregg.body;
+            gg.fillRect(ux - 5, uy - 17 + w, 2, 9 - w);
+            gg.fillRect(ux + 3, uy - 17 - w, 2, 9 + w);
+            gg.fillStyle = LOOKS.utregg.skin;
+            gg.fillRect(ux - 5, uy - 19 + w, 2, 2);
+            gg.fillRect(ux + 3, uy - 19 - w, 2, 2);
             if (this.utreggMode === "run" && Math.floor(u.say * 0.5) % 3 !== 2) {
               gg.font = "bold 7px sans-serif";
               gg.textAlign = "center";
