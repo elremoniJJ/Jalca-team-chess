@@ -508,7 +508,7 @@ function LoginRoute() {
               onClick={pressQuest}
               disabled={loading || spectating}
               data-ocid="login.play_quest_button"
-              className="inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-3 font-medium text-foreground transition-smooth hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 font-medium text-primary-foreground transition-smooth hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Compass className="size-4" aria-hidden="true" />
               Play Quest
