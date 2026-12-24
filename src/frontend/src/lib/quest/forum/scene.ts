@@ -398,7 +398,8 @@ export class ForumScene {
           const ux = Math.round(u.c * TS + 8);
           const uy = Math.round(u.r * TS + 14);
           const step = running ? (Math.floor(t * 9) % 2 === 0 ? 1 : 2) : 0;
-          drawPerson(gg, LOOKS.utregg, ux, uy, u.face, step, 0);
+          // With his arms up, the arms hanging at his sides are left out of the picture.
+          drawPerson(gg, this.utreggMode === "calm" ? LOOKS.utregg : { ...LOOKS.utregg, noArms: true }, ux, uy, u.face, step, 0);
           if (this.utreggMode !== "calm") {
             // Both arms in the air, and the cry over his head.
             // The sleeves rise from his shoulders, with a hand at the end of each.
