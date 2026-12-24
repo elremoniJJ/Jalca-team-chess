@@ -3,6 +3,7 @@
  * as a small floating pillow.
  */
 import type { Look } from "./art";
+import { heroIsFemale } from "../hero-gender";
 
 type G = CanvasRenderingContext2D;
 
@@ -63,6 +64,15 @@ export function drawSeatedHero(g: G, look: Look, x: number, y: number, face: num
       g.fillStyle = pal[ch] ?? "#f0f";
       g.fillRect(px(i), oy + j, 1, 1);
     }
+  }
+  if (heroIsFemale()) {
+    // Long hair down both sides of the face, and the bow.
+    g.fillStyle = look.hair;
+    g.fillRect(px(1), oy + 1, 1, 6);
+    g.fillRect(px(8), oy + 1, 1, 6);
+    g.fillStyle = "#e8708f";
+    g.fillRect(px(2), oy, 1, 1);
+    g.fillRect(px(3), oy, 1, 1);
   }
 }
 

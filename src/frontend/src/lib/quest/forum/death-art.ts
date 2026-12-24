@@ -1,5 +1,6 @@
 /** The death scenes: a short pixel scene for every way the hero can die, 192 x 108 pixels, about six seconds each. */
 import { LOOKS, hash } from "./art";
+import { heroIsFemale } from "../hero-gender";
 
 /** The scene is drawn on a 192 x 108 grid, on a canvas twice that size, so the edges are finer. */
 const LW = 192;
@@ -122,6 +123,13 @@ function drawBody(g: G, x: number, y: number, fade: number) {
   px(g, L.skin, x + 5, y - 6, 4, 2);
   px(g, L.skin, x - 1, y - 5, 5, 5);
   px(g, L.hair, x - 2, y - 6, 5, 2);
+  if (heroIsFemale()) {
+    // Long hair spread on the ground behind her head, and the pink bow.
+    px(g, L.hair, x - 6, y - 4, 5, 3);
+    px(g, L.hair, x - 7, y - 2, 4, 2);
+    px(g, "#e8708f", x - 1, y - 7, 2, 2);
+    px(g, "#e8708f", x + 2, y - 7, 2, 2);
+  }
   px(g, "#1a1210", x, y - 3, 1, 1);
   px(g, "#1a1210", x + 2, y - 3, 1, 1);
   g.globalAlpha = 1;
@@ -279,6 +287,13 @@ function drawSpirit(g: G, x: number, y: number, a: number) {
   px(g, "#9fcaf0", x - 4 + w, y - 12, 8, 8);
   px(g, "#cfeaff", x - 3 + w, y - 4, 2, 5);
   px(g, "#cfeaff", x + 1 + w, y - 4, 2, 5);
+  if (heroIsFemale()) {
+    // The spirit has long hair and a bow too.
+    px(g, "#cfeaff", x - 4 + w, y - 16, 1, 7);
+    px(g, "#cfeaff", x + 3 + w, y - 16, 1, 7);
+    px(g, "#ffc0d4", x - 3 + w, y - 19, 2, 2);
+    px(g, "#ffc0d4", x + 1 + w, y - 19, 2, 2);
+  }
   px(g, "#0b1a2e", x - 2 + w, y - 16, 1, 1);
   px(g, "#0b1a2e", x + 1 + w, y - 16, 1, 1);
   g.globalAlpha = a * 0.3;

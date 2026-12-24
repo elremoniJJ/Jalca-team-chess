@@ -10,6 +10,7 @@ import { TS } from "../lib/quest/forum/world";
 import { BagButton, useBagScreen, useInventory } from "./InventoryBag";
 import { ITEM_INFO } from "../lib/quest/inventory";
 import { DeathScene } from "./DeathScene";
+import { heroWord } from "../lib/quest/hero-gender";
 import { CanyonFrame, FrameBottom, FrameBubble, FrameCard, personBox, type PicBox, FrameTop, frameBtn, frameGold } from "./CanyonFrame";
 
 interface SnakePlainProps {
@@ -606,7 +607,7 @@ export function SnakePlain({ tod, step, onStep, onLeave, onFled, onDied }: Snake
               </div>
             )}
             <p className="text-xs leading-relaxed text-white/70">
-              {hasChair ? "You have your folding chair. A gentleman can sit anywhere. While he sits, the clock listens to him." : "Is there a way out? The Waifu pillow could teleport you out, but she can take only you. Henry's folding chair might do something with the clock."}
+              {hasChair ? `You have your folding chair. ${heroWord("A gentleman can sit anywhere. While he sits, the clock listens to him.", "A lady can sit anywhere. While she sits, the clock listens to her.")}` : "Is there a way out? The Waifu pillow could teleport you out, but she can take only you. Henry's folding chair might do something with the clock."}
             </p>
             <div className="flex flex-wrap items-center gap-2">
               {hasChair && !sat && (

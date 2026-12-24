@@ -1,5 +1,6 @@
 /** The pictures of the descent: the canyon wall seen from behind the climber, 192 x 144 pixels, 6 pixels to the metre. */
 import { LOOKS, hash, mk } from "./art";
+import { heroIsFemale } from "../hero-gender";
 import { drawCourageAura } from "./courage";
 import { drawItem } from "../inventory-art";
 import { DEPTH, PX_PER_M, SWING_TIME, darkness, type Crow, type Descent, type Segment } from "./descent";
@@ -313,6 +314,14 @@ function drawClimber(g: CanvasRenderingContext2D, s: Descent, t: number) {
   px(9, 2, 3, 3, L.skin);
   // Head (the back of it), and the body with a pack.
   px(3, 0, 6, 6, L.hair);
+  if (heroIsFemale()) {
+    // Long hair down her back, and the bow.
+    px(2, 1, 1, 8, L.hair);
+    px(9, 1, 1, 8, L.hair);
+    px(3, 6, 6, 3, L.hair);
+    px(3, 0, 2, 1, "#e8708f");
+    px(7, 0, 2, 1, "#e8708f");
+  }
   px(4, 5, 4, 1, L.skin);
   px(2, 7, 8, 8, L.body);
   px(3, 8, 6, 6, L.accent);
@@ -374,6 +383,13 @@ function drawFallingClimber(g: CanvasRenderingContext2D, s: Descent, t: number) 
     px(fl ? -3 : -1, -3, 3, 3, L.skin);
     px(fl ? 12 : 10, -3, 3, 3, L.skin);
     px(3, 1, 6, 6, L.hair);
+    if (heroIsFemale()) {
+      // Her long hair streams up in the wind.
+      px(fl ? 1 : 2, -3, 2, 6, L.hair);
+      px(fl ? 9 : 8, -3, 2, 6, L.hair);
+      px(3, 1, 2, 1, "#e8708f");
+      px(7, 1, 2, 1, "#e8708f");
+    }
     px(2, 8, 8, 8, L.body);
     px(3, 9, 6, 6, L.accent);
     px(fl ? 0 : 1, 16, 3, 7, L.legs);
@@ -399,6 +415,10 @@ function drawFallingClimber(g: CanvasRenderingContext2D, s: Descent, t: number) 
     g.fillRect(lx + a, ly + b, w, h);
   };
   px(0, 1, 5, 5, L.hair);
+  if (heroIsFemale()) {
+    px(-3, 2, 4, 3, L.hair);
+    px(1, 0, 2, 1, "#e8708f");
+  }
   px(1, 4, 3, 2, L.skin);
   px(5, 0, 9, 6, L.body);
   px(6, 1, 7, 4, L.accent);

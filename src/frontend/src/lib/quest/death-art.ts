@@ -6,6 +6,7 @@
  */
 import { DANGER_NAMES, type DangerType } from "./engine";
 import { drawDangerLarge } from "./draw";
+import { heroIsFemale } from "./hero-gender";
 
 export const DEATH_W = 384;
 export const DEATH_H = 216;
@@ -345,6 +346,15 @@ function player(t: number, look: PlayerLook): void {
   R(x0 - 8, y0 + 8, 8, 14, "#26211f");
   R(x0 + 10, y0 + 8, 12, 5, "#26211f");
   for (let i = 0; i < 4; i++) R(x0 - 6 + i * 6, y0 + 14, 2, 5, "#26211f");
+  if (heroIsFemale()) {
+    // Long hair spread on the ground behind her head, and a pink bow.
+    R(x0 - 30, y0 + 16, 26, 9, "#26211f");
+    R(x0 - 36, y0 + 22, 22, 6, "#26211f");
+    R(x0 - 2, y0 + 24, 14, 4, "#26211f");
+    R(x0 + 2, y0 + 2, 7, 6, "#e8708f");
+    R(x0 + 10, y0 + 2, 7, 6, "#e8708f");
+    R(x0 + 8, y0 + 4, 3, 3, "#b8456a");
+  }
   // Face: crossed-out eyes, red cheeks, a limp mouth.
   for (const ex of [x0 + 2, x0 + 11]) {
     L(ex, y0 + 15, ex + 4, y0 + 19, 1, "#1a1a1a");
@@ -391,6 +401,12 @@ function player(t: number, look: PlayerLook): void {
   const gx = x0 + 8 + Math.sin(t / 4) * 6;
   const gy = y0 - 24 - k;
   c.globalAlpha = a * 0.92;
+  if (heroIsFemale()) {
+    R(gx - 10, gy - 2, 4, 16, "#f2f6ff");
+    R(gx + 7, gy - 2, 4, 16, "#f2f6ff");
+    R(gx - 5, gy - 11, 4, 4, "#ffc0d4");
+    R(gx + 2, gy - 11, 4, 4, "#ffc0d4");
+  }
   E(gx, gy, 8, 9, "#f2f6ff");
   R(gx - 8, gy, 17, 11, "#f2f6ff");
   R(gx - 8, gy + 11, 4, 3, "#f2f6ff");

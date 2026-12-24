@@ -27,3 +27,8 @@ export function writeHeroGender(g: HeroGender) {
 export function heroIsFemale(): boolean {
   return readHeroGender() === "female";
 }
+
+/** Picks the wording for the hero: `he` for the male hero, `she` for the female one. */
+export function heroWord<T>(he: T, she: T): T {
+  return heroIsFemale() ? she : he;
+}
