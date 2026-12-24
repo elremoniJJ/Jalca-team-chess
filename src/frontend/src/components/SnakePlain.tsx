@@ -12,6 +12,7 @@ import { ITEM_INFO } from "../lib/quest/inventory";
 import { DeathScene } from "./DeathScene";
 import { heroWord } from "../lib/quest/hero-gender";
 import { CanyonFrame, FrameBottom, FrameBubble, FrameCard, personBox, type PicBox, FrameTop, frameBtn, frameGold } from "./CanyonFrame";
+import { HeartRow } from "./Hearts";
 
 interface SnakePlainProps {
   tod: TimeOfDay;
@@ -362,11 +363,7 @@ export function SnakePlain({ tod, step, onStep, onLeave, onFled, onDied }: Snake
       <FrameTop>
         <BagButton />
         <span className="flex items-center gap-0.5 text-base leading-none" data-ocid="quest.plain.hp" aria-label={`${hud.hp} of ${HERO_MAX} hit points`}>
-          {Array.from({ length: HERO_MAX }, (_, i) => (
-            <span key={i} className={i < hud.hp ? "text-red-400" : "text-white/25"}>
-              ♥
-            </span>
-          ))}
+          <HeartRow hp={hud.hp} max={HERO_MAX} />
         </span>
         <span className="flex items-center gap-1.5 text-xs" data-ocid="quest.plain.courage" aria-label={`Courage ${Math.ceil(hud.courage)} seconds`}>
           <span className={hud.courage > 0 ? "text-amber-200" : "text-white/60"}>{hud.courage > 0 ? "Courage" : "Afraid"}</span>
@@ -377,11 +374,7 @@ export function SnakePlain({ tod, step, onStep, onLeave, onFled, onDied }: Snake
         {fighting && (
           <span className="flex items-center gap-0.5 text-xs text-green-200" data-ocid="quest.plain.freddy_hp" aria-label={`Freddy has ${hud.freddyHp} of ${FREDDY_HP} hits left`}>
             Freddy
-            {Array.from({ length: FREDDY_HP }, (_, i) => (
-              <span key={i} className={i < (hud.freddyHp ?? 0) ? "text-green-400" : "text-white/25"}>
-                ♥
-              </span>
-            ))}
+            <HeartRow hp={hud.freddyHp ?? 0} max={FREDDY_HP} full="#4ade80" className="text-xs" />
           </span>
         )}
         <span className="rounded-md border border-white/30 bg-black/50 px-2 py-0.5 text-xs text-white/85" data-ocid="quest.plain.held">

@@ -3,7 +3,8 @@ import { CX, CY, DH, DW, drawDescent } from "../lib/quest/forum/descent-art";
 import { BagButton, useBagScreen } from "./InventoryBag";
 import { CanyonFrame, FrameBottom, FrameCard, FrameTop, frameBtn, frameGold } from "./CanyonFrame";
 import { DeathScene } from "./DeathScene";
-import { DEPTH, MAX_HP, type Descent, anchor, cuttable, exposed, newDescent, segAt, setTool, step, swingAt } from "../lib/quest/forum/descent";
+import { DEPTH, MAX_HP, type Descent, anchor, cuttable, exposed, newDescent, segAt, setTool, step, swingAt, swingSide } from "../lib/quest/forum/descent";
+import { HeartRow } from "./Hearts";
 
 interface CanyonDescentProps {
   /** Leave the wall and go back to the canyon edge. */
@@ -176,6 +177,27 @@ export function CanyonDescent({ onBack, onBottom, onFloor, spikes, onSpikes, has
         aria-label="The canyon wall seen from behind the climber hanging on a rope. Tap a crow to hit it."
       />
 
+      {playing && (
+        <>
+          {([-1, 1] as const).map((side) => (
+            <button
+              key={side}
+              type="button"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                swingSide(game.current, side);
+              }}
+              onContextMenu={(e) => e.preventDefault()}
+              data-ocid={side < 0 ? "quest.descent.swing_left" : "quest.descent.swing_right"}
+              aria-label={side < 0 ? "Swing at the crow on the left" : "Swing at the crow on the right"}
+              className={`absolute top-[34%] z-20 touch-none select-none rounded-full border-2 border-white/50 bg-black/45 px-2.5 py-3 text-xs leading-tight text-white/90 active:bg-white/25 ${side < 0 ? "left-1.5" : "right-1.5"}`}
+            >
+              {side < 0 ? "◀ Swing" : "Swing ▶"}
+            </button>
+          ))}
+        </>
+      )}
+
       <FrameTop>
         {(hud.phase === "play" || hud.phase === "won") && (
           <button type="button" onClick={onBack} data-ocid="quest.descent.back" className={frameBtn}>
@@ -193,8 +215,7 @@ export function CanyonDescent({ onBack, onBottom, onFloor, spikes, onSpikes, has
           </span>
         </span>
         <span className="text-base leading-none text-red-300" data-ocid="quest.descent.hp" aria-label={`${hud.hp} hit points`}>
-          {"♥".repeat(Math.max(0, hud.hp))}
-          <span className="text-white/25">{"♥".repeat(Math.max(0, MAX_HP - hud.hp))}</span>
+          <HeartRow hp={hud.hp} max={MAX_HP} />
         </span>
         <span className="text-xs text-white/80" data-ocid="quest.descent.spikes">
           Spikes {hud.spikes}
@@ -273,7 +294,7 @@ export function CanyonDescent({ onBack, onBottom, onFloor, spikes, onSpikes, has
             <ul className="list-disc space-y-1 pl-5 text-xs leading-relaxed">
               <li>Hold the big button to go down: the longer you hold, the faster you go. Fast loses grip, slow rests it. If your grip is gone, you slip.</li>
               <li>Small rocks give more grip than large ones. Spikes only hold in a crack between two large rocks.</li>
-              <li>Crows with knives stab you. Tap one to swing at it with the hammer, the torch or the stool; every swing costs grip.</li>
+              <li>Crows with knives stab you. Tap one to swing at it with the hammer, the torch or the stool; every swing costs grip. The Swing buttons at the sides hit the nearest crow on that side.</li>
               <li>A crow that goes for the rope cannot be reached by hand. If the rope is 20 m or more unprotected, only a spike you hammer in will save it. If it cuts the rope, you fall all the way to the floor: 10 m costs 1 hit point, 20 m costs 3, 30 m costs 7 and 40 m or more costs 10.</li>
               <li>It gets darker as you go down. The torch lights the way, but you cannot use the hammer with it.</li>
             </ul>

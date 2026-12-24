@@ -6,6 +6,7 @@ import type { TimeOfDay } from "../lib/quest/forum/scene";
 import { ForumErrand } from "./ForumErrand";
 import { DeathScene } from "./DeathScene";
 import { CanyonFrame, FrameBottom, FrameBubble, FrameCard, FrameTop, frameBtn, frameGold, personBox, type PicBox } from "./CanyonFrame";
+import { HeartRow } from "./Hearts";
 
 interface BearHillsProps {
   tod: TimeOfDay;
@@ -145,8 +146,7 @@ export function BearHills({ tod, owned, onStep, onRescued, onLeave, onDied }: Be
           Back to town
         </button>
         <span className="rounded-full border border-white/30 bg-black/40 px-2 py-0.5 text-xs" data-ocid="quest.hills.hp">
-          Your health: {"♥".repeat(Math.max(0, hud?.hp ?? HERO_HP))}
-          <span className="opacity-40">{"♥".repeat(Math.max(0, HERO_HP - (hud?.hp ?? HERO_HP)))}</span>
+          Your health: <HeartRow hp={hud?.hp ?? HERO_HP} max={HERO_HP} className="align-middle text-sm" />
         </span>
         <span className="rounded-full border border-amber-200/40 bg-black/40 px-2 py-0.5 text-xs text-amber-100" data-ocid="quest.hills.jerry">
           {hud?.followed ? "Jerry is following you" : "Jerry is fighting the bears"}

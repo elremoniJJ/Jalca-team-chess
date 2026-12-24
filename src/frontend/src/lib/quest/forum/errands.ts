@@ -479,6 +479,7 @@ function lorimerErrand(): Errand {
     },
     grand: {
       say: "Ten peaceful dusks! You have kept the beach quiet. The grand project is nearly done. Come back after the next update, and I will show you.",
+      step: 4,
       choices: [],
     },
     done: {

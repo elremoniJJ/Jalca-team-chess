@@ -225,6 +225,25 @@ export function anchor(s: Descent): boolean {
 /** How long a swing of the tool takes, in seconds. */
 export const SWING_TIME = 0.3;
 
+/**
+ * Swing at the nearest crow on one side (-1 left, 1 right): for the two side buttons, so a crow can be hit even when the
+ * bars on a small screen hide it. With no crow to hit, it swings at the air on that side.
+ */
+export function swingSide(s: Descent, side: -1 | 1): boolean {
+  let best: Crow | null = null;
+  let bd = Infinity;
+  for (const c of s.crows) {
+    if (c.state === "dead" || c.mode === "cut") continue;
+    if (Math.sign(c.x) !== side && Math.abs(c.x) > 6) continue;
+    const d = Math.hypot(c.x, c.y);
+    if (d < bd && d < 44) {
+      best = c;
+      bd = d;
+    }
+  }
+  return best ? swingAt(s, best.x, best.y) : swingAt(s, side * 18, -4);
+}
+
 export function swingAt(s: Descent, x: number, y: number): boolean {
   if (s.phase !== "play" || s.swingCool > 0) return false;
   s.swingCool = 0.35;

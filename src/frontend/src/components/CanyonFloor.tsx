@@ -6,6 +6,7 @@ import { BagButton, useBagScreen, useInventory } from "./InventoryBag";
 import { ITEM_INFO } from "../lib/quest/inventory";
 import { DeathScene } from "./DeathScene";
 import { CanyonFrame, FrameBottom, FrameBubble, FrameCard, FrameTop, frameBtn, frameGold, personBox } from "./CanyonFrame";
+import { HeartRow } from "./Hearts";
 
 interface CanyonFloorProps {
   /** Leave the floor and wake at the top of the canyon (defeat), or just go back up. */
@@ -183,11 +184,7 @@ export function CanyonFloor({ onLeave, onFound, onDied, startHp }: CanyonFloorPr
           Back to the canyon edge
         </button>
         <span className="flex items-center gap-0.5 text-base leading-none" data-ocid="quest.floor.hp" aria-label={`${hud.hp} of ${HERO_MAX_HP} hit points`}>
-          {Array.from({ length: HERO_MAX_HP }, (_, i) => (
-            <span key={i} className={i < hud.hp ? "text-red-400" : "text-white/25"}>
-              ♥
-            </span>
-          ))}
+          <HeartRow hp={hud.hp} max={HERO_MAX_HP} />
         </span>
         <span className="flex flex-wrap gap-1" data-ocid="quest.floor.inventory" aria-label="What you carry">
           {(inv ? inv.items : (["hammer", "torch"] as const)).map((id) => (

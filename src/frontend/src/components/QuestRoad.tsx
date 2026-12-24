@@ -3,6 +3,7 @@ import { COLS, LIVES, ROWS, hop, newRoad, stepRoad, type RoadState } from "../li
 import { RH, RW, drawRoad, drawRoadIntro } from "../lib/quest/stage2/road-art";
 import { ROAD_INTRO } from "../lib/quest/stage2/esl";
 import { QuestEslScene } from "./QuestEslScene";
+import { HeartRow } from "./Hearts";
 
 interface QuestRoadProps {
   /** Called with the number of parcels (spells) grabbed on the way. */
@@ -118,7 +119,7 @@ function Crossing({ onWin, onLeave }: QuestRoadProps) {
           </p>
         </header>
         <div className="flex items-center justify-between text-sm" data-ocid="quest.road.status">
-          <span aria-label={`${s.lives} lives`}>{"♥".repeat(Math.max(0, s.lives)) + "♡".repeat(Math.max(0, LIVES - s.lives))}</span>
+          <span aria-label={`${s.lives} lives`}><HeartRow hp={s.lives} max={LIVES} className="text-sm" /></span>
           <span>Parcels: {s.spells}</span>
         </div>
         <canvas

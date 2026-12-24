@@ -34,7 +34,7 @@ export function CanyonFrame({ ratio, maxW = 1200, z = 50, ocid, children }: Cany
 export function FrameTop({ children }: { children: ReactNode }) {
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-center gap-2 bg-gradient-to-b from-black/80 to-transparent px-2 pb-4 pt-2 pr-44 text-sm">
-      <div className="pointer-events-auto flex flex-wrap items-center gap-2">{children}</div>
+      <div data-frame-hud="top" className="pointer-events-none flex flex-wrap items-center gap-2 [&_button]:pointer-events-auto [&_a]:pointer-events-auto [&_input]:pointer-events-auto [&_select]:pointer-events-auto [&_label]:pointer-events-auto">{children}</div>
     </div>
   );
 }
@@ -42,8 +42,8 @@ export function FrameTop({ children }: { children: ReactNode }) {
 /** A bar across the bottom of the picture, for the buttons. */
 export function FrameBottom({ children }: { children: ReactNode }) {
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-2 bg-gradient-to-t from-black/85 via-black/50 to-transparent px-2 pb-2 pt-8">
-      <div className="pointer-events-auto flex flex-col gap-2">{children}</div>
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col gap-2 bg-gradient-to-t from-black/85 via-black/50 to-transparent px-2 pb-2 pt-8">
+      <div data-frame-hud="bottom" className="pointer-events-none flex flex-col gap-2 [&_button]:pointer-events-auto [&_a]:pointer-events-auto [&_input]:pointer-events-auto [&_select]:pointer-events-auto [&_label]:pointer-events-auto">{children}</div>
     </div>
   );
 }
@@ -118,10 +118,22 @@ export function FrameBubble({
   const botY = sp ? sp.y + sp.h : px.y;
   const sideL = sp ? sp.x : px.x;
   const sideR = sp ? sp.x + sp.w : px.x;
-  const hudH = Math.max(64, 0.12 * H);
-  const blocks = [{ x: 0, y: 0, w: W, h: hudH }, ...avoid.map((b) => ({ x: (b.x / 100) * W, y: (b.y / 100) * H, w: (b.w / 100) * W, h: (b.h / 100) * H }))];
+  // The real bars on the picture (top and bottom): a bubble must never cover the buttons in them.
+  const hostBox = host.getBoundingClientRect();
+  const hudBox = (which: "top" | "bottom") => {
+    const el = host.querySelector(`[data-frame-hud="${which}"]`);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (r.height < 2) return null;
+    return { x: r.left - hostBox.left, y: r.top - hostBox.top, w: r.width, h: r.height };
+  };
+  const topBox = hudBox("top");
+  const botBox = hudBox("bottom");
+  const hudH = Math.max(64, 0.12 * H, topBox ? topBox.y + topBox.h + 4 : 0);
+  const panelY = botBox ? botBox.y - 4 : H;
+  const blocks = [{ x: 0, y: 0, w: W, h: hudH }, ...(botBox ? [{ x: 0, y: panelY, w: W, h: H - panelY }] : []), ...avoid.map((b) => ({ x: (b.x / 100) * W, y: (b.y / 100) * H, w: (b.w / 100) * W, h: (b.h / 100) * H }))];
   const clampL = (v: number) => Math.max(6, Math.min(W - bw - 6, v));
-  const clampT = (v: number) => Math.max(hudH + 4, Math.min(H - bh - 6, v));
+  const clampT = (v: number) => Math.max(hudH + 4, Math.min(panelY - bh - 6, v));
   const overlap = (l: number, t: number) => {
     let sum = 0;
     for (const b of blocks) {
