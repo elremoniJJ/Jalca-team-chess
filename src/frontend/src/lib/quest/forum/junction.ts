@@ -72,8 +72,8 @@ export class JunctionScene {
       ];
     }
     return [
-      { x: 366, y: 106, look: LOOKS.xander, name: "XanderBrendon", face: -1 },
-      { x: 376, y: 88, look: LOOKS.smug, name: "Smugandcomfy", face: -1 },
+      { x: 350, y: 118, look: LOOKS.xander, name: "XanderBrendon", face: -1 },
+      { x: 386, y: 90, look: LOOKS.smug, name: "Smugandcomfy", face: -1 },
     ];
   }
 
@@ -207,6 +207,8 @@ export class JunctionScene {
       const x = hash(i, 61, 1) * JW;
       const y = 14 + hash(i, 62, 2) * (JH - 10);
       if (dist[Math.max(0, Math.min(JH - 1, Math.round(y))) * JW + Math.max(0, Math.min(JW - 1, Math.round(x)))] < 33) continue;
+      // Keep the gate and the signpost clear, so the people and the words can be seen.
+      if (Math.hypot(x - 370, y - 98) < 52 || (x > 140 && x < 250 && y > 92 && y < 150)) continue;
       trees.push({ x, y, s: 0.8 + hash(i, 63, 3) * 0.55 });
     }
     trees.sort((a, b) => a.y - b.y);
@@ -303,11 +305,28 @@ export class JunctionScene {
     this.route = pts;
   }
 
+  private sprites: HTMLCanvasElement[] | null = null;
+
+  /** One small picture per pine (the trees stay solid objects, drawn in order of depth with the people). */
+  private treeSprites(): HTMLCanvasElement[] {
+    if (this.sprites) return this.sprites;
+    const night = this.tod === "night";
+    this.sprites = this.layout().trees.map((t) => {
+      const cv = document.createElement("canvas");
+      cv.width = Math.ceil(50 * t.s) + 4;
+      cv.height = Math.ceil(76 * t.s) + 8;
+      const g = cv.getContext("2d");
+      if (g) pine(g, cv.width / 2, cv.height - 4, t.s, night);
+      return cv;
+    });
+    return this.sprites;
+  }
+
   /** Whether the feet would stand on a tree trunk. */
   private blocked(x: number, y: number): boolean {
     for (const t of this.layout().trees) {
       if (Math.abs(t.y - y) > 7) continue;
-      if (Math.abs(t.x - x) < 6 + 3 * t.s && Math.abs(t.y - y) < 3 + 2.5 * t.s) return true;
+      if (Math.abs(t.x - x) < 7 + 3.5 * t.s && Math.abs(t.y - y) < 3 + 2.5 * t.s) return true;
     }
     return false;
   }
@@ -444,8 +463,7 @@ export class JunctionScene {
     g.fillRect(203, 143, 10, 3);
     board(172, 108, 58, "Bear Hills", "up");
     board(150, 124, 70, "MLDSRA Mazes", "right");
-    // Pines all around, kept off the road.
-    for (const t of this.layout().trees) pine(g, t.x, t.y, t.s, night);
+    // Pines are drawn as separate sprites in draw(), so people can walk behind them.
     this.bg = cv;
     return cv;
   }
@@ -464,6 +482,23 @@ export class JunctionScene {
     const step = this.moving ? (Math.floor(this.clock * 8) % 2 === 0 ? 1 : 2) : 0;
     type Item = { y: number; draw: () => void };
     const list: Item[] = [];
+    const trees = this.layout().trees;
+    const sprites = this.treeSprites();
+    trees.forEach((t, i) => {
+      const sp = sprites[i];
+      const left = t.x - sp.width / 2;
+      const top = t.y - (sp.height - 4);
+      list.push({
+        y: t.y,
+        draw: () => {
+          // A tree standing in front of the hero turns see-through where it hides her or him.
+          const hides = t.y > this.hy && Math.abs(this.hx - t.x) < sp.width / 2 && this.hy > top && this.hy - 26 < t.y;
+          if (hides) g.globalAlpha = 0.45;
+          g.drawImage(sp, left, top);
+          g.globalAlpha = 1;
+        },
+      });
+    });
     for (const k of this.gatekeepers()) list.push({ y: k.y, draw: () => this.person(g, k.look, k.x, k.y, k.face, 0) });
     list.push({ y: this.hy, draw: () => this.person(g, LOOKS.hero, this.hx, this.hy, this.face, step) });
     list.sort((a, b) => a.y - b.y);

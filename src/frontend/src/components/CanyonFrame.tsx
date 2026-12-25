@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 /** The picture of the frame: speech bubbles are placed on it, wherever the speaker stands. */
-const HostContext = createContext<HTMLDivElement | null>(null);
+export const HostContext = createContext<HTMLDivElement | null>(null);
 
 /**
  * The frame for the canyon screens (and the Quest screens to come): the picture is as large as the screen allows, and

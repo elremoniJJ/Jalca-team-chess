@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { JH, JW, JunctionScene, type JunctionHud } from "../lib/quest/forum/junction";
 import { errandStep } from "../lib/quest/forum/errands";
 import type { TimeOfDay } from "../lib/quest/forum/scene";
-import { CanyonFrame, FrameBubble, FrameTop, frameBtn, frameGold, personBox, type PicBox } from "./CanyonFrame";
+import { CanyonFrame, FrameBottom, FrameTop, frameBtn, frameGold, personBox, type PicBox } from "./CanyonFrame";
+import { ComicBubble } from "./ComicBubble";
 
 interface QuestJunctionProps {
   tod: TimeOfDay;
@@ -116,9 +117,9 @@ export function QuestJunction({ tod, owned, from, onStep, onTown, onHills, onArm
   };
 
   /** What is said now: one gatekeeper at a time, with the buttons for the player. */
-  const view = (): { who: "x" | "s"; text: string; buttons: { label: string; to: string | "close" | "open"; gold?: boolean }[] } | null => {
+  const view = (): { who: "x" | "s"; text: string; next?: string; buttons: { label: string; to: string | "close" | "open"; gold?: boolean }[] } | null => {
     if (talk === null) return null;
-    if (talk === "ask") return { who: "x", text: "Halt. The mazes beyond this point are not for everyone.", buttons: [{ label: "Go on", to: "ask2", gold: true }] };
+    if (talk === "ask") return { who: "x", text: "Halt. The mazes beyond this point are not for everyone.", next: "ask2", buttons: [] };
     if (talk === "ask2") {
       return {
         who: "s",
@@ -129,8 +130,8 @@ export function QuestJunction({ tod, owned, from, onStep, onTown, onHills, onArm
         ],
       };
     }
-    if (talk === "hello") return { who: "x", text: "Oh, you know WebTree?", buttons: [{ label: "Yes", to: "hello2", gold: true }] };
-    if (talk === "hello2") return { who: "s", text: "Well, in that case, there are some things you should know about these mazes...", buttons: [{ label: "Go on", to: "rule0", gold: true }] };
+    if (talk === "hello") return { who: "x", text: "Oh, you know WebTree?", next: "hello2", buttons: [] };
+    if (talk === "hello2") return { who: "s", text: "Well, in that case, there are some things you should know about these mazes...", next: "rule0", buttons: [] };
     const m = /^rule(\d)$/.exec(talk);
     if (m) {
       const i = Number(m[1]);
@@ -138,7 +139,8 @@ export function QuestJunction({ tod, owned, from, onStep, onTown, onHills, onArm
       return {
         who: page.who,
         text: page.text,
-        buttons: i < RULES.length - 1 ? [{ label: "Go on", to: `rule${i + 1}`, gold: true }] : [{ label: "I understand. Let me through.", to: "open", gold: true }, { label: "I need to think", to: "close" }],
+        next: i < RULES.length - 1 ? `rule${i + 1}` : undefined,
+        buttons: i < RULES.length - 1 ? [] : [{ label: "I understand. Let me through.", to: "open", gold: true }, { label: "I need to think", to: "close" }],
       };
     }
     return null;
@@ -183,24 +185,27 @@ export function QuestJunction({ tod, owned, from, onStep, onTown, onHills, onArm
         </div>
       )}
       {v && sc && speaker && (
-        <FrameBubble
-          ax={pc(speaker.x, JW)}
-          ay={pc(speaker.y - 44, JH)}
+        <ComicBubble
           speaker={personBox(pc(speaker.x, JW), pc(speaker.y, JH), 22, 36, JW, JH)}
-          avoid={people()}
-          tone="gold"
+          name={speaker.name}
+          avoid={people().filter((b, i) => i !== (v.who === "s" ? 2 : 1))}
+          onNext={v.next ? () => press(v.next as string) : undefined}
+          nextLabel={v.next === "ask2" || v.next === "hello2" ? "Next" : "Go on"}
           ocid="quest.junction.talk"
         >
-          <p className="text-[11px] italic text-amber-100/80">{speaker.name}</p>
-          <p className="text-sm leading-relaxed">{v.text}</p>
-          <div className="flex flex-wrap gap-2 pt-1">
+          <p>{v.text}</p>
+        </ComicBubble>
+      )}
+      {v && v.buttons.length > 0 && (
+        <FrameBottom>
+          <div className="flex flex-wrap justify-center gap-2">
             {v.buttons.map((b) => (
-              <button key={b.label} type="button" onClick={() => press(b.to)} data-ocid="quest.junction.choice" className={b.gold ? frameGold : frameBtn}>
+              <button key={b.label} type="button" onClick={() => press(b.to)} data-ocid="quest.junction.choice" className={`${b.gold ? frameGold : frameBtn} text-sm`}>
                 {b.label}
               </button>
             ))}
           </div>
-        </FrameBubble>
+        </FrameBottom>
       )}
     </CanyonFrame>
   );
