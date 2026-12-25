@@ -96,19 +96,47 @@ export function ComicBubble({
   const [bl, bt] = best;
   // A bubble below the speaker points at the lower body (not through the head); otherwise at the head.
   if (bt > sp.y + sp.h - 4) tip.y = sp.y + sp.h * 0.75;
-  // The tail: from the nearest edge of the bubble to the speaker's head.
-  const cx = Math.max(bl + 20, Math.min(bl + bw - 20, tip.x));
-  const cy = Math.max(bt + 20, Math.min(bt + bh - 20, tip.y));
-  let base: [number, number, number, number];
-  if (tip.y > bt + bh) base = [cx - 9, bt + bh, cx + 9, bt + bh];
-  else if (tip.y < bt) base = [cx - 9, bt, cx + 9, bt];
-  else if (tip.x > bl + bw) base = [bl + bw, cy - 9, bl + bw, cy + 9];
-  else base = [bl, cy - 9, bl, cy + 9];
-  const ink = "#2b2118";
-  const paper = "#fff6e2";
-  const tipPt = tip;
+  // One outline for bubble and tail together: a big rounded shape with a soft, curved tail, like in a comic.
+  const r = Math.max(14, Math.min(bh / 2, 30));
+  const R = { l: bl, t: bt, w: bw, h: bh };
+  const clampX = (v: number) => Math.max(R.l + r + 12, Math.min(R.l + R.w - r - 12, v));
+  const clampY = (v: number) => Math.max(R.t + r + 12, Math.min(R.t + R.h - r - 12, v));
+  type Side = "top" | "right" | "bottom" | "left";
+  const side: Side = tip.y > R.t + R.h ? "bottom" : tip.y < R.t ? "top" : tip.x > R.l + R.w ? "right" : "left";
+  const half = 11;
+  const f = (n: number) => n.toFixed(1);
+  const tail = (p1: [number, number], p2: [number, number], bend: [number, number]) => {
+    const c1 = [(p1[0] + tip.x) / 2 + bend[0], (p1[1] + tip.y) / 2 + bend[1]];
+    const c2 = [(p2[0] + tip.x) / 2 + bend[0], (p2[1] + tip.y) / 2 + bend[1]];
+    return `L${f(p1[0])},${f(p1[1])} Q${f(c1[0])},${f(c1[1])} ${f(tip.x)},${f(tip.y)} Q${f(c2[0])},${f(c2[1])} ${f(p2[0])},${f(p2[1])} `;
+  };
+  const ex = clampX(tip.x);
+  const ey = clampY(tip.y);
+  const L = R.l, T = R.t, Rr = R.l + R.w, B = R.t + R.h;
+  const path =
+    `M${f(L + r)},${f(T)} ` +
+    (side === "top" ? tail([ex - half, T], [ex + half, T], [6, 0]) : "") +
+    `L${f(Rr - r)},${f(T)} Q${f(Rr)},${f(T)} ${f(Rr)},${f(T + r)} ` +
+    (side === "right" ? tail([Rr, ey - half], [Rr, ey + half], [0, 6]) : "") +
+    `L${f(Rr)},${f(B - r)} Q${f(Rr)},${f(B)} ${f(Rr - r)},${f(B)} ` +
+    (side === "bottom" ? tail([ex + half, B], [ex - half, B], [-6, 0]) : "") +
+    `L${f(L + r)},${f(B)} Q${f(L)},${f(B)} ${f(L)},${f(B - r)} ` +
+    (side === "left" ? tail([L, ey + half], [L, ey - half], [0, -6]) : "") +
+    `L${f(L)},${f(T + r)} Q${f(L)},${f(T)} ${f(L + r)},${f(T)} Z`;
+  const ink = "#241a12";
+  const font = '"Comic Neue", "Comic Sans MS", "Chalkboard SE", "Marker Felt", "Trebuchet MS", sans-serif';
   return createPortal(
     <>
+      <svg className="pointer-events-none absolute inset-0 z-20" width={W} height={H} style={{ visibility: size ? "visible" : "hidden" }} aria-hidden="true">
+        <defs>
+          <linearGradient id="comic-paper" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#ffffff" />
+            <stop offset="1" stopColor="#fff0cf" />
+          </linearGradient>
+        </defs>
+        <path d={path} transform="translate(3 4)" fill="rgba(0,0,0,0.32)" />
+        <path d={path} fill="url(#comic-paper)" stroke={ink} strokeWidth="3" strokeLinejoin="round" />
+      </svg>
       <div
         ref={ref}
         role={onNext ? "button" : undefined}
@@ -117,25 +145,39 @@ export function ComicBubble({
         onKeyDown={(e) => {
           if (onNext && (e.key === "Enter" || e.key === " ")) onNext();
         }}
-        className={`absolute z-20 space-y-1 rounded-[26px] border-2 px-4 py-2.5 text-sm leading-snug shadow-lg ${onNext ? "pointer-events-auto cursor-pointer" : "pointer-events-none"}`}
-        style={{ left: bl, top: bt, width: "max-content", maxWidth: bwMax, visibility: size ? "visible" : "hidden", background: paper, borderColor: ink, color: "#2a2018" }}
+        className={`absolute z-[21] ${onNext ? "pointer-events-auto cursor-pointer" : "pointer-events-none"}`}
+        style={{
+          left: bl,
+          top: bt,
+          width: "max-content",
+          maxWidth: bwMax,
+          padding: "10px 22px 11px",
+          visibility: size ? "visible" : "hidden",
+          color: ink,
+          fontFamily: font,
+          fontSize: 15,
+          lineHeight: 1.3,
+          fontWeight: 600,
+        }}
         data-ocid={ocid}
       >
-        {name && <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-600">{name}</p>}
+        {name && (
+          <p style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase", color: "#8a4b14", marginBottom: 2 }}>{name}</p>
+        )}
         {children}
         {onNext && (
-          <p className="flex items-center justify-end gap-1 pt-0.5 text-[11px] font-medium text-stone-600">
+          <p style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6, marginTop: 3, fontSize: 11, color: "#6b4a2a" }}>
             {nextLabel}
-            <span className="inline-block animate-pulse text-base leading-none text-stone-800" aria-hidden="true">
+            <span
+              className="animate-pulse"
+              style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 20, height: 20, borderRadius: 10, background: ink, color: "#fff0cf", fontSize: 10, paddingLeft: 2 }}
+              aria-hidden="true"
+            >
               ▶
             </span>
           </p>
         )}
       </div>
-      <svg className="pointer-events-none absolute inset-0 z-[21]" width={W} height={H} style={{ visibility: size ? "visible" : "hidden" }} aria-hidden="true">
-        <polygon points={`${base[0]},${base[1]} ${base[2]},${base[3]} ${tipPt.x},${tipPt.y}`} fill={paper} stroke={ink} strokeWidth="2" strokeLinejoin="round" />
-        <line x1={base[0]} y1={base[1]} x2={base[2]} y2={base[3]} stroke={paper} strokeWidth="4" />
-      </svg>
     </>,
     host,
   );
