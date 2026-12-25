@@ -726,7 +726,7 @@ function hash(x: number, y: number, s = 0) {
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
 }
-function vnoise(x: number, y: number, s = 0) {
+export function vnoise(x: number, y: number, s = 0) {
   const x0 = Math.floor(x);
   const y0 = Math.floor(y);
   const fx = x - x0;
@@ -769,7 +769,7 @@ function drawBoulder(g: CanvasRenderingContext2D, x: number, y: number, r: numbe
   g.stroke();
 }
 
-function pine(g: CanvasRenderingContext2D, x: number, y: number, s: number, night: boolean) {
+export function pine(g: CanvasRenderingContext2D, x: number, y: number, s: number, night: boolean) {
   g.fillStyle = "rgba(0,0,0,0.25)";
   g.beginPath();
   g.ellipse(x + 6, y + 1, 12 * s, 3 * s, 0, 0, Math.PI * 2);

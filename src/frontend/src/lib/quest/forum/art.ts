@@ -619,6 +619,8 @@ export interface Look {
 export const LOOKS: Record<string, Look> = {
   hero: { skin: "#f1c9a0", hair: "#3a2a22", body: "#2b6cc4", accent: "#1d4a8a", legs: "#2a2a2a", extra: "none" },
   utregg: { skin: "#e0b898", hair: "#7a4a22", body: "#3a7a5a", accent: "#1a3a2a", legs: "#3a2a22", extra: "cap" },
+  xander: { skin: "#c99a78", hair: "#2a2a30", body: "#6a2a2a", accent: "#3a1a1a", legs: "#222226", extra: "none" },
+  smug: { skin: "#e6bd98", hair: "#c8b060", body: "#4a4a6a", accent: "#2a2a44", legs: "#2a2a2a", extra: "glasses" },
   jerry: { skin: "#d9a07a", hair: "#d9a07a", body: "#d9a07a", accent: "#c08a66", legs: "#5a4a32", extra: "none" },
   lorimer: { skin: "#d4a07a", hair: "#2a2018", body: "#6a4a32", accent: "#2a2018", legs: "#2a2a2a", extra: "apron" },
   dionysus: { skin: "#e0b898", hair: "#222", body: "#5a2f6a", accent: "#2a1432", legs: "#241a2a", extra: "tophat" },

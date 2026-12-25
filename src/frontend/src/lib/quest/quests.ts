@@ -68,6 +68,16 @@ export const QUESTS: QuestDef[] = [
     items: [],
     extra: /^fq-jerry-/,
   },
+  {
+    id: "webtree-armillaria",
+    name: "The Armillaria",
+    giver: "WebTree",
+    npc: "webtree",
+    // Step 1: told to find Snassy. Step 2: through the gate. Step 3: has stood before the Armillaria (later updates).
+    lastStep: 3,
+    needs: [],
+    items: [],
+  },
 ];
 
 export const questById = (id: string, list: QuestDef[] = QUESTS) => list.find((q) => q.id === id);

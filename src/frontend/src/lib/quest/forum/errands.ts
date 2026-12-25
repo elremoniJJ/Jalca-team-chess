@@ -59,6 +59,34 @@ export function errandStep(perks: string[], npc: string): number {
 }
 
 export const ERRANDS: Record<string, Errand> = {
+  webtree: {
+    start: "start",
+    remind: "remind",
+    entry: (_owned, step) => (step >= 1 ? "remind" : null),
+    nodes: {
+      start: {
+        say: "*sigh* You have the look of someone who walked into a tavern by mistake. What brings you here?",
+        choices: [{ label: "To be honest, I don't actually know what I'm doing here. I was originally trying to hunt down a mad king... but now I'm here...", to: "purpose" }],
+      },
+      purpose: {
+        say: "Ah. Purpose. Nobody hands one out, you know. We each have to find our own, and most of us only find it by looking in the wrong places first.",
+        choices: [{ label: "There seems to be so much going on, but at the same time nothing is going on.", to: "old" }],
+      },
+      old: {
+        say: "Hm. That feeling is not new. People have felt it for as long as there have been people. You are not the first to stand in the middle of everything and feel nothing. Why not look up what others have said about it?",
+        choices: [{ label: "How do I do that?", to: "snassy" }],
+      },
+      snassy: {
+        say: "Find Snassy the Warlock. Go north from the town, and when the road splits, turn right. Tell the gatekeepers that I sent you.",
+        step: 1,
+        choices: [],
+      },
+      remind: {
+        say: "Snassy the Warlock, remember? North from the town, and turn right where the road splits. Tell the gatekeepers that I sent you. Not that it changes anything.",
+        choices: [],
+      },
+    },
+  },
   dionysus: {
     start: "start",
     remind: "remind",

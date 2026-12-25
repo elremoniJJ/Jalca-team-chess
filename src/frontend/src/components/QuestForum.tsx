@@ -9,6 +9,7 @@ import { ForumCups } from "./ForumCups";
 import { CanyonRoad } from "./CanyonRoad";
 import { FudBeach, type DuskResult } from "./FudBeach";
 import { BearHills } from "./BearHills";
+import { QuestJunction } from "./QuestJunction";
 import { FolkTalk } from "./FolkTalk";
 import { ForumPack } from "./ForumPack";
 import { BagModal, InventoryContext, type BagHandlers, type BagScreen, type InventoryApi } from "./InventoryBag";
@@ -64,10 +65,12 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   // The Bear Hills north of the town, the note when the north road is tried without a reason, and the wake-up note after a bear.
   const [hills, setHills] = useState(false);
   const [northNote, setNorthNote] = useState(false);
+  // The junction on the road north: where the Bear Hills and the way to the Armillaria part. "from" says which end the hero comes in at.
+  const [junction, setJunction] = useState<null | "town" | "hills" | "armillaria">(null);
   const [wakeNote, setWakeNote] = useState(false);
   const [helperNote, setHelperNote] = useState("");
   const roadRef = useRef(false);
-  roadRef.current = road || beach || hills;
+  roadRef.current = road || beach || hills || junction !== null;
   const [laneNote, setLaneNote] = useState(false);
   const [eastNote, setEastNote] = useState(false);
   const [bikeNote, setBikeNote] = useState(false);
@@ -188,7 +191,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       {
         const us = errandStep(ownedRef.current, "utregg");
         // The road north is always open until Jerry is home, and Utregg keeps running about looking for more help.
-        scene.hillsOpen = us < 3;
+        scene.hillsOpen = true;
         scene.utreggMode = us >= 3 ? "calm" : "run";
         scene.jerryHome = us >= 3;
       }
@@ -234,12 +237,8 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
         if (here.r === NORTH_EXIT.r && here.c === NORTH_EXIT.c) {
           scene.path = [];
           pendingRef.current = null;
-          if (scene.hillsOpen) setHills(true);
-          else {
-            // No reason to go that way yet: step back from the edge of the map.
-            scene.hy = 1.5;
-            setNorthNote(true);
-          }
+          // The road north always leads to the junction.
+          setJunction("town");
         }
         if (EXITS.some((x) => x.r === here.r && x.c === here.c)) {
           scene.path = [];
@@ -940,35 +939,46 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
           {helperNote}
         </p>
       )}
+      {junction && !hills && (
+        <QuestJunction
+          key={junction}
+          tod={tod}
+          owned={owned}
+          from={junction}
+          onStep={(id, n) => record([questPerk(id, n)])}
+          hillsOpen={errandStep(owned, "utregg") < 3}
+          mazesReady={false}
+          onTown={() => {
+            const sc = sceneRef.current;
+            if (sc) {
+              sc.hx = NORTH_EXIT.c + 0.5;
+              sc.hy = 1.5;
+              sc.path = [];
+              sc.free = false;
+              sc.snapCamera();
+            }
+            setJunction(null);
+          }}
+          onHills={() => setHills(true)}
+          onArmillaria={() => setJunction(null)}
+        />
+      )}
       {hills && (
         <BearHills
           tod={tod}
           owned={owned}
           onStep={(id, n) => record([questPerk(id, n)])}
           onLeave={() => {
-            const sc = sceneRef.current;
-            if (sc) {
-              sc.hx = NORTH_EXIT.c + 0.5;
-              sc.hy = 1.5;
-              sc.path = [];
-              sc.free = false;
-              sc.snapCamera();
-            }
             setHills(false);
+            setJunction("hills");
           }}
           onRescued={() => {
             record([questPerk("utregg", 3)]);
-            const sc = sceneRef.current;
-            if (sc) {
-              sc.hx = NORTH_EXIT.c + 0.5;
-              sc.hy = 1.5;
-              sc.path = [];
-              sc.free = false;
-              sc.snapCamera();
-            }
             setHills(false);
+            setJunction("hills");
           }}
           onDied={() => {
+            setJunction(null);
             const sc = sceneRef.current;
             if (sc) {
               sc.hx = SPAWN.c + 0.5;

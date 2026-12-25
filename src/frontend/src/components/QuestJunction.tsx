@@ -1,0 +1,214 @@
+import { useEffect, useRef, useState } from "react";
+import { JH, JW, JunctionScene, type JunctionHud } from "../lib/quest/forum/junction";
+import { errandStep } from "../lib/quest/forum/errands";
+import type { TimeOfDay } from "../lib/quest/forum/scene";
+import { CanyonFrame, FrameBubble, FrameTop, frameBtn, frameGold, personBox, type PicBox } from "./CanyonFrame";
+
+interface QuestJunctionProps {
+  tod: TimeOfDay;
+  owned: string[];
+  /** Where the hero comes from, so she or he appears at the right end of the road. */
+  from: "town" | "hills" | "armillaria";
+  /** The gatekeepers let the hero through (step 2 of WebTree's errand). */
+  onStep: (npc: string, n: number) => void;
+  onTown: () => void;
+  onHills: () => void;
+  onArmillaria: () => void;
+  /** The Bear Hills can be entered (Jerry is not home yet). */
+  hillsOpen: boolean;
+  /** The mazes beyond the gate exist (they are built in later updates). */
+  mazesReady: boolean;
+}
+
+type Page = { who: "x" | "s"; text: string; next?: string };
+
+/** What the gatekeepers say, page by page. The ids are the "to" of the buttons. */
+const RULES: Page[] = [
+  { who: "s", text: "There are five mazes, one after the other. Each hides a distraction: Money, Lust, Dopamine, Sloth and Rage." },
+  { who: "s", text: "You can carry only one distraction at a time. While you carry one, you cannot read or write on the Armillaria." },
+  { who: "x", text: "Watch your step. Pits hide under the leaves, with spikes at the bottom. Trampolines can lift you over walls, but never land on a wall: the walls have spikes on top." },
+  { who: "s", text: "A ball rolls around each maze. If it rolls over you, you lose everything you carry. And there is no way back. After the first maze, only the zipline at the end takes you home." },
+];
+
+/**
+ * The junction on the road north. The way to the Armillaria is guarded by XanderBrendon and Smugandcomfy: only someone
+ * whom WebTree sent (step 1 of his errand) may say so and go on.
+ */
+export function QuestJunction({ tod, owned, from, onStep, onTown, onHills, onArmillaria, hillsOpen, mazesReady }: QuestJunctionProps) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const sceneRef = useRef<JunctionScene | null>(null);
+  const cbs = useRef({ onTown, onHills, onArmillaria });
+  cbs.current = { onTown, onHills, onArmillaria };
+  const doneRef = useRef(false);
+  const openRef = useRef({ hillsOpen, mazesReady });
+  openRef.current = { hillsOpen, mazesReady };
+  const webtree = errandStep(owned, "webtree");
+  const [hud, setHud] = useState<JunctionHud | null>(null);
+  // null: not talking. "ask": the gatekeepers stop the hero. "hello": WebTree's name has been said. "rule0".."rule3": the rules.
+  const [talk, setTalk] = useState<string | null>(null);
+  const talkRef = useRef<string | null>(null);
+  talkRef.current = talk;
+  const [, bump] = useState(0);
+
+  useEffect(() => {
+    const scene = new JunctionScene(tod, errandStep(owned, "webtree") >= 2, from);
+    sceneRef.current = scene;
+    bump((n) => n + 1);
+    const g = canvasRef.current?.getContext("2d");
+    if (!g) return;
+    let raf = 0;
+    let last = performance.now();
+    let acc = 0;
+    const loop = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      scene.paused = talkRef.current !== null;
+      scene.update(dt);
+      scene.draw(g);
+      if (scene.talkRequest) {
+        scene.talkRequest = false;
+        if (!scene.gateOpen && talkRef.current === null) setTalk("ask");
+      }
+      if (scene.exit === "hills" && !openRef.current.hillsOpen) {
+        scene.exit = "";
+        scene.hy = 24;
+        scene.setBanner("Jerry is home and safe. There is nothing more to find in the hills.");
+      } else if (scene.exit === "armillaria" && !openRef.current.mazesReady) {
+        scene.exit = "";
+        scene.hx = JW - 36;
+        scene.setBanner("The mazes beyond are still being built. Come back after the next update.");
+      }
+      if (scene.exit && !doneRef.current) {
+        doneRef.current = true;
+        if (scene.exit === "town") cbs.current.onTown();
+        else if (scene.exit === "hills") cbs.current.onHills();
+        else cbs.current.onArmillaria();
+        return;
+      }
+      acc += dt;
+      if (acc > 0.1) {
+        acc = 0;
+        const next = scene.hud();
+        setHud((h) => (h && (Object.keys(next) as (keyof JunctionHud)[]).every((k) => h[k] === next[k]) ? h : next));
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+    // biome-ignore lint/correctness/useExhaustiveDependencies: one scene per visit
+  }, []);
+
+  const onTap = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const scene = sceneRef.current;
+    const cv = canvasRef.current;
+    if (!scene || !cv || scene.paused) return;
+    const rect = cv.getBoundingClientRect();
+    scene.tap(((e.clientX - rect.left) / rect.width) * JW, ((e.clientY - rect.top) / rect.height) * JH);
+  };
+
+  const sc = sceneRef.current;
+  const pc = (v: number, max: number) => (v / max) * 100;
+  const people = (): PicBox[] => {
+    if (!sc) return [];
+    const out: PicBox[] = [personBox(pc(sc.hx, JW), pc(sc.hy, JH), 22, 36, JW, JH)];
+    for (const k of sc.gatekeepers()) out.push(personBox(pc(k.x, JW), pc(k.y, JH), 22, 36, JW, JH));
+    return out;
+  };
+
+  /** What is said now, who says it and the buttons. */
+  const view = (): { who: "x" | "s"; lines: string[]; buttons: { label: string; to: string | "close" | "open"; gold?: boolean }[] } | null => {
+    if (talk === null) return null;
+    if (talk === "ask") {
+      return {
+        who: "x",
+        lines: ["XanderBrendon: Halt. The mazes beyond this point are not for everyone.", "Smugandcomfy: Turn back, traveller. Go home."],
+        buttons: [
+          ...(webtree >= 1 ? [{ label: "WebTree told me to find the Armillaria.", to: "hello", gold: true }] : []),
+          { label: "Back off", to: "close" },
+        ],
+      };
+    }
+    if (talk === "hello") {
+      return {
+        who: "x",
+        lines: ["XanderBrendon: Oh, you know WebTree?", "Smugandcomfy: Well, in that case, there are some things you should know about these mazes..."],
+        buttons: [{ label: "Go on", to: "rule0", gold: true }],
+      };
+    }
+    const m = /^rule(\d)$/.exec(talk);
+    if (m) {
+      const i = Number(m[1]);
+      const page = RULES[i];
+      return {
+        who: page.who,
+        lines: [`${page.who === "x" ? "XanderBrendon" : "Smugandcomfy"}: ${page.text}`],
+        buttons: i < RULES.length - 1 ? [{ label: "Go on", to: `rule${i + 1}`, gold: true }] : [{ label: "I understand. Let me through.", to: "open", gold: true }, { label: "I need to think", to: "close" }],
+      };
+    }
+    return null;
+  };
+
+  const v = view();
+  const speaker = sc ? sc.gatekeepers()[v?.who === "s" ? 1 : 0] : null;
+  const press = (to: string) => {
+    if (to === "close") setTalk(null);
+    else if (to === "open") {
+      onStep("webtree", 2);
+      if (sc) {
+        sc.gateOpen = true;
+        sc.setBanner("The gatekeepers step aside. The way east is open.");
+      }
+      setTalk(null);
+    } else setTalk(to);
+  };
+
+  return (
+    <CanyonFrame ratio={JW / JH} ocid="quest.junction">
+      <canvas
+        ref={canvasRef}
+        width={JW}
+        height={JH}
+        onPointerDown={onTap}
+        data-ocid="quest.junction.canvas"
+        className="block h-auto w-full touch-none"
+        style={{ aspectRatio: `${JW} / ${JH}` }}
+        role="img"
+        aria-label="The road north of the ghost town splits in two: one way up to the Bear Hills, one east towards the Armillaria, guarded by two gatekeepers."
+      />
+      <FrameTop>
+        <button type="button" onClick={() => cbs.current.onTown()} data-ocid="quest.junction.leave" className={frameBtn}>
+          Back to town
+        </button>
+        <span className="rounded-full border border-white/30 bg-black/40 px-2 py-0.5 text-xs">Up: Bear Hills · East: Armillaria</span>
+      </FrameTop>
+      {hud?.banner && (
+        <div className="pointer-events-none absolute inset-x-0 top-[13%] flex justify-center px-3" data-ocid="quest.junction.banner">
+          <p className="max-w-[85%] rounded-lg border border-amber-200/50 bg-stone-950/85 px-3 py-1.5 text-center text-xs text-amber-50 shadow-lg">{hud.banner}</p>
+        </div>
+      )}
+      {v && sc && speaker && (
+        <FrameBubble
+          ax={pc(speaker.x, JW)}
+          ay={pc(speaker.y - 44, JH)}
+          speaker={personBox(pc(speaker.x, JW), pc(speaker.y, JH), 22, 36, JW, JH)}
+          avoid={people()}
+          tone="gold"
+          ocid="quest.junction.talk"
+        >
+          {v.lines.map((l) => (
+            <p key={l} className="text-sm leading-relaxed">
+              {l}
+            </p>
+          ))}
+          <div className="flex flex-wrap gap-2 pt-1">
+            {v.buttons.map((b) => (
+              <button key={b.label} type="button" onClick={() => press(b.to)} data-ocid="quest.junction.choice" className={b.gold ? frameGold : frameBtn}>
+                {b.label}
+              </button>
+            ))}
+          </div>
+        </FrameBubble>
+      )}
+    </CanyonFrame>
+  );
+}
