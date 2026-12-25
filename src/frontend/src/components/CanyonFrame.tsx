@@ -1,3 +1,4 @@
+import { ComicSkinStyle } from "./ComicSkin";
 import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -95,7 +96,7 @@ export function FrameBubble({
   prefer?: "above" | "below";
   avoid?: PicBox[];
   children: ReactNode;
-  tone?: "gold" | "red" | "pink" | "paper";
+  tone?: "gold" | "red" | "pink" | "paper" | "hero";
   ocid?: string;
 }) {
   const host = useContext(HostContext);
@@ -165,26 +166,47 @@ export function FrameBubble({
       if (sc === 0) break;
     }
   }
-  const col = {
-    gold: ["border-amber-200/50 bg-stone-950/90 text-white", "border-amber-200/50 bg-stone-950"],
-    red: ["border-red-300/60 bg-red-950/90 text-red-50", "border-red-300/60 bg-red-950"],
-    pink: ["border-pink-200/60 bg-fuchsia-950/90 text-pink-50", "border-pink-200/60 bg-fuchsia-950"],
-    paper: ["border-amber-200/70 bg-stone-50 text-stone-900", "border-amber-200/70 bg-stone-50"],
+  const ink = "#241a12";
+  const [paperTop, paperBot, tailFill] = {
+    gold: ["#ffffff", "#fff0cf", "#fff6e2"],
+    paper: ["#ffffff", "#fff0cf", "#fff6e2"],
+    red: ["#fff4f2", "#ffd2cc", "#ffe3df"],
+    pink: ["#fff4fa", "#ffd0ea", "#ffe2f1"],
+    hero: ["#ffffff", "#cfe6ff", "#e4f0ff"],
   }[tone];
   const tx = Math.max(12, Math.min(bw - 12, px.x - best.l));
   const ty = Math.max(12, Math.min(bh - 12, px.y - best.t));
   const tailPos: CSSProperties | null =
     best.side === "above" ? { left: tx, bottom: -6 } : best.side === "below" ? { left: tx, top: -6 } : best.side === "right" ? { left: -6, top: ty } : best.side === "left" ? { right: -6, top: ty } : null;
-  const tailB = best.side === "above" ? "border-b border-r" : best.side === "below" ? "border-l border-t" : best.side === "right" ? "border-b border-l" : "border-r border-t";
+  const tailEdges: CSSProperties =
+    best.side === "above" ? { borderTop: 0, borderLeft: 0 } : best.side === "below" ? { borderRight: 0, borderBottom: 0 } : best.side === "right" ? { borderTop: 0, borderRight: 0 } : { borderBottom: 0, borderLeft: 0 };
   return createPortal(
     <div
       ref={ref}
-      className={`pointer-events-auto absolute z-20 max-h-[46%] space-y-1.5 overflow-y-auto rounded-xl border px-3 py-2 text-xs leading-snug shadow-lg ${col[0]}`}
-      style={{ left: best.l, top: best.t, width: "max-content", maxWidth: bwMax, visibility: size ? "visible" : "hidden" }}
+      className="comic-skin pointer-events-auto absolute z-20 max-h-[46%] space-y-1.5 px-4 py-2.5 text-sm leading-snug"
+      style={{
+        left: best.l,
+        top: best.t,
+        width: "max-content",
+        maxWidth: bwMax,
+        visibility: size ? "visible" : "hidden",
+        background: `linear-gradient(${paperTop}, ${paperBot})`,
+        border: `3px solid ${ink}`,
+        borderRadius: 22,
+        boxShadow: "3px 4px 0 rgba(0,0,0,0.35)",
+        overflow: "visible",
+      }}
       data-ocid={ocid}
     >
+      <ComicSkinStyle />
       {children}
-      {tailPos && <span className={`absolute h-3 w-3 -translate-x-1/2 rotate-45 ${col[1]} ${tailB}`} style={tailPos} />}
+      {tailPos && (
+        <span
+          aria-hidden="true"
+          className="absolute h-3.5 w-3.5 -translate-x-1/2 rotate-45"
+          style={{ ...tailPos, background: tailFill, border: `3px solid ${ink}`, ...tailEdges }}
+        />
+      )}
     </div>,
     host,
   );

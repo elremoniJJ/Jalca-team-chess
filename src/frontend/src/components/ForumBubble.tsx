@@ -1,4 +1,8 @@
-import type { ReactNode } from "react";
+import { createContext, type ReactNode } from "react";
+import { ComicSkinStyle } from "./ComicSkin";
+
+/** Lets a talk put what the player can say into the hero's own bubble (an element to draw into, and a way to show it). */
+export const PlayerSayContext = createContext<{ el: HTMLElement | null; setActive: (on: boolean) => void } | null>(null);
 
 interface ForumBubbleProps {
   /** Where the speaker is on the map, as fractions (0 to 1) of the map's width and height. */
@@ -7,7 +11,7 @@ interface ForumBubbleProps {
   /** True when the hero stands to the left of the speaker (the bubble then opens to the right). */
   heroLeft: boolean;
   /** "note" is the amber look used for signs and buildings. */
-  tone?: "talk" | "note";
+  tone?: "talk" | "note" | "hero";
   /** Out of sight (for example while a game is played) but still alive, so a talk carries on. */
   hidden?: boolean;
   children: ReactNode;
@@ -34,23 +38,31 @@ export function ForumBubble({ ax, ay, heroLeft, tone = "talk", hidden = false, c
   const top = `max(8px, calc(${(y * 100).toFixed(1)}% - 28px))`;
   const side: React.CSSProperties = right ? { left: `${((x + gap) * 100).toFixed(1)}%` } : { right: `${((1 - x + gap) * 100).toFixed(1)}%` };
   const width = `${(Math.min(room, 0.62) * 100).toFixed(1)}%`;
-  const colours =
-    tone === "note"
-      ? "border-amber-200/70 bg-[#2a2210]/95 text-amber-50"
-      : "border-white/70 bg-zinc-900/95 text-white";
+  const ink = "#241a12";
+  const paper = tone === "hero" ? "linear-gradient(#ffffff, #cfe6ff)" : tone === "note" ? "linear-gradient(#fffaf0, #f3e2b8)" : "linear-gradient(#ffffff, #fff0cf)";
+  const tailPaper = tone === "hero" ? "#e4f0ff" : tone === "note" ? "#f6e9c8" : "#fff6e2";
   return (
     <div
       {...rest}
       className={`absolute z-10 ${hidden ? "hidden" : "flex"} flex-col`}
       style={{ ...side, top, width, maxWidth: "460px" }}
     >
+      <ComicSkinStyle />
       <span
         aria-hidden
-        className={`absolute top-4 z-10 size-3 rotate-45 border-2 ${right ? "-left-[7px] border-r-0 border-t-0" : "-right-[7px] border-b-0 border-l-0"} ${
-          tone === "note" ? "border-amber-200/70 bg-[#2a2210]" : "border-white/70 bg-zinc-900"
-        }`}
+        className="absolute top-4 z-10 size-3.5 rotate-45"
+        style={{
+          background: tailPaper,
+          border: `3px solid ${ink}`,
+          ...(right ? { left: -9, borderRight: 0, borderTop: 0 } : { right: -9, borderBottom: 0, borderLeft: 0 }),
+        }}
       />
-      <div className={`relative rounded-xl border-2 px-3 py-2 shadow-lg ${colours}`}>{children}</div>
+      <div
+        className="comic-skin relative px-4 py-3"
+        style={{ background: paper, border: `3px solid ${ink}`, borderRadius: 24, boxShadow: "3px 4px 0 rgba(0,0,0,0.35)" }}
+      >
+        {children}
+      </div>
     </div>
   );
 }

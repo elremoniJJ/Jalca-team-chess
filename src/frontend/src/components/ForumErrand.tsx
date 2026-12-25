@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { PlayerSayContext } from "./ForumBubble";
 import { type Errand } from "../lib/quest/forum/errands";
 
 interface ForumErrandProps {
@@ -45,30 +47,38 @@ export function ForumErrand({ errand, step, owned, onStep, onItem, onPlay, bag, 
     // biome-ignore lint/correctness/useExhaustiveDependencies: record a step or an item once, when its node is reached
   }, [id]);
 
+  const say = useContext(PlayerSayContext);
+  const useBubble = !!say?.el && !!node && node.choices.length > 0;
+  const setActive = say?.setActive;
+  useEffect(() => {
+    if (!setActive) return;
+    setActive(useBubble);
+    return () => setActive(false);
+  }, [useBubble, setActive]);
+
   if (!node) return null;
+  const choices = node.choices.map((c) => (
+    <button
+      key={c.label}
+      type="button"
+      onClick={() => {
+        setSaid(c.label);
+        if (c.to === "@play") onPlay();
+        else setId(c.to);
+      }}
+      data-ocid="quest.forum.errand_choice"
+      className={useBubble ? "comic-choice" : btnGold}
+    >
+      {useBubble ? "" : <span aria-hidden="true">💬 </span>}
+      {c.label}
+    </button>
+  ));
   return (
     <div className="space-y-2" data-ocid="quest.forum.errand_talk">
       {said && <p className="text-xs italic text-white/60">You: {said}</p>}
       <p className="text-sm leading-relaxed">{node.say}</p>
       {node.gift && <p className={note}>{node.gift}</p>}
-      <div className="grid gap-2">
-        {node.choices.map((c) => (
-          <button
-            key={c.label}
-            type="button"
-            onClick={() => {
-              setSaid(c.label);
-              if (c.to === "@play") onPlay();
-              else setId(c.to);
-            }}
-            data-ocid="quest.forum.errand_choice"
-            className={btnGold}
-          >
-            <span aria-hidden="true">💬 </span>
-            {c.label}
-          </button>
-        ))}
-      </div>
+      {useBubble && say?.el ? createPortal(<>{choices}</>, say.el) : <div className="grid gap-2">{choices}</div>}
     </div>
   );
 }

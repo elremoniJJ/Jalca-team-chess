@@ -2,6 +2,7 @@ import { useContext, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { HostContext, type PicBox } from "./CanyonFrame";
+import { ComicSkinStyle } from "./ComicSkin";
 
 /**
  * A speech bubble like in a comic: a round, pale bubble with a little pointed tail aimed at the head of whoever is
@@ -14,6 +15,8 @@ export function ComicBubble({
   avoid = [],
   onNext,
   nextLabel = "Next",
+  variant = "npc",
+  interactive = false,
   children,
   ocid,
 }: {
@@ -24,6 +27,10 @@ export function ComicBubble({
   avoid?: PicBox[];
   onNext?: () => void;
   nextLabel?: string;
+  /** "hero" is the player's own bubble: a cool blue, so it is plain who is who. */
+  variant?: "npc" | "hero";
+  /** The children are buttons: the bubble takes taps. */
+  interactive?: boolean;
   children: ReactNode;
   ocid?: string;
 }) {
@@ -127,15 +134,16 @@ export function ComicBubble({
   const font = '"Comic Neue", "Comic Sans MS", "Chalkboard SE", "Marker Felt", "Trebuchet MS", sans-serif';
   return createPortal(
     <>
+      <ComicSkinStyle />
       <svg className="pointer-events-none absolute inset-0 z-20" width={W} height={H} style={{ visibility: size ? "visible" : "hidden" }} aria-hidden="true">
         <defs>
-          <linearGradient id="comic-paper" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={`comic-paper-${variant}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#ffffff" />
-            <stop offset="1" stopColor="#fff0cf" />
+            <stop offset="1" stopColor={variant === "hero" ? "#cfe6ff" : "#fff0cf"} />
           </linearGradient>
         </defs>
         <path d={path} transform="translate(3 4)" fill="rgba(0,0,0,0.32)" />
-        <path d={path} fill="url(#comic-paper)" stroke={ink} strokeWidth="3" strokeLinejoin="round" />
+        <path d={path} fill={`url(#comic-paper-${variant})`} stroke={ink} strokeWidth="3" strokeLinejoin="round" />
       </svg>
       <div
         ref={ref}
@@ -145,7 +153,7 @@ export function ComicBubble({
         onKeyDown={(e) => {
           if (onNext && (e.key === "Enter" || e.key === " ")) onNext();
         }}
-        className={`absolute z-[21] ${onNext ? "pointer-events-auto cursor-pointer" : "pointer-events-none"}`}
+        className={`comic-skin absolute z-[21] ${onNext || interactive ? "pointer-events-auto" : "pointer-events-none"} ${onNext ? "cursor-pointer" : ""}`}
         style={{
           left: bl,
           top: bt,
@@ -162,7 +170,7 @@ export function ComicBubble({
         data-ocid={ocid}
       >
         {name && (
-          <p style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase", color: "#8a4b14", marginBottom: 2 }}>{name}</p>
+          <p style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase", color: variant === "hero" ? "#1d4f8a" : "#8a4b14", marginBottom: 2 }}>{name}</p>
         )}
         {children}
         {onNext && (
@@ -180,5 +188,34 @@ export function ComicBubble({
       </div>
     </>,
     host,
+  );
+}
+
+
+/**
+ * What the player can say, as comic bubbles of his own with a tail to the hero: big, tappable choices placed on the
+ * picture next to the hero, not small buttons at the bottom.
+ */
+export function ComicChoices({
+  hero,
+  avoid = [],
+  options,
+  name = "You",
+  ocid,
+}: {
+  hero: PicBox;
+  avoid?: PicBox[];
+  options: { label: string; onPick: () => void; ocid?: string }[];
+  name?: string;
+  ocid?: string;
+}) {
+  return (
+    <ComicBubble speaker={hero} avoid={avoid} name={name} variant="hero" interactive ocid={ocid}>
+      {options.map((o) => (
+        <button key={o.label} type="button" className="comic-choice" onClick={o.onPick} data-ocid={o.ocid}>
+          {o.label}
+        </button>
+      ))}
+    </ComicBubble>
   );
 }

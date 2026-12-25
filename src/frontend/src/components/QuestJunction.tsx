@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { JH, JW, JunctionScene, type JunctionHud } from "../lib/quest/forum/junction";
 import { errandStep } from "../lib/quest/forum/errands";
 import type { TimeOfDay } from "../lib/quest/forum/scene";
-import { CanyonFrame, FrameBottom, FrameTop, frameBtn, frameGold, personBox, type PicBox } from "./CanyonFrame";
-import { ComicBubble } from "./ComicBubble";
+import { CanyonFrame, FrameTop, frameBtn, personBox, type PicBox } from "./CanyonFrame";
+import { ComicBubble, ComicChoices } from "./ComicBubble";
 
 interface QuestJunctionProps {
   tod: TimeOfDay;
@@ -196,16 +196,13 @@ export function QuestJunction({ tod, owned, from, onStep, onTown, onHills, onArm
           <p>{v.text}</p>
         </ComicBubble>
       )}
-      {v && v.buttons.length > 0 && (
-        <FrameBottom>
-          <div className="flex flex-wrap justify-center gap-2">
-            {v.buttons.map((b) => (
-              <button key={b.label} type="button" onClick={() => press(b.to)} data-ocid="quest.junction.choice" className={`${b.gold ? frameGold : frameBtn} text-sm`}>
-                {b.label}
-              </button>
-            ))}
-          </div>
-        </FrameBottom>
+      {v && sc && v.buttons.length > 0 && (
+        <ComicChoices
+          hero={personBox(pc(sc.hx, JW), pc(sc.hy, JH), 22, 36, JW, JH)}
+          avoid={people().slice(1)}
+          options={v.buttons.map((b) => ({ label: b.label, onPick: () => press(b.to), ocid: "quest.junction.choice" }))}
+          ocid="quest.junction.say"
+        />
       )}
     </CanyonFrame>
   );

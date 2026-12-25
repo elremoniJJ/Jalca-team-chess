@@ -5,6 +5,7 @@ import { TS } from "../lib/quest/forum/world";
 import { BagButton, useBagScreen, useInventory } from "./InventoryBag";
 import { ITEM_INFO } from "../lib/quest/inventory";
 import { DeathScene } from "./DeathScene";
+import { ComicChoices } from "./ComicBubble";
 import { CanyonFrame, FrameBottom, FrameBubble, FrameCard, FrameTop, frameBtn, frameGold, personBox } from "./CanyonFrame";
 import { HeartRow } from "./Hearts";
 
@@ -133,7 +134,6 @@ export function CanyonFloor({ onLeave, onFound, onDied, startHp }: CanyonFloorPr
   const t = TALK[node];
   const talkLines: Line[] = lines.length ? lines : [{ who: "waifu", text: TALK.hello.say }];
 
-  const talkBtn = "rounded-lg border border-pink-200/60 bg-black/60 px-2.5 py-1.5 text-left text-xs text-white hover:bg-white/10";
   const chip = "rounded-md border border-white/30 bg-black/50 px-2 py-0.5 text-xs text-white/85";
 
   return (
@@ -159,8 +159,19 @@ export function CanyonFloor({ onLeave, onFound, onDied, startHp }: CanyonFloorPr
               {!lines.length && <span className="mb-1 block text-[10px] italic text-pink-200/80">A faded pillow with an anime girl printed on it, glowing softly pink.</span>}
               {said.text}
             </FrameBubble>
-            {asked && (
-              <FrameBubble ax={hx} ay={hfeet} speaker={hero} prefer="below" avoid={people} tone="gold" ocid="quest.floor.hero_bubble">
+            {(t.choices.length > 0 || node === "home") && (
+              <ComicChoices
+                hero={hero}
+                avoid={[pillow]}
+                options={[
+                  ...t.choices.map((c) => ({ label: c.label, onPick: () => answer(c.label, c.to), ocid: "quest.floor.talk_choice" })),
+                  ...(node === "home" ? [{ label: "Hold on to her, and go home", onPick: () => foundCb.current(), ocid: "quest.floor.home" }] : []),
+                ]}
+                ocid="quest.floor.say"
+              />
+            )}
+            {asked && t.choices.length === 0 && node !== "home" && (
+              <FrameBubble ax={hx} ay={hfeet} speaker={hero} prefer="below" avoid={people} tone="hero" ocid="quest.floor.hero_bubble">
                 <span className="italic text-white/85">{asked.text}</span>
               </FrameBubble>
             )}
@@ -230,20 +241,6 @@ export function CanyonFloor({ onLeave, onFound, onDied, startHp }: CanyonFloorPr
           </FrameCard>
         )}
 
-        {hud.phase === "talk" && (
-          <div className="flex flex-wrap gap-1.5" data-ocid="quest.floor.talk">
-            {t.choices.map((c) => (
-              <button key={c.label} type="button" onClick={() => answer(c.label, c.to)} data-ocid="quest.floor.talk_choice" className={talkBtn}>
-                {c.label}
-              </button>
-            ))}
-            {node === "home" && (
-              <button type="button" onClick={() => foundCb.current()} data-ocid="quest.floor.home" className={talkBtn}>
-                Hold on to her, and go home
-              </button>
-            )}
-          </div>
-        )}
       </FrameBottom>
     </CanyonFrame>
   );

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readLocalProgress, recordQuestProgress } from "../lib/quest/account-progress";
-import { ForumBubble } from "./ForumBubble";
+import { ForumBubble, PlayerSayContext } from "./ForumBubble";
 import { ForumDuel } from "./ForumDuel";
 import { TIMES_OF_DAY, TIME_LABEL, type TimeOfDay, timeOfDayAt } from "../lib/quest/forum/scene";
 import { ForumTalk } from "./ForumTalk";
@@ -45,6 +45,8 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const sceneRef = useRef<ForumScene | null>(null);
   const pendingRef = useRef<Target | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
+  const [sayEl, setSayEl] = useState<HTMLElement | null>(null);
+  const [sayActive, setSayActive] = useState(false);
   const panelRef = useRef<Panel>(null);
   panelRef.current = panel;
   const dragRef = useRef<{ id: number; sx: number; sy: number; lx: number; ly: number; moved: boolean } | null>(null);
@@ -626,6 +628,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   };
 
   const reading = panel?.type === "sign" ? READINGS[panel.sign.id] : null;
+  const saySlot = { el: sayEl, setActive: setSayActive };
   // Where the speaker is on the map, so the bubble can sit next to them.
   const scene = sceneRef.current;
   let bubble: { ax: number; ay: number; heroLeft: boolean } | null = null;
@@ -768,6 +771,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
         </div>
       )}
       {bubble && (
+        <PlayerSayContext.Provider value={saySlot}>
         <ForumBubble hidden={duel !== null || cups} ax={bubble.ax} ay={bubble.ay} heroLeft={bubble.heroLeft} tone={panel?.type === "sign" ? "note" : "talk"} data-ocid={panel?.type === "sign" ? "quest.forum.reading" : "quest.forum.bubble"}>
           {panel?.type === "npc" && (panel.npc.id === "utregg" || panel.npc.id === "jerry") && (
             <FolkTalk
@@ -842,6 +846,11 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
             </div>
           )}
         </ForumBubble>
+        <ForumBubble hidden={duel !== null || cups || !sayActive || panel?.type !== "npc"} ax={heroX} ay={heroY} heroLeft={!bubble.heroLeft} tone="hero" data-ocid="quest.forum.say">
+          <p className="mb-1 text-[11px] font-extrabold uppercase tracking-wider" style={{ color: "#1d4f8a" }}>You</p>
+          <div ref={setSayEl} />
+        </ForumBubble>
+        </PlayerSayContext.Provider>
       )}
       </div>
       {panel === null && (
