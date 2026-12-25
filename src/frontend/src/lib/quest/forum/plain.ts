@@ -341,6 +341,16 @@ export class PlainScene {
   walkClock = 0;
   moving = false;
   cam = { x: 0, y: 0 };
+  /** The player is looking around (dragging the picture): the camera stays where it is for a few seconds. */
+  free = false;
+  freeT = 0;
+  /** Drag the view around, in pixels of the canvas. */
+  panBy(dx: number, dy: number) {
+    this.free = true;
+    this.freeT = 4;
+    this.cam.x = Math.max(0, Math.min(PW * TS - VIEW_W, this.cam.x + dx));
+    this.cam.y = Math.max(0, Math.min(PH * TS - VIEW_H, this.cam.y + dy));
+  }
   held: ItemId | null = null;
   paused = false;
   phase: PlainPhase = "play";
@@ -1115,6 +1125,11 @@ export class PlainScene {
       }
       this.updateFreddy(dt);
       this.updateSnake(dt);
+    }
+    if (this.free) {
+      this.freeT -= dt;
+      if (this.freeT <= 0) this.free = false;
+      return;
     }
     const tx = Math.max(0, Math.min(PW * TS - VIEW_W, this.hx * TS - VIEW_W / 2));
     const ty = Math.max(0, Math.min(PH * TS - VIEW_H, this.hy * TS - VIEW_H / 2));

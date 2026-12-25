@@ -5,6 +5,7 @@ import { TS } from "../lib/quest/forum/world";
 import { BagButton, useBagScreen, useInventory } from "./InventoryBag";
 import { ITEM_INFO } from "../lib/quest/inventory";
 import { DeathScene } from "./DeathScene";
+import { useDragLook } from "./useDragLook";
 import { ComicChoices } from "./ComicBubble";
 import { CanyonFrame, FrameBottom, FrameBubble, FrameCard, FrameTop, frameBtn, frameGold, personBox } from "./CanyonFrame";
 import { HeartRow } from "./Hearts";
@@ -116,6 +117,15 @@ export function CanyonFloor({ onLeave, onFound, onDied, startHp }: CanyonFloorPr
     return () => cancelAnimationFrame(raf);
   }, []);
 
+  const look = useDragLook({
+    viewW: VIEW_W,
+    viewH: VIEW_H,
+    pan: (dx, dy) => sceneRef.current?.panBy(dx, dy),
+    stopLook: () => {
+      if (sceneRef.current) sceneRef.current.free = false;
+    },
+    onTap: (e) => onTap(e),
+  });
   const onTap = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const scene = sceneRef.current;
     const cv = canvasRef.current;
@@ -182,7 +192,7 @@ export function CanyonFloor({ onLeave, onFound, onDied, startHp }: CanyonFloorPr
         ref={canvasRef}
         width={VIEW_W}
         height={VIEW_H}
-        onPointerUp={onTap}
+        {...look}
         data-ocid="quest.floor.canvas"
         className="block w-full touch-none"
         style={{ imageRendering: "pixelated", aspectRatio: `${VIEW_W} / ${VIEW_H}` }}

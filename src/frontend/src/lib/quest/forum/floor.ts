@@ -173,6 +173,16 @@ export class FloorScene {
   walkClock = 0;
   moving = false;
   cam = { x: 0, y: 0 };
+  /** The player is looking around (dragging the picture): the camera stays where it is for a few seconds. */
+  free = false;
+  freeT = 0;
+  /** Drag the view around, in pixels of the canvas. */
+  panBy(dx: number, dy: number) {
+    this.free = true;
+    this.freeT = 4;
+    this.cam.x = Math.max(0, Math.min(FLW * TS - VIEW_W, this.cam.x + dx));
+    this.cam.y = Math.max(0, Math.min(FLH * TS - VIEW_H, this.cam.y + dy));
+  }
   hp = HERO_MAX_HP;
   invuln = 0;
   cool = 0;
@@ -396,6 +406,11 @@ export class FloorScene {
         this.voiceT = 7;
         this.voice = this.voiceLine();
       }
+    }
+    if (this.free) {
+      this.freeT -= dt;
+      if (this.freeT <= 0) this.free = false;
+      return;
     }
     // The camera.
     const tx = Math.max(0, Math.min(FLW * TS - VIEW_W, this.hx * TS - VIEW_W / 2));

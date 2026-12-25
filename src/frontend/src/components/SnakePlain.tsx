@@ -11,6 +11,7 @@ import { BagButton, useBagScreen, useInventory } from "./InventoryBag";
 import { ITEM_INFO } from "../lib/quest/inventory";
 import { DeathScene } from "./DeathScene";
 import { heroWord } from "../lib/quest/hero-gender";
+import { useDragLook } from "./useDragLook";
 import { CanyonFrame, FrameBottom, FrameBubble, FrameCard, personBox, type PicBox, FrameTop, frameBtn, frameGold } from "./CanyonFrame";
 import { HeartRow } from "./Hearts";
 
@@ -257,6 +258,15 @@ export function SnakePlain({ tod, step, onStep, onLeave, onFled, onDied }: Snake
     return () => window.clearInterval(id);
   }, [hud.phase]);
 
+  const look = useDragLook({
+    viewW: VIEW_W,
+    viewH: VIEW_H,
+    pan: (dx, dy) => sceneRef.current?.panBy(dx, dy),
+    stopLook: () => {
+      if (sceneRef.current) sceneRef.current.free = false;
+    },
+    onTap: (e) => onTap(e),
+  });
   const onTap = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const scene = sceneRef.current;
     const cv = canvasRef.current;
@@ -350,7 +360,7 @@ export function SnakePlain({ tod, step, onStep, onLeave, onFled, onDied }: Snake
         ref={canvasRef}
         width={VIEW_W}
         height={VIEW_H}
-        onPointerUp={onTap}
+        {...look}
         data-ocid="quest.plain.canvas"
         className="block w-full touch-none"
         style={{ imageRendering: "pixelated", aspectRatio: `${VIEW_W} / ${VIEW_H}` }}
