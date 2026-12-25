@@ -209,8 +209,17 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onCups, o
                 </button>
               )}
               {beaten >= 1 && (
-                <button type="button" onClick={() => setView({ t: "quest", refused: false })} data-ocid="quest.forum.errand" className={btn}>
-                  About that errand
+                <button
+                  type="button"
+                  onClick={() => setView(npc.id === "webtree" ? { t: "questmore" } : { t: "quest", refused: false })}
+                  data-ocid="quest.forum.errand"
+                  className={btn}
+                >
+                  {npc.id === "webtree"
+                    ? errandStep(owned, npc.id) >= 1
+                      ? "About my journey"
+                      : "Can I confide in you?"
+                    : "About that errand"}
                 </button>
               )}
               {beaten >= 1 && (

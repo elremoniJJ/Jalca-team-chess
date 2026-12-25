@@ -65,7 +65,7 @@ export const ERRANDS: Record<string, Errand> = {
     entry: (_owned, step) => (step >= 1 ? "remind" : null),
     nodes: {
       start: {
-        say: "Welcome, welcome! You look like someone who has lost the thread of the game. What brings you to my shop?",
+        say: "Of course, friend. Sit, sit. You look like someone who has lost the thread of the game. What is on your mind?",
         choices: [{ label: "To be honest, I don't actually know what I'm doing here. I was originally trying to hunt down a mad king... but now I'm here...", to: "purpose" }],
       },
       purpose: {
