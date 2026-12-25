@@ -22,7 +22,8 @@ interface ForumErrandProps {
   onMend?: () => void;
 }
 
-const btnGold = "rounded-lg border border-amber-200/60 px-3 py-1.5 text-left text-sm hover:bg-white/10";
+/** What the player can say: a filled, speech-like button, unlike the plain outlined actions below the talk. */
+const btnGold = "rounded-2xl border-2 border-amber-300 bg-amber-200 px-3 py-2 text-left text-sm font-semibold text-stone-900 shadow-md hover:bg-amber-100";
 const note = "rounded-lg border border-amber-200/50 bg-amber-100/10 px-3 py-2 text-sm text-amber-100";
 
 /** A short talk of nodes: what the person says, and what the player can answer. */
@@ -63,6 +64,7 @@ export function ForumErrand({ errand, step, owned, onStep, onItem, onPlay, bag, 
             data-ocid="quest.forum.errand_choice"
             className={btnGold}
           >
+            <span aria-hidden="true">💬 </span>
             {c.label}
           </button>
         ))}

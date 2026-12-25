@@ -68,6 +68,7 @@ function shuffled(n: number): number[] {
   return a;
 }
 
+const btnQuiet = "rounded-md border border-white/25 px-2.5 py-1 text-xs text-white/60 hover:bg-white/10";
 const btn = "rounded-lg border border-white/50 px-3 py-1.5 text-sm hover:bg-white/10";
 const btnGold = "rounded-lg border border-amber-200/60 px-3 py-1.5 text-sm hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40";
 const note = "rounded-lg border border-amber-200/50 bg-amber-100/10 px-3 py-2 text-sm text-amber-100";
@@ -387,11 +388,11 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onCups, o
 
       <div className="flex flex-wrap gap-2 pt-1">
         {view.t !== "menu" && view.t !== "ask" && (
-          <button type="button" onClick={() => setView({ t: "menu" })} data-ocid="quest.forum.next" className={btn}>
-            Talk some more
+          <button type="button" onClick={() => setView({ t: "menu" })} data-ocid="quest.forum.next" className={btnQuiet}>
+            Change topic
           </button>
         )}
-        <button type="button" onClick={onClose} data-ocid="quest.forum.talk_close" className={btn}>
+        <button type="button" onClick={onClose} data-ocid="quest.forum.talk_close" className={btnQuiet}>
           Walk on
         </button>
       </div>
