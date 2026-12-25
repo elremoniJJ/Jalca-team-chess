@@ -65,24 +65,24 @@ export const ERRANDS: Record<string, Errand> = {
     entry: (_owned, step) => (step >= 1 ? "remind" : null),
     nodes: {
       start: {
-        say: "*sigh* You have the look of someone who walked into a tavern by mistake. What brings you here?",
+        say: "Welcome, welcome! You look like someone who has lost the thread of the game. What brings you to my shop?",
         choices: [{ label: "To be honest, I don't actually know what I'm doing here. I was originally trying to hunt down a mad king... but now I'm here...", to: "purpose" }],
       },
       purpose: {
-        say: "Ah. Purpose. Nobody hands one out, you know. We each have to find our own, and most of us only find it by looking in the wrong places first.",
+        say: "Ah, purpose! A good game always has a goal, but life does not hand you one. We each have to find our own, and most of us find it by trying the wrong moves first. I have rated hundreds of games, and the best of them let you choose your own goal.",
         choices: [{ label: "There seems to be so much going on, but at the same time nothing is going on.", to: "old" }],
       },
       old: {
-        say: "Hm. That feeling is not new. People have felt it for as long as there have been people. You are not the first to stand in the middle of everything and feel nothing. Why not look up what others have said about it?",
+        say: "Hm! That feeling is not new. People have felt it for as long as there have been people: so much going on, and yet nothing going on. You are not the first to stand in the middle of the board and feel it. Why not look up what others have said about it?",
         choices: [{ label: "How do I do that?", to: "snassy" }],
       },
       snassy: {
-        say: "Find Snassy the Warlock. Go north from the town, and when the road splits, turn right. Tell the gatekeepers that I sent you.",
+        say: "Find Snassy the Warlock! Go north from the town, and when the road splits, turn right. Tell the gatekeepers that I sent you. And come back and tell me how you rate the journey!",
         step: 1,
         choices: [],
       },
       remind: {
-        say: "Snassy the Warlock, remember? North from the town, and turn right where the road splits. Tell the gatekeepers that I sent you. Not that it changes anything.",
+        say: "Snassy the Warlock, remember? North from the town, and turn right where the road splits. Tell the gatekeepers that I sent you. And do tell me how it goes. I rate everything!",
         choices: [],
       },
     },

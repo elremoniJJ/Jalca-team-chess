@@ -32,7 +32,7 @@ export const QUESTIONS: ForumQuestion[] = [
   },
   {
     id: "q4", npc: "webtree", sign: "tavern",
-    prompt: "You want to know how empty this town really is? Go and stand at the saloon door and count. On an ordinary day, how many callers walk through?",
+    prompt: "Let us play a guessing game! Go and stand at the saloon door and count. On an ordinary day, how many callers walk through?",
     options: ["About 30,000", "About 3,000", "About 300", "Not one"], answer: 1,
   },
   {
@@ -217,11 +217,12 @@ export const TALKS: Record<string, NpcTalk> = {
     ],
   },
   webtree: {
-    meet: "*sigh* Another visitor. Nothing is for sale here, you know. The shelves are empty, and they will be empty tomorrow too.",
-    greet: "Oh. You again. Nothing has changed. Nothing ever does.",
-    right: "Hm. Correct. Doesn't make things better, though. Here, take it.",
-    wrong: "Wrong, but I would not worry. It is all the same in the end. Go and read the board again.",
-    won: "That is all I can offer today. Which is not much. Which is the point.",
+    meet: "Welcome, welcome to my shop! The shelves are bare, I am afraid, but I have something better: opinions about games. I have played hundreds, and I rate every one of them.",
+    greet: "Ah, my friend! Have you played anything good lately? I want to hear everything.",
+    right: "Correct! Well done, you have a sharp mind. Here, a prize for you.",
+    wrong: "Not quite, but every game is lost a few times before it is won. Go and read the board again.",
+    won: "That is all the prizes I have today. But here is my top three of every game I have played: first, Delulu Canyon, a parlour game of daring and bluff on a painted canyon board. Second, Goblox, a table game of wooden blocks and goblins. Third, Jalca, a chess game for travelling magicians that is played in a great arena, they say.",
     hints: { q4: "The saloon's tally board stands by the tavern door, west of the plaza. Read the callers counted." },
+    chat: ["My favourite game is Delulu Canyon, then Goblox, then Jalca. Ask me why!", "A game is only as good as the company you play it with."],
   },
 };
