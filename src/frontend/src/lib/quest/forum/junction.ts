@@ -159,54 +159,126 @@ export class JunctionScene {
     const g = cv.getContext("2d");
     if (!g) return cv;
     const night = this.tod === "night";
+    // The road as a dense list of points, so every pixel can find its distance to it.
+    const dense: [number, number][] = [];
+    const sample = (pts: [number, number][]) => {
+      const f = (t: number): [number, number] => {
+        const i = Math.min(pts.length - 2, Math.floor(t));
+        const u = t - i;
+        // Catmull-Rom through the points, so the road bends in smooth curves.
+        const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+        const c = (a: number, b: number, c2: number, d: number) => 0.5 * (2 * b + (-a + c2) * u + (2 * a - 5 * b + 4 * c2 - d) * u * u + (-a + 3 * b - 3 * c2 + d) * u * u * u);
+        return [c(p0[0], p1[0], p2[0], p3[0]), c(p0[1], p1[1], p2[1], p3[1])];
+      };
+      for (let t = 0; t <= pts.length - 1.001; t += 0.02) dense.push(f(t));
+    };
+    sample(TRUNK);
+    sample(HILLS_BRANCH);
+    sample(ARM_BRANCH);
     const img = g.createImageData(JW, JH);
     const d = img.data;
+    // Distance to the road, kept in a grid for the trees and the details below.
+    const dist = new Float32Array(JW * JH);
     for (let y = 0; y < JH; y++) {
       for (let x = 0; x < JW; x++) {
-        const n = vnoise(x / 14, y / 9, 14) * 0.55 + vnoise(x / 3.3, y / 2.4, 16) * 0.3 + hash(x, y, 18) * 0.15;
-        const k = 0.7 + n * 0.5;
-        const patch = vnoise(x / 60, y / 40, 19) > 0.5 ? 1 : 0.3;
+        let m = 1e9;
+        for (let k = 0; k < dense.length; k++) {
+          const dx = dense[k][0] - x;
+          const dy = dense[k][1] - y;
+          const v = dx * dx + dy * dy;
+          if (v < m) m = v;
+        }
+        dist[y * JW + x] = Math.sqrt(m);
+      }
+    }
+    for (let y = 0; y < JH; y++) {
+      for (let x = 0; x < JW; x++) {
         const i = (y * JW + x) * 4;
-        d[i] = Math.min(255, (night ? 30 : 84) * k * (1 - patch * 0.22) + (night ? 4 : 24));
-        d[i + 1] = Math.min(255, (night ? 50 : 116) * k * (0.85 + patch * 0.2));
-        d[i + 2] = Math.min(255, (night ? 42 : 60) * k);
+        // Forest floor: patchy moss, needles and dark earth, in muted colours.
+        const n = vnoise(x / 14, y / 9, 14) * 0.5 + vnoise(x / 3.3, y / 2.4, 16) * 0.3 + hash(x, y, 18) * 0.2;
+        const moss = vnoise(x / 38, y / 26, 19);
+        const k = 0.62 + n * 0.55;
+        let r = (night ? 26 : 70) * k;
+        let gg = (night ? 40 : 92) * k * (0.85 + moss * 0.3);
+        let b2 = (night ? 34 : 50) * k;
+        // Needles and dead leaves scattered over everything.
+        const lit = hash(x, y, 31);
+        if (lit > 0.965) {
+          r += night ? 14 : 46;
+          gg += night ? 8 : 20;
+          b2 += night ? 2 : 4;
+        } else if (lit < 0.02) {
+          r *= 0.6;
+          gg *= 0.6;
+          b2 *= 0.6;
+        }
+        // The road: its width wanders, the edge is ragged and the grass has crept in at the sides.
+        const wob = vnoise(x / 22, y / 22, 40) * 12 - 6 + (hash(x, y, 41) - 0.5) * 7;
+        const w = 22 + wob;
+        const dd = dist[y * JW + x];
+        if (dd < w) {
+          const core = Math.max(0, 1 - dd / w);
+          const t = vnoise(x / 5, y / 4, 42) * 0.5 + hash(x, y, 43) * 0.5;
+          const dr = (night ? 70 : 176) * (0.72 + t * 0.5) * (0.8 + core * 0.25);
+          const dg = (night ? 52 : 136) * (0.72 + t * 0.5) * (0.8 + core * 0.25);
+          const db = (night ? 38 : 94) * (0.72 + t * 0.5) * (0.8 + core * 0.2);
+          // Blend into the forest floor near the edge so it is never a hard line.
+          const edge = Math.min(1, (w - dd) / 5);
+          const blend = edge * edge * (3 - 2 * edge);
+          r = r + (dr - r) * blend;
+          gg = gg + (dg - gg) * blend;
+          b2 = b2 + (db - b2) * blend;
+          // Two ruts where the carts have gone, darker and with a paler crown between them.
+          const off = Math.abs(dd - 8);
+          if (dd > 2 && off < 1.6 && vnoise(x / 18, y / 18, 44) > 0.3) {
+            r *= 0.78;
+            gg *= 0.78;
+            b2 *= 0.78;
+          }
+          // Tufts of grass growing up the middle, and the odd stone.
+          if (dd < 4 && vnoise(x / 3, y / 3, 45) > 0.72) {
+            r = r * 0.55 + 24;
+            gg = gg * 0.8 + 34;
+            b2 = b2 * 0.55 + 10;
+          }
+          if (hash(x, y, 46) > 0.992) {
+            r = night ? 80 : 168;
+            gg = night ? 76 : 160;
+            b2 = night ? 70 : 148;
+          }
+        }
+        d[i] = Math.min(255, r);
+        d[i + 1] = Math.min(255, gg);
+        d[i + 2] = Math.min(255, b2);
         d[i + 3] = 255;
       }
     }
     g.putImageData(img, 0, 0);
-    // The road: a broad trodden band, edged with stones and worn paler in the middle.
-    const stroke = (pts: [number, number][], w: number, col: string) => {
-      g.strokeStyle = col;
-      g.lineWidth = w;
-      g.lineCap = "round";
-      g.lineJoin = "round";
+    // Puddles in the ruts, and fallen leaves across the road.
+    for (let i = 0; i < 14; i++) {
+      const [px, py] = dense[Math.floor(hash(i, 70, 71) * dense.length)];
+      g.fillStyle = night ? "rgba(30,44,70,0.55)" : "rgba(86,104,112,0.5)";
       g.beginPath();
-      g.moveTo(pts[0][0], pts[0][1]);
-      for (let i = 1; i < pts.length - 1; i++) {
-        const mx = (pts[i][0] + pts[i + 1][0]) / 2;
-        const my = (pts[i][1] + pts[i + 1][1]) / 2;
-        g.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
-      }
-      const last = pts[pts.length - 1];
-      g.lineTo(last[0], last[1]);
-      g.stroke();
-    };
-    for (const pts of [TRUNK, HILLS_BRANCH, ARM_BRANCH]) {
-      stroke(pts, 40, night ? "#2a2218" : "#5a4630");
-      stroke(pts, 34, night ? "#3a2e22" : "#7a6244");
-      stroke(pts, 18, night ? "#44362a" : "#8c7452");
+      g.ellipse(px + (hash(i, 72, 73) - 0.5) * 10, py + (hash(i, 74, 75) - 0.5) * 10, 4 + hash(i, 76, 77) * 5, 1.6 + hash(i, 78, 79) * 1.4, 0, 0, Math.PI * 2);
+      g.fill();
     }
-    // Wheel ruts and pebbles along the road.
-    for (let i = 0; i < 160; i++) {
-      const pts = i % 3 === 0 ? ARM_BRANCH : i % 3 === 1 ? HILLS_BRANCH : TRUNK;
-      const t = hash(i, 3, 4) * (pts.length - 1);
-      const a = pts[Math.floor(t)];
-      const b = pts[Math.min(pts.length - 1, Math.floor(t) + 1)];
-      const f = t - Math.floor(t);
-      const x = a[0] + (b[0] - a[0]) * f + (hash(i, 5, 6) - 0.5) * 30;
-      const y = a[1] + (b[1] - a[1]) * f + (hash(i, 7, 8) - 0.5) * 30;
-      g.fillStyle = night ? "rgba(90,84,74,0.6)" : "rgba(168,154,128,0.7)";
-      g.fillRect(x, y, 2, 1.5);
+    for (let i = 0; i < 90; i++) {
+      const [px, py] = dense[Math.floor(hash(i, 80, 81) * dense.length)];
+      g.fillStyle = hash(i, 82, 83) > 0.5 ? (night ? "#3a2a1a" : "#8a5a2a") : night ? "#2a3016" : "#9a8a3a";
+      g.fillRect(px + (hash(i, 84, 85) - 0.5) * 34, py + (hash(i, 86, 87) - 0.5) * 34, 2, 1);
+    }
+    // Roots and fallen branches lying across the verge.
+    g.strokeStyle = night ? "#1a140e" : "#3a2a1c";
+    g.lineWidth = 1.4;
+    for (let i = 0; i < 22; i++) {
+      const [px, py] = dense[Math.floor(hash(i, 90, 91) * dense.length)];
+      const side = hash(i, 92, 93) > 0.5 ? 1 : -1;
+      const sx = px + side * (20 + hash(i, 94, 95) * 6);
+      const sy = py + (hash(i, 96, 97) - 0.5) * 16;
+      g.beginPath();
+      g.moveTo(sx, sy);
+      g.quadraticCurveTo(sx - side * 6, sy + 3, sx - side * (10 + hash(i, 98, 99) * 8), sy + 1);
+      g.stroke();
     }
     // A signpost where the road splits.
     g.fillStyle = "#4a3422";
@@ -220,18 +292,7 @@ export class JunctionScene {
     g.fillRect(258, 131, 6, 1);
     g.fillRect(258, 133, 9, 1);
     // Pines all around, kept off the road.
-    const onRoad = (x: number, y: number) => {
-      for (const pts of [TRUNK, HILLS_BRANCH, ARM_BRANCH]) {
-        for (let i = 0; i < pts.length - 1; i++) {
-          const [x0, y0] = pts[i];
-          const [x1, y1] = pts[i + 1];
-          const l2 = (x1 - x0) ** 2 + (y1 - y0) ** 2 || 1;
-          const t = Math.max(0, Math.min(1, ((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / l2));
-          if (Math.hypot(x - (x0 + t * (x1 - x0)), y - (y0 + t * (y1 - y0))) < 34) return true;
-        }
-      }
-      return false;
-    };
+    const onRoad = (x: number, y: number) => dist[Math.max(0, Math.min(JH - 1, Math.round(y))) * JW + Math.max(0, Math.min(JW - 1, Math.round(x)))] < 33;
     const trees: [number, number, number][] = [];
     for (let i = 0; i < 260; i++) {
       const x = hash(i, 61, 1) * JW;
