@@ -115,33 +115,29 @@ export function QuestJunction({ tod, owned, from, onStep, onTown, onHills, onArm
     return out;
   };
 
-  /** What is said now, who says it and the buttons. */
-  const view = (): { who: "x" | "s"; lines: string[]; buttons: { label: string; to: string | "close" | "open"; gold?: boolean }[] } | null => {
+  /** What is said now: one gatekeeper at a time, with the buttons for the player. */
+  const view = (): { who: "x" | "s"; text: string; buttons: { label: string; to: string | "close" | "open"; gold?: boolean }[] } | null => {
     if (talk === null) return null;
-    if (talk === "ask") {
+    if (talk === "ask") return { who: "x", text: "Halt. The mazes beyond this point are not for everyone.", buttons: [{ label: "Go on", to: "ask2", gold: true }] };
+    if (talk === "ask2") {
       return {
-        who: "x",
-        lines: ["XanderBrendon: Halt. The mazes beyond this point are not for everyone.", "Smugandcomfy: Turn back, traveller. Go home."],
+        who: "s",
+        text: "Turn back, traveller. Go home.",
         buttons: [
           ...(webtree >= 1 ? [{ label: "WebTree told me to find the Armillaria.", to: "hello", gold: true }] : []),
           { label: "Back off", to: "close" },
         ],
       };
     }
-    if (talk === "hello") {
-      return {
-        who: "x",
-        lines: ["XanderBrendon: Oh, you know WebTree?", "Smugandcomfy: Well, in that case, there are some things you should know about these mazes..."],
-        buttons: [{ label: "Go on", to: "rule0", gold: true }],
-      };
-    }
+    if (talk === "hello") return { who: "x", text: "Oh, you know WebTree?", buttons: [{ label: "Yes", to: "hello2", gold: true }] };
+    if (talk === "hello2") return { who: "s", text: "Well, in that case, there are some things you should know about these mazes...", buttons: [{ label: "Go on", to: "rule0", gold: true }] };
     const m = /^rule(\d)$/.exec(talk);
     if (m) {
       const i = Number(m[1]);
       const page = RULES[i];
       return {
         who: page.who,
-        lines: [`${page.who === "x" ? "XanderBrendon" : "Smugandcomfy"}: ${page.text}`],
+        text: page.text,
         buttons: i < RULES.length - 1 ? [{ label: "Go on", to: `rule${i + 1}`, gold: true }] : [{ label: "I understand. Let me through.", to: "open", gold: true }, { label: "I need to think", to: "close" }],
       };
     }
@@ -195,11 +191,8 @@ export function QuestJunction({ tod, owned, from, onStep, onTown, onHills, onArm
           tone="gold"
           ocid="quest.junction.talk"
         >
-          {v.lines.map((l) => (
-            <p key={l} className="text-sm leading-relaxed">
-              {l}
-            </p>
-          ))}
+          <p className="text-[11px] italic text-amber-100/80">{speaker.name}</p>
+          <p className="text-sm leading-relaxed">{v.text}</p>
           <div className="flex flex-wrap gap-2 pt-1">
             {v.buttons.map((b) => (
               <button key={b.label} type="button" onClick={() => press(b.to)} data-ocid="quest.junction.choice" className={b.gold ? frameGold : frameBtn}>
