@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readLocalProgress, recordQuestProgress } from "../lib/quest/account-progress";
+import { HostContext, type PicBox } from "./CanyonFrame";
 import { ForumBubble, PlayerSayContext } from "./ForumBubble";
 import { ForumDuel } from "./ForumDuel";
 import { TIMES_OF_DAY, TIME_LABEL, type TimeOfDay, timeOfDayAt } from "../lib/quest/forum/scene";
@@ -45,6 +46,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const sceneRef = useRef<ForumScene | null>(null);
   const pendingRef = useRef<Target | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
+  const [mapEl, setMapEl] = useState<HTMLDivElement | null>(null);
   const [sayEl, setSayEl] = useState<HTMLElement | null>(null);
   const [sayActive, setSayActive] = useState(false);
   const panelRef = useRef<Panel>(null);
@@ -637,6 +639,12 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
     const wy = panel.type === "npc" ? panel.npc.r * TS + 4 : panel.sign.r * TS;
     bubble = { ax: (wx - scene.cam.x) / VIEW_W, ay: (wy - scene.cam.y) / VIEW_H, heroLeft: scene.hx * TS <= wx };
   }
+  // Boxes (percent of the map) for the speaker and the hero, so the comic bubbles can aim at them and keep off them.
+  const boxAt = (wx: number, wy: number): PicBox | undefined =>
+    scene ? { x: ((wx - 7 - scene.cam.x) / VIEW_W) * 100, y: ((wy - 22 - scene.cam.y) / VIEW_H) * 100, w: (14 / VIEW_W) * 100, h: (26 / VIEW_H) * 100 } : undefined;
+  const speakerBox =
+    scene && panel ? (panel.type === "npc" ? boxAt(panel.npc.c * TS + TS / 2, panel.npc.r * TS + TS) : boxAt(panel.sign.c * TS + TS / 2, panel.sign.r * TS + TS)) : undefined;
+  const heroBox = scene ? boxAt(scene.hx * TS, scene.hy * TS + 4) : undefined;
   const collection = collectionFromPerks(owned);
   // Where the hero is on the picture (as fractions), for the menu beside him.
   const scene0 = sceneRef.current;
@@ -696,7 +704,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
           <p className="text-sm text-white/70">ICP ghost town, 1726</p>
         </div>
       </div>
-      <div className="relative w-full max-w-[960px]">
+      <div ref={setMapEl} className="relative w-full max-w-[960px]">
       <canvas
         ref={canvasRef}
         width={VIEW_W}
@@ -771,8 +779,9 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
         </div>
       )}
       {bubble && (
+        <HostContext.Provider value={mapEl}>
         <PlayerSayContext.Provider value={saySlot}>
-        <ForumBubble hidden={duel !== null || cups} ax={bubble.ax} ay={bubble.ay} heroLeft={bubble.heroLeft} tone={panel?.type === "sign" ? "note" : "talk"} data-ocid={panel?.type === "sign" ? "quest.forum.reading" : "quest.forum.bubble"}>
+        <ForumBubble speaker={speakerBox} avoid={heroBox ? [heroBox] : []} hidden={duel !== null || cups} ax={bubble.ax} ay={bubble.ay} heroLeft={bubble.heroLeft} tone={panel?.type === "sign" ? "note" : "talk"} data-ocid={panel?.type === "sign" ? "quest.forum.reading" : "quest.forum.bubble"}>
           {panel?.type === "npc" && (panel.npc.id === "utregg" || panel.npc.id === "jerry") && (
             <FolkTalk
               key={panel.npc.id}
@@ -846,11 +855,12 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
             </div>
           )}
         </ForumBubble>
-        <ForumBubble hidden={duel !== null || cups || !sayActive || panel?.type !== "npc"} ax={heroX} ay={heroY} heroLeft={!bubble.heroLeft} tone="hero" data-ocid="quest.forum.say">
+        <ForumBubble speaker={heroBox} avoid={speakerBox ? [speakerBox] : []} hidden={duel !== null || cups || !sayActive || panel?.type !== "npc"} ax={heroX} ay={heroY} heroLeft={!bubble.heroLeft} tone="hero" data-ocid="quest.forum.say">
           <p className="mb-1 text-[11px] font-extrabold uppercase tracking-wider" style={{ color: "#1d4f8a" }}>You</p>
           <div ref={setSayEl} />
         </ForumBubble>
         </PlayerSayContext.Provider>
+        </HostContext.Provider>
       )}
       </div>
       {panel === null && (

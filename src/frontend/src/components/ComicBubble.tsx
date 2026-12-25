@@ -17,6 +17,8 @@ export function ComicBubble({
   nextLabel = "Next",
   variant = "npc",
   interactive = false,
+  maxW,
+  hidden = false,
   children,
   ocid,
 }: {
@@ -31,6 +33,10 @@ export function ComicBubble({
   variant?: "npc" | "hero";
   /** The children are buttons: the bubble takes taps. */
   interactive?: boolean;
+  /** The widest the bubble may grow, in pixels (default: under half the picture). */
+  maxW?: number;
+  /** Out of sight but still alive (a talk carries on while a game is played). */
+  hidden?: boolean;
   children: ReactNode;
   ocid?: string;
 }) {
@@ -50,7 +56,7 @@ export function ComicBubble({
   const px = (b: PicBox) => ({ x: (b.x / 100) * W, y: (b.y / 100) * H, w: (b.w / 100) * W, h: (b.h / 100) * H });
   const sp = px(speaker);
   const tip: { x: number; y: number } = { x: sp.x + sp.w / 2, y: sp.y + sp.h * 0.34 };
-  const bwMax = Math.min(0.46 * W, 300);
+  const bwMax = maxW ? Math.min(maxW, 0.8 * W) : Math.min(0.46 * W, 300);
   const bw = size ? Math.min(size.w, bwMax) : bwMax;
   const bh = size ? size.h : 0;
   // The bars on the picture, which a bubble must not cover.
@@ -135,7 +141,7 @@ export function ComicBubble({
   return createPortal(
     <>
       <ComicSkinStyle />
-      <svg className="pointer-events-none absolute inset-0 z-20" width={W} height={H} style={{ visibility: size ? "visible" : "hidden" }} aria-hidden="true">
+      <svg className="pointer-events-none absolute inset-0 z-20" width={W} height={H} style={{ visibility: size && !hidden ? "visible" : "hidden" }} aria-hidden="true">
         <defs>
           <linearGradient id={`comic-paper-${variant}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#ffffff" />
@@ -153,14 +159,14 @@ export function ComicBubble({
         onKeyDown={(e) => {
           if (onNext && (e.key === "Enter" || e.key === " ")) onNext();
         }}
-        className={`comic-skin absolute z-[21] ${onNext || interactive ? "pointer-events-auto" : "pointer-events-none"} ${onNext ? "cursor-pointer" : ""}`}
+        className={`comic-skin absolute z-[21] ${(onNext || interactive) && !hidden ? "pointer-events-auto" : "pointer-events-none"} ${onNext ? "cursor-pointer" : ""}`}
         style={{
           left: bl,
           top: bt,
           width: "max-content",
           maxWidth: bwMax,
           padding: "10px 22px 11px",
-          visibility: size ? "visible" : "hidden",
+          visibility: size && !hidden ? "visible" : "hidden",
           color: ink,
           fontFamily: font,
           fontSize: 15,

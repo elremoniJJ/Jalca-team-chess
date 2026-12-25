@@ -1,4 +1,7 @@
-import { createContext, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
+import { HostContext } from "./CanyonFrame";
+import type { PicBox } from "./CanyonFrame";
+import { ComicBubble } from "./ComicBubble";
 import { ComicSkinStyle } from "./ComicSkin";
 
 /** Lets a talk put what the player can say into the hero's own bubble (an element to draw into, and a way to show it). */
@@ -14,6 +17,10 @@ interface ForumBubbleProps {
   tone?: "talk" | "note" | "hero";
   /** Out of sight (for example while a game is played) but still alive, so a talk carries on. */
   hidden?: boolean;
+  /** The speaker's box on the map (percent). With it, the bubble is the same comic bubble as everywhere else. */
+  speaker?: PicBox;
+  /** Others standing on the map, which the bubble keeps off. */
+  avoid?: PicBox[];
   children: ReactNode;
   "data-ocid"?: string;
 }
@@ -24,7 +31,15 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
  * A speech bubble drawn over the map, next to whoever is speaking. It opens on the side away from
  * the hero when there is room, with a little tail pointing back at the speaker.
  */
-export function ForumBubble({ ax, ay, heroLeft, tone = "talk", hidden = false, children, ...rest }: ForumBubbleProps) {
+export function ForumBubble({ ax, ay, heroLeft, tone = "talk", hidden = false, speaker, avoid, children, ...rest }: ForumBubbleProps) {
+  const host = useContext(HostContext);
+  if (speaker && host) {
+    return (
+      <ComicBubble speaker={speaker} avoid={avoid} variant={tone === "hero" ? "hero" : "npc"} interactive maxW={420} hidden={hidden} ocid={rest["data-ocid"]}>
+        {children}
+      </ComicBubble>
+    );
+  }
   const x = clamp(ax, 0.04, 0.96);
   const y = clamp(ay, 0.04, 0.96);
   const gap = 0.06; // fraction of the map's width between the speaker and the bubble
