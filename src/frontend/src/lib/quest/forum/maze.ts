@@ -825,30 +825,73 @@ export class MazeScene {
     g.drawImage(this.getVignette(), 0, 0);
   }
 
+  /** The 200 Yoxa coins: a small sack tied at the neck, with coins that have spilled out beside it. */
   private drawCoins(g: CanvasRenderingContext2D, x: number, y: number) {
     const glint = Math.sin(this.clock * 5) > 0.7;
-    g.fillStyle = "rgba(0,0,0,0.3)";
-    g.beginPath();
-    g.ellipse(x, y + 2, 9, 3.5, 0, 0, Math.PI * 2);
-    g.fill();
-    for (let i = 0; i < 9; i++) {
-      const cx = x - 6 + (i % 3) * 5 + (i > 5 ? 2 : 0);
-      const cy = y - Math.floor(i / 3) * 2.6;
+    const coin = (cx: number, cy: number, flat = 1) => {
       g.fillStyle = "#8a6414";
       g.beginPath();
-      g.ellipse(cx, cy + 1, 4.2, 2.1, 0, 0, Math.PI * 2);
+      g.ellipse(cx, cy + 1, 3.6, 2 * flat, 0, 0, Math.PI * 2);
       g.fill();
       g.fillStyle = "#f0c040";
       g.beginPath();
-      g.ellipse(cx, cy, 4.2, 2.1, 0, 0, Math.PI * 2);
+      g.ellipse(cx, cy, 3.6, 2 * flat, 0, 0, Math.PI * 2);
       g.fill();
       g.fillStyle = "#ffe890";
       g.fillRect(Math.round(cx) - 2, Math.round(cy) - 1, 2, 1);
-    }
+    };
+    // Shadow.
+    g.fillStyle = "rgba(0,0,0,0.32)";
+    g.beginPath();
+    g.ellipse(x + 3, y + 2, 14, 4.5, 0, 0, Math.PI * 2);
+    g.fill();
+    // Spilled coins, some flat, some stacked, one standing on its edge.
+    coin(x + 9, y - 0.5);
+    coin(x + 14, y + 1);
+    coin(x + 11, y + 2);
+    coin(x + 11, y + 0.2);
+    coin(x + 16, y - 1.5);
+    coin(x + 6, y + 3);
+    g.fillStyle = "#c89a20";
+    g.fillRect(Math.round(x + 17), Math.round(y - 5), 2, 6);
+    g.fillStyle = "#ffe890";
+    g.fillRect(Math.round(x + 17), Math.round(y - 5), 1, 6);
+    // The sack: a round brown bag, fat at the bottom, tied at the neck with a cord.
+    g.fillStyle = "#6a4a28";
+    g.beginPath();
+    g.moveTo(x - 3, y - 12);
+    g.quadraticCurveTo(x - 10, y - 4, x - 7, y + 2);
+    g.quadraticCurveTo(x - 1, y + 5, x + 5, y + 2);
+    g.quadraticCurveTo(x + 8, y - 4, x + 1, y - 12);
+    g.closePath();
+    g.fill();
+    g.fillStyle = "#8a6638";
+    g.beginPath();
+    g.moveTo(x - 3, y - 11);
+    g.quadraticCurveTo(x - 8, y - 4, x - 6, y + 1);
+    g.quadraticCurveTo(x - 4, y - 5, x - 1, y - 11);
+    g.fill();
+    // The mouth, ruffled, and the cord.
+    g.fillStyle = "#7a5830";
+    g.fillRect(Math.round(x - 5), Math.round(y - 15), 9, 4);
+    g.fillStyle = "#4a3018";
+    g.fillRect(Math.round(x - 4), Math.round(y - 15), 1, 3);
+    g.fillRect(Math.round(x - 1), Math.round(y - 15), 1, 3);
+    g.fillRect(Math.round(x + 2), Math.round(y - 15), 1, 3);
+    g.fillStyle = "#d8c07a";
+    g.fillRect(Math.round(x - 4), Math.round(y - 11), 7, 1);
+    // A sign painted on the sack.
+    g.fillStyle = "#e8c860";
+    g.fillRect(Math.round(x - 3), Math.round(y - 6), 4, 1);
+    g.fillRect(Math.round(x - 3), Math.round(y - 3), 4, 1);
+    g.fillRect(Math.round(x - 3), Math.round(y - 5), 1, 2);
+    g.fillRect(Math.round(x), Math.round(y - 5), 1, 2);
+    // A coin peeping from the mouth.
+    coin(x - 1, y - 16, 0.8);
     if (glint) {
       g.fillStyle = "#fff";
-      g.fillRect(Math.round(x) + 2, Math.round(y) - 9, 1, 3);
-      g.fillRect(Math.round(x) + 1, Math.round(y) - 8, 3, 1);
+      g.fillRect(Math.round(x + 12), Math.round(y - 8), 1, 4);
+      g.fillRect(Math.round(x + 10.5), Math.round(y - 6.5), 4, 1);
     }
   }
 
@@ -882,20 +925,56 @@ export class MazeScene {
     }
     g.fillStyle = grad;
     g.fillRect(bx - R, by - R, R * 2, R * 2);
-    // Coins pressed into the ball, turning as it rolls.
+    // A gold coin with a bitcoin sign set in the ball, turning and gyrating as it rolls.
     if (kind === "money") {
-      g.strokeStyle = "rgba(120,80,10,0.8)";
-      g.lineWidth = 1;
-      for (let i = 0; i < 4; i++) {
-        const a = roll / 8 + i * 1.6;
-        g.beginPath();
-        g.ellipse(bx + Math.cos(a) * 3, by + Math.sin(a * 0.7) * 3, 3.5, 2, a, 0, Math.PI * 2);
-        g.stroke();
-      }
+      const spin = Math.cos(roll / 7);
+      const tilt = Math.sin(roll / 11) * 0.35;
+      g.save();
+      g.translate(bx, by + 0.5);
+      g.rotate(tilt);
+      g.scale(Math.max(0.18, Math.abs(spin)), 1);
+      const back = spin < 0;
       g.fillStyle = "#6a4a08";
-      g.font = "bold 8px sans-serif";
-      g.textAlign = "center";
-      g.fillText("$", bx + Math.cos(roll / 8) * 2, by + 3);
+      g.beginPath();
+      g.arc(0, 0, R * 0.74, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = back ? "#d8a028" : "#f6cc48";
+      g.beginPath();
+      g.arc(0, 0, R * 0.66, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = "#a87818";
+      g.lineWidth = 0.8;
+      g.beginPath();
+      g.arc(0, 0, R * 0.54, 0, Math.PI * 2);
+      g.stroke();
+      // the sign: a B with two strokes through it, top and bottom
+      const s2 = R / 9;
+      g.strokeStyle = "#6a4a08";
+      g.lineWidth = Math.max(1, 1.5 * s2);
+      g.lineJoin = "round";
+      if (back) g.scale(-1, 1);
+      g.beginPath();
+      g.moveTo(-2.4 * s2, -4 * s2);
+      g.lineTo(-2.4 * s2, 4 * s2);
+      g.moveTo(-2.4 * s2, -4 * s2);
+      g.lineTo(1.4 * s2, -4 * s2);
+      g.quadraticCurveTo(4 * s2, -3.8 * s2, 3.6 * s2, -1.8 * s2);
+      g.quadraticCurveTo(3.2 * s2, -0.2 * s2, 1.2 * s2, -0.2 * s2);
+      g.lineTo(-2.4 * s2, -0.2 * s2);
+      g.moveTo(1.2 * s2, -0.2 * s2);
+      g.quadraticCurveTo(4.6 * s2, 0, 4.2 * s2, 2.2 * s2);
+      g.quadraticCurveTo(3.8 * s2, 4 * s2, 1.2 * s2, 4 * s2);
+      g.lineTo(-2.4 * s2, 4 * s2);
+      g.moveTo(-0.6 * s2, -5.8 * s2);
+      g.lineTo(-0.6 * s2, -4 * s2);
+      g.moveTo(1.4 * s2, -5.8 * s2);
+      g.lineTo(1.4 * s2, -4 * s2);
+      g.moveTo(-0.6 * s2, 4 * s2);
+      g.lineTo(-0.6 * s2, 5.8 * s2);
+      g.moveTo(1.4 * s2, 4 * s2);
+      g.lineTo(1.4 * s2, 5.8 * s2);
+      g.stroke();
+      g.restore();
     }
     g.restore();
     g.strokeStyle = "rgba(0,0,0,0.5)";

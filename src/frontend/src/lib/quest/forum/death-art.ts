@@ -1,5 +1,5 @@
 /** The death scenes: a short pixel scene for every way the hero can die, 192 x 108 pixels, about six seconds each. */
-import { LOOKS, hash } from "./art";
+import { LOOKS, drawPerson, hash } from "./art";
 import { heroIsFemale } from "../hero-gender";
 
 /** The scene is drawn on a 192 x 108 grid, on a canvas twice that size, so the edges are finer. */
@@ -517,12 +517,12 @@ function drawSpikeWall(g: G, t: number) {
   px(g, "#3b3627", 0, 70, LW, 3);
   px(g, "#7a7258", 0, 73, LW, 1);
   const spike = (x: number, lit: boolean) => {
-    for (let y = 0; y < 14; y++) px(g, lit ? "#e0e4ec" : "#aeb2bc", x - Math.floor((14 - y) / 5), 56 + y, 1 + Math.floor((14 - y) / 2.5), 1);
+    for (let y = 0; y < 14; y++) px(g, lit ? "#e0e4ec" : "#aeb2bc", x - Math.floor(y / 5), 56 + y, 1 + Math.floor(y / 2.5), 1);
     px(g, "#6a6e78", x + 1, 58, 1, 12);
   };
   for (let x = 5; x < LW; x += 10) spike(x, false);
   // Three spikes come up through the body.
-  if (t > 0.95) for (const x of [65, 75, 85]) for (let y = 0; y < 7; y++) px(g, "#d4d8e0", x - Math.floor((7 - y) / 4), 56 + y - 4, 1 + Math.floor((7 - y) / 3), 1);
+  if (t > 0.95) for (const x of [65, 75, 85]) for (let y = 0; y < 7; y++) px(g, "#d4d8e0", x - Math.floor(y / 4), 56 + y - 4, 1 + Math.floor(y / 3), 1);
   // A few leaves drift down.
   for (let i = 0; i < 4; i++) {
     const k = (t * 0.25 + i * 0.27) % 1;
@@ -538,13 +538,95 @@ function drawSpikeWall(g: G, t: number) {
   }
 }
 
+/**
+ * The hero steps on the leaves and they give way: a cross-section of the pit, with the hero falling through the cover
+ * onto the iron spikes at the bottom. In the Money maze the pit is full of gold coins; each maze's pit holds its own treasure.
+ */
+function drawPit(g: G, t: number) {
+  // Dusk sky above, the ground cut away below.
+  px(g, "#3a2a3e", 0, 0, LW, 14);
+  px(g, "#7a4a4a", 0, 10, LW, 6);
+  px(g, "#2a2218", 0, 16, LW, LH - 16);
+  rocks(g, 17, 18, LH - 2, "#3a3024", "#5a4a36", 60);
+  // The pit: a shaft in the dirt.
+  px(g, "#0e0a08", 62, 16, 68, LH - 16);
+  for (let y = 16; y < LH; y += 3) {
+    px(g, "#4a3a28", 60 - (y % 6 === 0 ? 1 : 0), y, 2, 3);
+    px(g, "#4a3a28", 130 + (y % 6 === 0 ? 0 : 1), y, 2, 3);
+  }
+  // Gold coins in heaps all across the bottom, round the spikes.
+  const gold = (x: number, y: number, k: number) => {
+    px(g, "#8a6414", x, y + 1, 5, 2);
+    px(g, k % 2 ? "#f0c040" : "#ffd860", x, y, 5, 2);
+    px(g, "#fff0a0", x + 1, y, 2, 1);
+  };
+  for (let i = 0; i < 70; i++) {
+    const x = 64 + hash(i, 1, 90) * 60;
+    const heap = 1 - Math.abs(x - 96) / 40;
+    gold(Math.round(x), 90 + Math.floor(hash(i, 2, 90) * 12) - Math.round(Math.max(0, heap) * 4), i);
+  }
+  const glint = (i: number) => {
+    const k = (t * 1.4 + i * 0.31) % 1;
+    if (k < 0.12) {
+      const x = 68 + hash(i, 3, 90) * 54;
+      const y = 86 + hash(i, 4, 90) * 14;
+      px(g, "#fff", x, y - 1, 1, 3);
+      px(g, "#fff", x - 1, y, 3, 1);
+    }
+  };
+  for (let i = 0; i < 9; i++) glint(i);
+  // The hero falls through the cover and lands across the spikes.
+  const fall = seg(t, 0.35, 1.5);
+  const landed = fall >= 1;
+  const hy = -14 + (72 - -14) * (fall * fall);
+  if (!landed) {
+    g.save();
+    g.translate(96, hy);
+    g.scale(1.6, 1.6);
+    drawPerson(g, LOOKS.hero, 0, 0, 1, 1, 0);
+    g.restore();
+  } else {
+    g.save();
+    g.translate(80, 86);
+    g.scale(2, 2);
+    drawBody(g, 0, 0, seg(t, 3.4, 4.6));
+    g.restore();
+  }
+  // The iron spikes, points up, standing among the coins.
+  for (let x = 66; x < 128; x += 8) for (let y = 0; y < 14; y++) px(g, "#c4c8d2", x - Math.floor(y / 5), 82 + y, 1 + Math.floor(y / 2.5), 1);
+  // The leaf cover, torn through where the hero fell, drifting down after him.
+  const cover = (x: number, y: number, k: number) => px(g, ["#a06a2a", "#7a8a3a", "#8c5a24", "#b08a30"][k % 4], x, y, 4, 2);
+  if (t < 0.4) for (let x = 62; x < 130; x += 3) cover(x, 14 + (x % 2), x);
+  else {
+    for (let x = 62; x < 82; x += 3) cover(x, 14 + (x % 2), x);
+    for (let x = 112; x < 130; x += 3) cover(x, 14 + (x % 2), x);
+    for (let i = 0; i < 14; i++) {
+      const k = Math.min(1, Math.max(0, (t - 0.4 - i * 0.05) / 2.2));
+      if (k < 1) cover(Math.round(84 + hash(i, 5, 91) * 28 + Math.sin(t * 3 + i) * 4), Math.round(14 + k * 70), i);
+    }
+  }
+  // The spirit leaves the pit.
+  const spirit = seg(t, 3.4, 5.2);
+  big(g, 96 + Math.sin(t * 2) * 3, 74 - spirit * 60, () => drawSpirit(g, 0, 0, spirit * (1 - seg(t, 5, 6))));
+  const dark = Math.max(1 - seg(t, 0, 0.5), seg(t, 5, DEATH_TIME));
+  if (dark > 0) {
+    g.globalAlpha = dark;
+    px(g, "#000", 0, 0, LW, LH);
+    g.globalAlpha = 1;
+  }
+}
+
 function drawScene(g: G, kind0: DeathKind, t: number) {
+  if (kind0 === "pit") {
+    drawPit(g, t);
+    return;
+  }
   if (kind0 === "spikes") {
     drawSpikeWall(g, t);
     return;
   }
   // The maze deaths are played out in the dark, like the canyon floor.
-  const kind: DeathKind = kind0 === "pit" || kind0 === "ball" ? "floor" : kind0;
+  const kind: DeathKind = kind0 === "ball" ? "floor" : kind0;
   if (kind === "freddyBox") {
     drawFreddyBox(g, t);
     return;
