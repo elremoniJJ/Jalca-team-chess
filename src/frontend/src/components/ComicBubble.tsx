@@ -218,12 +218,15 @@ export function ComicChoices({
   hero,
   avoid = [],
   options,
+  extra,
   name = "You",
   ocid,
 }: {
   hero: PicBox;
   avoid?: PicBox[];
   options: { label: string; onPick: () => void; ocid?: string }[];
+  /** More to show under the buttons (a field to type into, say). */
+  extra?: ReactNode;
   name?: string;
   ocid?: string;
 }) {
@@ -234,6 +237,7 @@ export function ComicChoices({
           {o.label}
         </button>
       ))}
+      {extra}
     </ComicBubble>
   );
 }

@@ -4,6 +4,8 @@ export interface LimboResult {
   restart: boolean;
   /** The player keeps what was carried (the bag and the distraction). */
   keep: boolean;
+  /** The cheat: the player keeps everything and starts the map where he died again, not the ghost town. */
+  revive?: boolean;
 }
 
 let last: LimboResult = { restart: false, keep: false };

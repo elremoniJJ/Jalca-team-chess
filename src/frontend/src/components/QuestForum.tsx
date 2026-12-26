@@ -72,6 +72,9 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   // Where the road begins: the town's end of it, or (when the Waifu brings the hero) at the signpost.
   const [roadAt, setRoadAt] = useState<"east" | "cross">("east");
   const [roadKey, setRoadKey] = useState(0);
+  // The "idontdie" cheat starts the same map again: these keys make its screen begin anew.
+  const [mazeKey, setMazeKey] = useState(0);
+  const [hillsKey, setHillsKey] = useState(0);
   // The beach east of the town (another map), the note when the east road is tried without a reason, and a broken dual-cycle.
   const [beach, setBeach] = useState(false);
   // The Bear Hills north of the town, the note when the north road is tried without a reason, and the wake-up note after a bear.
@@ -1027,7 +1030,15 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
           tod={tod}
           hasRope={items.includes("rope")}
           hasChair={items.includes("chair")}
-          onDied={onDied}
+          onDied={() => {
+            if (lastLimbo().revive) {
+              setRoadAt("east");
+              setRoadKey((k) => k + 1);
+              setHelperNote("The bus brings you back to where the road begins. You kept everything.");
+              return;
+            }
+            onDied?.();
+          }}
           spikesLeft={spikesLeft(owned)}
           onSpikes={(left) => {
             const p = spikesUsedPerk(ownedRef.current, SPIKES_MAX - left);
@@ -1105,7 +1116,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       )}
       {mazeIdx !== null && (
         <QuestMaze
-          key={mazeIdx}
+          key={`${mazeIdx}-${mazeKey}`}
           maze={MAZE_ORDER[mazeIdx]}
           entered={mazeIdx > 0}
           carrying={carried(owned)}
@@ -1124,6 +1135,11 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
             }
           }}
           onDied={() => {
+            if (lastLimbo().revive) {
+              setMazeKey((k) => k + 1);
+              setHelperNote("The bus brings you back to the start of the maze. You kept everything.");
+              return;
+            }
             // Everything carried is lost: the bag's contents and any distraction. The spells and the empty bag stay.
             setMazeIdx(null);
             setJunction(null);
@@ -1163,6 +1179,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       )}
       {hills && (
         <BearHills
+          key={hillsKey}
           tod={tod}
           owned={owned}
           onStep={(id, n) => record([questPerk(id, n)])}
@@ -1176,6 +1193,11 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
             setJunction("hills");
           }}
           onDied={() => {
+            if (lastLimbo().revive) {
+              setHillsKey((k) => k + 1);
+              setHelperNote("The bus brings you back to the start of the Bear Hills. You kept everything.");
+              return;
+            }
             setJunction(null);
             const sc = sceneRef.current;
             if (sc) {

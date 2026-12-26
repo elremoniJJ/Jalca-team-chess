@@ -270,6 +270,18 @@ export function Limbo({ onDone }: LimboProps) {
       setStep("follow");
     }
   };
+  const [typed, setTyped] = useState("");
+  /** The fifth answer, a field to type into. One phrase is a secret: the bus takes the player back to the start of the map where he died. */
+  const answerTyped = () => {
+    const v = typed.toLowerCase().replace(/\s+/g, "");
+    setTyped("");
+    if (v === "idontdie") {
+      decide({ restart: false, keep: true, revive: true }, "Oh my, as it should be!");
+    } else {
+      setLine("Sure, ... Do you think you take things with you?");
+      setStep("follow");
+    }
+  };
   const decide = (r: LimboResult, said: string) => {
     result.current = r;
     setLine(said);
@@ -314,6 +326,31 @@ export function Limbo({ onDone }: LimboProps) {
                 { label: "It's personal.", onPick: () => answerQ(3), ocid: "quest.limbo.personal" },
                 { label: "I don't know.", onPick: () => answerQ(4), ocid: "quest.limbo.dontknow" },
               ]}
+              extra={
+                <form
+                  className="mt-1 flex gap-1"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (typed.trim()) answerTyped();
+                  }}
+                >
+                  <input
+                    value={typed}
+                    maxLength={10}
+                    onChange={(e) => setTyped(e.target.value)}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    aria-label="Say something else"
+                    placeholder="Something else..."
+                    data-ocid="quest.limbo.type"
+                    className="min-w-0 flex-1 rounded-lg border-2 border-sky-900 bg-white px-2 py-1 text-sm text-stone-900"
+                  />
+                  <button type="submit" className="comic-choice" data-ocid="quest.limbo.type_say">
+                    Say
+                  </button>
+                </form>
+              }
             />
           )}
           {step === "sure" && ready && (
