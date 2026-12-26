@@ -13,7 +13,7 @@ export const DEATH_SKIP_AFTER = 1.5;
 
 /** "freddyBox" is not a death: Freddy Longarms lifts the hero and drops him in the box, where he can still save himself. */
 /** "terror" is not a death either: with no courage, the snakes close in and he bolts across the plain. */
-export type DeathKind = "wall" | "floor" | "snake" | "freddyBox" | "terror" | "bears";
+export type DeathKind = "wall" | "floor" | "snake" | "freddyBox" | "terror" | "bears" | "pit" | "ball";
 
 /** How long a scene lasts, in seconds. */
 export const sceneTime = (k: DeathKind) => (k === "terror" ? 3 : DEATH_TIME);
@@ -24,6 +24,8 @@ export const DEATH_CAPTION: Record<DeathKind, { title: string; text: string }> =
   snake: { title: "On the Snake Plain", text: "The flying snakes close in from every side. Then you rise, and the ghost town takes you in." },
   bears: { title: "In the Bear Hills", text: "The bears gather round, sniff you over and lumber away. Then you rise, and the ghost town takes you in." },
   terror: { title: "Without courage", text: "The flying snakes circle, you freeze, and then you run." },
+  pit: { title: "In the maze", text: "The leaves gave way and the spikes did the rest. Then you rise, and the ghost town takes you in." },
+  ball: { title: "In the maze", text: "The ball rolls over you, and everything you carried is gone. Then you rise, and the ghost town takes you in." },
   freddyBox: { title: "Freddy Longarms", text: "His arms lift you off the ground and carry you to the box. He drops you in next to Cow and Spoon, and the lid slams shut." },
 };
 
@@ -482,7 +484,9 @@ function bgHills(g: G, t: number) {
   void t;
 }
 
-function drawScene(g: G, kind: DeathKind, t: number) {
+function drawScene(g: G, kind0: DeathKind, t: number) {
+  // The maze deaths are played out in the dark, like the canyon floor.
+  const kind: DeathKind = kind0 === "pit" || kind0 === "ball" ? "floor" : kind0;
   if (kind === "freddyBox") {
     drawFreddyBox(g, t);
     return;

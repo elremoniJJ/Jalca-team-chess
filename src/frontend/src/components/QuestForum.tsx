@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readLocalProgress, recordQuestProgress } from "../lib/quest/account-progress";
 import { HostContext, type PicBox } from "./CanyonFrame";
+import { QuestMaze } from "./QuestMaze";
+import { carried, goneMarker, pickupPerk } from "../lib/quest/distractions";
 import { ForumBubble, PlayerSayContext } from "./ForumBubble";
 import { ForumDuel } from "./ForumDuel";
 import { TIMES_OF_DAY, TIME_LABEL, type TimeOfDay, timeOfDayAt } from "../lib/quest/forum/scene";
@@ -73,8 +75,10 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const [junction, setJunction] = useState<null | "town" | "hills" | "armillaria">(null);
   const [wakeNote, setWakeNote] = useState(false);
   const [helperNote, setHelperNote] = useState("");
+  // In one of the mazes beyond the junction.
+  const [maze, setMaze] = useState(false);
   const roadRef = useRef(false);
-  roadRef.current = road || beach || hills || junction !== null;
+  roadRef.current = road || beach || hills || maze || junction !== null;
   const [laneNote, setLaneNote] = useState(false);
   const [eastNote, setEastNote] = useState(false);
   const [bikeNote, setBikeNote] = useState(false);
@@ -966,7 +970,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
           from={junction}
           onStep={(id, n) => record([questPerk(id, n)])}
           hillsOpen={errandStep(owned, "utregg") < 3}
-          mazesReady={false}
+          mazesReady
           onTown={() => {
             const sc = sceneRef.current;
             if (sc) {
@@ -979,7 +983,37 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
             setJunction(null);
           }}
           onHills={() => setHills(true)}
-          onArmillaria={() => setJunction(null)}
+          onArmillaria={() => {
+            setJunction(null);
+            setMaze(true);
+          }}
+        />
+      )}
+      {maze && (
+        <QuestMaze
+          maze="money"
+          onPickup={() => record([pickupPerk(ownedRef.current, "money")])}
+          onCleared={() => {
+            setMaze(false);
+            setJunction("armillaria");
+          }}
+          onDied={() => {
+            // Everything carried is lost: the bag's contents and any distraction. The spells and the empty bag stay.
+            const cur = ownedRef.current;
+            loseItems(bagItems(cur));
+            if (carried(cur)) record([goneMarker(cur)]);
+            setMaze(false);
+            setJunction(null);
+            const sc = sceneRef.current;
+            if (sc) {
+              sc.hx = SPAWN.c + 0.5;
+              sc.hy = SPAWN.r + 0.5;
+              sc.path = [];
+              sc.free = false;
+              sc.snapCamera();
+            }
+            setHelperNote("You wake in the ghost town. Everything you carried is gone. Only your spells and your empty bag are left.");
+          }}
         />
       )}
       {hills && (
