@@ -5,7 +5,7 @@
  * have spikes on top, so the landing must be on the floor). A ball rolls about, slower than the hero and not
  * homing; if it rolls over the hero, everything carried is lost. Each maze has one distraction lying in it.
  */
-import { LOOKS, drawPerson, hash } from "./art";
+import { LOOKS, drawPerson, hash, vnoise } from "./art";
 
 export const CS = 32;
 /** Wall thickness: much thinner than the corridors (CS - WT wide). */
@@ -57,6 +57,8 @@ export interface MazeHud {
   holding: boolean;
   /** The ball is close (a warning rumble). */
   near: boolean;
+  /** The hero walked back out through the entrance (it is open until the money is picked up). */
+  left: boolean;
 }
 
 function rng(seed: number) {
@@ -101,6 +103,10 @@ export class MazeScene {
   dead: "" | "pit" | "ball" = "";
   deadT = 0;
   cleared = false;
+  /** The way back to the junction is open until the money is picked up; then a great money ball plugs it. */
+  entranceOpen = true;
+  left = false;
+  private plugT = -1;
   money: { x: number; y: number } | null = null;
   holding = false;
   justPicked = false;
@@ -134,8 +140,9 @@ export class MazeScene {
     const er = Math.floor(r() * CH);
     this.startCell = [0, sr];
     this.exitCell = [CW - 1, er];
-    // The way out is open on the right. The way back, on the left, has caved in: it never opens.
+    // The way out is open on the right; the way back, on the left, stays open until the money is picked up.
     this.wallV[er * (CW + 1) + CW] = 0;
+    this.wallV[sr * (CW + 1)] = 0;
     this.makePits();
     this.makeTrampolines(r);
     this.placeMoney(r);
@@ -146,7 +153,7 @@ export class MazeScene {
     this.hy = sy;
     this.cam.x = this.clampX(this.hx - VIEW_W / 2);
     this.cam.y = this.clampY(this.hy - VIEW_H / 2);
-    this.setBanner("The way back has caved in. Use the d-pad to find the way out.");
+    this.setBanner("Use the d-pad to find the way out. The way back stays open until you pick something up.");
   }
 
   private centre(cx: number, cy: number): [number, number] {
@@ -309,7 +316,7 @@ export class MazeScene {
 
   hud(): MazeHud {
     const near = Math.hypot(this.ball.x - this.hx, this.ball.y - this.hy) < 90;
-    return { banner: this.bannerT > 0 ? this.banner : "", aim: this.aim, dead: this.dead, cleared: this.cleared, holding: this.holding, near };
+    return { banner: this.bannerT > 0 ? this.banner : "", aim: this.aim, dead: this.dead, cleared: this.cleared, holding: this.holding, near, left: this.left };
   }
 
   private hits(x: number, y: number, rad: number): boolean {
@@ -325,7 +332,9 @@ export class MazeScene {
 
   /** Whether the feet at this spot are in a wall (the hero cannot stand there). Past the right edge is open ground. */
   private solid(x: number, y: number): boolean {
-    if (x - HERO_R < PAD - WT / 2) return true;
+    const sy = PAD + this.startCell[1] * CS;
+    const inDoor = this.entranceOpen && y > sy + 3 && y < sy + CS + 3;
+    if (x - HERO_R < PAD - WT / 2 - (inDoor ? 40 : 0)) return true;
     if (y < PAD || y > this.worldH) return true;
     return this.hits(x, y, HERO_R);
   }
@@ -397,12 +406,18 @@ export class MazeScene {
       this.holding = true;
       this.justPicked = true;
       this.money = null;
-      this.setBanner("200 Yoxa coins! The ball seems to roll faster now.");
+      this.plug();
+      this.setBanner("200 Yoxa coins! The ball rolls faster now, and a great ball of money has rolled into the entrance behind you. There is no way back.");
     }
 
     this.rollBall(dt);
     if (!this.jump && Math.hypot(this.ball.x - this.hx, this.ball.y - this.hy) < 12) this.die("ball");
 
+    if (this.plugT >= 0 && this.plugT < 1.4) this.plugT += dt;
+    if (this.hx < PAD - WT / 2 - 14) {
+      this.left = true;
+      return;
+    }
     if (this.hx > this.worldW - PAD + 6) {
       this.cleared = true;
       return;
@@ -445,6 +460,17 @@ export class MazeScene {
         this.setBanner("A trampoline! Tap where you want to land. The walls have spikes on top: keep off them.");
       }
     } else this.onTramp = false;
+  }
+
+  /** A great ball of money plugs the entrance: the way back is shut. */
+  private plug() {
+    if (!this.entranceOpen) return;
+    this.entranceOpen = false;
+    this.wallV[this.startCell[1] * (this.CW + 1)] = 1;
+    this.buildRects();
+    this.plugT = 0;
+    this.floorLayer = null;
+    this.wallLayer = null;
   }
 
   /** The ball rolls along the corridors from cell to cell, turning at random, never back unless it must. */
@@ -492,30 +518,109 @@ export class MazeScene {
     const g = fl.getContext("2d") as CanvasRenderingContext2D;
     const w = wl.getContext("2d") as CanvasRenderingContext2D;
     g.imageSmoothingEnabled = false;
-    // Speckled dirt, with patches of moss and worn tracks, everywhere.
+    // The ground: layered noise for broad patches, fine grain on top, then pebbles, twigs, tufts and a lot of leaf litter.
     for (let y = 0; y < H; y += 2) {
       for (let x = 0; x < W; x += 2) {
-        const n = hash(Math.floor(x / 14), Math.floor(y / 14), 3) * 0.5 + hash(x, y, 7) * 0.5;
+        const n = vnoise(x / 46, y / 46, 3) * 0.45 + vnoise(x / 13, y / 13, 8) * 0.3 + hash(x, y, 7) * 0.25;
         g.fillStyle = th.dirt[Math.min(th.dirt.length - 1, Math.floor(n * th.dirt.length))];
         g.fillRect(x, y, 2, 2);
       }
     }
-    const leaf = (x: number, y: number, k: number) => {
-      g.fillStyle = th.leaf[Math.floor(hash(x, y, k) * th.leaf.length)];
-      const s = hash(x, y, k + 1) < 0.5 ? 3 : 2;
-      g.fillRect(Math.round(x), Math.round(y), s + 1, s);
-      g.fillStyle = "rgba(0,0,0,0.25)";
-      g.fillRect(Math.round(x) + 1, Math.round(y) + s, s, 1);
+    // Darker, damp patches and lighter dry ones.
+    for (let i = 0; i < 90; i++) {
+      const x = hash(i, 1, 51) * W;
+      const y = hash(i, 2, 51) * H;
+      const r = 8 + hash(i, 3, 51) * 22;
+      g.fillStyle = i % 3 === 0 ? "rgba(255,240,200,0.045)" : "rgba(10,6,2,0.09)";
+      g.beginPath();
+      g.ellipse(x, y, r, r * 0.6, hash(i, 4, 51) * 3, 0, Math.PI * 2);
+      g.fill();
+    }
+    // Pebbles, each with a little shadow and a lit edge.
+    for (let i = 0; i < 700; i++) {
+      const x = hash(i, 5, 52) * W;
+      const y = hash(i, 6, 52) * H;
+      const rr = 1 + hash(i, 7, 52) * 1.8;
+      g.fillStyle = "rgba(0,0,0,0.28)";
+      g.beginPath();
+      g.ellipse(x + 0.8, y + 1, rr + 0.4, rr * 0.7, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = hash(i, 8, 52) < 0.5 ? "#8a8272" : "#6c6658";
+      g.beginPath();
+      g.ellipse(x, y, rr, rr * 0.75, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = "rgba(255,255,255,0.25)";
+      g.fillRect(Math.round(x - rr * 0.4), Math.round(y - rr * 0.5), 1, 1);
+    }
+    // Twigs and cracks in the dirt.
+    g.lineWidth = 1;
+    for (let i = 0; i < 260; i++) {
+      const x = hash(i, 9, 53) * W;
+      const y = hash(i, 10, 53) * H;
+      const len = 3 + hash(i, 11, 53) * 7;
+      const a2 = hash(i, 12, 53) * Math.PI;
+      g.strokeStyle = i % 4 === 0 ? "rgba(20,12,4,0.45)" : "rgba(70,48,24,0.8)";
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + Math.cos(a2) * len, y + Math.sin(a2) * len);
+      if (i % 3 === 0) g.lineTo(x + Math.cos(a2) * len + 2, y + Math.sin(a2) * len - 2);
+      g.stroke();
+    }
+    // Tufts of dry grass and moss here and there.
+    for (let i = 0; i < 230; i++) {
+      const x = hash(i, 13, 54) * W;
+      const y = hash(i, 14, 54) * H;
+      for (let k = 0; k < 4; k++) {
+        g.fillStyle = k % 2 ? "#6e7a3a" : "#8a8a48";
+        g.fillRect(Math.round(x + k - 2), Math.round(y - 2 - (k % 2) - hash(i, k, 55) * 2), 1, 3 + (k % 2));
+      }
+    }
+    // One leaf: a small pointed oval with a vein, turned any way, in an autumn colour.
+    const leaf = (x: number, y: number, k: number, sz = 1) => {
+      const ang = hash(x, y, k) * Math.PI * 2;
+      const col = th.leaf[Math.floor(hash(x, y, k + 3) * th.leaf.length)];
+      const len = (3.2 + hash(x, y, k + 5) * 2.2) * sz;
+      g.save();
+      g.translate(x, y);
+      g.rotate(ang);
+      g.fillStyle = "rgba(0,0,0,0.28)";
+      g.beginPath();
+      g.ellipse(0.8, 1.1, len, len * 0.46, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = col;
+      g.beginPath();
+      g.moveTo(-len, 0);
+      g.quadraticCurveTo(0, -len * 0.62, len, 0);
+      g.quadraticCurveTo(0, len * 0.62, -len, 0);
+      g.fill();
+      g.strokeStyle = "rgba(40,24,6,0.55)";
+      g.beginPath();
+      g.moveTo(-len, 0);
+      g.lineTo(len * 0.8, 0);
+      g.stroke();
+      g.restore();
     };
+    // A drift of leaves: heaped thick in the middle and thinning out at the edges. A pit is covered with one.
+    const drift = (x: number, y: number, r: number, n: number, seed: number) => {
+      for (let i = 0; i < n; i++) {
+        const a2 = hash(seed, i, 61) * Math.PI * 2;
+        const d = Math.sqrt(hash(seed, i, 62)) * r;
+        leaf(x + Math.cos(a2) * d, y + Math.sin(a2) * d * 0.85, seed * 7 + i);
+      }
+    };
+    // Loose leaves everywhere, more of them along the walls where they pile up.
+    for (let i = 0; i < Math.floor((W * H) / 220); i++) leaf(hash(i, 15, 56) * W, hash(i, 16, 56) * H, i);
     for (let cy = 0; cy < this.CH; cy++) {
       for (let cx = 0; cx < this.CW; cx++) {
+        const k = cy * this.CW + cx;
         const x0 = PAD + cx * CS;
         const y0 = PAD + cy * CS;
-        const k = cy * this.CW + cx;
-        // Leaves lie everywhere; over a pit they lie just a little thicker in the middle, where it is covered.
-        for (let i = 0; i < 6; i++) leaf(x0 + 2 + hash(cx, cy, 20 + i) * (CS - 7), y0 + 2 + hash(cx, cy, 40 + i) * (CS - 7), i);
         if (this.pit[k]) {
-          for (let i = 0; i < 3; i++) leaf(x0 + CS / 2 - 8 + hash(cx, cy, 60 + i) * 14, y0 + CS / 2 - 6 + hash(cx, cy, 70 + i) * 12, i + 6);
+          // The pit is covered with a drift just like any other. Nothing else shows.
+          drift(x0 + CS / 2 + (hash(cx, cy, 71) - 0.5) * 4, y0 + CS / 2 + 4 + (hash(cx, cy, 72) - 0.5) * 4, 13, 34, k);
+        } else if (hash(cx, cy, 73) < 0.42) {
+          // Plenty of ordinary drifts, of the same size, in the middle of corridors too.
+          drift(x0 + CS / 2 + (hash(cx, cy, 74) - 0.5) * 12, y0 + CS / 2 + 4 + (hash(cx, cy, 75) - 0.5) * 8, 10 + hash(cx, cy, 76) * 5, 24 + Math.floor(hash(cx, cy, 77) * 12), k + 900);
         }
         if (this.tramp[k]) this.drawTramp(g, x0 + CS / 2, y0 + CS / 2 + 4);
       }
@@ -654,7 +759,14 @@ export class MazeScene {
         g.restore();
       },
     });
-    ents.push({ y: this.ball.y, draw: () => this.drawBall(g) });
+    ents.push({ y: this.ball.y, draw: () => this.drawBall(g, undefined) });
+    if (this.plugT >= 0) {
+      // The great ball rolls in from the left and settles in the entrance.
+      const k = Math.min(1, this.plugT / 1.2);
+      const py = PAD + this.startCell[1] * CS + CS / 2 + 4;
+      const px = -30 + (PAD + 2 + 30) * (1 - (1 - k) * (1 - k));
+      ents.push({ y: py + 4, draw: () => this.drawBall(g, { x: px, y: py + 8, roll: px * 1.2, R: 13 }) });
+    }
     ents.sort((a, b) => a.y - b.y);
     // The walls in strips from the top down; whoever stands further down is drawn after the strips above, so he is in front.
     const STRIP = 6;
@@ -707,9 +819,9 @@ export class MazeScene {
     }
   }
 
-  private drawBall(g: CanvasRenderingContext2D) {
-    const { x, y, roll } = this.ball;
-    const R = 9;
+  private drawBall(g: CanvasRenderingContext2D, at?: { x: number; y: number; roll: number; R: number }) {
+    const { x, y, roll } = at ?? this.ball;
+    const R = at?.R ?? 9;
     const bx = x;
     const by = y - R + 2;
     g.fillStyle = "rgba(0,0,0,0.35)";

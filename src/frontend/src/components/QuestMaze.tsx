@@ -8,6 +8,8 @@ interface QuestMazeProps {
   maze: MazeId;
   /** The distraction has just been picked up (it is the player's to carry now). */
   onPickup: () => void;
+  /** The hero walked back out through the entrance, which stays open until the money is picked up. */
+  onLeave: () => void;
   /** The way out was reached. */
   onCleared: () => void;
   /** The hero died (a pit, spikes or the ball): the parent takes everything carried and wakes the hero in the ghost town. */
@@ -22,11 +24,12 @@ const ARROWS = [
 ] as const;
 
 /** A maze: walk with the d-pad (which can be dragged to wherever it suits); tap only to choose where to land off a trampoline. Landscape only. */
-export function QuestMaze({ maze, onPickup, onCleared, onDied }: QuestMazeProps) {
+export function QuestMaze({ maze, onPickup, onLeave, onCleared, onDied }: QuestMazeProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const sceneRef = useRef<MazeScene | null>(null);
-  const cbs = useRef({ onPickup });
-  cbs.current = { onPickup };
+  const cbs = useRef({ onPickup, onLeave });
+  cbs.current = { onPickup, onLeave };
+  const leftRef = useRef(false);
   const [hud, setHud] = useState<MazeHud | null>(null);
   const [portrait, setPortrait] = useState(() => typeof window !== "undefined" && window.innerHeight > window.innerWidth);
   const portraitRef = useRef(portrait);
@@ -56,6 +59,11 @@ export function QuestMaze({ maze, onPickup, onCleared, onDied }: QuestMazeProps)
       scene.paused = portraitRef.current;
       scene.update(dt);
       scene.draw(g);
+      if (scene.left && !leftRef.current) {
+        leftRef.current = true;
+        cbs.current.onLeave();
+        return;
+      }
       if (scene.justPicked) {
         scene.justPicked = false;
         cbs.current.onPickup();
@@ -64,7 +72,7 @@ export function QuestMaze({ maze, onPickup, onCleared, onDied }: QuestMazeProps)
       if (acc > 0.1) {
         acc = 0;
         const next = scene.hud();
-        setHud((h) => (h && h.banner === next.banner && h.aim === next.aim && h.dead === next.dead && h.cleared === next.cleared && h.holding === next.holding && h.near === next.near ? h : next));
+        setHud((h) => (h && h.banner === next.banner && h.aim === next.aim && h.dead === next.dead && h.cleared === next.cleared && h.holding === next.holding && h.near === next.near && h.left === next.left ? h : next));
       }
       raf = requestAnimationFrame(loop);
     };

@@ -993,6 +993,10 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
         <QuestMaze
           maze="money"
           onPickup={() => record([pickupPerk(ownedRef.current, "money")])}
+          onLeave={() => {
+            setMaze(false);
+            setJunction("armillaria");
+          }}
           onCleared={() => {
             setMaze(false);
             setJunction("armillaria");
