@@ -168,7 +168,7 @@ export function QuestJunction({ tod, owned, from, onStep, onTown, onHills, onArm
         height={JH}
         onPointerDown={onTap}
         data-ocid="quest.junction.canvas"
-        className="block h-auto w-full touch-none"
+        className="block h-auto w-full touch-pan-y"
         style={{ aspectRatio: `${JW} / ${JH}` }}
         role="img"
         aria-label="The road north of the ghost town splits in two: one way up to the Bear Hills, one east towards the Armillaria, guarded by two gatekeepers."
