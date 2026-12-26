@@ -5,7 +5,7 @@ import { PowerCard, type PowerApi } from "./PowerCard";
 import { drawItem } from "../lib/quest/inventory-art";
 import { COURAGE_SECONDS as COURAGE_TIME, courageLeft } from "../lib/quest/forum/courage";
 
-export type BagScreen = "town" | "road" | "wall" | "floor" | "plain" | "beach" | "maze";
+export type BagScreen = "town" | "road" | "wall" | "floor" | "plain" | "beach" | "maze" | "armillaria";
 
 /** What a screen tells the bag about itself: where the hero stands, and what using a tool does there. */
 export interface BagHandlers {

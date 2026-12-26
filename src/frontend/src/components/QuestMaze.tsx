@@ -273,7 +273,7 @@ export function QuestMaze({ maze, entered, carrying, onPickup, onLeave, onCleare
             <p className="mt-1 text-sm">
               {MAZE_ORDER.indexOf(maze) < MAZE_ORDER.length - 1
                 ? `Beyond lies ${sceneNext(maze)}. The way back is shut behind you.`
-                : "You came through all five mazes. The Armillaria beyond is still being built. Come back after the next update."}
+                : "You came through all five mazes. The Armillaria lies just beyond."}
             </p>
             <button type="button" onClick={onCleared} data-ocid="quest.maze.continue" className="mt-3 rounded-xl border-2 border-stone-900 bg-amber-200 px-4 py-2 text-sm font-semibold">
               Continue

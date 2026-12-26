@@ -608,7 +608,7 @@ export interface Look {
   body: string;
   accent: string;
   legs: string;
-  extra?: "tophat" | "cap" | "hood" | "straw" | "beret" | "apron" | "glasses" | "hat" | "wifhat" | "cowhead" | "spoonhead" | "longhair" | "none";
+  extra?: "tophat" | "cap" | "hood" | "straw" | "beret" | "apron" | "glasses" | "hat" | "wifhat" | "warlock" | "cowhead" | "spoonhead" | "longhair" | "none";
   big?: boolean;
   hasRod?: boolean;
   hasBrush?: boolean;
@@ -631,6 +631,7 @@ export const LOOKS: Record<string, Look> = {
   jaxopaxo: { skin: "#e0b898", hair: "#3a2a22", body: "#e6e2d8", accent: "#e9a825", legs: "#4a4a52", extra: "beret", hasBrush: true },
   webtree: { skin: "#cfae94", hair: "#777", body: "#6a5f58", accent: "#8a8278", legs: "#2f2a26", extra: "glasses" },
   henrysuso: { skin: "#e0b898", hair: "#5a3a22", body: "#2e2a38", accent: "#e8e2d0", legs: "#26222e", extra: "wifhat" },
+  snassy: { skin: "#d8c4b0", hair: "#d6d6ee", body: "#4a2a6a", accent: "#2a1440", legs: "#1a1226", extra: "warlock" },
   oldlady: { skin: "#e6c4a8", hair: "#d8d8de", body: "#7a4a7e", accent: "#4a2a52", legs: "#3a2a3e", extra: "glasses" },
   cow: { skin: "#efe9dc", hair: "#2a2a2a", body: "#f4f0e6", accent: "#2a2a2a", legs: "#3a3a3a", extra: "cowhead" },
   spoon: { skin: "#cfd3d8", hair: "#8a8f96", body: "#b9bec6", accent: "#7a8088", legs: "#5a5f66", extra: "spoonhead" },
@@ -724,6 +725,11 @@ export function drawPersonRaw(g: Ctx, look: Look, x: number, y: number, face: nu
     case "tophat": px(2, -4, 6, 5, "#17121c"); px(1, 0, 8, 1, "#17121c"); px(2, -2, 6, 1, "#8a3a5a"); break;
     case "cap": px(2, 0, 6, 2, "#2a4a26"); px(face < 0 ? 0 : 6, 1, 4, 1, "#2a4a26"); break;
     case "hood": px(1, 0, 8, 6, "#3a3d42"); px(3, 2, 4, 3, look.skin); px(4, 3, 1, 1, "#1a1a1a"); px(6, 3, 1, 1, "#1a1a1a"); break;
+    case "warlock":
+      // A tall pointed purple hat with a pale band, and a long white beard.
+      px(4, -5, 2, 1, "#3a1f5a"); px(3, -4, 4, 1, "#3a1f5a"); px(3, -3, 4, 1, "#4a2a6a"); px(2, -2, 6, 1, "#4a2a6a"); px(1, -1, 8, 1, "#3a1f5a"); px(2, -1, 6, 1, "#e8d878");
+      px(2, 3, 1, 2, "#e4e4f0"); px(7, 3, 1, 2, "#e4e4f0"); px(3, 4, 4, 2, "#e4e4f0");
+      break;
     case "straw": px(0, 1, 10, 1, "#c8a85a"); px(2, -1, 6, 2, "#d9bb6a"); break;
     case "beret": px(1, 0, 8, 2, "#7a2a3a"); px(4, -1, 1, 1, "#7a2a3a"); break;
     case "apron": px(3, 7, 4, 6, "#4a3422"); break;

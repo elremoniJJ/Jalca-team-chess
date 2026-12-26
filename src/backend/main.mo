@@ -79,6 +79,8 @@ import FearTypes "types/fear";
 import FearApi "mixins/fear-api";
 import SpeedRunTypes "types/speed-run";
 import SpeedRunApi "mixins/speed-run-api";
+import ArmillariaTypes "types/armillaria";
+import ArmillariaApi "mixins/armillaria-api";
 
 actor {
   // Flatten the parallel 10-place Sunday-competition archive into one row per
@@ -290,6 +292,11 @@ actor {
   // level. NOT exposed through any OQL entity. Initialized by the migration
   // chain to empty.
   let speedRunStore : SpeedRunTypes.SpeedRunStore;
+
+  // Quest Armillaria board: short public posts from signed-in, named players.
+  // NOT exposed through any OQL entity. Initialized by the migration chain to an
+  // empty store.
+  let armillariaStore : ArmillariaTypes.ArmillariaStore;
 
   // Spell inventories: per Internet Identity principal, the spells the player
   // keeps in their account instead of as NFTs, plus where the player wants the
@@ -506,6 +513,7 @@ actor {
   include DiseaseApi(diseaseStore);
   include FearApi(fearStore);
   include SpeedRunApi(speedRunStore, rosterBindings);
+  include ArmillariaApi(armillariaStore, speedRunStore, rosterBindings);
 
   // Spell board state public API — exposes the active spell board state for
   // the current game (spell-use gate + blocked/explosive squares) so the

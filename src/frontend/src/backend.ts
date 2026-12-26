@@ -1012,6 +1012,9 @@ export interface backendInterface {
     removeMyQuestPerks(perks: Array<string>): Promise<QuestProgress>;
     getDiseasedPieces(): Promise<Array<DiseasedPiece>>;
     getMySpeedRunName(): Promise<[] | [string]>;
+    getArmillariaPosts(): Promise<Array<{ id: bigint; at: bigint; mine: boolean; name: string; text: string }>>;
+    postArmillaria(text: string): Promise<Record<string, unknown>>;
+    deleteArmillaria(id: bigint): Promise<boolean>;
     getSpeedBoard(): Promise<{ mine: Array<[string, bigint]>; levels: Array<[string, Array<{ ms: bigint; name: string }>]>; stages: Array<[bigint, Array<{ ms: bigint; name: string }>]> }>;
     startSpeedLevel(key: string): Promise<boolean>;
     setSpeedRunName(name: string): Promise<boolean>;
@@ -1439,6 +1442,42 @@ export class Backend implements backendInterface {
             }
         } else {
             return await this.actor.getMySpeedRunName();
+        }
+    }
+    async getArmillariaPosts(): Promise<Array<{ id: bigint; at: bigint; mine: boolean; name: string; text: string }>> {
+        if (this.processError) {
+            try {
+                return await this.actor.getArmillariaPosts() as any;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            return await this.actor.getArmillariaPosts() as any;
+        }
+    }
+    async postArmillaria(text: string): Promise<Record<string, unknown>> {
+        if (this.processError) {
+            try {
+                return await this.actor.postArmillaria(text) as any;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            return await this.actor.postArmillaria(text) as any;
+        }
+    }
+    async deleteArmillaria(id: bigint): Promise<boolean> {
+        if (this.processError) {
+            try {
+                return await this.actor.deleteArmillaria(id) as any;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            return await this.actor.deleteArmillaria(id) as any;
         }
     }
     async getSpeedBoard(): Promise<{ mine: Array<[string, bigint]>; levels: Array<[string, Array<{ ms: bigint; name: string }>]>; stages: Array<[bigint, Array<{ ms: bigint; name: string }>]> }> {

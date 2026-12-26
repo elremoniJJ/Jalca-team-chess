@@ -7,6 +7,7 @@ import { type LimboResult, lastLimbo, onLimbo } from "../lib/quest/limbo";
 import { HostContext, type PicBox } from "./CanyonFrame";
 import { MAZE_ORDER } from "../lib/quest/forum/maze";
 import { QuestMaze } from "./QuestMaze";
+import { QuestArmillaria } from "./QuestArmillaria";
 import { type DistractionId, carried, goneMarker, pickupPerk } from "../lib/quest/distractions";
 import { ForumBubble, PlayerSayContext } from "./ForumBubble";
 import { ForumDuel } from "./ForumDuel";
@@ -103,8 +104,10 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   // In one of the mazes beyond the junction.
   const [mazeIdx, setMazeIdx] = useState<number | null>(null);
   const maze = mazeIdx !== null;
+  // On the Armillaria itself, beyond the last maze.
+  const [armillaria, setArmillaria] = useState(false);
   const roadRef = useRef(false);
-  roadRef.current = road || beach || hills || maze || junction !== null;
+  roadRef.current = road || beach || hills || maze || armillaria || junction !== null;
   const [laneNote, setLaneNote] = useState(false);
   const [eastNote, setEastNote] = useState(false);
   const [bikeNote, setBikeNote] = useState(false);
@@ -605,10 +608,14 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
         },
         spin: () => (startSpin() ? null : "You must stand still a little longer first."),
         drop:
-          mazeIdx !== null
+          mazeIdx !== null || armillaria
             ? () => {
                 const cur = carriedPickup(ownedRef.current);
                 if (!cur) return null;
+                if (armillaria) {
+                  record([goneMarker(ownedRef.current)]);
+                  return "You put it down at the edge of the clearing. You carry nothing now, so you can read and write.";
+                }
                 mazeDropRef.current?.(cur.id);
                 record([goneMarker(ownedRef.current)]);
                 return "You put it down. You carry nothing now, and in the Armillaria you will be able to read and write. Walk onto it again if you change your mind.";
@@ -1113,7 +1120,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
             if (mazeIdx < MAZE_ORDER.length - 1) setMazeIdx(mazeIdx + 1);
             else {
               setMazeIdx(null);
-              setJunction("armillaria");
+              setArmillaria(true);
             }
           }}
           onDied={() => {
@@ -1129,6 +1136,28 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
               sc.snapCamera();
             }
             setHelperNote(lastLimbo().keep ? "You wake in the ghost town. You kept everything you carried." : "You wake in the ghost town. Everything you carried is gone. Only your spells and your empty bag are left.");
+          }}
+        />
+      )}
+      {armillaria && (
+        <QuestArmillaria
+          carrying={carried(owned)}
+          onArrived={() => {
+            if (errandStep(ownedRef.current, "webtree") < 3) record([questPerk("webtree", 3)]);
+          }}
+          onZipline={() => {
+            // The zipline home (a proper ride comes in a later update): the hero lands back in the ghost town, keeping everything.
+            setArmillaria(false);
+            setJunction(null);
+            const sc = sceneRef.current;
+            if (sc) {
+              sc.hx = SPAWN.c + 0.5;
+              sc.hy = SPAWN.r + 0.5;
+              sc.path = [];
+              sc.free = false;
+              sc.snapCamera();
+            }
+            setHelperNote("You ride the zipline home to the ghost town.");
           }}
         />
       )}
