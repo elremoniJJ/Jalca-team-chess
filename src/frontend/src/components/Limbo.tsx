@@ -1,3 +1,4 @@
+import { blockHeroFx } from "../lib/quest/forum/art";
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as RPointerEvent } from "react";
 import { BENCH_RECT, BUS_START_X, BUS_STOP_X, DOOR_WORLD, HERO_SEAT, LIMBO_H, LIMBO_W, P, SEAT, WALK, drawLimbo, unproject, type LimboFrame } from "../lib/quest/forum/limbo-art";
@@ -49,6 +50,8 @@ const clampWalk = (x: number, y: number): [number, number] => {
  * hero walks to its door.
  */
 export function Limbo({ onDone }: LimboProps) {
+  // The hero's powers are not shown here.
+  useEffect(() => blockHeroFx(), []);
   const ref = useRef<HTMLCanvasElement | null>(null);
   const [tod] = useState<TimeOfDay>(() => timeOfDayAt(new Date()));
   const [step, setStep] = useState<Step>("wait");

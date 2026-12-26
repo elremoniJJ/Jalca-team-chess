@@ -1,3 +1,6 @@
+import "../lib/quest/forum/hero-power";
+import { carriedPickup } from "../lib/quest/distractions";
+import { bagSize, spendPerk, coinsLeft, drinkShot, resetPowers, shotPerk, shotsLeft, startSpin, tickPowers } from "../lib/quest/powers";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readLocalProgress, recordQuestProgress, removeQuestPerks } from "../lib/quest/account-progress";
 import { type LimboResult, lastLimbo, onLimbo } from "../lib/quest/limbo";
@@ -76,9 +79,26 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   // The junction on the road north: where the Bear Hills and the way to the Armillaria part. "from" says which end the hero comes in at.
   const [junction, setJunction] = useState<null | "town" | "hills" | "armillaria">(null);
   const [wakeNote, setWakeNote] = useState(false);
+  // The sloth-bot is under the player's control: tapping the map sends it there.
+  const [robotCtl, setRobotCtl] = useState(false);
+  const robotCtlRef = useRef(false);
+  robotCtlRef.current = robotCtl;
   const [helperNote, setHelperNote] = useState("");
   const limboRef = useRef<(r: LimboResult) => void>(() => {});
   useEffect(() => onLimbo((r) => limboRef.current(r)), []);
+  // The powers' clocks run only while the Quest is shown and the bag is shut.
+  const bagOpenRef = useRef(false);
+  useEffect(() => {
+    let last = performance.now();
+    const id = window.setInterval(() => {
+      const n = performance.now();
+      const dt = Math.min(1, (n - last) / 1000);
+      last = n;
+      if (document.hidden || bagOpenRef.current) return;
+      tickPowers(dt);
+    }, 200);
+    return () => window.clearInterval(id);
+  }, []);
   // In one of the mazes beyond the junction.
   const [mazeIdx, setMazeIdx] = useState<number | null>(null);
   const maze = mazeIdx !== null;
@@ -103,7 +123,8 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
     const o = readLocalProgress().perks;
     return o.includes(`fi-wait-${id}`) && !o.includes(itemPerk(id));
   });
-  const [bagOpen, setBagOpen] = useState(waitingAtStart.length > 0 && bagItems(readLocalProgress().perks).length >= BAG_MAX);
+  const [bagOpen, setBagOpen] = useState(waitingAtStart.length > 0 && bagItems(readLocalProgress().perks).length >= bagSize(readLocalProgress().perks));
+  bagOpenRef.current = bagOpen;
   const [pendingItems, setPendingItems] = useState<ItemId[]>(waitingAtStart);
   const rewardRef = useRef<Set<ItemId>>(new Set(waitingAtStart));
   const [screen, setScreen] = useState<BagScreen>("town");
@@ -213,6 +234,8 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       if (scene.riding && (!bagNow.includes("bike") || bikeBroken(ownedRef.current))) scene.riding = false;
       scene.freed = errandStep(ownedRef.current, "dionysus") >= 4;
       scene.held = heldRef.current;
+      scene.robotOn = carriedPickup(ownedRef.current)?.id === "sloth";
+      scene.robotControl = scene.robotOn && robotCtlRef.current;
       scene.pal = heldRef.current === "waifu";
       scene.dropped = groundRef.current.filter((x) => x.spot.map === "f").map((x) => ({ id: x.id, r: x.spot.r, c: x.spot.c }));
       if (!panelRef.current && !roadRef.current) {
@@ -291,6 +314,13 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const onReward = (r: Reward, npcId: string) => {
     const m = gainMarker(owned, rewardPerk(r));
     record([...(m ? [m] : []), answeredPerk(npcId)]);
+  };
+  /** A spell bought with coins: the coins are spent and the spell is kept. */
+  const onBuy = (r: Reward, price: number) => {
+    const sp = spendPerk(ownedRef.current, price);
+    if (!sp) return;
+    const m = gainMarker(ownedRef.current, rewardPerk(r));
+    record([sp, ...(m ? [m] : [])]);
   };
   /** The cups and ball is decided: a lost spell is gone, a win returns it with one more. */
   const resolveCups = (won: boolean, item: string): Reward | null => {
@@ -396,7 +426,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
     for (const id of ids) {
       // Whatever the bag already holds (or is waiting to take in) is not handed over a second time.
       if (itemState(work, id).where.at === "bag" || wait.includes(id)) continue;
-      if (bagItems(work).length < BAG_MAX) {
+      if (bagItems(work).length < bagSize(work)) {
         const p = takePerk(work, id);
         if (!p) continue;
         add.push(p);
@@ -424,7 +454,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   };
   // Room has been made: the next waiting thing goes in.
   useEffect(() => {
-    if (!pendingItems.length || bagItems(owned).length >= BAG_MAX) return;
+    if (!pendingItems.length || bagItems(owned).length >= bagSize(owned)) return;
     const [first, ...rest] = pendingItems;
     setPendingItems(rest);
     giveItems([first], rewardRef.current.delete(first));
@@ -434,6 +464,8 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   /** Things leave the bag for good (given back, left behind). */
   /** The old lady at the bus stop has spoken: keep everything, lose what is carried, or begin the whole journey again. */
   limboRef.current = (r) => {
+    resetPowers();
+    setRobotCtl(false);
     if (r.restart) {
       const all = readLocalProgress().perks;
       void removeQuestPerks(all, signedIn).then((res) => {
@@ -555,6 +587,29 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
     held,
     hold,
     spikes: spikesLeft(owned),
+    capacity: bagSize(owned),
+    power: (() => {
+      const c = carriedPickup(owned);
+      if (!c) return null;
+      return {
+        id: c.id,
+        coins: coinsLeft(owned),
+        shots: shotsLeft(owned),
+        drink: () => {
+          const m = shotPerk(ownedRef.current);
+          if (!m) return "No shots left.";
+          record([m]);
+          drinkShot();
+          return "You drink a shot. The world goes bright, and you grow. For ten minutes nothing can hurt you.";
+        },
+        spin: () => (startSpin() ? null : "You must stand still a little longer first."),
+        robotControl: {
+          available: screen === "town",
+          on: robotCtl,
+          toggle: () => setRobotCtl((v) => !v),
+        },
+      };
+    })(),
   };
 
   const startDuel = (npc: Npc, tier: number, prize?: string) => setDuel({ npc, tier, perks: owned, prize });
@@ -605,7 +660,19 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
     if (Math.abs(wx - scene.hx * TS) < 10 && wy > scene.hy * TS - 10 && wy < scene.hy * TS + 9) {
       pendingRef.current = null;
       scene.path = [];
+      if (robotCtlRef.current) {
+        // Tapping himself takes the robot back.
+        setRobotCtl(false);
+        return;
+      }
       setHeroMenu((o) => !o);
+      return;
+    }
+    if (robotCtlRef.current) {
+      // The robot is controlled: it goes where the player taps, and the hero stays where he is.
+      scene.free = false;
+      setLooking(false);
+      scene.sendRobot(r, c);
       return;
     }
     // A person is tapped on their tile or on the tile just above (their head); so is Tmin's table.
@@ -828,6 +895,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
               won={wonRef.current}
               owned={owned}
               onReward={onReward}
+              onBuy={onBuy}
               onCups={() => setCups(true)}
               onStep={(id, n) => {
                 record([questPerk(id, n)]);
@@ -973,6 +1041,11 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       {northNote && panel === null && !hills && (
         <p className="max-w-[960px] text-center text-sm text-amber-100" data-ocid="quest.forum.north_note">
           A rough track climbs north into the hills, where the bears are. You have no reason to go that way yet.
+        </p>
+      )}
+      {robotCtl && panel === null && !road && !beach && !hills && !junction && !maze && (
+        <p className="max-w-[960px] rounded-full border border-amber-200/60 bg-black/60 px-3 py-1 text-center text-sm text-amber-100" data-ocid="quest.forum.robot_ctl">
+          You control the robot: tap where to send it. Tap yourself to take it back.
         </p>
       )}
       {wakeNote && panel === null && !hills && (

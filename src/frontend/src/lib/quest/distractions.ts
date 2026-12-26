@@ -19,8 +19,8 @@ export const DISTRACTION_INFO: Record<DistractionId, { name: string; blurb: stri
 const PICK = /^fd-(money|lust|dopamine|sloth|rage)-(\d+)$/;
 const GONE = /^fx-(\d+)$/;
 
-/** The distraction the player carries now, or null. */
-export function carried(perks: string[]): DistractionId | null {
+/** The distraction the player carries now and the number of its pickup, or null. */
+export function carriedPickup(perks: string[]): { id: DistractionId; n: number } | null {
   let gone = 0;
   for (const p of perks) {
     const m = GONE.exec(p);
@@ -37,7 +37,12 @@ export function carried(perks: string[]): DistractionId | null {
       id = m[1] as DistractionId;
     }
   }
-  return id;
+  return id ? { id, n: best } : null;
+}
+
+/** The distraction the player carries now, or null. */
+export function carried(perks: string[]): DistractionId | null {
+  return carriedPickup(perks)?.id ?? null;
 }
 
 /** How many distractions have been picked up so far (the next pickup gets this number plus one). */

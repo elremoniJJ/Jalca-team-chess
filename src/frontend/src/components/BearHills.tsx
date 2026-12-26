@@ -1,3 +1,4 @@
+import { carriedPickup } from "../lib/quest/distractions";
 import { useEffect, useRef, useState } from "react";
 import { BearScene, HERO_HP, HH, HW, type HillsHud } from "../lib/quest/forum/bears";
 import { ERRANDS, errandStep } from "../lib/quest/forum/errands";
@@ -63,6 +64,7 @@ export function BearHills({ tod, owned, onStep, onRescued, onLeave, onDied }: Be
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       scene.paused = talkRef.current;
+      scene.robotOn = carriedPickup(ownedRef.current)?.id === "sloth";
       scene.update(dt);
       scene.draw(g);
       if (scene.talkRequest) {

@@ -1,3 +1,4 @@
+import { blockHeroFx } from "../lib/quest/forum/art";
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as RPointerEvent } from "react";
 import { DISTRACTION_INFO, type DistractionId } from "../lib/quest/distractions";
@@ -27,6 +28,8 @@ const ballKind = (m: MazeId) => (m === "money" ? "ball" : m === "lust" ? "ballLu
 const pitKind = (m: MazeId) => (m === "money" ? "pit" : m === "lust" ? "pitLust" : m === "dopamine" ? "pitDopamine" : m === "sloth" ? "pitSloth" : "pitRage") as DeathKind;
 /** A maze: walk with the d-pad (which can be dragged to wherever it suits); tap only to choose where to land off a trampoline. Landscape only. */
 export function QuestMaze({ maze, entered, carrying, onPickup, onLeave, onCleared, onDied }: QuestMazeProps) {
+  // The hero's powers are not shown here.
+  useEffect(() => blockHeroFx(), []);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const sceneRef = useRef<MazeScene | null>(null);
   const cbs = useRef({ onPickup, onLeave });

@@ -105,7 +105,7 @@ const LOST = ["fx-", "fy-", "fz-"];
 
 /** True for the perks of the ghost town: spells, losses, games won and questions answered. */
 export function isForumPerk(p: string): boolean {
-  return /^(fs|f2|f3|f4|fx|fy|fz|fd|fa|fq|fi|fu|ib|id|ix|ie|iu)-/.test(p);
+  return /^(fs|f2|f3|f4|fx|fy|fz|fd|fa|fq|fi|fu|ib|id|ix|ie|iu|pw)-/.test(p);
 }
 
 /** The perk that says the player has answered this person's question correctly. */

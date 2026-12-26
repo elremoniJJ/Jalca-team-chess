@@ -182,6 +182,7 @@ export function SnakePlain({ tod, step, onStep, onLeave, onFled, onDied }: Snake
       const iv = invRef.current;
       scene.tod = todRef.current;
       scene.held = iv?.held ?? null;
+      scene.robotOn = iv?.power?.id === "sloth";
       scene.paused = !startedRef.current || !!iv?.open || !!menuRef.current || scene.phase === "box" || scene.phase === "intro" || scene.phase === "boxed";
       // The courage waits while the game does.
       setCouragePaused(scene.paused);

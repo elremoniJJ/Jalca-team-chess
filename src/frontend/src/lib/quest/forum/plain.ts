@@ -12,6 +12,8 @@ import { TONES, VIEW_H, VIEW_W, type TimeOfDay, timeOfDayAt } from "./scene";
 import { TS } from "./world";
 import { drawItem } from "../inventory-art";
 import { drawPal } from "./companions";
+import { Robot, drawRobot } from "./hero-power";
+import { invulnerable, lethalRadius } from "../powers";
 import type { ItemId } from "../inventory";
 
 export const PW = 30;
@@ -613,8 +615,12 @@ export class PlainScene {
 
   /** The hero is too frightened to move or fight. */
   get afraid() {
-    return this.courage <= 0;
+    // Godlike or spinning: no fear.
+    return !invulnerable() && this.courage <= 0;
   }
+  /** The sloth-bot follows the hero here. */
+  robotOn = false;
+  robot = new Robot();
   get hasWeapon() {
     return !!this.held && WEAPONS.includes(this.held);
   }
@@ -866,6 +872,7 @@ export class PlainScene {
 
   /** Freddy's arms land: a heart lost and a shove back, or, at the last heart, into the box. */
   private hitHero(f: Freddy) {
+    if (invulnerable()) return;
     this.hp -= 1;
     this.flash = 0.45;
     f.state = "stagger";
@@ -1060,6 +1067,7 @@ export class PlainScene {
 
   update(dt: number) {
     if (this.paused || this.hold) return;
+    if (this.robotOn) this.robot.update(dt, this.hx * TS, this.hy * TS + 7, 62, 15);
     if (this.flash > 0) this.flash = Math.max(0, this.flash - dt);
     if (this.bannerT > 0) {
       this.bannerT -= dt;
@@ -1162,6 +1170,15 @@ export class PlainScene {
         this.face = s.dir;
       }
     } else if (s.phase === "dive") {
+      if (lethalRadius() > 0 && !s.struck) {
+        // Godlike or spinning: the diving snake is cut down.
+        s.struck = true;
+        s.phase = "leave";
+        s.t = 0;
+        s.end = "dead";
+        this.say("The snake dives at you, and falls from the sky in two pieces.", "info", 3);
+        return;
+      }
       if (this.afraid && !s.struck) {
         this.panic();
         return;
@@ -1206,6 +1223,7 @@ export class PlainScene {
     const f = this.freddy;
     if (f) list.push({ y: f.y * TS + 7, draw: (gg) => this.drawFreddy(gg, f, t) });
     const step = this.moving ? (Math.floor(this.walkClock * 8) % 2 === 0 ? 1 : 2) : 0;
+    if (this.robotOn && this.robot.isPlaced) list.push({ y: this.robot.y, draw: (gg) => drawRobot(gg, this.robot.x, this.robot.y, this.robot.face, t, false) });
     list.push({
       y: hy,
       draw: (gg) => {

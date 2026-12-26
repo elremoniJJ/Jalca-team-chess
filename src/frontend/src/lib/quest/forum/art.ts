@@ -670,8 +670,26 @@ const BIG = [
   ".kkkk....kkkk.",
 ];
 
+/**
+ * The hero's powers (godhood, the whirlwind spin) change how he is drawn. The map screens use this hook; the mazes,
+ * the death scenes and the bus stop switch it off while they are shown (`blockHeroFx`).
+ */
+export const heroFx: { handler: ((g: Ctx, x: number, y: number, face: number, step: number, bob: number) => boolean) | null; blocked: number } = { handler: null, blocked: 0 };
+export function blockHeroFx(): () => void {
+  heroFx.blocked++;
+  return () => {
+    heroFx.blocked--;
+  };
+}
+
 /** Draw a person with their feet at (x, y). `step` animates the walk, 0 for standing. */
 export function drawPerson(g: Ctx, look: Look, x: number, y: number, face: number, step: number, bob = 0) {
+  if (look === LOOKS.hero && heroFx.handler && heroFx.blocked === 0 && heroFx.handler(g, x, y, face, step, bob)) return;
+  drawPersonRaw(g, look, x, y, face, step, bob);
+}
+
+/** The hero in his ordinary clothes, whatever his powers. */
+export function drawPersonRaw(g: Ctx, look: Look, x: number, y: number, face: number, step: number, bob = 0) {
   const rows = look.big ? BIG : BASE;
   const w = rows[0].length;
   const h = rows.length;

@@ -7,6 +7,8 @@
  * Drawn on a 480 x 270 canvas, twice as fine as the town.
  */
 import { LOOKS, drawPerson, type Look } from "./art";
+import { Robot, drawRobot } from "./hero-power";
+import { invulnerable, lethalRadius } from "../powers";
 import type { TimeOfDay } from "./scene";
 
 export const HW = 480;
@@ -88,6 +90,9 @@ export class BearScene {
   hp = HERO_HP;
   hurt = 0;
   bears: Bear[] = [];
+  /** The sloth-bot follows the hero, and the bears go for it when it is near. */
+  robotOn = false;
+  robot = new Robot();
   pieces: Piece[] = [];
   castCool = 0;
   jx = 250;
@@ -243,6 +248,14 @@ export class BearScene {
     }
     this.pieces = this.pieces.filter((p) => p.t < p.life);
 
+    // Godlike or spinning: the bears close to him are cut down.
+    const lr = lethalRadius();
+    if (lr > 0) {
+      const before = this.bears.length;
+      this.bears = this.bears.filter((b) => Math.hypot(b.x - this.hx, b.y - this.hy) > lr + 6);
+      if (this.bears.length < before) this.setBanner(this.bears.length ? "A bear is flung aside, and does not get up." : "Every bear is gone. Nothing stands in your way.", "good");
+    }
+    if (this.robotOn) this.robot.update(dt, this.hx, this.hy, 60, 15);
     this.updateJerry(dt);
     for (const b of this.bears) this.updateBear(b, dt);
   }
@@ -339,6 +352,8 @@ export class BearScene {
   }
 
   private hurtHero(n: number, from: Bear) {
+    // Godhood and the spin: nothing can hurt him.
+    if (invulnerable()) return;
     this.hp = Math.max(0, this.hp - n);
     this.hurt = 0.5;
     const dx = this.hx - from.x;
@@ -390,6 +405,11 @@ export class BearScene {
         // The swipe lands only if the target is still there.
         if (b.goal === "hero" && Math.hypot(b.x - this.hx, b.y - this.hy) < 30) this.hurtHero(2, b);
         if (b.goal === "jerry" && Math.hypot(b.x - this.jx, b.y - this.jy) < 30) this.hurtJerry(3, b);
+        if (b.goal === "robot" && Math.hypot(b.x - this.robot.x, b.y - this.robot.y) < 30) {
+          // The robot is knocked flat for a while, and the bear loses interest.
+          this.robot.stun = 6;
+          this.setBanner("The bear flattens the robot. It will get up again.", "info");
+        }
         b.state = "recover";
         b.t = 0;
         b.cool = 1.4;
@@ -412,6 +432,11 @@ export class BearScene {
       goal = "piece";
       gx = piece.p.x;
       gy = piece.p.y;
+    } else if (this.robotOn && this.robot.stun <= 0 && Math.hypot(b.x - this.robot.x, b.y - this.robot.y) < 200) {
+      // The robot draws the bear away from the hero.
+      goal = "robot";
+      gx = this.robot.x;
+      gy = this.robot.y;
     } else if (this.jstate !== "hide" && this.visible(b.x, b.y, this.jx, this.jy) && Math.hypot(b.x - this.jx, b.y - this.jy) < 190) {
       goal = "jerry";
       gx = this.jx;
@@ -458,6 +483,7 @@ export class BearScene {
     for (const b of this.bears) list.push({ y: b.y, draw: () => this.drawBear(g, b) });
     list.push({ y: this.jy, draw: () => this.drawJerry(g) });
     list.push({ y: this.hy, draw: () => this.drawHero(g) });
+    if (this.robotOn && this.robot.isPlaced) list.push({ y: this.robot.y, draw: () => drawRobot(g, this.robot.x, this.robot.y, this.robot.face, this.clock, false, this.robot.stun > 0) });
     list.sort((a, b) => a.y - b.y);
     for (const it of list) it.draw();
     // Dusk haze and the vignette.

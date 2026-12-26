@@ -1,3 +1,4 @@
+import { blockHeroFx } from "../lib/quest/forum/art";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { emitLimbo, leadsToLimbo } from "../lib/quest/limbo";
@@ -12,6 +13,8 @@ interface DeathSceneProps {
 
 /** A short pixel scene of the hero's death, full screen. Tap to skip it after a second and a half. */
 export function DeathScene({ kind, onDone }: DeathSceneProps) {
+  // The hero's powers are not shown here.
+  useEffect(() => blockHeroFx(), []);
   const ref = useRef<HTMLCanvasElement | null>(null);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;

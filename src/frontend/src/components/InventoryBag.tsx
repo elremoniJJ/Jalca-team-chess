@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { BAG_MAX, ITEM_INFO, type ItemId, type Spot } from "../lib/quest/inventory";
+import { PowerCard, type PowerApi } from "./PowerCard";
 import { drawItem } from "../lib/quest/inventory-art";
 import { COURAGE_SECONDS as COURAGE_TIME, courageLeft } from "../lib/quest/forum/courage";
 
@@ -32,6 +33,10 @@ export interface InventoryApi {
   hold: (id: ItemId | null) => void;
   /** How many anchor spikes are left (shown on the spikes in the bag). */
   spikes?: number;
+  /** How many things the bag holds (five, and five more with the sloth-bot). */
+  capacity?: number;
+  /** The distraction carried, and what it can do. */
+  power?: PowerApi | null;
 }
 
 export const InventoryContext = createContext<InventoryApi | null>(null);
@@ -70,8 +75,8 @@ export function BagButton({ className = btn, ocid = "quest.bag.open" }: { classN
   if (!inv) return null;
   return (
     <>
-      <button type="button" onClick={() => inv.setOpen(true)} data-ocid={ocid} className={className} aria-label={`Open your bag, ${inv.items.length} of ${BAG_MAX} things`}>
-        Bag {inv.items.length}/{BAG_MAX}
+      <button type="button" onClick={() => inv.setOpen(true)} data-ocid={ocid} className={className} aria-label={`Open your bag, ${inv.items.length} of ${inv.capacity ?? BAG_MAX} things`}>
+        Bag {inv.items.length}/{inv.capacity ?? BAG_MAX}
         {inv.pending.length > 0 && <span className="ml-1 text-red-300">!</span>}
       </button>
       {left > 0 && inv.screen !== "plain" && (
@@ -105,7 +110,7 @@ export function BagModal({ children }: { children?: ReactNode }) {
   if (!inv || !inv.open) return null;
   const pending = inv.pending[0] ?? null;
   const canDump = inv.screen === "town" || inv.screen === "road";
-  const slots: (ItemId | null)[] = Array.from({ length: BAG_MAX }, (_, i) => inv.items[i] ?? null);
+  const slots: (ItemId | null)[] = Array.from({ length: inv.capacity ?? BAG_MAX }, (_, i) => inv.items[i] ?? null);
   const close = () => {
     setSel(null);
     setMsg(null);
@@ -116,7 +121,7 @@ export function BagModal({ children }: { children?: ReactNode }) {
       <div className="max-h-[92dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-lg border border-amber-200/60 bg-stone-950 px-4 py-3">
         <div className="flex items-center justify-between">
           <p className="text-base font-medium text-amber-100">
-            Your bag ({inv.items.length}/{BAG_MAX})
+            Your bag ({inv.items.length}/{inv.capacity ?? BAG_MAX})
           </p>
           <button type="button" onClick={close} data-ocid="quest.bag.close" className={btn}>
             Close
@@ -205,6 +210,7 @@ export function BagModal({ children }: { children?: ReactNode }) {
             </button>
           )}
         </div>
+        {inv.power && <PowerCard p={inv.power} onMsg={setMsg} onClose={close} />}
         {msg && (
           <p className="rounded-lg border border-amber-200/40 bg-amber-100/10 px-3 py-2 text-sm text-amber-100" data-ocid="quest.bag.msg">
             {msg}

@@ -6,7 +6,8 @@ import { READINGS } from "../lib/quest/forum/readings";
 import { CUPS_TALK } from "../lib/quest/forum/cups-talk";
 import { ERRANDS, errandStep, henryPrize } from "../lib/quest/forum/errands";
 import { ForumErrand } from "./ForumErrand";
-import { type Reward, answeredPerk, collectionFromPerks, ownsItem, rewardPerk, rollReward } from "../lib/quest/forum/rewards";
+import { POOL, SCHOOLS, type Reward, answeredPerk, collectionFromPerks, ownsItem, rewardPerk, rollReward } from "../lib/quest/forum/rewards";
+import { SPELL_PRICES, coinsLeft } from "../lib/quest/powers";
 import type { Npc } from "../lib/quest/forum/world";
 
 interface ForumTalkProps {
@@ -20,6 +21,8 @@ interface ForumTalkProps {
   /** Perks the player already owns (spells, shields and games won). */
   owned: string[];
   onReward: (r: Reward, npcId: string) => void;
+  /** A spell bought with Yoxa coins. */
+  onBuy: (r: Reward, price: number) => void;
   /** Sit down at Tmin's table for the cups and ball game. */
   onCups: () => void;
   /** A step of the person's errand has been reached. */
@@ -57,7 +60,8 @@ type View =
   | { t: "prizewin"; prize: string }
   | { t: "prizelost"; prize: string }
   | { t: "projoffer" }
-  | { t: "projects" };
+  | { t: "projects" }
+  | { t: "shop"; said?: string };
 
 function shuffled(n: number): number[] {
   const a = Array.from({ length: n }, (_, i) => i);
@@ -79,7 +83,7 @@ const rewardText = (r: Reward) => (r.kind === "spell" ? `${r.name} (${r.school} 
  * Talking to one of the eight people: their greeting and question, the prize for a right answer, the
  * offer of a game of spell chess and its rematches, then the small errand and their projects.
  */
-export function ForumTalk({ npc, first, readNow, won, owned, onReward, onCups, onStep, onItem, bag, onGive, onTake, onKit, onMend, onPlayPrize, opening, onPlay, result, onClose }: ForumTalkProps) {
+export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, onCups, onStep, onItem, bag, onGive, onTake, onKit, onMend, onPlayPrize, opening, onPlay, result, onClose }: ForumTalkProps) {
   const talk = TALKS[npc.id];
   const duel = DUEL_TALK[npc.id];
   const [view, setView] = useState<View>(opening && ERRANDS[npc.id] ? { t: "questmore" } : { t: "menu" });
@@ -230,6 +234,51 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onCups, o
               )}
             </div>
           ) : null}
+          {coinsLeft(owned) > 0 && SCHOOLS[npc.id] && (
+            <div className="pt-1">
+              <button type="button" onClick={() => setView({ t: "shop" })} data-ocid="quest.forum.shop" className={btnGold}>
+                Buy a spell with Yoxa coins
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {view.t === "shop" && (
+        <>
+          <p className="text-sm leading-relaxed">
+            {view.said ?? "I see you carry a heavy purse. Then we can do business. A spell for coin: the better the spell, the heavier the price."}
+          </p>
+          <p className="text-xs text-white/60" data-ocid="quest.forum.coins">
+            You have {coinsLeft(owned)} Yoxa coins.
+          </p>
+          <div className="grid gap-2">
+            {SPELL_PRICES.map(({ level, price }) => {
+              const pool = POOL.filter((sp) => SCHOOLS[npc.id]?.includes(sp.school) && sp.level === level);
+              const fresh = pool.filter((sp) => !ownsItem(owned, rewardPerk({ kind: "spell", ...sp })));
+              const off = coinsLeft(owned) < price || fresh.length === 0;
+              return (
+                <button
+                  key={level}
+                  type="button"
+                  disabled={off}
+                  onClick={() => {
+                    const pick = fresh[Math.floor(Math.random() * fresh.length)];
+                    onBuy({ kind: "spell", ...pick }, price);
+                    setView({ t: "shop", said: `A fine choice. Here: ${pick.name} (${pick.school} · ${pick.level}). It is yours.` });
+                  }}
+                  data-ocid="quest.forum.buy"
+                  className="flex items-center justify-between rounded-lg border border-white/40 px-3 py-1.5 text-left text-sm hover:bg-white/10 disabled:opacity-40"
+                >
+                  <span>{level} spell</span>
+                  <span className="text-amber-200">{fresh.length === 0 ? "none I can sell you" : `${price} coins`}</span>
+                </button>
+              );
+            })}
+          </div>
+          <button type="button" onClick={() => setView({ t: "menu" })} data-ocid="quest.forum.shop_back" className={btn}>
+            Back
+          </button>
         </>
       )}
 

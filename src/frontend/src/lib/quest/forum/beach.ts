@@ -6,6 +6,7 @@
 import { LOOKS, drawPerson, type Look } from "./art";
 import { BARD_GRUMBLES, FUDS, SLIP_LIMIT, boatsCome, wavesFor, type Fud, type Wave } from "./fud";
 import { drawItem } from "../inventory-art";
+import { Robot, drawRobot } from "./hero-power";
 import { drawPal } from "./companions";
 import type { ItemId } from "../inventory";
 import type { TimeOfDay } from "./scene";
@@ -271,10 +272,15 @@ export class BeachScene {
     return this.boats.find((x) => x.id === b.boat) ?? null;
   }
 
+  /** The sloth-bot follows the hero. */
+  robotOn = false;
+  robot = new Robot();
+
   update(dt: number) {
     this.clock += dt;
     if (this.bannerT > 0) this.bannerT -= dt;
     if (this.paused) return;
+    if (this.robotOn) this.robot.update(dt, this.hx, this.hy, 60, 15);
 
     // The hero.
     this.moving = false;
@@ -471,6 +477,7 @@ export class BeachScene {
       list.push({ y: b.y, draw: () => this.drawBard(g, b, t) });
     }
     const step = this.moving ? (Math.floor(this.clock * 8) % 2 === 0 ? 1 : 2) : 0;
+    if (this.robotOn && this.robot.isPlaced) list.push({ y: this.robot.y, draw: () => drawRobot(g, this.robot.x, this.robot.y, this.robot.face, t, false) });
     list.push({ y: this.hy, draw: () => this.drawHero(g, step, t) });
     list.sort((a, b) => a.y - b.y);
     for (const it of list) it.draw();

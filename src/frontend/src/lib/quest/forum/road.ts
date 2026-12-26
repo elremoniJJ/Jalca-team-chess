@@ -9,6 +9,7 @@ import { TONES, VIEW_H, VIEW_W, type TimeOfDay, timeOfDayAt } from "./scene";
 import { TS } from "./world";
 import { drawGroundItem, drawItem } from "../inventory-art";
 import { drawCourageAura } from "./courage";
+import { Robot, drawRobot } from "./hero-power";
 import { drawPal } from "./companions";
 import type { ItemId } from "../inventory";
 
@@ -206,9 +207,14 @@ export class RoadScene {
     return true;
   }
 
+  /** The sloth-bot follows the hero. */
+  robotOn = false;
+  robot = new Robot();
+
   update(dt: number): boolean {
     let arrived = false;
     this.moving = false;
+    if (this.robotOn) this.robot.update(dt, this.hx * TS, this.hy * TS + 7, 62, 15);
     const next = this.path[0];
     if (next) {
       const tx = next.c + 0.5, ty = next.r + 0.5;
@@ -261,6 +267,7 @@ export class RoadScene {
     list.push({ y: 12 * TS + 14, draw: (gg) => this.log(gg, 6 * TS, 11 * TS + 2) });
     for (const gi of this.dropped) list.push({ y: (gi.r + 1) * TS - 1, draw: (gg) => drawGroundItem(gg, gi.id, gi.r, gi.c, t) });
     const step = this.moving ? (Math.floor(this.walkClock * 8) % 2 === 0 ? 1 : 2) : 0;
+    if (this.robotOn && this.robot.isPlaced) list.push({ y: this.robot.y, draw: (gg) => drawRobot(gg, this.robot.x, this.robot.y, this.robot.face, t, false) });
     list.push({
       y: this.hy * TS + 7,
       draw: (gg) => {

@@ -1,3 +1,4 @@
+import { Robot, drawRobot } from "./hero-power";
 import {
   LOOKS, drawPerson, makeBuilding, makeDecor, makeFog, makeGround, makeTree,
   type BuildingArt, type Cvs, type DecorArt, type Light,
@@ -63,6 +64,11 @@ export class ForumScene {
   hy = SPAWN.r + 0.5;
   face = 1;
   path: { r: number; c: number }[] = [];
+  /** The sloth-bot: follows the hero, or (while controlled) stands where it was sent. Positions in pixels, feet. */
+  robotOn = false;
+  robotControl = false;
+  robot = new Robot();
+  private robotPath: { x: number; y: number }[] = [];
   walkClock = 0;
   moving = false;
   cam = { x: 0, y: 0 };
@@ -119,6 +125,17 @@ export class ForumScene {
 
   setPath(p: { r: number; c: number }[]) {
     this.path = p;
+  }
+
+  /** Send the robot to a tile (it walks round buildings). */
+  sendRobot(r: number, c: number): boolean {
+    const R = this.robot;
+    const from = { r: Math.floor((R.y - 7) / TS), c: Math.floor(R.x / TS) };
+    const p = findPath(this.world, from, { r, c });
+    if (!p.length && !(from.r === r && from.c === c)) return false;
+    this.robotPath = p.map((n) => ({ x: n.c * TS + TS / 2, y: n.r * TS + TS / 2 + 7 }));
+    R.goal = null;
+    return true;
   }
 
   walkTo(r: number, c: number): boolean {
@@ -282,6 +299,12 @@ export class ForumScene {
         this.hx += (dx / dist) * step;
         this.hy += (dy / dist) * step;
       }
+    }
+    if (this.robotOn) {
+      const R = this.robot;
+      R.hold = this.robotControl;
+      if (this.robotControl && !R.goal && this.robotPath.length) R.goal = this.robotPath.shift() ?? null;
+      R.update(dt, this.hx * TS, this.hy * TS + 7, 62, 15);
     }
     // Camera follows the hero gently (unless the player is looking around).
     if (this.free) return arrived;
@@ -477,6 +500,7 @@ export class ForumScene {
         } else if (this.held && this.held !== "waifu" && !this.sitting) drawItem(gg, this.held, Math.round(hx + this.face * 7 - 6), Math.round(hy - 14 + (this.moving && step === 1 ? -1 : 0)), 1);
       },
     });
+    if (this.robotOn && this.robot.isPlaced) list.push({ y: this.robot.y, draw: (gg) => drawRobot(gg, this.robot.x, this.robot.y, this.robot.face, t, this.robotControl) });
     list.sort((a, b) => a.y - b.y);
     for (const d of list) d.draw(g);
 

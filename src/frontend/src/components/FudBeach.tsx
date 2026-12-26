@@ -83,6 +83,7 @@ export function FudBeach({ tod, onTod, hasChair, streak, goal, onDusk, onLeave }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       scene.held = heldRef.current;
+      scene.robotOn = invRef.current?.power?.id === "sloth";
       scene.paused = !!invRef.current?.open || scene.cardBard !== null;
       if (scene.tod !== todRef.current) scene.setTod(todRef.current);
       scene.update(dt);

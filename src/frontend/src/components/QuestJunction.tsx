@@ -1,3 +1,4 @@
+import { carriedPickup } from "../lib/quest/distractions";
 import { useEffect, useRef, useState } from "react";
 import { JH, JW, JunctionScene, type JunctionHud } from "../lib/quest/forum/junction";
 import { errandStep } from "../lib/quest/forum/errands";
@@ -36,6 +37,8 @@ const RULES: Page[] = [
  * whom WebTree sent (step 1 of his errand) may say so and go on.
  */
 export function QuestJunction({ tod, owned, from, onStep, onTown, onHills, onArmillaria, hillsOpen, mazesReady }: QuestJunctionProps) {
+  const ownedRef = useRef(owned);
+  ownedRef.current = owned;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const sceneRef = useRef<JunctionScene | null>(null);
   const cbs = useRef({ onTown, onHills, onArmillaria });
@@ -64,6 +67,7 @@ export function QuestJunction({ tod, owned, from, onStep, onTown, onHills, onArm
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       scene.paused = talkRef.current !== null;
+      scene.robotOn = carriedPickup(ownedRef.current)?.id === "sloth";
       scene.update(dt);
       scene.draw(g);
       if (scene.talkRequest) {

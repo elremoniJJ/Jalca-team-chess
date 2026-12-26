@@ -1,3 +1,4 @@
+import { carried } from "../lib/quest/distractions";
 import { useEffect, useMemo, useRef } from "react";
 import type { BossSceneId } from "../lib/quest/boss-art";
 import { LOOKS, drawPerson } from "../lib/quest/forum/art";
@@ -53,6 +54,7 @@ export function ForumDuel({ npc, tier, perks, onWin, onLeave }: ForumDuelProps) 
       tier: TIER_KEYS[tier],
       extraSpells,
       horn: bagItems(perks).includes("horn"),
+      hex: carried(perks) === "lust",
       sprite: `forum-${npc.id}`,
       scene: (id: BossSceneId, buttons: BossSceneButton[]) => {
         const line =

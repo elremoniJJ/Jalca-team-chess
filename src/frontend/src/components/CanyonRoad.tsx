@@ -166,6 +166,7 @@ export function CanyonRoad({ tod, onBack, onEdge, onBottom, onFound, hasRope, sp
       if (iv) {
         scene.dropped = iv.ground.filter((x) => x.spot.map === "r").map((x) => ({ id: x.id, r: x.spot.r, c: x.spot.c }));
         scene.held = iv.held;
+        scene.robotOn = iv.power?.id === "sloth";
         const n = iv.near("r", scene.hx, scene.hy);
         setNearIds((p) => (p.join() === n.join() ? p : n));
       }

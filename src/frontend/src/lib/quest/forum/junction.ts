@@ -5,6 +5,7 @@
  */
 import { LOOKS, drawPerson, hash, type Look } from "./art";
 import { pine, vnoise } from "./bears";
+import { Robot, drawRobot } from "./hero-power";
 import type { TimeOfDay } from "./scene";
 
 export const JW = 480;
@@ -109,10 +110,15 @@ export class JunctionScene {
     this.setRoute();
   }
 
+  /** The sloth-bot follows the hero. */
+  robotOn = false;
+  robot = new Robot();
+
   update(dt: number) {
     this.clock += dt;
     if (this.bannerT > 0) this.bannerT -= dt;
     if (this.talkCool > 0) this.talkCool -= dt;
+    if (this.robotOn) this.robot.update(dt, this.hx, this.hy, 60, 15);
     if (this.paused || this.exit) return;
     this.moving = false;
     if (this.tx !== null) {
@@ -500,6 +506,7 @@ export class JunctionScene {
       });
     });
     for (const k of this.gatekeepers()) list.push({ y: k.y, draw: () => this.person(g, k.look, k.x, k.y, k.face, 0) });
+    if (this.robotOn && this.robot.isPlaced) list.push({ y: this.robot.y, draw: () => drawRobot(g, this.robot.x, this.robot.y, this.robot.face, this.clock, false) });
     list.push({ y: this.hy, draw: () => this.person(g, LOOKS.hero, this.hx, this.hy, this.face, step) });
     list.sort((a, b) => a.y - b.y);
     for (const it of list) it.draw();
