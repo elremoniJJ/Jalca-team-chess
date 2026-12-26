@@ -7,7 +7,7 @@ import { type LimboResult, lastLimbo, onLimbo } from "../lib/quest/limbo";
 import { HostContext, type PicBox } from "./CanyonFrame";
 import { MAZE_ORDER } from "../lib/quest/forum/maze";
 import { QuestMaze } from "./QuestMaze";
-import { carried, goneMarker, pickupPerk } from "../lib/quest/distractions";
+import { type DistractionId, carried, goneMarker, pickupPerk } from "../lib/quest/distractions";
 import { ForumBubble, PlayerSayContext } from "./ForumBubble";
 import { ForumDuel } from "./ForumDuel";
 import { TIMES_OF_DAY, TIME_LABEL, type TimeOfDay, timeOfDayAt } from "../lib/quest/forum/scene";
@@ -80,6 +80,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const [junction, setJunction] = useState<null | "town" | "hills" | "armillaria">(null);
   const [wakeNote, setWakeNote] = useState(false);
   // The sloth-bot is under the player's control: tapping the map sends it there.
+  const mazeDropRef = useRef<((id: DistractionId) => void) | null>(null);
   const [robotCtl, setRobotCtl] = useState(false);
   const robotCtlRef = useRef(false);
   robotCtlRef.current = robotCtl;
@@ -603,6 +604,16 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
           return "You drink a shot. The world goes bright, and you grow. For ten minutes nothing can hurt you.";
         },
         spin: () => (startSpin() ? null : "You must stand still a little longer first."),
+        drop:
+          mazeIdx !== null
+            ? () => {
+                const cur = carriedPickup(ownedRef.current);
+                if (!cur) return null;
+                mazeDropRef.current?.(cur.id);
+                record([goneMarker(ownedRef.current)]);
+                return "You put it down. You carry nothing now, and in the Armillaria you will be able to read and write. Walk onto it again if you change your mind.";
+              }
+            : undefined,
         robotControl: {
           available: screen === "town",
           on: robotCtl,
@@ -1091,6 +1102,8 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
           maze={MAZE_ORDER[mazeIdx]}
           entered={mazeIdx > 0}
           carrying={carried(owned)}
+          paused={bagOpen}
+          dropRef={mazeDropRef}
           onPickup={(id) => record([pickupPerk(ownedRef.current, id)])}
           onLeave={() => {
             setMazeIdx(null);

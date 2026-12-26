@@ -2,6 +2,8 @@ import { blockHeroFx } from "../lib/quest/forum/art";
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as RPointerEvent } from "react";
 import { DISTRACTION_INFO, type DistractionId } from "../lib/quest/distractions";
+import { BagButton, useBagScreen } from "./InventoryBag";
+import type { MutableRefObject } from "react";
 import { MAZE_ORDER, MazeScene, type MazeHud, type MazeId, VIEW_H, VIEW_W } from "../lib/quest/forum/maze";
 import { CanyonFrame, FrameTop } from "./CanyonFrame";
 import { DeathScene } from "./DeathScene";
@@ -21,13 +23,20 @@ interface QuestMazeProps {
   onCleared: () => void;
   /** The hero died (a pit, spikes or the ball): the parent takes everything carried and wakes the hero in the ghost town. */
   onDied: (cause: "pit" | "ball" | "spikes") => void;
+  /** The bag is open: the maze waits. */
+  paused?: boolean;
+  /** The parent calls this to put the carried distraction down where the hero stands. */
+  dropRef?: MutableRefObject<((id: DistractionId) => void) | null>;
 }
 
 const sceneNext = (m: MazeId) => (m === "money" ? "the Lust maze" : m === "lust" ? "the Dopamine maze" : m === "dopamine" ? "the Sloth maze" : "the Rage maze");
 const ballKind = (m: MazeId) => (m === "money" ? "ball" : m === "lust" ? "ballLust" : m === "dopamine" ? "ballDopamine" : m === "sloth" ? "ballSloth" : "ballRage") as DeathKind;
 const pitKind = (m: MazeId) => (m === "money" ? "pit" : m === "lust" ? "pitLust" : m === "dopamine" ? "pitDopamine" : m === "sloth" ? "pitSloth" : "pitRage") as DeathKind;
 /** A maze: walk with the d-pad (which can be dragged to wherever it suits); tap only to choose where to land off a trampoline. Landscape only. */
-export function QuestMaze({ maze, entered, carrying, onPickup, onLeave, onCleared, onDied }: QuestMazeProps) {
+export function QuestMaze({ maze, entered, carrying, onPickup, onLeave, onCleared, onDied, paused, dropRef }: QuestMazeProps) {
+  useBagScreen("maze", {});
+  const pausedRef = useRef(!!paused);
+  pausedRef.current = !!paused;
   // The hero's powers are not shown here.
   useEffect(() => blockHeroFx(), []);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -54,6 +63,7 @@ export function QuestMaze({ maze, entered, carrying, onPickup, onLeave, onCleare
   useEffect(() => {
     const scene = new MazeScene(maze, { entered });
     sceneRef.current = scene;
+    if (dropRef) dropRef.current = (id) => scene.dropCarried(id);
     bump((n) => n + 1);
     const g = canvasRef.current?.getContext("2d");
     if (!g) return;
@@ -63,7 +73,7 @@ export function QuestMaze({ maze, entered, carrying, onPickup, onLeave, onCleare
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      scene.paused = portraitRef.current;
+      scene.paused = portraitRef.current || pausedRef.current;
       scene.carryingOther = carryingRef.current;
       scene.update(dt);
       scene.draw(g);
@@ -71,6 +81,11 @@ export function QuestMaze({ maze, entered, carrying, onPickup, onLeave, onCleare
         leftRef.current = true;
         cbs.current.onLeave();
         return;
+      }
+      if (scene.justPickedId) {
+        const id = scene.justPickedId;
+        scene.justPickedId = null;
+        cbs.current.onPickup(id);
       }
       if (scene.justPicked) {
         scene.justPicked = false;
@@ -177,6 +192,7 @@ export function QuestMaze({ maze, entered, carrying, onPickup, onLeave, onCleare
       />
       <FrameTop>
         <span className="rounded-full border border-white/30 bg-black/50 px-2 py-0.5 text-xs">{sc?.theme.name ?? "Maze"}</span>
+        <BagButton className="rounded-full border border-white/30 bg-black/50 px-2 py-0.5 text-xs hover:bg-white/10" ocid="quest.maze.bag" />
         {carrying && <span className="rounded-full border border-amber-200/60 bg-black/50 px-2 py-0.5 text-xs text-amber-100">Carrying: {DISTRACTION_INFO[carrying].name}</span>}
         {hud?.near && !hud.dead && <span className="animate-pulse rounded-full border border-red-300/60 bg-black/50 px-2 py-0.5 text-xs text-red-200">Something is rolling nearby…</span>}
       </FrameTop>

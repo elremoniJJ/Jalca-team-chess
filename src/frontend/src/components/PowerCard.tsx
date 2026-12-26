@@ -13,6 +13,8 @@ export interface PowerApi {
   spin: () => string | null;
   /** The robot is under the player's control (he sends it by tapping the map). Only offered in the ghost town. */
   robotControl: { available: boolean; on: boolean; toggle: () => void };
+  /** Put the distraction down (only offered in the mazes). */
+  drop?: () => string | null;
 }
 
 const btn = "rounded-lg border border-white/50 bg-black/50 px-3 py-2 text-sm hover:bg-white/10 disabled:opacity-40";
@@ -32,6 +34,20 @@ export function PowerCard({ p, onMsg, onClose }: { p: PowerApi; onMsg: (m: strin
       <p className="text-sm font-medium text-fuchsia-100">
         You carry: {info.name}
       </p>
+      {p.drop && (
+        <button
+          type="button"
+          onClick={() => {
+            const r = p.drop?.() ?? null;
+            onMsg(r);
+            onClose();
+          }}
+          data-ocid="quest.bag.drop_distraction"
+          className={btn}
+        >
+          Put it down here
+        </button>
+      )}
       {p.id === "money" && (
         <>
           <p className="text-sm text-white/85" data-ocid="quest.bag.coins">

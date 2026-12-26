@@ -196,20 +196,15 @@ function bench(g: G, tod: TimeOfDay) {
 /** A person really sitting: hips on the seat, thighs forward, shins down. (x, y) is the seat point on the screen. */
 const FIG = 1.4;
 type LookT = (typeof LOOKS)[string];
-/** A face of about thirty: a clean, bright face, neat short hair with a fringe, a clear eye and a small smile. */
+/** The plain, flat face of the game's own hero: a block of hair, two dark eyes, nothing else. */
 function youngHead(g: G, L: LookT, sx: number, hy: number, female: boolean) {
-  px(g, L.skin, sx - 3, hy, 6, 6);
-  px(g, "#fbe0c4", sx - 2, hy + 1, 2, 1); // a lit forehead
-  px(g, L.hair, sx - 3, hy - 1, 6, 1);
-  px(g, L.hair, sx - 3, hy, 2, 1); // the fringe, swept to one side
-  px(g, L.hair, sx - 3, hy - 2, 5, 1);
-  px(g, "#ffffff", sx - 2, hy + 2, 1, 1);
-  px(g, "#ffffff", sx + 1, hy + 2, 1, 1);
-  px(g, "#2a1c14", sx - 2, hy + 3, 1, 1);
-  px(g, "#2a1c14", sx + 1, hy + 3, 1, 1);
-  px(g, "#d8967a", sx - 1, hy + 5, 2, 1); // a small smile
-  px(g, "#f0a890", sx - 3, hy + 4, 1, 1);
-  px(g, "#f0a890", sx + 2, hy + 4, 1, 1);
+  px(g, L.hair, sx - 2, hy - 1, 4, 1);
+  px(g, L.hair, sx - 3, hy, 6, 1);
+  px(g, L.skin, sx - 3, hy + 1, 6, 5);
+  px(g, L.hair, sx - 3, hy + 1, 1, 1);
+  px(g, L.hair, sx + 2, hy + 1, 1, 1);
+  px(g, "#1a1a1a", sx - 2, hy + 2, 1, 1);
+  px(g, "#1a1a1a", sx + 1, hy + 2, 1, 1);
   void female;
 }
 function seated(g: G, look: keyof typeof LOOKS, ox: number, oy: number, t: number, who: "hero" | "lady", calling = false) {
@@ -290,7 +285,13 @@ export function drawLimbo(g: G, f: LimboFrame) {
   sky(g, f.tod, f.t);
   slab(g, f.tod);
   shelterBack(g, f.tod);
-  lamp(g, f.tod, f.t);
+  // Whoever stands nearer the viewer is drawn later: the hero walks in front of or behind the poles, the roof's edge, the lamp and the sign.
+  const walking = f.hero && !f.hero.seated ? f.hero : null;
+  const hyw = walking ? walking.y : 0;
+  const frontFirst = !!walking && hyw > 3.0;
+  const signFirst = !!walking && hyw > 5.0;
+  const lampFirst = !!walking && hyw > 5.0;
+  if (!lampFirst) lamp(g, f.tod, f.t);
   bench(g, f.tod);
   const [lx, ly] = seatPx(LX);
   seated(g, "oldlady", lx, ly, f.t, "lady", f.calling);
@@ -298,9 +299,12 @@ export function drawLimbo(g: G, f: LimboFrame) {
     const [hx, hy] = seatPx(HX);
     seated(g, "hero", hx, hy, f.t, "hero");
   }
-  if (f.hero && !f.hero.seated) walker(g, f.t, f.hero.x, f.hero.y, f.hero.face, f.hero.moving);
-  shelterFront(g, f.tod);
-  sign(g);
+  if (frontFirst) shelterFront(g, f.tod);
+  if (signFirst) sign(g);
+  if (lampFirst) lamp(g, f.tod, f.t);
+  if (walking) walker(g, f.t, walking.x, walking.y, walking.face, walking.moving);
+  if (!frontFirst) shelterFront(g, f.tod);
+  if (!signFirst) sign(g);
   if (f.bus !== null) drawBus(g, f.bus, f.door, f.tod);
   // A little mist drifting under and round the slab: this is not quite anywhere.
   g.globalAlpha = 0.16;

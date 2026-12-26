@@ -6,7 +6,7 @@
  * homing; if it rolls over the hero, everything carried is lost. Each maze has one distraction lying in it.
  */
 import { LOOKS, drawPerson, hash, vnoise } from "./art";
-import { DISTRACTION_INFO } from "../distractions";
+import { DISTRACTION_INFO, type DistractionId } from "../distractions";
 import { drawBallOf, drawPickup } from "./maze-art";
 
 export const CS = 32;
@@ -134,6 +134,9 @@ export class MazeScene {
   pickup: { x: number; y: number } | null = null;
   picked = false;
   justPicked = false;
+  /** Distractions the player put down (from the bag) lie where he stood; he can pick one up again by walking onto it. */
+  drops: { x: number; y: number; id: DistractionId; armed: boolean }[] = [];
+  justPickedId: DistractionId | null = null;
   /** What the player already carries (set by the screen): a second pickup then asks first. */
   carryingOther: string | null = null;
   asking = false;
@@ -469,6 +472,21 @@ export class MazeScene {
       }
     }
 
+    for (const d of this.drops) {
+      const near = Math.hypot(d.x - this.hx, d.y - this.hy);
+      if (!d.armed && near > 26) d.armed = true;
+      if (d.armed && near < 11) {
+        if (this.carryingOther) {
+          if (this.bannerT <= 0) this.setBanner("You already carry something. Put it down first, from your bag.");
+          continue;
+        }
+        this.drops = this.drops.filter((x) => x !== d);
+        this.justPickedId = d.id;
+        this.setBanner(`You take up the ${DISTRACTION_INFO[d.id].name.toLowerCase()} again.`);
+        break;
+      }
+    }
+
     this.rollBall(dt);
     if (!this.jump && Math.hypot(this.ball.x - this.hx, this.ball.y - this.hy) < 12) this.die("ball");
 
@@ -535,6 +553,12 @@ export class MazeScene {
       this.plug();
       this.setBanner(`${text} The ball rolls faster now, and a great ball of money has rolled into the entrance behind you. There is no way back.`);
     } else this.setBanner(`${text} The ball rolls faster now.`);
+  }
+
+  /** The player puts down what he carries (from the bag): it lies here, and is no longer his. */
+  dropCarried(id: DistractionId) {
+    this.drops.push({ x: this.hx, y: this.hy, id, armed: false });
+    this.setBanner(`You put down the ${DISTRACTION_INFO[id].name.toLowerCase()}.`);
   }
 
   /** The answer to "take it instead of what you carry?". */
@@ -877,6 +901,7 @@ export class MazeScene {
         g.restore();
       },
     });
+    for (const d of this.drops) ents.push({ y: d.y + 2, draw: () => drawPickup(g, d.id, d.x, d.y, this.clock) });
     // The distraction stands among the people, so a tall one in the top row is not cut off by the hedge behind it.
     if (this.pickup) {
       const pk = this.pickup;
