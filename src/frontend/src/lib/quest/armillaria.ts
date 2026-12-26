@@ -4,22 +4,21 @@ import { useCallback } from "react";
 import { getActor } from "../backend-actor";
 
 /**
- * The Armillaria board: short public posts, newest first. Anyone can read. Only a signed-in, named player can write
- * (the name is the speed-run name), and the backend adds the date itself. After writing, the player must zipline back
+ * The Armillaria board: short public posts, newest first. Anyone can read. Only a signed-in player can write, and the
+ * backend adds the date itself. No names are shown, and no words are filtered. After writing, the player must zipline back
  * to the ghost town before writing again; that lock lives in this browser.
  */
 export const POST_MAX = 140;
 
 export interface ArmPost {
   id: bigint;
-  name: string;
   text: string;
   /** Canister time in nanoseconds. */
   at: bigint;
   mine: boolean;
 }
 
-export type PostOutcome = "ok" | "needsName" | "empty" | "tooLong" | "tooSoon" | "blocked" | "error";
+export type PostOutcome = "ok" | "empty" | "tooLong" | "tooSoon" | "notSignedIn" | "error";
 
 type ArmActor = {
   getArmillariaPosts?: () => Promise<ArmPost[]>;
@@ -30,11 +29,10 @@ const armActor = async () => (await getActor()) as unknown as ArmActor;
 
 export const outcomeText: Record<PostOutcome, string> = {
   ok: "Your words are on the page.",
-  needsName: "Choose a name first.",
   empty: "Write something first.",
   tooLong: `Keep it to ${POST_MAX} characters.`,
   tooSoon: "Wait a minute before writing again.",
-  blocked: "Those words are not allowed on the page.",
+  notSignedIn: "Only signed-in players can write on the sheet.",
   error: "The page did not answer. Try again in a moment.",
 };
 

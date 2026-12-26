@@ -513,7 +513,7 @@ actor {
   include DiseaseApi(diseaseStore);
   include FearApi(fearStore);
   include SpeedRunApi(speedRunStore, rosterBindings);
-  include ArmillariaApi(armillariaStore, speedRunStore, rosterBindings);
+  include ArmillariaApi(armillariaStore);
 
   // Spell board state public API — exposes the active spell board state for
   // the current game (spell-use gate + blocked/explosive squares) so the

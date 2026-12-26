@@ -1158,6 +1158,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       {armillaria && (
         <QuestArmillaria
           carrying={carried(owned)}
+          paused={bagOpen}
           onArrived={() => {
             if (errandStep(ownedRef.current, "webtree") < 3) record([questPerk("webtree", 3)]);
           }}

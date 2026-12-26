@@ -625,7 +625,6 @@ module {
   type ArmPost = {
     id : Nat;
     author : Principal;
-    name : Text;
     text : Text;
     at : Int;
   };

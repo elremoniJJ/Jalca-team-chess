@@ -1012,7 +1012,7 @@ export interface backendInterface {
     removeMyQuestPerks(perks: Array<string>): Promise<QuestProgress>;
     getDiseasedPieces(): Promise<Array<DiseasedPiece>>;
     getMySpeedRunName(): Promise<[] | [string]>;
-    getArmillariaPosts(): Promise<Array<{ id: bigint; at: bigint; mine: boolean; name: string; text: string }>>;
+    getArmillariaPosts(): Promise<Array<{ id: bigint; at: bigint; mine: boolean; text: string }>>;
     postArmillaria(text: string): Promise<Record<string, unknown>>;
     deleteArmillaria(id: bigint): Promise<boolean>;
     getSpeedBoard(): Promise<{ mine: Array<[string, bigint]>; levels: Array<[string, Array<{ ms: bigint; name: string }>]>; stages: Array<[bigint, Array<{ ms: bigint; name: string }>]> }>;
@@ -1444,7 +1444,7 @@ export class Backend implements backendInterface {
             return await this.actor.getMySpeedRunName();
         }
     }
-    async getArmillariaPosts(): Promise<Array<{ id: bigint; at: bigint; mine: boolean; name: string; text: string }>> {
+    async getArmillariaPosts(): Promise<Array<{ id: bigint; at: bigint; mine: boolean; text: string }>> {
         if (this.processError) {
             try {
                 return await this.actor.getArmillariaPosts() as any;
