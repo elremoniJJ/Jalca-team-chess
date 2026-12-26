@@ -328,7 +328,7 @@ export function Limbo({ onDone }: LimboProps) {
               ]}
               extra={
                 <form
-                  className="mt-1 flex gap-1"
+                  className="mt-1.5"
                   onSubmit={(e) => {
                     e.preventDefault();
                     if (typed.trim()) answerTyped();
@@ -344,10 +344,10 @@ export function Limbo({ onDone }: LimboProps) {
                     aria-label="Say something else"
                     placeholder="Something else..."
                     data-ocid="quest.limbo.type"
-                    className="min-w-0 flex-1 rounded-lg border-2 border-sky-900 bg-white px-2 py-1 text-sm text-stone-900"
+                    style={{ display: "block", width: "100%", boxSizing: "border-box", font: "inherit", fontSize: 15, color: "#241a12", background: "#fff", border: "2px solid #241a12", borderRadius: 18, padding: "9px 14px" }}
                   />
                   <button type="submit" className="comic-choice" data-ocid="quest.limbo.type_say">
-                    Say
+                    Say it
                   </button>
                 </form>
               }
