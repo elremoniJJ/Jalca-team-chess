@@ -6,6 +6,8 @@
  * homing; if it rolls over the hero, everything carried is lost. Each maze has one distraction lying in it.
  */
 import { LOOKS, drawPerson, hash, vnoise } from "./art";
+import { DISTRACTION_INFO } from "../distractions";
+import { drawBallOf, drawPickup } from "./maze-art";
 
 export const CS = 32;
 /** Wall thickness: much thinner than the corridors (CS - WT wide). */
@@ -54,7 +56,10 @@ export interface MazeHud {
   aim: boolean;
   dead: "" | "pit" | "ball" | "spikes";
   cleared: boolean;
-  holding: boolean;
+  /** This maze's distraction has been taken. */
+  picked: boolean;
+  /** Standing on a distraction while already carrying another: the player must choose. */
+  asking: boolean;
   /** The ball is close (a warning rumble). */
   near: boolean;
   /** The hero walked back out through the entrance (it is open until the money is picked up). */
@@ -74,6 +79,24 @@ function rng(seed: number) {
 }
 
 
+/** How big and how hard each maze is. They grow harder in the order the player meets them. */
+export const MAZE_ORDER: MazeId[] = ["money", "lust", "dopamine", "sloth", "rage"];
+const CONFIG: Record<MazeId, { cw: number; ch: number; ball: number; ballFast: number; tramps: number }> = {
+  money: { cw: 24, ch: 12, ball: 34, ballFast: 52, tramps: 7 },
+  lust: { cw: 26, ch: 12, ball: 37, ballFast: 53, tramps: 7 },
+  dopamine: { cw: 28, ch: 13, ball: 40, ballFast: 55, tramps: 6 },
+  sloth: { cw: 30, ch: 13, ball: 43, ballFast: 57, tramps: 6 },
+  rage: { cw: 32, ch: 14, ball: 46, ballFast: 60, tramps: 5 },
+};
+
+const PICKUP_TEXT: Record<MazeId, string> = {
+  money: "200 Yoxa coins!",
+  lust: "A go-go dancer!",
+  dopamine: "Three shots of dopamine!",
+  sloth: "A sloth-bot!",
+  rage: "The spin of the tasmanian devil!",
+};
+
 interface Rect {
   x: number;
   y: number;
@@ -84,8 +107,8 @@ interface Rect {
 export class MazeScene {
   readonly id: MazeId;
   readonly theme: MazeTheme;
-  readonly CW = 24;
-  readonly CH = 12;
+  readonly CW: number;
+  readonly CH: number;
   /** Which walls stand: wallH[cy * CW + cx] is the top edge of cell (cx, cy) (cy up to CH); wallV[cy * (CW + 1) + cx] its left edge. */
   private wallH: Uint8Array;
   private wallV: Uint8Array;
@@ -107,9 +130,17 @@ export class MazeScene {
   entranceOpen = true;
   left = false;
   private plugT = -1;
-  money: { x: number; y: number } | null = null;
-  holding = false;
+  /** The distraction lying in this maze (null once taken). */
+  pickup: { x: number; y: number } | null = null;
+  picked = false;
   justPicked = false;
+  /** What the player already carries (set by the screen): a second pickup then asks first. */
+  carryingOther: string | null = null;
+  asking = false;
+  /** After "leave it", the pickup stays quiet until the hero walks away from it. */
+  private declined = false;
+  private ballSpeed = 34;
+  private ballFast = 52;
   ball = { x: 0, y: 0, tx: 0, ty: 0, pc: -1, roll: 0 };
   banner = "";
   private bannerT = 0;
@@ -124,9 +155,16 @@ export class MazeScene {
   readonly startCell: [number, number];
   readonly exitCell: [number, number];
 
-  constructor(id: MazeId, seed = Math.floor(Math.random() * 1e9)) {
+  /** `entered`: the hero came in from the maze before, so the way back is shut behind him from the start. */
+  constructor(id: MazeId, opts: { seed?: number; entered?: boolean } = {}) {
+    const seed = opts.seed ?? Math.floor(Math.random() * 1e9);
     this.id = id;
     this.theme = THEMES[id];
+    const cfg = CONFIG[id];
+    this.CW = cfg.cw;
+    this.CH = cfg.ch;
+    this.ballSpeed = cfg.ball;
+    this.ballFast = cfg.ballFast;
     const { CW, CH } = this;
     this.worldW = CW * CS + PAD * 2;
     this.worldH = CH * CS + PAD * 2 + RISE;
@@ -144,8 +182,8 @@ export class MazeScene {
     this.wallV[er * (CW + 1) + CW] = 0;
     this.wallV[sr * (CW + 1)] = 0;
     this.makePits();
-    this.makeTrampolines(r);
-    this.placeMoney(r);
+    this.makeTrampolines(r, cfg.tramps);
+    this.placePickup(r);
     this.placeBall(r);
     this.buildRects();
     const [sx, sy] = this.centre(0, sr);
@@ -153,7 +191,14 @@ export class MazeScene {
     this.hy = sy;
     this.cam.x = this.clampX(this.hx - VIEW_W / 2);
     this.cam.y = this.clampY(this.hy - VIEW_H / 2);
-    this.setBanner("Use the d-pad to find the way out. The way back stays open until you pick something up.");
+    if (opts.entered) {
+      // The great money ball already sits in the entrance behind him.
+      this.entranceOpen = false;
+      this.wallV[sr * (CW + 1)] = 1;
+      this.buildRects();
+      this.plugT = 9;
+      this.setBanner(`${THEMES[id].name}. There is no way back. Find the way out.`);
+    } else this.setBanner("Use the stick to find the way out. The way back stays open until you pick something up.");
   }
 
   private centre(cx: number, cy: number): [number, number] {
@@ -233,9 +278,9 @@ export class MazeScene {
     return d;
   }
 
-  private makeTrampolines(r: () => number) {
+  private makeTrampolines(r: () => number, count: number) {
     const placed: [number, number][] = [];
-    for (let tries = 0; tries < 400 && placed.length < 7; tries++) {
+    for (let tries = 0; tries < 400 && placed.length < count; tries++) {
       const ax = Math.floor(r() * this.CW);
       const ay = Math.floor(r() * this.CH);
       const k = ay * this.CW + ax;
@@ -258,7 +303,7 @@ export class MazeScene {
     }
   }
 
-  private placeMoney(r: () => number) {
+  private placePickup(r: () => number) {
     const d = this.dist(this.startCell);
     let max = 0;
     for (const v of d) max = Math.max(max, v);
@@ -272,7 +317,7 @@ export class MazeScene {
     }
     const [cx, cy] = spots[Math.floor(r() * spots.length)] ?? this.exitCell;
     const [x, y] = this.centre(cx, cy);
-    this.money = { x, y };
+    this.pickup = { x, y };
   }
 
   private placeBall(r: () => number) {
@@ -316,7 +361,7 @@ export class MazeScene {
 
   hud(): MazeHud {
     const near = Math.hypot(this.ball.x - this.hx, this.ball.y - this.hy) < 90;
-    return { banner: this.bannerT > 0 ? this.banner : "", aim: this.aim, dead: this.dead, cleared: this.cleared, holding: this.holding, near, left: this.left };
+    return { banner: this.bannerT > 0 ? this.banner : "", aim: this.aim, dead: this.dead, cleared: this.cleared, picked: this.picked, asking: this.asking, near, left: this.left };
   }
 
   private hits(x: number, y: number, rad: number): boolean {
@@ -354,10 +399,11 @@ export class MazeScene {
     this.aim = false;
   }
 
+  /** The direction held, as a stick: (x, y) up to length 1, and how far it is pushed is how fast the hero walks. */
   setDir(x: number, y: number) {
     this.dir.x = x;
     this.dir.y = y;
-    if ((x || y) && this.aim) this.aim = false;
+    if (Math.hypot(x, y) > 0.3 && this.aim) this.aim = false;
   }
 
   private die(how: "pit" | "ball" | "spikes") {
@@ -374,7 +420,7 @@ export class MazeScene {
   update(dt: number) {
     this.clock += dt;
     if (this.bannerT > 0) this.bannerT -= dt;
-    if (this.paused) return;
+    if (this.paused || this.asking) return;
     if (this.dead) {
       this.deadT += dt;
       return;
@@ -402,12 +448,15 @@ export class MazeScene {
       }
     } else this.walk(dt);
 
-    if (this.money && !this.holding && Math.hypot(this.money.x - this.hx, this.money.y - this.hy) < 11) {
-      this.holding = true;
-      this.justPicked = true;
-      this.money = null;
-      this.plug();
-      this.setBanner("200 Yoxa coins! The ball rolls faster now, and a great ball of money has rolled into the entrance behind you. There is no way back.");
+    if (this.pickup) {
+      const near = Math.hypot(this.pickup.x - this.hx, this.pickup.y - this.hy);
+      if (this.declined && near > 30) this.declined = false;
+      if (!this.declined && near < 11) {
+        if (this.carryingOther) {
+          this.asking = true;
+          this.dir.x = this.dir.y = 0;
+        } else this.take();
+      }
     }
 
     this.rollBall(dt);
@@ -434,9 +483,10 @@ export class MazeScene {
   private walk(dt: number) {
     const mx = this.dir.x;
     const my = this.dir.y;
-    if (mx || my) {
+    if (Math.hypot(mx, my) > 0.04) {
       const len = Math.hypot(mx, my);
-      const step = HERO_SPEED * dt;
+      const push = Math.min(1, len);
+      const step = HERO_SPEED * push * dt;
       const sx = (mx / len) * step;
       const sy = (my / len) * step;
       if (!this.solid(this.hx + sx, this.hy + sy)) {
@@ -445,7 +495,7 @@ export class MazeScene {
       } else if (!this.solid(this.hx + sx, this.hy)) this.hx += sx;
       else if (!this.solid(this.hx, this.hy + sy)) this.hy += sy;
       this.moving = true;
-      if (Math.abs(mx) > 0.2) this.face = mx < 0 ? -1 : 1;
+      if (Math.abs(mx) > 0.2 * Math.max(1, len)) this.face = mx < 0 ? -1 : 1;
     }
     const [cx, cy] = this.cellAt(this.hx, this.hy);
     const [ccx, ccy] = this.centre(cx, cy);
@@ -462,6 +512,30 @@ export class MazeScene {
     } else this.onTramp = false;
   }
 
+  private take() {
+    if (!this.pickup) return;
+    this.picked = true;
+    this.justPicked = true;
+    this.pickup = null;
+    this.asking = false;
+    const text = PICKUP_TEXT[this.id];
+    if (this.entranceOpen) {
+      this.plug();
+      this.setBanner(`${text} The ball rolls faster now, and a great ball of money has rolled into the entrance behind you. There is no way back.`);
+    } else this.setBanner(`${text} The ball rolls faster now.`);
+  }
+
+  /** The answer to "take it instead of what you carry?". */
+  resolve(takeIt: boolean) {
+    if (!this.asking) return;
+    this.asking = false;
+    if (takeIt) this.take();
+    else {
+      this.declined = true;
+      this.setBanner(`You leave the ${DISTRACTION_INFO[this.id].name.toLowerCase()} where it lies.`);
+    }
+  }
+
   /** A great ball of money plugs the entrance: the way back is shut. */
   private plug() {
     if (!this.entranceOpen) return;
@@ -476,7 +550,7 @@ export class MazeScene {
   /** The ball rolls along the corridors from cell to cell, turning at random, never back unless it must. */
   private rollBall(dt: number) {
     const b = this.ball;
-    let left = (this.holding ? 52 : 34) * dt;
+    let left = (this.picked ? this.ballFast : this.ballSpeed) * dt;
     b.roll += left;
     while (left > 0) {
       const dx = b.tx - b.x;
@@ -760,7 +834,7 @@ export class MazeScene {
     g.save();
     g.translate(-cx, -cy);
     g.drawImage(fl, 0, 0);
-    if (this.money) this.drawCoins(g, this.money.x, this.money.y);
+    if (this.pickup) drawPickup(g, this.id, this.pickup.x, this.pickup.y, this.clock);
     // The way out on the right: a soft light in the opening.
     const [ex, ey] = this.exitCell;
     const [ox, oy] = this.centre(ex, ey);
@@ -826,161 +900,9 @@ export class MazeScene {
   }
 
   /** The 200 Yoxa coins: a small sack tied at the neck, with coins that have spilled out beside it. */
-  private drawCoins(g: CanvasRenderingContext2D, x: number, y: number) {
-    const glint = Math.sin(this.clock * 5) > 0.7;
-    const coin = (cx: number, cy: number, flat = 1) => {
-      g.fillStyle = "#8a6414";
-      g.beginPath();
-      g.ellipse(cx, cy + 1, 3.6, 2 * flat, 0, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = "#f0c040";
-      g.beginPath();
-      g.ellipse(cx, cy, 3.6, 2 * flat, 0, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = "#ffe890";
-      g.fillRect(Math.round(cx) - 2, Math.round(cy) - 1, 2, 1);
-    };
-    // Shadow.
-    g.fillStyle = "rgba(0,0,0,0.32)";
-    g.beginPath();
-    g.ellipse(x + 3, y + 2, 14, 4.5, 0, 0, Math.PI * 2);
-    g.fill();
-    // Spilled coins, some flat, some stacked, one standing on its edge.
-    coin(x + 9, y - 0.5);
-    coin(x + 14, y + 1);
-    coin(x + 11, y + 2);
-    coin(x + 11, y + 0.2);
-    coin(x + 16, y - 1.5);
-    coin(x + 6, y + 3);
-    g.fillStyle = "#c89a20";
-    g.fillRect(Math.round(x + 17), Math.round(y - 5), 2, 6);
-    g.fillStyle = "#ffe890";
-    g.fillRect(Math.round(x + 17), Math.round(y - 5), 1, 6);
-    // The sack: a round brown bag, fat at the bottom, tied at the neck with a cord.
-    g.fillStyle = "#6a4a28";
-    g.beginPath();
-    g.moveTo(x - 3, y - 12);
-    g.quadraticCurveTo(x - 10, y - 4, x - 7, y + 2);
-    g.quadraticCurveTo(x - 1, y + 5, x + 5, y + 2);
-    g.quadraticCurveTo(x + 8, y - 4, x + 1, y - 12);
-    g.closePath();
-    g.fill();
-    g.fillStyle = "#8a6638";
-    g.beginPath();
-    g.moveTo(x - 3, y - 11);
-    g.quadraticCurveTo(x - 8, y - 4, x - 6, y + 1);
-    g.quadraticCurveTo(x - 4, y - 5, x - 1, y - 11);
-    g.fill();
-    // The mouth, ruffled, and the cord.
-    g.fillStyle = "#7a5830";
-    g.fillRect(Math.round(x - 5), Math.round(y - 15), 9, 4);
-    g.fillStyle = "#4a3018";
-    g.fillRect(Math.round(x - 4), Math.round(y - 15), 1, 3);
-    g.fillRect(Math.round(x - 1), Math.round(y - 15), 1, 3);
-    g.fillRect(Math.round(x + 2), Math.round(y - 15), 1, 3);
-    g.fillStyle = "#d8c07a";
-    g.fillRect(Math.round(x - 4), Math.round(y - 11), 7, 1);
-    // A sign painted on the sack.
-    g.fillStyle = "#e8c860";
-    g.fillRect(Math.round(x - 3), Math.round(y - 6), 4, 1);
-    g.fillRect(Math.round(x - 3), Math.round(y - 3), 4, 1);
-    g.fillRect(Math.round(x - 3), Math.round(y - 5), 1, 2);
-    g.fillRect(Math.round(x), Math.round(y - 5), 1, 2);
-    // A coin peeping from the mouth.
-    coin(x - 1, y - 16, 0.8);
-    if (glint) {
-      g.fillStyle = "#fff";
-      g.fillRect(Math.round(x + 12), Math.round(y - 8), 1, 4);
-      g.fillRect(Math.round(x + 10.5), Math.round(y - 6.5), 4, 1);
-    }
-  }
 
   private drawBall(g: CanvasRenderingContext2D, at?: { x: number; y: number; roll: number; R: number }) {
-    const { x, y, roll } = at ?? this.ball;
-    const R = at?.R ?? 9;
-    const bx = x;
-    const by = y - R + 2;
-    g.fillStyle = "rgba(0,0,0,0.35)";
-    g.beginPath();
-    g.ellipse(x, y + 3, R * 0.9, 3, 0, 0, Math.PI * 2);
-    g.fill();
-    const kind = this.theme.ball;
-    g.save();
-    g.beginPath();
-    g.arc(bx, by, R, 0, Math.PI * 2);
-    g.clip();
-    const grad = g.createRadialGradient(bx - 3, by - 3, 1, bx, by, R);
-    if (kind === "money") {
-      grad.addColorStop(0, "#fff2a0");
-      grad.addColorStop(0.5, "#e0b030");
-      grad.addColorStop(1, "#7a5410");
-    } else if (kind === "rage") {
-      grad.addColorStop(0, "#ffe080");
-      grad.addColorStop(0.5, "#e05020");
-      grad.addColorStop(1, "#501008");
-    } else {
-      grad.addColorStop(0, "#ffffff");
-      grad.addColorStop(0.5, "#c0a0e0");
-      grad.addColorStop(1, "#403060");
-    }
-    g.fillStyle = grad;
-    g.fillRect(bx - R, by - R, R * 2, R * 2);
-    // A gold coin with a bitcoin sign set in the ball, turning and gyrating as it rolls.
-    if (kind === "money") {
-      const spin = Math.cos(roll / 7);
-      const tilt = Math.sin(roll / 11) * 0.35;
-      g.save();
-      g.translate(bx, by + 0.5);
-      g.rotate(tilt);
-      g.scale(Math.max(0.18, Math.abs(spin)), 1);
-      const back = spin < 0;
-      g.fillStyle = "#6a4a08";
-      g.beginPath();
-      g.arc(0, 0, R * 0.74, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = back ? "#d8a028" : "#f6cc48";
-      g.beginPath();
-      g.arc(0, 0, R * 0.66, 0, Math.PI * 2);
-      g.fill();
-      g.strokeStyle = "#a87818";
-      g.lineWidth = 0.8;
-      g.beginPath();
-      g.arc(0, 0, R * 0.54, 0, Math.PI * 2);
-      g.stroke();
-      // the sign: a B with two strokes through it, top and bottom
-      const s2 = R / 9;
-      g.strokeStyle = "#6a4a08";
-      g.lineWidth = Math.max(1, 1.5 * s2);
-      g.lineJoin = "round";
-      if (back) g.scale(-1, 1);
-      g.beginPath();
-      g.moveTo(-2.4 * s2, -4 * s2);
-      g.lineTo(-2.4 * s2, 4 * s2);
-      g.moveTo(-2.4 * s2, -4 * s2);
-      g.lineTo(1.4 * s2, -4 * s2);
-      g.quadraticCurveTo(4 * s2, -3.8 * s2, 3.6 * s2, -1.8 * s2);
-      g.quadraticCurveTo(3.2 * s2, -0.2 * s2, 1.2 * s2, -0.2 * s2);
-      g.lineTo(-2.4 * s2, -0.2 * s2);
-      g.moveTo(1.2 * s2, -0.2 * s2);
-      g.quadraticCurveTo(4.6 * s2, 0, 4.2 * s2, 2.2 * s2);
-      g.quadraticCurveTo(3.8 * s2, 4 * s2, 1.2 * s2, 4 * s2);
-      g.lineTo(-2.4 * s2, 4 * s2);
-      g.moveTo(-0.6 * s2, -5.8 * s2);
-      g.lineTo(-0.6 * s2, -4 * s2);
-      g.moveTo(1.4 * s2, -5.8 * s2);
-      g.lineTo(1.4 * s2, -4 * s2);
-      g.moveTo(-0.6 * s2, 4 * s2);
-      g.lineTo(-0.6 * s2, 5.8 * s2);
-      g.moveTo(1.4 * s2, 4 * s2);
-      g.lineTo(1.4 * s2, 5.8 * s2);
-      g.stroke();
-      g.restore();
-    }
-    g.restore();
-    g.strokeStyle = "rgba(0,0,0,0.5)";
-    g.lineWidth = 1;
-    g.beginPath();
-    g.arc(bx, by, R, 0, Math.PI * 2);
-    g.stroke();
+    if (at) drawBallOf(g, "money", at.x, at.y, at.R, at.roll, this.clock);
+    else drawBallOf(g, this.theme.ball, this.ball.x, this.ball.y, 9, this.ball.roll, this.clock);
   }
 }

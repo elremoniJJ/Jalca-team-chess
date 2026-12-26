@@ -13,7 +13,7 @@ export const DEATH_SKIP_AFTER = 1.5;
 
 /** "freddyBox" is not a death: Freddy Longarms lifts the hero and drops him in the box, where he can still save himself. */
 /** "terror" is not a death either: with no courage, the snakes close in and he bolts across the plain. */
-export type DeathKind = "wall" | "floor" | "snake" | "freddyBox" | "terror" | "bears" | "pit" | "ball" | "spikes";
+export type DeathKind = "wall" | "floor" | "snake" | "freddyBox" | "terror" | "bears" | "pit" | "pitLust" | "pitDopamine" | "pitSloth" | "pitRage" | "ball" | "spikes";
 
 /** How long a scene lasts, in seconds. */
 export const sceneTime = (k: DeathKind) => (k === "terror" ? 3 : DEATH_TIME);
@@ -25,6 +25,10 @@ export const DEATH_CAPTION: Record<DeathKind, { title: string; text: string }> =
   bears: { title: "In the Bear Hills", text: "The bears gather round, sniff you over and lumber away. Then you rise, and the ghost town takes you in." },
   terror: { title: "Without courage", text: "The flying snakes circle, you freeze, and then you run." },
   pit: { title: "In the maze", text: "The leaves gave way and the spikes did the rest. Then you rise, and the ghost town takes you in." },
+  pitLust: { title: "In the Lust maze", text: "The leaves gave way, and you fell among rose petals and lace, onto the spikes beneath. Then you rise, and the ghost town takes you in." },
+  pitDopamine: { title: "In the Dopamine maze", text: "The leaves gave way, and you fell among glittering sweets and gems, onto the spikes beneath. Then you rise, and the ghost town takes you in." },
+  pitSloth: { title: "In the Sloth maze", text: "The leaves gave way, and you fell softly into cushions, onto the spikes beneath. Then you rise, and the ghost town takes you in." },
+  pitRage: { title: "In the Rage maze", text: "The leaves gave way, and you fell among glowing embers, onto the spikes beneath. Then you rise, and the ghost town takes you in." },
   spikes: { title: "On the spikes", text: "The walls of the maze have iron spikes along the top, and you came down on them. Then you rise, and the ghost town takes you in." },
   ball: { title: "In the maze", text: "The ball rolls over you, and everything you carried is gone. Then you rise, and the ghost town takes you in." },
   freddyBox: { title: "Freddy Longarms", text: "His arms lift you off the ground and carry you to the box. He drops you in next to Cow and Spoon, and the lid slams shut." },
@@ -542,7 +546,7 @@ function drawSpikeWall(g: G, t: number) {
  * The hero steps on the leaves and they give way: a cross-section of the pit, with the hero falling through the cover
  * onto the iron spikes at the bottom. In the Money maze the pit is full of gold coins; each maze's pit holds its own treasure.
  */
-function drawPit(g: G, t: number) {
+function drawPit(g: G, t: number, variant: "money" | "lust" | "dopamine" | "sloth" | "rage" = "money") {
   // Dusk sky above, the ground cut away below.
   px(g, "#3a2a3e", 0, 0, LW, 14);
   px(g, "#7a4a4a", 0, 10, LW, 6);
@@ -556,9 +560,46 @@ function drawPit(g: G, t: number) {
   }
   // Gold coins in heaps all across the bottom, round the spikes.
   const gold = (x: number, y: number, k: number) => {
-    px(g, "#8a6414", x, y + 1, 5, 2);
-    px(g, k % 2 ? "#f0c040" : "#ffd860", x, y, 5, 2);
-    px(g, "#fff0a0", x + 1, y, 2, 1);
+    if (variant === "money") {
+      px(g, "#8a6414", x, y + 1, 5, 2);
+      px(g, k % 2 ? "#f0c040" : "#ffd860", x, y, 5, 2);
+      px(g, "#fff0a0", x + 1, y, 2, 1);
+    } else if (variant === "lust") {
+      // Rose petals, hearts and scraps of lace.
+      const c = ["#e0407a", "#ff7ab0", "#a02050", "#ffc0d8"][k % 4];
+      if (k % 5 === 0) {
+        px(g, "#ff5a96", x, y, 2, 2);
+        px(g, "#ff5a96", x + 3, y, 2, 2);
+        px(g, "#ff5a96", x, y + 1, 5, 2);
+        px(g, "#ff5a96", x + 1, y + 3, 3, 1);
+      } else if (k % 5 === 1) {
+        px(g, "#f4e8f0", x, y, 5, 1);
+        px(g, "#f4e8f0", x + 1, y + 1, 1, 1);
+        px(g, "#f4e8f0", x + 3, y + 1, 1, 1);
+      } else {
+        px(g, c, x, y, 5, 2);
+        px(g, "#fff", x + 1, y, 1, 1);
+      }
+    } else if (variant === "dopamine") {
+      // Gems, sweets and glowing pills.
+      const c = ["#33ffe0", "#ff44d0", "#ffe040", "#6a8aff", "#7aff5a"][k % 5];
+      if (k % 3 === 0) {
+        px(g, c, x + 1, y, 3, 1);
+        px(g, c, x, y + 1, 5, 2);
+        px(g, c, x + 1, y + 3, 3, 1);
+        px(g, "#fff", x + 1, y + 1, 1, 1);
+      } else px(g, c, x, y, 5, 3);
+      px(g, "rgba(255,255,255,0.8)", x + 3, y, 1, 1);
+    } else if (variant === "sloth") {
+      // Soft green cushions and leaves.
+      px(g, ["#6a8a3a", "#8aa050", "#4a6a2a", "#a0b060"][k % 4], x, y, 7, 3);
+      px(g, "#c0d080", x + 1, y, 4, 1);
+      if (k % 4 === 0) px(g, "#e8dcc0", x + 5, y - 1, 1, 2);
+    } else {
+      // Glowing embers and cinders.
+      px(g, ["#e05020", "#ff8030", "#601a10", "#ffb040"][k % 4], x, y, 4, 2);
+      if (k % 3 === 0) px(g, "#ffe080", x + 1, y, 2, 1);
+    }
   };
   for (let i = 0; i < 70; i++) {
     const x = 64 + hash(i, 1, 90) * 60;
@@ -575,6 +616,11 @@ function drawPit(g: G, t: number) {
     }
   };
   for (let i = 0; i < 9; i++) glint(i);
+  if (variant === "rage") {
+    g.globalAlpha = 0.18 + Math.sin(t * 8) * 0.05;
+    px(g, "#ff5020", 62, 70, 68, 40);
+    g.globalAlpha = 1;
+  }
   // The hero falls through the cover and lands across the spikes.
   const fall = seg(t, 0.35, 1.5);
   const landed = fall >= 1;
@@ -617,8 +663,8 @@ function drawPit(g: G, t: number) {
 }
 
 function drawScene(g: G, kind0: DeathKind, t: number) {
-  if (kind0 === "pit") {
-    drawPit(g, t);
+  if (kind0 === "pit" || kind0 === "pitLust" || kind0 === "pitDopamine" || kind0 === "pitSloth" || kind0 === "pitRage") {
+    drawPit(g, t, kind0 === "pit" ? "money" : (kind0.slice(3).toLowerCase() as "lust" | "dopamine" | "sloth" | "rage"));
     return;
   }
   if (kind0 === "spikes") {
