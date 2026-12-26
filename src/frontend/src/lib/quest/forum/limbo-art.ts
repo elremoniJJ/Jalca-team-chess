@@ -12,7 +12,7 @@ export const LIMBO_W = 288;
 export const LIMBO_H = 162;
 const OX = 136;
 const OY = 34;
-const P = (x: number, y: number, z = 0): [number, number] => [Math.round(OX + (x - y) * 13), Math.round(OY + (x + y) * 6.5 - z)];
+export const P = (x: number, y: number, z = 0): [number, number] => [Math.round(OX + (x - y) * 13), Math.round(OY + (x + y) * 6.5 - z)];
 
 const poly = (g: G, col: string, pts: [number, number][]) => {
   g.fillStyle = col;
@@ -26,6 +26,18 @@ const px = (g: G, c: string, x: number, y: number, w: number, h: number) => {
   g.fillStyle = c;
   g.fillRect(Math.round(x), Math.round(y), w, h);
 };
+
+/** The ground point under a spot on the picture (for taps). */
+export const unproject = (sx: number, sy: number): [number, number] => {
+  const a = (sx - OX) / 13;
+  const b = (sy - OY) / 6.5;
+  return [(a + b) / 2, (b - a) / 2];
+};
+/** Where the hero may walk (the pavement), the bench he must go round, and where the bus door will be. */
+export const WALK = { x0: 0.5, x1: 8.5, y0: 0.8, y1: 5.2 };
+export const BENCH_RECT = { x0: 2.8, x1: 6.5, y0: 1.05, y1: 2.15 };
+export const HERO_SEAT = { x: 3.6, y: 1.65 };
+export const DOOR_WORLD = { x: 3.8, y: 5.2 };
 
 /** A box standing on the ground at (x, y), z up: top, the face toward the lower left (+y) and the face toward the lower right (+x). */
 function box(g: G, x: number, y: number, z: number, w: number, d: number, h: number, top: string, left: string, right: string) {
@@ -46,6 +58,7 @@ export const SEAT = {
 };
 /** The bus's front, in tiles along x, when it has stopped (its door is then in front of the hero), and where it comes from. */
 export const BUS_STOP_X = 5.5;
+
 export const BUS_START_X = -7;
 const BUS_LEN = 5.6;
 const BUS_Y = 6.45;
@@ -182,7 +195,24 @@ function bench(g: G, tod: TimeOfDay) {
 
 /** A person really sitting: hips on the seat, thighs forward, shins down. (x, y) is the seat point on the screen. */
 const FIG = 1.4;
-function seated(g: G, look: keyof typeof LOOKS, ox: number, oy: number, t: number, who: "hero" | "lady") {
+type LookT = (typeof LOOKS)[string];
+/** A face of about thirty: a clean, bright face, neat short hair with a fringe, a clear eye and a small smile. */
+function youngHead(g: G, L: LookT, sx: number, hy: number, female: boolean) {
+  px(g, L.skin, sx - 3, hy, 6, 6);
+  px(g, "#fbe0c4", sx - 2, hy + 1, 2, 1); // a lit forehead
+  px(g, L.hair, sx - 3, hy - 1, 6, 1);
+  px(g, L.hair, sx - 3, hy, 2, 1); // the fringe, swept to one side
+  px(g, L.hair, sx - 3, hy - 2, 5, 1);
+  px(g, "#ffffff", sx - 2, hy + 2, 1, 1);
+  px(g, "#ffffff", sx + 1, hy + 2, 1, 1);
+  px(g, "#2a1c14", sx - 2, hy + 3, 1, 1);
+  px(g, "#2a1c14", sx + 1, hy + 3, 1, 1);
+  px(g, "#d8967a", sx - 1, hy + 5, 2, 1); // a small smile
+  px(g, "#f0a890", sx - 3, hy + 4, 1, 1);
+  px(g, "#f0a890", sx + 2, hy + 4, 1, 1);
+  void female;
+}
+function seated(g: G, look: keyof typeof LOOKS, ox: number, oy: number, t: number, who: "hero" | "lady", calling = false) {
   g.save();
   g.translate(ox, oy);
   g.scale(FIG, FIG);
@@ -209,12 +239,15 @@ function seated(g: G, look: keyof typeof LOOKS, ox: number, oy: number, t: numbe
   px(g, L.skin, sx + 4, sy - 2, 2, 2);
   // The head.
   const hy = sy - 16 + br;
-  px(g, L.skin, sx - 3, hy, 6, 6);
-  px(g, L.hair, sx - 3, hy - 1, 6, 2);
-  px(g, L.hair, sx - 4, hy, 1, 4);
-  px(g, L.hair, sx + 3, hy, 1, 4);
-  px(g, "#1a1210", sx - 2, hy + 3, 1, 1);
-  px(g, "#1a1210", sx + 1, hy + 3, 1, 1);
+  if (who === "hero") youngHead(g, L, sx, hy, female);
+  else {
+    px(g, L.skin, sx - 3, hy, 6, 6);
+    px(g, L.hair, sx - 3, hy - 1, 6, 2);
+    px(g, L.hair, sx - 4, hy, 1, 4);
+    px(g, L.hair, sx + 3, hy, 1, 4);
+    px(g, "#1a1210", sx - 2, hy + 3, 1, 1);
+    px(g, "#1a1210", sx + 1, hy + 3, 1, 1);
+  }
   if (female) {
     px(g, L.hair, sx - 4, hy, 1, 8);
     px(g, L.hair, sx + 3, hy, 1, 8);
@@ -226,6 +259,14 @@ function seated(g: G, look: keyof typeof LOOKS, ox: number, oy: number, t: numbe
     px(g, "#9a5aa0", sx - 4, sy - 9, 8, 2); // shawl
     px(g, "#5a3a22", sx + 5, sy - 3, 4, 4); // a handbag on her lap
     px(g, "#7a5a32", sx + 5, sy - 4, 4, 1);
+    if (calling) {
+      // An arm up with her walking stick, hailing the bus.
+      const w = Math.round(Math.sin(t * 9) * 1);
+      px(g, "#7a4a7e", sx + 3, sy - 15, 2, 7);
+      px(g, L.skin, sx + 3 + w, sy - 17, 2, 2);
+      px(g, "#6a4a2a", sx + 4 + w, sy - 26, 1, 10);
+      px(g, "#6a4a2a", sx + 3 + w, sy - 26, 3, 1);
+    }
   }
   g.restore();
 }
@@ -238,7 +279,9 @@ export interface LimboFrame {
   /** 0 shut .. 1 open. */
   door: number;
   /** The hero: seated, or walking toward the road (walk 0..1), or gone (null). */
-  hero: { seated: true } | { seated: false; walk: number } | null;
+  hero: { seated: true } | { seated: false; x: number; y: number; face: 1 | -1; moving: boolean } | null;
+  /** The old lady holds up her stick to call the bus. */
+  calling: boolean;
   fade: number;
 }
 
@@ -250,12 +293,12 @@ export function drawLimbo(g: G, f: LimboFrame) {
   lamp(g, f.tod, f.t);
   bench(g, f.tod);
   const [lx, ly] = seatPx(LX);
-  seated(g, "oldlady", lx, ly, f.t, "lady");
+  seated(g, "oldlady", lx, ly, f.t, "lady", f.calling);
   if (f.hero?.seated) {
     const [hx, hy] = seatPx(HX);
     seated(g, "hero", hx, hy, f.t, "hero");
   }
-  if (f.hero && !f.hero.seated) walker(g, f.t, f.hero.walk);
+  if (f.hero && !f.hero.seated) walker(g, f.t, f.hero.x, f.hero.y, f.hero.face, f.hero.moving);
   shelterFront(g, f.tod);
   sign(g);
   if (f.bus !== null) drawBus(g, f.bus, f.door, f.tod);
@@ -270,30 +313,34 @@ export function drawLimbo(g: G, f: LimboFrame) {
   }
 }
 
-/** The hero walking from the bench across the pavement toward the bus door. */
-function walker(g: G, t: number, walk: number) {
-  const y = 1.75 + (BUS_Y - 1.75 - 0.2) * walk;
-  const [x0, y0] = P(HX, y, 0);
+/** The hero on his feet at (wx, wy) on the pavement. */
+function walker(g: G, t: number, wx: number, wy: number, face: 1 | -1, moving: boolean) {
+  const [x0, y0] = P(wx, wy, 0);
   g.save();
   g.translate(x0, y0);
   g.scale(FIG, FIG);
   const x = 0;
   const yy = 0;
+  const step = moving ? Math.floor(t * 8) % 2 : 0;
   const L = LOOKS.hero;
-  const step = Math.floor(t * 8) % 2;
   px(g, "rgba(0,0,0,0.25)", x - 5, yy - 1, 10, 3);
   px(g, L.legs, x - 3, yy - 8, 3, 8 - step);
   px(g, L.legs, x + 1, yy - 8, 3, 7 + step);
   px(g, "#1c1818", x - 4, yy - 1 - step, 4, 2);
-  px(g, "#1c1818", x + 1, yy - 1 + step - 1, 4, 2);
+  px(g, "#1c1818", x + 1, yy - 2 + step, 4, 2);
   px(g, L.body, x - 4, yy - 17, 8, 9);
   px(g, L.accent, x - 4, yy - 12, 8, 1);
-  px(g, L.skin, x - 3, yy - 23, 6, 6);
-  px(g, L.hair, x - 3, yy - 24, 6, 2);
+  px(g, L.body, x - 6, yy - 16, 2, 6);
+  px(g, L.body, x + 4, yy - 16, 2, 6);
+  px(g, L.skin, x - 6, yy - 10, 2, 2);
+  px(g, L.skin, x + 4, yy - 10, 2, 2);
+  youngHead(g, L, x, yy - 24, heroIsFemale());
   if (heroIsFemale()) {
-    px(g, L.hair, x - 4, yy - 23, 1, 8);
-    px(g, L.hair, x + 3, yy - 23, 1, 8);
+    px(g, L.hair, x - 4, yy - 24, 1, 8);
+    px(g, L.hair, x + 3, yy - 24, 1, 8);
+    px(g, "#e8708f", x + 2, yy - 25, 2, 2);
   }
+  void face;
   g.restore();
 }
 
