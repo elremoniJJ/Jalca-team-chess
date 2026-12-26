@@ -1,5 +1,5 @@
 import { ComicSkinStyle } from "./ComicSkin";
-import { useTypewriter } from "./Typewriter";
+import { Typed } from "./Typewriter";
 import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -100,7 +100,7 @@ export function FrameBubble({
   tone?: "gold" | "red" | "pink" | "paper" | "hero";
   ocid?: string;
 }) {
-  const typed = useTypewriter(children);
+  const skipRef = useRef<(() => void) | null>(null);
   const host = useContext(HostContext);
   const ref = useRef<HTMLDivElement | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
@@ -200,11 +200,11 @@ export function FrameBubble({
       }}
       data-ocid={ocid}
       onClick={() => {
-        if (!typed.done) typed.skip();
+        skipRef.current?.();
       }}
     >
       <ComicSkinStyle />
-      {typed.content}
+      <Typed skipRef={skipRef} className="space-y-1.5">{children}</Typed>
       {tailPos && (
         <span
           aria-hidden="true"

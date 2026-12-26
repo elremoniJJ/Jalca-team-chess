@@ -883,7 +883,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
           )}
         </ForumBubble>
         <ForumBubble speaker={heroBox} avoid={speakerBox ? [speakerBox] : []} hidden={duel !== null || cups || !sayActive || panel?.type !== "npc"} ax={heroX} ay={heroY} heroLeft={!bubble.heroLeft} tone="hero" data-ocid="quest.forum.say">
-          <p className="mb-1 text-[11px] font-extrabold uppercase tracking-wider" style={{ color: "#1d4f8a" }}>You</p>
+          <p data-notype className="mb-1 text-[11px] font-extrabold uppercase tracking-wider" style={{ color: "#1d4f8a" }}>You</p>
           <div ref={setSayEl} />
         </ForumBubble>
         </PlayerSayContext.Provider>

@@ -1,8 +1,9 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useRef, type ReactNode } from "react";
 import { HostContext } from "./CanyonFrame";
 import type { PicBox } from "./CanyonFrame";
 import { ComicBubble } from "./ComicBubble";
 import { ComicSkinStyle } from "./ComicSkin";
+import { Typed } from "./Typewriter";
 
 /** Lets a talk put what the player can say into the hero's own bubble (an element to draw into, and a way to show it). */
 export const PlayerSayContext = createContext<{ el: HTMLElement | null; setActive: (on: boolean) => void } | null>(null);
@@ -33,6 +34,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
  */
 export function ForumBubble({ ax, ay, heroLeft, tone = "talk", hidden = false, speaker, avoid, children, ...rest }: ForumBubbleProps) {
   const host = useContext(HostContext);
+  const skipRef = useRef<(() => void) | null>(null);
   if (speaker && host) {
     return (
       <ComicBubble speaker={speaker} avoid={avoid} variant={tone === "hero" ? "hero" : "npc"} interactive maxW={420} hidden={hidden} ocid={rest["data-ocid"]}>
@@ -75,8 +77,9 @@ export function ForumBubble({ ax, ay, heroLeft, tone = "talk", hidden = false, s
       <div
         className="comic-skin relative px-4 py-3"
         style={{ background: paper, border: `3px solid ${ink}`, borderRadius: 24, boxShadow: "3px 4px 0 rgba(0,0,0,0.35)" }}
+        onClick={() => skipRef.current?.()}
       >
-        {children}
+        <Typed skipRef={skipRef}>{children}</Typed>
       </div>
     </div>
   );

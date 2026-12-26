@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Typed } from "./Typewriter";
 import { SPELLS } from "../lib/quest/boss/jalca";
 import { type PlayerSpell, spellFromDef, subaoVeSpell } from "../lib/quest/boss/player-spells";
 import { SPRITES } from "../lib/sprites";
@@ -93,7 +94,7 @@ export function QuestCyclops({ taken, onTake, onDrop, onClose }: QuestCyclopsPro
 
       {phase === "ask" && (
         <div className="space-y-2">
-          <p>Do you know the secret?</p>
+          <Typed><p>Do you know the secret?</p></Typed>
           <input
             type="text"
             value={text}
@@ -139,7 +140,7 @@ export function QuestCyclops({ taken, onTake, onDrop, onClose }: QuestCyclopsPro
 
       {phase === "list" && (
         <div className="space-y-2">
-          <p>Okay. Tap a spell to take it. Tap it again to give it back.</p>
+          <Typed><p>Okay. Tap a spell to take it. Tap it again to give it back.</p></Typed>
           <p className="text-xs text-muted-foreground" data-ocid="quest.cyclops_count">
             Taken: {taken.length}. They are lost if you die, are robbed, or move to the
             next level.

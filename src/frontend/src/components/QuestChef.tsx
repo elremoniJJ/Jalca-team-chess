@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Typed } from "./Typewriter";
 import { drawChefPortrait } from "../lib/quest/draw";
 import type { ChefInfo, Dish } from "../lib/quest/chef";
 
@@ -55,9 +56,9 @@ export function QuestChef(props: QuestChefProps) {
 
       {eaten === null && (
         <div className="space-y-3">
-          <p data-ocid="quest.chef.text">
+          <Typed><p data-ocid="quest.chef.text">
             You look hurt. Please, eat something. Which dish would you like?
-          </p>
+          </p></Typed>
           <div className="grid grid-cols-1 gap-1.5">
             {dishes.map((d) => (
               <button
@@ -87,11 +88,11 @@ export function QuestChef(props: QuestChefProps) {
 
       {eaten !== null && (
         <div className="space-y-3">
-          <p data-ocid="quest.chef.result">
+          <Typed><p data-ocid="quest.chef.result">
             {eaten.good
               ? `Delicious! The ${eaten.name} makes you feel strong again. Thank you, ${chef.name}!`
               : `Oh no! The ${eaten.name} was bad. You feel very, very sick...`}
-          </p>
+          </p></Typed>
           <button
             type="button"
             onClick={() => onEat(eaten.good)}

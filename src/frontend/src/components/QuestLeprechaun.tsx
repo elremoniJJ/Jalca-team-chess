@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Typed } from "./Typewriter";
 import { drawLeprechaunPortrait } from "../lib/quest/leprechaun-art";
 
 interface QuestLeprechaunProps {
@@ -74,7 +75,7 @@ export function QuestLeprechaun({ onPass, onClose }: QuestLeprechaunProps) {
 
       {step === "greet" && (
         <div className="space-y-2">
-          <p data-ocid="quest.leprechaun.text">So you want a big pot of gold, ey?</p>
+          <Typed><p data-ocid="quest.leprechaun.text">So you want a big pot of gold, ey?</p></Typed>
           <div className="grid grid-cols-1 gap-1.5">
             <button type="button" className={btn} onClick={() => setStep("question")} data-ocid="quest.leprechaun.yes">
               Of course!
@@ -88,7 +89,7 @@ export function QuestLeprechaun({ onPass, onClose }: QuestLeprechaunProps) {
 
       {step === "question" && (
         <div className="space-y-2">
-          <p data-ocid="quest.leprechaun.text">Then answer me this: who is cow's best friend?</p>
+          <Typed><p data-ocid="quest.leprechaun.text">Then answer me this: who is cow's best friend?</p></Typed>
           <input
             value={answer}
             onChange={(e) => setAnswer(e.target.value)}
@@ -115,7 +116,7 @@ export function QuestLeprechaun({ onPass, onClose }: QuestLeprechaunProps) {
 
       {step === "declined" && (
         <div className="space-y-2">
-          <p data-ocid="quest.leprechaun.text">Suit yourself.</p>
+          <Typed><p data-ocid="quest.leprechaun.text">Suit yourself.</p></Typed>
           <button type="button" className={btn} onClick={() => onClose(false)} data-ocid="quest.leprechaun.leave">
             Back to the quest
           </button>
@@ -124,7 +125,7 @@ export function QuestLeprechaun({ onPass, onClose }: QuestLeprechaunProps) {
 
       {step === "wrong" && (
         <div className="space-y-2">
-          <p data-ocid="quest.leprechaun.text">That's incorrect. Come back when you know the answer!</p>
+          <Typed><p data-ocid="quest.leprechaun.text">That's incorrect. Come back when you know the answer!</p></Typed>
           <button type="button" className={btn} onClick={() => onClose(true)} data-ocid="quest.leprechaun.gone">
             Back to the quest
           </button>
@@ -132,9 +133,9 @@ export function QuestLeprechaun({ onPass, onClose }: QuestLeprechaunProps) {
       )}
 
       {step === "right" && (
-        <p data-ocid="quest.leprechaun.text">
+        <Typed><p data-ocid="quest.leprechaun.text">
           Ha! Right you are. Hold on to your hat... the road to the old town opens for you!
-        </p>
+        </p></Typed>
       )}
     </div>
   );
