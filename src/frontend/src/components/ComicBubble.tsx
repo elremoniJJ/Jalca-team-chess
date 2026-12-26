@@ -5,6 +5,21 @@ import { HostContext, type PicBox } from "./CanyonFrame";
 import { ComicSkinStyle } from "./ComicSkin";
 import { Typed } from "./Typewriter";
 
+
+/**
+ * Every bubble on a picture knows where the others are: a bubble keeps off the bubbles that were put up before it (so the
+ * player's choices never sit on top of what the speaker is saying), on every screen size.
+ */
+interface Placed {
+  order: number;
+  rect: { x: number; y: number; w: number; h: number };
+  poke: () => void;
+  /** The earlier bubbles this one has to sit on (there is no room): they are hidden while it is up. */
+  covers: number[];
+}
+const placed = new Map<HTMLElement, Map<number, Placed>>();
+let nextOrder = 1;
+
 /**
  * A speech bubble like in a comic: a round, pale bubble with a little pointed tail aimed at the head of whoever is
  * speaking, so it is plain who talks. When `onNext` is given, a small arrow at the bottom right asks the player to
@@ -44,6 +59,21 @@ export function ComicBubble({
   const host = useContext(HostContext);
   const ref = useRef<HTMLDivElement | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const order = useRef(0);
+  if (order.current === 0) order.current = nextOrder++;
+  const [, force] = useState(0);
+  useLayoutEffect(() => {
+    // Leave the picture's list when this bubble goes away, and tell the bubbles after it to find a new place.
+    if (!host) return;
+    const mine = order.current;
+    return () => {
+      const m = placed.get(host);
+      if (!m) return;
+      m.delete(mine);
+      for (const o of m.values()) if (o.order > mine) o.poke();
+      if (m.size === 0) placed.delete(host);
+    };
+  }, [host]);
   // Spoken speech is written out letter by letter; the player's own choices (buttons) are not.
   const skipRef = useRef<(() => void) | null>(null);
   const [typedDone, setTypedDone] = useState(true);
@@ -76,7 +106,18 @@ export function ComicBubble({
   const bot = hud("bottom");
   const minT = Math.max(0.1 * H, top ? top.y + top.h + 4 : 0);
   const maxB = bot ? bot.y - 4 : H - 6;
-  const blocks = [sp, ...avoid.map(px)];
+  let coveredByLater = false;
+  for (const o of placed.get(host)?.values() ?? []) if (o.order > order.current && o.covers.includes(order.current)) coveredByLater = true;
+  const isHidden = hidden || coveredByLater;
+  const earlierOrders: { order: number; rect: { x: number; y: number; w: number; h: number } }[] = [];
+  const earlier: { x: number; y: number; w: number; h: number }[] = [];
+  for (const o of placed.get(host)?.values() ?? [])
+    if (o.order < order.current) {
+      earlier.push(o.rect);
+      earlierOrders.push({ order: o.order, rect: o.rect });
+    }
+  // The bubbles put up before this one weigh much more than a character: covering them makes the speech unreadable.
+  const blocks = [sp, ...avoid.map(px), ...earlier, ...earlier, ...earlier];
   const clampL = (v: number) => Math.max(6, Math.min(W - bw - 6, v));
   const clampT = (v: number) => Math.max(minT, Math.min(maxB - bh, v));
   const overlap = (l: number, t: number) => {
@@ -112,6 +153,31 @@ export function ComicBubble({
     }
   }
   const [bl, bt] = best;
+  {
+    // Tell the picture where this bubble is, and wake the later ones when it has moved.
+    let m = placed.get(host);
+    if (!m) {
+      m = new Map();
+      placed.set(host, m);
+    }
+    const old = m.get(order.current);
+    // Where there is no room at all (a small picture), the bubble sits over the earlier ones and they step aside.
+    const covers = earlierOrders
+      .filter((e) => {
+        const ox = Math.min(bl + bw, e.rect.x + e.rect.w) - Math.max(bl, e.rect.x);
+        const oy = Math.min(bt + bh, e.rect.y + e.rect.h) - Math.max(bt, e.rect.y);
+        return ox > 0 && oy > 0 && ox * oy > 0.08 * Math.min(bw * bh, e.rect.w * e.rect.h);
+      })
+      .map((e) => e.order);
+    const coversChanged = !old || old.covers.join() !== covers.join();
+    const moved = coversChanged || Math.abs(old.rect.x - bl) > 1 || Math.abs(old.rect.y - bt) > 1 || Math.abs(old.rect.w - bw) > 1 || Math.abs(old.rect.h - bh) > 1;
+    m.set(order.current, { order: order.current, rect: { x: bl, y: bt, w: bw, h: bh }, poke: () => force((n) => n + 1), covers });
+    if (moved) {
+      const mine = order.current;
+      const later = [...m.values()].filter((o) => o.order !== mine);
+      if (later.length) queueMicrotask(() => later.forEach((o) => o.poke()));
+    }
+  }
   // A bubble below the speaker points at the lower body (not through the head); otherwise at the head.
   if (bt > sp.y + sp.h - 4) tip.y = sp.y + sp.h * 0.75;
   // One outline for bubble and tail together: a big rounded shape with a soft, curved tail, like in a comic.
@@ -146,7 +212,7 @@ export function ComicBubble({
   return createPortal(
     <>
       <ComicSkinStyle />
-      <svg className="pointer-events-none absolute inset-0 z-20" width={W} height={H} style={{ visibility: size && !hidden ? "visible" : "hidden" }} aria-hidden="true">
+      <svg className="pointer-events-none absolute inset-0 z-20" width={W} height={H} style={{ visibility: size && !isHidden ? "visible" : "hidden" }} aria-hidden="true">
         <defs>
           <linearGradient id={`comic-paper-${variant}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#ffffff" />
@@ -171,18 +237,18 @@ export function ComicBubble({
             else onNext?.();
           }
         }}
-        className={`comic-skin absolute z-[21] ${(onNext || interactive || !typed.done) && !hidden ? "pointer-events-auto" : "pointer-events-none"} ${onNext || !typed.done ? "cursor-pointer" : ""}`}
+        className={`comic-skin ${W < 560 ? "comic-compact" : ""} absolute z-[21] ${(onNext || interactive || !typed.done) && !isHidden ? "pointer-events-auto" : "pointer-events-none"} ${onNext || !typed.done ? "cursor-pointer" : ""}`}
         style={{
           left: bl,
           top: bt,
           width: "max-content",
           maxWidth: bwMax,
-          padding: "10px 22px 11px",
-          visibility: size && !hidden ? "visible" : "hidden",
+          padding: W < 560 ? "6px 16px 7px" : "10px 22px 11px",
+          visibility: size && !isHidden ? "visible" : "hidden",
           color: ink,
           fontFamily: font,
-          fontSize: 15,
-          lineHeight: 1.3,
+          fontSize: W < 560 ? 13 : 15,
+          lineHeight: 1.25,
           fontWeight: 600,
         }}
         data-ocid={ocid}
@@ -231,12 +297,14 @@ export function ComicChoices({
   ocid?: string;
 }) {
   return (
-    <ComicBubble speaker={hero} avoid={avoid} name={name} variant="hero" interactive ocid={ocid}>
-      {options.map((o) => (
-        <button key={o.label} type="button" className="comic-choice" onClick={o.onPick} data-ocid={o.ocid}>
-          {o.label}
-        </button>
-      ))}
+    <ComicBubble speaker={hero} avoid={avoid} name={name} variant="hero" interactive ocid={ocid} maxW={options.length >= 5 ? 460 : undefined}>
+      <div className={options.length >= 5 ? "comic-choices-grid" : undefined}>
+        {options.map((o) => (
+          <button key={o.label} type="button" className="comic-choice" onClick={o.onPick} data-ocid={o.ocid}>
+            {o.label}
+          </button>
+        ))}
+      </div>
       {extra}
     </ComicBubble>
   );
