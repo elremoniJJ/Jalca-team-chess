@@ -112,7 +112,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const [armillaria, setArmillaria] = useState(false);
   const [ride, setRide] = useState(false);
   const roadRef = useRef(false);
-  roadRef.current = road || beach || hills || maze || armillaria || junction !== null;
+  roadRef.current = road || beach || hills || maze || armillaria || ride || junction !== null;
   const [laneNote, setLaneNote] = useState(false);
   const [eastNote, setEastNote] = useState(false);
   const [bikeNote, setBikeNote] = useState(false);
@@ -1168,6 +1168,14 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
             // The ride home is a short film (see QuestZipline); the hero lands at WebTree's shop.
             setArmillaria(false);
             setJunction(null);
+            // The hero was left on the road-north tile; move him off it now so the town cannot send him back to the junction.
+            const sc = sceneRef.current;
+            if (sc) {
+              sc.hx = 14.5;
+              sc.hy = 20.5;
+              sc.path = [];
+              sc.free = false;
+            }
             setRide(true);
           }}
         />

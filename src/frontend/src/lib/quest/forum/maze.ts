@@ -551,7 +551,7 @@ export class MazeScene {
     const text = PICKUP_TEXT[this.id];
     if (this.entranceOpen) {
       this.plug();
-      this.setBanner(`${text} The ball rolls faster now, and a great ball of money has rolled into the entrance behind you. There is no way back.`);
+      this.setBanner(`${text} The ball rolls faster now, and a great ball has rolled into the entrance behind you. There is no way back.`);
     } else this.setBanner(`${text} The ball rolls faster now.`);
   }
 
@@ -572,7 +572,13 @@ export class MazeScene {
     }
   }
 
-  /** A great ball of money plugs the entrance: the way back is shut. */
+  /** The great ball in the entrance is the ball of the maze behind: money for the first maze, otherwise the previous maze's own. */
+  private plugKind(): "money" | "lust" | "dopamine" | "sloth" | "rage" {
+    const i = MAZE_ORDER.indexOf(this.id);
+    return i > 0 ? THEMES[MAZE_ORDER[i - 1]].ball : "money";
+  }
+
+  /** A great ball plugs the entrance: the way back is shut. */
   private plug() {
     if (!this.entranceOpen) return;
     this.entranceOpen = false;
@@ -943,7 +949,7 @@ export class MazeScene {
   /** The 200 Yoxa coins: a small sack tied at the neck, with coins that have spilled out beside it. */
 
   private drawBall(g: CanvasRenderingContext2D, at?: { x: number; y: number; roll: number; R: number }) {
-    if (at) drawBallOf(g, "money", at.x, at.y, at.R, at.roll, this.clock);
+    if (at) drawBallOf(g, this.plugKind(), at.x, at.y, at.R, at.roll, this.clock);
     else drawBallOf(g, this.theme.ball, this.ball.x, this.ball.y, 9, this.ball.roll, this.clock);
   }
 }

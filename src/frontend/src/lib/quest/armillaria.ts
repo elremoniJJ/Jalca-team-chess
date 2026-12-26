@@ -1,7 +1,7 @@
-import { useInternetIdentity } from "@caffeineai/core-infrastructure";
+import { createActorWithConfig, useInternetIdentity } from "@caffeineai/core-infrastructure";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
-import { getActor } from "../backend-actor";
+import { createActor } from "../../backend";
 
 /**
  * The Armillaria board: short public posts, newest first, every one kept. Anyone can read. Only a signed-in player can write, and the
@@ -37,7 +37,21 @@ type ArmActor = {
   postArmillaria?: (text: string) => Promise<Record<string, unknown>>;
   deleteArmillaria?: (id: bigint) => Promise<boolean>;
 };
-const armActor = async () => (await getActor()) as unknown as ArmActor;
+type Who = ReturnType<typeof useInternetIdentity>["identity"];
+// The sheet builds its own actor from the identity it was handed, so a signed-in player is never sent as anonymous
+// (the shared accessor only learns the identity when another screen has mounted).
+const actorCache = new Map<string, Promise<ArmActor>>();
+const armActor = (identity: Who): Promise<ArmActor> => {
+  const key = identity ? identity.getPrincipal().toText() : "anonymous";
+  const have = actorCache.get(key);
+  if (have) return have;
+  const p: Promise<ArmActor> = createActorWithConfig(createActor, identity ? { agentOptions: { identity } } : undefined).then(
+    (a) => a as unknown as ArmActor,
+  );
+  p.catch(() => actorCache.delete(key));
+  actorCache.set(key, p);
+  return p;
+};
 
 export const outcomeText: Record<PostOutcome, string> = {
   ok: "Your words are on the page.",
@@ -71,7 +85,7 @@ export function useArmillariaPage(enabled: boolean, center: bigint | null) {
     refetchOnMount: "always",
     queryFn: async () => {
       try {
-        const a = await armActor();
+        const a = await armActor(identity);
         if (typeof a.getArmillariaPage !== "function") return { page: EMPTY_PAGE, unavailable: true };
         return { page: await a.getArmillariaPage(center === null ? [] : [center]), unavailable: false };
       } catch {
@@ -84,10 +98,11 @@ export function useArmillariaPage(enabled: boolean, center: bigint | null) {
 
 export function useWriteArmillaria() {
   const qc = useQueryClient();
+  const { identity } = useInternetIdentity();
   const post = useCallback(
     async (text: string): Promise<PostOutcome> => {
       try {
-        const a = await armActor();
+        const a = await armActor(identity);
         if (typeof a.postArmillaria !== "function") return "error";
         const r = await a.postArmillaria(text);
         const key = (Object.keys(r)[0] ?? "error") as PostOutcome;
@@ -97,12 +112,12 @@ export function useWriteArmillaria() {
         return "error";
       }
     },
-    [qc],
+    [qc, identity],
   );
   const remove = useCallback(
     async (id: bigint): Promise<boolean> => {
       try {
-        const a = await armActor();
+        const a = await armActor(identity);
         const ok = (await a.deleteArmillaria?.(id)) ?? false;
         if (ok) await qc.invalidateQueries({ queryKey: ["armillaria"] });
         return ok;
@@ -110,7 +125,7 @@ export function useWriteArmillaria() {
         return false;
       }
     },
-    [qc],
+    [qc, identity],
   );
   return { post, remove };
 }
