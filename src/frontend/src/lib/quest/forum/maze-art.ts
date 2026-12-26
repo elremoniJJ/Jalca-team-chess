@@ -264,7 +264,7 @@ function drawBounce(g: Ctx, x: number, y: number, R: number, roll: number) {
   const by = y - R + 2 - hop;
   const lag = Math.sin(roll / 6 + 1.2) * 1.4; // the cups jiggle a little behind the hop
   for (const side of [-1, 1]) {
-    const cx = x + side * R * 0.58;
+    const cx = x + side * R * 0.52;
     const cy = by + lag * (side > 0 ? 1 : 0.7);
     const rx = R * 0.66;
     const ry = R * 0.62 * squash;
@@ -276,9 +276,9 @@ function drawBounce(g: Ctx, x: number, y: number, R: number, roll: number) {
     g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
     g.clip();
     g.fillStyle = "#ff6a00";
-    g.fillRect(cx - rx, cy + ry * 0.05, rx * 2, ry * 1.3);
+    g.fillRect(cx - rx, cy + ry * 0.2, rx * 2, ry * 1.3);
     g.fillStyle = "#ffa030";
-    g.fillRect(cx - rx, cy + ry * 0.05, rx * 2, 1.5);
+    g.fillRect(cx - rx, cy + ry * 0.2, rx * 2, 1.5);
     g.fillStyle = "rgba(255,255,255,0.55)";
     g.beginPath();
     g.ellipse(cx - side * rx * 0.3, cy + ry * 0.2, rx * 0.22, ry * 0.12, -0.6, 0, Math.PI * 2);
@@ -297,9 +297,16 @@ function drawBounce(g: Ctx, x: number, y: number, R: number, roll: number) {
     g.lineTo(cx + side * rx * 0.3, cy - ry * 1.9);
     g.stroke();
   }
-  // The bridge between the cups, and a glow.
-  box(g, "#ff6a00", x - 1.5, by + R * 0.05, 3, 2);
-  box(g, "#ffe0a0", x - 0.5, by + R * 0.05, 1, 1);
+  // The cleavage: a soft shadowed crease running down between the two, ending at the little bow of the bra.
+  g.strokeStyle = "rgba(150,70,40,0.75)";
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.moveTo(x, by - R * 0.5);
+  g.quadraticCurveTo(x + lag * 0.2, by - R * 0.15, x, by + R * 0.2);
+  g.stroke();
+  box(g, "#ffd8b8", x - 3, by - R * 0.45, 1, 2);
+  box(g, "#ff6a00", x - 1, by + R * 0.2, 2, 2);
+  box(g, "#ffe0a0", x - 1, by + R * 0.2, 1, 1);
   g.fillStyle = "rgba(255,140,30,0.18)";
   g.beginPath();
   g.ellipse(x, by, R * 1.5, R * 0.9, 0, 0, Math.PI * 2);
