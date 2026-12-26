@@ -572,7 +572,7 @@ export class ZiplineScene {
 
     // Companions that hang from the line behind the hero.
     const p = body();
-    if (!landing) this.companions(g, p[0], gripY, tt);
+    if (!landing) this.companions(g, p[0], gripY, p[1], tt);
     // Grip and arms.
     if (!landing) {
       box(g, "#14141c", Math.round(p[0] - 7), Math.round(gripY - 4), 14, 4);
@@ -655,7 +655,7 @@ export class ZiplineScene {
   }
 
   /** What hangs behind the hero, depending on the distraction he kept. */
-  private companions(g: G, hx: number, gripY: number, tt: number) {
+  private companions(g: G, hx: number, gripY: number, hy: number, tt: number) {
     const id = this.carrying;
     if (!id) return;
     const sway = Math.sin(tt * 2.1);
@@ -666,19 +666,28 @@ export class ZiplineScene {
       airborne.on = false;
       box(g, "#14141c", Math.round(hx - 31), Math.round(gripY), 2, 22);
     } else if (id === "lust") {
-      // She rides her own trolley a little behind him and dances on the air.
-      const x = hx - 46;
-      box(g, "#14141c", x - 5, gripY - 4, 10, 4);
-      box(g, "#14141c", x - 1, gripY, 2, 14);
+      // She holds on to his hand and dangles beside him, still dancing.
+      const x = hx + 21 + sway * 2;
+      const fy = hy - 2 + Math.sin(tt * 4.2) * 1.5;
+      for (let i = 0; i < 12; i++) {
+        const k = i / 11;
+        const ax = hx + 6 + k * (x - hx - 4), ay = gripY + 1 + k * (fy - 26 - gripY);
+        box(g, "#100a16", ax - 1, ay - 1, 4, 4);
+        box(g, "#e8b890", ax, ay, 2, 2);
+      }
       airborne.on = true;
-      drawPickup(g, "lust", x, gripY + 56 + Math.sin(tt * 4.2) * 1.5, tt);
+      drawPickup(g, "lust", x, fy, tt);
       airborne.on = false;
     } else if (id === "sloth") {
-      // The sloth-bot hangs on, slowly dropping back and catching up again.
-      const x = hx - 70 - (Math.sin(tt * 0.5) * 0.5 + 0.5) * 60;
-      box(g, "#14141c", x - 5, gripY - 4, 10, 4);
+      // The sloth-bot clings to his legs with its long arms and swings below him.
+      const x = hx + sway * 3;
+      const fy = hy + 36;
+      for (const dx of [-5, 3]) {
+        box(g, "#100a16", x + dx - 1, hy - 3, 5, fy - 22 - hy + 3);
+        box(g, "#6a707c", x + dx, hy - 3, 3, fy - 22 - hy + 3);
+      }
       airborne.on = true;
-      drawPickup(g, "sloth", x, gripY + 44 + sway * 1.5, tt);
+      drawPickup(g, "sloth", x, fy, tt);
       airborne.on = false;
     }
   }
