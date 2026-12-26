@@ -27,7 +27,7 @@ main() {
   cp dfx.json /tmp/dfx.json.keep
   trap 'cp /tmp/dfx.json.keep dfx.json' EXIT INT TERM
   node -e 'const fs=require("fs");const d=JSON.parse(fs.readFileSync("dfx.json","utf8"));delete d.canisters.frontend.dependencies;fs.writeFileSync("dfx.json",JSON.stringify(d,null,2))'
-  dfx deploy frontend --network ic --yes 2>&1 | tail -8
+  dfx deploy frontend --network ic 2>&1 | tail -8
   cp /tmp/dfx.json.keep dfx.json
   trap - EXIT INT TERM
   echo "== Done. Hard refresh the page."
