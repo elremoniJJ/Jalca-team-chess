@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { emitLimbo, leadsToLimbo } from "../lib/quest/limbo";
+import { Limbo } from "./Limbo";
 import { DEATH_CAPTION, DEATH_H, DEATH_SKIP_AFTER, DEATH_W, drawDeath, sceneTime, type DeathKind } from "../lib/quest/forum/death-art";
 
 interface DeathSceneProps {
@@ -18,10 +20,13 @@ export function DeathScene({ kind, onDone }: DeathSceneProps) {
   const [canSkip, setCanSkip] = useState(false);
   const [late, setLate] = useState(false);
 
+  const [limbo, setLimbo] = useState(false);
   const finish = () => {
     if (finished.current) return;
     finished.current = true;
-    doneRef.current();
+    // A death leads to the bus stop of Limbo first; being scared off or carried away does not.
+    if (leadsToLimbo(kind)) setLimbo(true);
+    else doneRef.current();
   };
 
   useEffect(() => {
@@ -50,6 +55,17 @@ export function DeathScene({ kind, onDone }: DeathSceneProps) {
   }, [kind]);
 
   const cap = DEATH_CAPTION[kind];
+  if (limbo) {
+    return createPortal(
+      <Limbo
+        onDone={(r) => {
+          emitLimbo(r);
+          doneRef.current();
+        }}
+      />,
+      document.body,
+    );
+  }
   return createPortal(
     <div
       className="fixed inset-0 z-[90] flex items-center justify-center bg-black"

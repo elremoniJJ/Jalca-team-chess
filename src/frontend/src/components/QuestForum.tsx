@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { readLocalProgress, recordQuestProgress } from "../lib/quest/account-progress";
+import { readLocalProgress, recordQuestProgress, removeQuestPerks } from "../lib/quest/account-progress";
+import { type LimboResult, lastLimbo, onLimbo } from "../lib/quest/limbo";
 import { HostContext, type PicBox } from "./CanyonFrame";
 import { MAZE_ORDER } from "../lib/quest/forum/maze";
 import { QuestMaze } from "./QuestMaze";
@@ -76,6 +77,8 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const [junction, setJunction] = useState<null | "town" | "hills" | "armillaria">(null);
   const [wakeNote, setWakeNote] = useState(false);
   const [helperNote, setHelperNote] = useState("");
+  const limboRef = useRef<(r: LimboResult) => void>(() => {});
+  useEffect(() => onLimbo((r) => limboRef.current(r)), []);
   // In one of the mazes beyond the junction.
   const [mazeIdx, setMazeIdx] = useState<number | null>(null);
   const maze = mazeIdx !== null;
@@ -429,6 +432,24 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   }, [owned, pendingItems]);
 
   /** Things leave the bag for good (given back, left behind). */
+  /** The old lady at the bus stop has spoken: keep everything, lose what is carried, or begin the whole journey again. */
+  limboRef.current = (r) => {
+    if (r.restart) {
+      const all = readLocalProgress().perks;
+      void removeQuestPerks(all, signedIn).then((res) => {
+        if (res === true) {
+          ownedRef.current = [];
+          setOwned([]);
+          setHelperNote("You wake in the ghost town as if for the first time. The journey begins again.");
+        } else setHelperNote("The bus could not take your old journey away just now. Try again in a little while: everything is still as it was.");
+      });
+      return;
+    }
+    if (r.keep) return;
+    const cur = ownedRef.current;
+    loseItems(bagItems(cur));
+    if (carried(cur)) record([goneMarker(cur)]);
+  };
   const loseItems = (ids: ItemId[]) => {
     const work = [...ownedRef.current];
     const add: string[] = [];
@@ -1011,9 +1032,6 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
           }}
           onDied={() => {
             // Everything carried is lost: the bag's contents and any distraction. The spells and the empty bag stay.
-            const cur = ownedRef.current;
-            loseItems(bagItems(cur));
-            if (carried(cur)) record([goneMarker(cur)]);
             setMazeIdx(null);
             setJunction(null);
             const sc = sceneRef.current;
@@ -1024,7 +1042,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
               sc.free = false;
               sc.snapCamera();
             }
-            setHelperNote("You wake in the ghost town. Everything you carried is gone. Only your spells and your empty bag are left.");
+            setHelperNote(lastLimbo().keep ? "You wake in the ghost town. You kept everything you carried." : "You wake in the ghost town. Everything you carried is gone. Only your spells and your empty bag are left.");
           }}
         />
       )}
