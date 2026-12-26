@@ -255,64 +255,231 @@ function drawWhirl(g: Ctx, x: number, y: number, clock: number) {
 
 // ---------------------------------------------------------------- the balls
 
-/** The Lust "ball": a cartoon pair in a neon orange bra that hops along instead of rolling, squashing on every landing. */
+/** Which look the Lust "ball" has (0..4). */
+export let LUST_VARIANT = 3;
+export const setLustVariant = (v: number) => {
+  LUST_VARIANT = v;
+};
+
+/**
+ * The Lust "ball": a cartoon bust in a neon orange bra that hops along instead of rolling. Two soft masses meet at the
+ * sternum (that makes the cleavage), shaded like skin, with the bra drawn over them. They squash on landing and
+ * jiggle a beat behind the hop.
+ */
 function drawBounce(g: Ctx, x: number, y: number, R: number, roll: number) {
-  const ph = Math.abs(Math.sin(roll / 6)); // 0 on the ground, 1 at the top of a hop
+  const ph = Math.abs(Math.sin(roll / 6));
   const hop = ph * R * 0.9;
-  const squash = 1 - 0.25 * Math.pow(1 - ph, 6);
-  ell(g, x, y + 3, R * (1 - ph * 0.35), 3 * (1 - ph * 0.3), `rgba(0,0,0,${0.35 - ph * 0.15})`);
-  const by = y - R + 2 - hop;
-  const lag = Math.sin(roll / 6 + 1.2) * 1.4; // the cups jiggle a little behind the hop
-  for (const side of [-1, 1]) {
-    const cx = x + side * R * 0.52;
-    const cy = by + lag * (side > 0 ? 1 : 0.7);
-    const rx = R * 0.66;
-    const ry = R * 0.62 * squash;
-    // The skin, then the neon orange cup over most of it.
-    ell(g, cx, cy, rx, ry, "#f2b890");
-    ell(g, cx - side * R * 0.08, cy - R * 0.1, rx * 0.5, ry * 0.34, "#ffd8b8");
-    g.save();
-    g.beginPath();
-    g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-    g.clip();
-    g.fillStyle = "#ff6a00";
-    g.fillRect(cx - rx, cy + ry * 0.2, rx * 2, ry * 1.3);
-    g.fillStyle = "#ffa030";
-    g.fillRect(cx - rx, cy + ry * 0.2, rx * 2, 1.5);
-    g.fillStyle = "rgba(255,255,255,0.55)";
-    g.beginPath();
-    g.ellipse(cx - side * rx * 0.3, cy + ry * 0.2, rx * 0.22, ry * 0.12, -0.6, 0, Math.PI * 2);
-    g.fill();
-    g.restore();
-    g.strokeStyle = "rgba(90,30,0,0.55)";
-    g.lineWidth = 1;
-    g.beginPath();
-    g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-    g.stroke();
-    // The strap goes up from the outer side of each cup.
-    g.strokeStyle = "#ff7a10";
-    g.lineWidth = 1.6;
-    g.beginPath();
-    g.moveTo(cx + side * rx * 0.55, cy - ry * 0.55);
-    g.lineTo(cx + side * rx * 0.3, cy - ry * 1.9);
-    g.stroke();
-  }
-  // The cleavage: a soft shadowed crease running down between the two, ending at the little bow of the bra.
-  g.strokeStyle = "rgba(150,70,40,0.75)";
-  g.lineWidth = 1.2;
+  const sq = 1 - 0.2 * Math.pow(1 - ph, 6);
+  ell(g, x, y + 3, R * (1.1 - ph * 0.35), 3 * (1 - ph * 0.3), `rgba(0,0,0,${0.35 - ph * 0.15})`);
+  const cy = y - R * 0.95 - hop;
+  g.fillStyle = "rgba(255,140,30,0.16)";
   g.beginPath();
-  g.moveTo(x, by - R * 0.5);
-  g.quadraticCurveTo(x + lag * 0.2, by - R * 0.15, x, by + R * 0.2);
-  g.stroke();
-  box(g, "#ffd8b8", x - 3, by - R * 0.45, 1, 2);
-  box(g, "#ff6a00", x - 1, by + R * 0.2, 2, 2);
-  box(g, "#ffe0a0", x - 1, by + R * 0.2, 1, 1);
-  g.fillStyle = "rgba(255,140,30,0.18)";
-  g.beginPath();
-  g.ellipse(x, by, R * 1.5, R * 0.9, 0, 0, Math.PI * 2);
+  g.ellipse(x, cy, R * 1.7, R * 1.0, 0, 0, Math.PI * 2);
   g.fill();
+  // The motion: a beat behind the hop, the left and right a hair out of step with each other.
+  const sway = Math.sin(roll / 6 + 1.1);
+  bust(g, LUST_VARIANT, x, cy, R, sq, sway);
 }
 
+const NEON = { hi: "#ffb347", mid: "#ff7a00", lo: "#d94a00", edge: "#8a2a00" };
+
+function bust(g: Ctx, variant: number, x: number, cy: number, R: number, sq: number, sway: number) {
+  const W = R * 1.25;
+  const H = R * 1.05;
+  for (const s of [-1, 1]) {
+    const j = sway * R * 0.14 * (s > 0 ? 1 : 0.7); // jiggle: vertical lag
+    const dx = sway * R * 0.05 * s; // and a little sideways slosh
+    const P = (u: number, v: number): [number, number] => [x + dx + s * u * W, cy + j + v * H * sq];
+    const path = () => {
+      g.beginPath();
+      g.moveTo(...P(0, -0.5));
+      g.bezierCurveTo(...P(0.3, -0.64), ...P(0.76, -0.62), ...P(0.98, -0.22));
+      g.bezierCurveTo(...P(1.1, 0.0), ...P(1.08, 0.55), ...P(0.68, 0.74));
+      g.bezierCurveTo(...P(0.4, 0.86), ...P(0.08, 0.7), ...P(0.0, 0.4));
+      g.bezierCurveTo(...P(0.05, 0.2), ...P(0.04, -0.3), ...P(0, -0.5));
+      g.closePath();
+    };
+    // Skin, lit from the upper outer side, darker at the rim and underneath.
+    const [gx, gy] = P(0.5, -0.25);
+    const grd = g.createRadialGradient(gx, gy, 1, gx, gy, W * 1.0);
+    grd.addColorStop(0, "#ffe2c8");
+    grd.addColorStop(0.55, "#f0b48c");
+    grd.addColorStop(1, "#b4694a");
+    g.fillStyle = grd;
+    path();
+    g.fill();
+    g.save();
+    path();
+    g.clip();
+    bra(g, variant, s, P, R);
+    // The shadow in the underside and the inner curve of the cleavage.
+    g.strokeStyle = "rgba(110,50,30,0.5)";
+    g.lineWidth = Math.max(1, R * 0.16);
+    g.beginPath();
+    g.moveTo(...P(0.98, 0.35));
+    g.bezierCurveTo(...P(0.9, 0.7), ...P(0.45, 0.85), ...P(0.05, 0.5));
+    g.stroke();
+    // The soft shadow where the two meet.
+    const [ix0] = P(0, 0);
+    const [ix1] = P(0.3, 0);
+    const sg = g.createLinearGradient(ix0, 0, ix1, 0);
+    sg.addColorStop(0, "rgba(110,50,30,0.55)");
+    sg.addColorStop(1, "rgba(110,50,30,0)");
+    g.fillStyle = sg;
+    g.fillRect(Math.min(ix0, ix1) - 1, cy - H * 1.2, Math.abs(ix1 - ix0) + 2, H * 2.6);
+    g.restore();
+    g.strokeStyle = "rgba(100,40,20,0.55)";
+    g.lineWidth = 1;
+    path();
+    g.stroke();
+  }
+  // Straps/ties that run over both sides, drawn last so they sit on the skin.
+  g.strokeStyle = NEON.mid;
+  g.lineCap = "round";
+  g.lineWidth = Math.max(1.2, R * 0.16);
+  const bx = (u: number, v: number, s: number) => [x + s * u * W, cy + v * H * sq] as const;
+  if (variant === 0 || variant === 2) for (const s of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(...bx(0.8, 0.0, s));
+    g.lineTo(...bx(0.62, -0.95, s));
+    g.stroke();
+  }
+  if (variant === 4) {
+    for (const s of [-1, 1]) {
+      g.beginPath();
+      g.moveTo(...bx(0.9, -0.15, s));
+      g.quadraticCurveTo(...bx(1.1, -0.6, s), ...bx(0.5, -1.0, s));
+      g.stroke();
+      g.beginPath();
+      g.moveTo(...bx(0.98, 0.15, s));
+      g.lineTo(...bx(1.25, 0.2, s));
+      g.stroke();
+    }
+  }
+  g.lineCap = "butt";
+  // Little details at the centre.
+  if (variant === 0 || variant === 2) {
+    const [bx0, by0] = bx(0, variant === 0 ? 0.28 : 0.0, 1);
+    box(g, NEON.hi, bx0 - R * 0.22, by0 - 1, R * 0.16, 2);
+    box(g, NEON.hi, bx0 + R * 0.08, by0 - 1, R * 0.16, 2);
+    box(g, NEON.lo, bx0 - 1, by0 - 1, 2, 3);
+  }
+  if (variant === 3) {
+    const [rx, ry] = bx(0, 0.36, 1);
+    g.strokeStyle = "#ffd24a";
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.arc(rx, ry, R * 0.14, 0, Math.PI * 2);
+    g.stroke();
+  }
+}
+
+/** The neon orange bra, drawn over one side (already clipped to the shape). P maps (u across, v down) to the picture. */
+function bra(g: Ctx, variant: number, s: number, P: (u: number, v: number) => [number, number], R: number) {
+  const fabric = (x0: number, y0: number, x1: number, y1: number) => {
+    const gr = g.createLinearGradient(x0, y0, x1, y1);
+    gr.addColorStop(0, NEON.hi);
+    gr.addColorStop(0.45, NEON.mid);
+    gr.addColorStop(1, NEON.lo);
+    return gr;
+  };
+  const shine = (u: number, v: number) => {
+    g.fillStyle = "rgba(255,255,255,0.5)";
+    g.beginPath();
+    const [cx, cy] = P(u, v);
+    g.ellipse(cx, cy, R * 0.32, R * 0.13, -0.7 * s, 0, Math.PI * 2);
+    g.fill();
+  };
+  g.lineWidth = 1;
+  g.strokeStyle = NEON.edge;
+  if (variant === 0) {
+    // Classic moulded cup: smooth curved top edge, underband.
+    g.beginPath();
+    g.moveTo(...P(0.02, 0.0));
+    g.bezierCurveTo(...P(0.3, -0.12), ...P(0.75, -0.2), ...P(1.12, -0.02));
+    g.lineTo(...P(1.12, 0.95));
+    g.lineTo(...P(0.02, 0.95));
+    g.closePath();
+    g.fillStyle = fabric(...P(0.2, -0.2), ...P(0.9, 0.8));
+    g.fill();
+    g.stroke();
+    g.strokeStyle = NEON.lo;
+    g.lineWidth = Math.max(1, R * 0.12);
+    g.beginPath();
+    g.moveTo(...P(0.02, 0.52));
+    g.bezierCurveTo(...P(0.4, 0.62), ...P(0.8, 0.6), ...P(1.12, 0.45));
+    g.stroke();
+    shine(0.55, 0.12);
+  } else if (variant === 1) {
+    // Sports bra: a high round neckline, white trim, wide band.
+    g.beginPath();
+    g.moveTo(...P(0.02, -0.45));
+    g.bezierCurveTo(...P(0.3, -0.3), ...P(0.7, -0.4), ...P(1.12, -0.55));
+    g.lineTo(...P(1.12, 0.95));
+    g.lineTo(...P(0.02, 0.95));
+    g.closePath();
+    g.fillStyle = fabric(...P(0.1, -0.4), ...P(0.9, 0.9));
+    g.fill();
+    g.stroke();
+    g.strokeStyle = "#fff";
+    g.lineWidth = Math.max(1, R * 0.1);
+    g.beginPath();
+    g.moveTo(...P(0.02, -0.4));
+    g.bezierCurveTo(...P(0.3, -0.25), ...P(0.7, -0.35), ...P(1.12, -0.5));
+    g.stroke();
+    g.beginPath();
+    g.moveTo(...P(0.02, 0.5));
+    g.bezierCurveTo(...P(0.4, 0.6), ...P(0.8, 0.58), ...P(1.12, 0.45));
+    g.stroke();
+    shine(0.6, -0.05);
+  } else if (variant === 2) {
+    // Balconette: a low, straight-ish top edge with a scalloped lace trim.
+    g.beginPath();
+    g.moveTo(...P(0.02, 0.12));
+    g.lineTo(...P(1.12, -0.18));
+    g.lineTo(...P(1.12, 0.95));
+    g.lineTo(...P(0.02, 0.95));
+    g.closePath();
+    g.fillStyle = fabric(...P(0.2, 0.0), ...P(0.9, 0.9));
+    g.fill();
+    g.stroke();
+    g.fillStyle = "#fff0d8";
+    for (let i = 0; i < 6; i++) {
+      const u = 0.1 + i * 0.17;
+      const [cx, cy] = P(u, 0.1 - (u * 0.27));
+      g.beginPath();
+      g.arc(cx, cy + R * 0.06, R * 0.11, 0, Math.PI);
+      g.fill();
+    }
+    shine(0.55, 0.3);
+  } else if (variant === 3) {
+    // Plunge push-up: a diagonal top edge, deep V between, glossy.
+    g.beginPath();
+    g.moveTo(...P(0.02, 0.36));
+    g.lineTo(...P(1.12, -0.35));
+    g.lineTo(...P(1.12, 0.95));
+    g.lineTo(...P(0.02, 0.95));
+    g.closePath();
+    g.fillStyle = fabric(...P(0.1, 0.0), ...P(1.0, 0.9));
+    g.fill();
+    g.stroke();
+    shine(0.65, 0.18);
+    g.fillStyle = "rgba(255,255,255,0.35)";
+    const [cx, cy] = P(0.3, 0.55);
+    g.fillRect(cx, cy, R * 0.25, 1);
+  } else {
+    // Halter triangle: a small triangle on each side, the rest bare.
+    g.beginPath();
+    g.moveTo(...P(0.05, 0.08));
+    g.lineTo(...P(1.0, -0.2));
+    g.lineTo(...P(0.5, 0.52));
+    g.closePath();
+    g.fillStyle = fabric(...P(0.1, -0.1), ...P(0.8, 0.5));
+    g.fill();
+    g.stroke();
+    shine(0.55, 0.08);
+  }
+}
 
 /** Draw a ball of this kind, standing on the ground at (x, y), with radius R, turned by `roll` pixels. */
 export function drawBallOf(g: Ctx, kind: DistractionId, x: number, y: number, R: number, roll: number, clock: number) {
