@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { LIMBO_H, LIMBO_W, BUS_STOP_LEFT, SEAT, drawLimbo } from "../lib/quest/forum/limbo-art";
+import { BUS_START_X, BUS_STOP_X, LIMBO_H, LIMBO_W, SEAT, drawLimbo, type LimboFrame } from "../lib/quest/forum/limbo-art";
 import { type TimeOfDay, timeOfDayAt } from "../lib/quest/forum/scene";
 import type { LimboResult } from "../lib/quest/limbo";
 import { ComicBubble, ComicChoices } from "./ComicBubble";
@@ -56,42 +56,41 @@ export function Limbo({ onDone }: LimboProps) {
           setBusComing(true);
         }
       }
-      let busX: number | null = null;
+      let bus: number | null = null;
       let door = 0;
       if (L.busComing) {
         came = true;
         busT += dt;
         const k = Math.min(1, busT / 3.2);
-        busX = LIMBO_W + 20 + (BUS_STOP_LEFT - (LIMBO_W + 20)) * (1 - (1 - k) * (1 - k));
+        bus = BUS_START_X + (BUS_STOP_X - BUS_START_X) * (1 - (1 - k) * (1 - k));
         door = Math.max(0, Math.min(1, (busT - 3.3) * 2));
         if (busT >= 3.6) setStopped(true);
       }
-      let hero: { x: number; feet: number; seated: boolean } | null = { x: SEAT.hero.x, feet: SEAT.hero.feet, seated: true };
+      let hero: LimboFrame["hero"] = { seated: true };
       let fade = 0;
       if (L.boarding) {
         boardT += dt;
-        const w = Math.min(1, boardT / 1.3);
-        hero = boardT < 1.5 ? { x: SEAT.hero.x, feet: SEAT.hero.feet + 11 * w, seated: false } : null;
-        if (boardT > 1.5) {
-          door = Math.max(0, 1 - (boardT - 1.5) * 2);
-          if (busX !== null && boardT > 2.2) busX = BUS_STOP_LEFT - (boardT - 2.2) * (boardT - 2.2) * 60;
+        hero = boardT < 1.6 ? { seated: false, walk: Math.min(1, boardT / 1.5) } : null;
+        if (boardT > 1.6) {
+          door = Math.max(0, 1 - (boardT - 1.6) * 2);
+          if (bus !== null && boardT > 2.3) bus = BUS_STOP_X + (boardT - 2.3) * (boardT - 2.3) * 6;
         }
-        fade = Math.max(0, Math.min(1, (boardT - 3.2) / 1));
-        if (boardT > 4.4 && !finished.current) {
+        fade = Math.max(0, Math.min(1, (boardT - 3.4) / 1));
+        if (boardT > 4.6 && !finished.current) {
           finished.current = true;
           doneRef.current(result.current);
           return;
         }
       }
-      drawLimbo(g, { t, tod, busX, door, hero, fade });
+      drawLimbo(g, { t, tod, bus, door, hero, fade });
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, [tod]);
 
-  const hero = personBox((SEAT.hero.x / LIMBO_W) * 100, (SEAT.hero.feet / LIMBO_H) * 100, 24, 32, LIMBO_W, LIMBO_H);
-  const lady = personBox((SEAT.lady.x / LIMBO_W) * 100, (SEAT.lady.feet / LIMBO_H) * 100, 24, 32, LIMBO_W, LIMBO_H);
+  const hero = personBox((SEAT.hero.x / LIMBO_W) * 100, (SEAT.hero.feet / LIMBO_H) * 100, 20, 38, LIMBO_W, LIMBO_H);
+  const lady = personBox((SEAT.lady.x / LIMBO_W) * 100, (SEAT.lady.feet / LIMBO_H) * 100, 20, 38, LIMBO_W, LIMBO_H);
 
   const askQuestion = () => {
     setLine("What do you think happens when you die?");

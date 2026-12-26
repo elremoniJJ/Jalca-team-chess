@@ -1,210 +1,267 @@
-/** The bus stop of Limbo: a shelter, a bench, a road, and a bus that comes. Drawn in a 256 x 144 picture. */
-import { LOOKS, drawPerson } from "./art";
+/**
+ * The bus stop of Limbo, drawn isometrically: a small slab of pavement floating in the sky, with a shelter, a bench
+ * with two people really sitting on it, a kerb, a road and a bus that comes. 288 x 162.
+ * World units are tiles: x runs down to the right on the screen, y down to the left, z is up in pixels.
+ */
+import { LOOKS } from "./art";
+import { heroIsFemale } from "../hero-gender";
 import type { TimeOfDay } from "./scene";
 
 type G = CanvasRenderingContext2D;
-export const LIMBO_W = 256;
-export const LIMBO_H = 144;
+export const LIMBO_W = 288;
+export const LIMBO_H = 162;
+const OX = 136;
+const OY = 34;
+const P = (x: number, y: number, z = 0): [number, number] => [Math.round(OX + (x - y) * 13), Math.round(OY + (x + y) * 6.5 - z)];
+
+const poly = (g: G, col: string, pts: [number, number][]) => {
+  g.fillStyle = col;
+  g.beginPath();
+  g.moveTo(...pts[0]);
+  for (let i = 1; i < pts.length; i++) g.lineTo(...pts[i]);
+  g.closePath();
+  g.fill();
+};
 const px = (g: G, c: string, x: number, y: number, w: number, h: number) => {
   g.fillStyle = c;
   g.fillRect(Math.round(x), Math.round(y), w, h);
 };
 
-/** Where things are, for the bubbles. */
-export const SEAT = { hero: { x: 104, feet: 101 }, lady: { x: 142, feet: 101 } };
-/** The bus's left edge when it has stopped: its door (47 from the left edge) is then in front of the hero. */
-export const BUS_STOP_LEFT = 57;
+/** A box standing on the ground at (x, y), z up: top, the face toward the lower left (+y) and the face toward the lower right (+x). */
+function box(g: G, x: number, y: number, z: number, w: number, d: number, h: number, top: string, left: string, right: string) {
+  poly(g, left, [P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x, y + d, z + h)]);
+  poly(g, right, [P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x + w, y, z + h)]);
+  poly(g, top, [P(x, y, z + h), P(x + w, y, z + h), P(x + w, y + d, z + h), P(x, y + d, z + h)]);
+}
+
+/** Where the two sit, in picture pixels (for the speech bubbles): the hero on the left, the old lady beside him. */
+const HX = 3.6;
+const LX = 5.3;
+const SY = 1.65;
+const SEAT_Z = 9;
+const seatPx = (x: number) => P(x, SY, SEAT_Z);
+export const SEAT = {
+  hero: { x: seatPx(HX)[0], feet: seatPx(HX)[1] + 16 },
+  lady: { x: seatPx(LX)[0], feet: seatPx(LX)[1] + 16 },
+};
+/** The bus's front, in tiles along x, when it has stopped (its door is then in front of the hero), and where it comes from. */
+export const BUS_STOP_X = 5.5;
+export const BUS_START_X = -7;
+const BUS_LEN = 5.6;
+const BUS_Y = 6.45;
+const BUS_W = 1.5;
+const BUS_H = 30;
 
 const SKY: Record<TimeOfDay, [string, string, string, string]> = {
   dawn: ["#6a78b8", "#d8909a", "#f4c090", "#f8d8a0"],
-  midday: ["#5aa8e8", "#86c4f0", "#b4e0f8", "#d8f0fc"],
-  dusk: ["#3a2a3e", "#6a3f48", "#a8654a", "#e8c070"],
-  night: ["#070914", "#0e1226", "#161c38", "#1e2646"],
+  midday: ["#4a98e0", "#78bcf0", "#a8dcf8", "#d0eefc"],
+  dusk: ["#2e2440", "#6a3f58", "#b06a52", "#f0c878"],
+  night: ["#05070f", "#0a0e20", "#121830", "#1a2240"],
 };
 
 function sky(g: G, tod: TimeOfDay, t: number) {
   const [a, b, c, d] = SKY[tod];
-  px(g, a, 0, 0, LIMBO_W, 26);
-  px(g, b, 0, 26, LIMBO_W, 20);
-  px(g, c, 0, 46, LIMBO_W, 16);
-  px(g, d, 0, 62, LIMBO_W, 30);
+  px(g, a, 0, 0, LIMBO_W, 40);
+  px(g, b, 0, 40, LIMBO_W, 30);
+  px(g, c, 0, 70, LIMBO_W, 30);
+  px(g, d, 0, 100, LIMBO_W, 62);
   if (tod === "night") {
-    for (let i = 0; i < 40; i++) {
-      const x = (i * 97) % LIMBO_W;
-      const y = (i * 53) % 60;
-      px(g, Math.sin(t * 2 + i) > 0.6 ? "#fff" : "#9aa4d8", x, y, 1, 1);
+    for (let i = 0; i < 60; i++) px(g, Math.sin(t * 2 + i) > 0.6 ? "#fff" : "#8a96d0", (i * 97) % LIMBO_W, (i * 53) % 90, 1, 1);
+    px(g, "#e8ecff", 30, 18, 14, 14);
+    px(g, "#0a0e20", 35, 16, 12, 13);
+  } else if (tod === "midday") px(g, "#fff8d8", 30, 16, 14, 14);
+  else {
+    px(g, tod === "dawn" ? "#fff0b0" : "#ffcf70", 22, 88, 16, 16);
+    px(g, tod === "dawn" ? "#f8d890" : "#e8a850", 20, 94, 20, 6);
+  }
+  // Soft clouds drifting in the empty sky.
+  const cloud = tod === "night" ? "rgba(60,70,120,0.35)" : tod === "dusk" ? "rgba(255,200,170,0.45)" : "rgba(255,255,255,0.7)";
+  for (let i = 0; i < 4; i++) {
+    const cx = ((t * (2 + i) + i * 90) % (LIMBO_W + 80)) - 50;
+    const cy = 12 + i * 20;
+    px(g, cloud, cx, cy, 40, 6);
+    px(g, cloud, cx + 8, cy - 4, 24, 5);
+  }
+}
+
+function slab(g: G, tod: TimeOfDay) {
+  const dim = tod === "night" ? 0.62 : tod === "dusk" ? 0.85 : 1;
+  const sh = (c: [number, number, number]) => `rgb(${Math.round(c[0] * dim)},${Math.round(c[1] * dim)},${Math.round(c[2] * dim)})`;
+  const T = 12;
+  // Rock hanging under the slab.
+  poly(g, sh([70, 66, 74]), [P(0, 8, -T), P(9, 8, -T), P(7.5, 8, -T - 22), P(5.5, 8, -T - 14), P(4, 8, -T - 30), P(2.4, 8, -T - 12), P(1, 8, -T - 22)]);
+  poly(g, sh([52, 48, 58]), [P(9, 0, -T), P(9, 8, -T), P(9, 6.5, -T - 16), P(9, 4.5, -T - 26), P(9, 2.5, -T - 12), P(9, 1, -T - 18)]);
+  // The sides of the slab.
+  poly(g, sh([96, 92, 100]), [P(0, 8, 0), P(9, 8, 0), P(9, 8, -T), P(0, 8, -T)]);
+  poly(g, sh([72, 68, 78]), [P(9, 0, 0), P(9, 8, 0), P(9, 8, -T), P(9, 0, -T)]);
+  // Pavement slabs, in two greys.
+  for (let i = 0; i < 9; i++)
+    for (let j = 0; j < 5.5; j++) {
+      const hy = Math.min(1, 5.5 - j);
+      poly(g, (i + j) % 2 ? sh([138, 138, 148]) : sh([126, 126, 136]), [P(i, j, 0), P(i + 1, j, 0), P(i + 1, j + hy, 0), P(i, j + hy, 0)]);
     }
-    px(g, "#e8ecff", 206, 14, 12, 12);
-    px(g, "#0e1226", 210, 12, 10, 12);
-  } else if (tod === "midday") {
-    px(g, "#fff8d8", 206, 12, 12, 12);
-    const cx = (t * 3) % (LIMBO_W + 60) - 30;
-    px(g, "#f4fbff", cx, 20, 30, 6);
-    px(g, "#f4fbff", cx + 6, 16, 18, 6);
-  } else {
-    px(g, tod === "dawn" ? "#fff0b0" : "#ffcf70", 30, 66, 14, 14);
-    px(g, tod === "dawn" ? "#f8d890" : "#e8a850", 28, 70, 18, 8);
-  }
+  // The road, with a dashed line along the middle.
+  poly(g, sh([64, 64, 76]), [P(0, 6, 0), P(9, 6, 0), P(9, 8, 0), P(0, 8, 0)]);
+  for (let i = 0.3; i < 9; i += 1.6) poly(g, sh([216, 216, 160]), [P(i, 7.05, 0), P(i + 0.9, 7.05, 0), P(i + 0.9, 7.2, 0), P(i, 7.2, 0)]);
+  // The kerb: a low raised strip between pavement and road.
+  box(g, 0, 5.5, 0, 9, 0.5, 2, sh([196, 196, 206]), sh([160, 160, 172]), sh([130, 130, 142]));
 }
 
-function backdrop(g: G, tod: TimeOfDay) {
-  const dark = tod === "night" ? "#0a0d1c" : tod === "dusk" ? "#2a1f32" : tod === "dawn" ? "#4a4468" : "#6a7a98";
-  const mid = tod === "night" ? "#10142a" : tod === "dusk" ? "#3a2a3e" : tod === "dawn" ? "#5a5278" : "#7a8aa8";
-  // A far, empty town: low roofs and a church spire, no windows lit.
-  for (let i = 0; i < 12; i++) {
-    const x = i * 22 - 6;
-    const h = 14 + ((i * 7) % 5) * 4;
-    px(g, i % 2 ? dark : mid, x, 92 - h, 20, h);
-    px(g, i % 2 ? mid : dark, x + 2, 90 - h, 16, 2);
-  }
-  px(g, dark, 216, 54, 8, 40);
-  px(g, dark, 218, 46, 4, 8);
-  px(g, dark, 219, 40, 2, 6);
-  // Lamp posts along the pavement.
-  for (const x of [18, 232]) {
-    px(g, "#2a2a32", x, 66, 2, 30);
-    px(g, "#2a2a32", x - 3, 64, 8, 2);
-  }
+function shelterBack(g: G, tod: TimeOfDay) {
+  const glass = tod === "night" ? "rgba(120,160,220,0.2)" : "rgba(190,226,255,0.3)";
+  // The back glass panel and its frame.
+  poly(g, glass, [P(1, 0.5, 0), P(8, 0.5, 0), P(8, 0.5, 34), P(1, 0.5, 34)]);
+  poly(g, "rgba(255,255,255,0.18)", [P(2, 0.5, 4), P(2.5, 0.5, 4), P(2.5, 0.5, 36), P(2, 0.5, 36)]);
+  poly(g, "rgba(255,255,255,0.14)", [P(5, 0.5, 4), P(5.8, 0.5, 4), P(5.8, 0.5, 36), P(5, 0.5, 36)]);
+  // The timetable pinned on the glass, to the right.
+  poly(g, "#e8e0c8", [P(6.3, 0.5, 14), P(7.3, 0.5, 14), P(7.3, 0.5, 30), P(6.3, 0.5, 30)]);
+  for (let i = 0; i < 4; i++) poly(g, "#8a8470", [P(6.45, 0.5, 17 + i * 3), P(7.15, 0.5, 17 + i * 3), P(7.15, 0.5, 18 + i * 3), P(6.45, 0.5, 18 + i * 3)]);
+  box(g, 0.9, 0.4, 0, 0.2, 0.2, 34, "#56666e", "#3a4a52", "#2e3c44");
+  box(g, 7.9, 0.4, 0, 0.2, 0.2, 34, "#56666e", "#3a4a52", "#2e3c44");
 }
 
-function lampGlow(g: G, tod: TimeOfDay, t: number) {
-  if (tod !== "night" && tod !== "dusk") return;
-  const flick = 0.55 + Math.sin(t * 9) * 0.04 + (Math.sin(t * 1.3) > 0.97 ? -0.3 : 0);
-  for (const x of [18, 232]) {
-    g.globalAlpha = (tod === "night" ? 0.26 : 0.14) * flick;
-    px(g, "#ffd88a", x - 14, 62, 30, 38);
-    g.globalAlpha = 1;
-    px(g, "#ffe8a8", x - 2, 64, 6, 2);
-  }
+function shelterFront(g: G, tod: TimeOfDay) {
+  box(g, 0.9, 2.7, 0, 0.2, 0.2, 34, "#56666e", "#3a4a52", "#2e3c44");
+  box(g, 7.9, 2.7, 0, 0.2, 0.2, 34, "#56666e", "#3a4a52", "#2e3c44");
+  // The right-hand glass side.
+  poly(g, tod === "night" ? "rgba(120,160,220,0.16)" : "rgba(180,220,255,0.22)", [P(8.1, 0.5, 0), P(8.1, 2.9, 0), P(8.1, 2.9, 34), P(8.1, 0.5, 34)]);
+  // The roof is seen from above, so it is a pane of tinted glass on a thin frame: the people under it must show.
+  const rz = 34;
+  g.globalAlpha = 0.34;
+  poly(g, "#6a8a98", [P(0.6, 0.2, rz), P(8.4, 0.2, rz), P(8.4, 3.0, rz), P(0.6, 3.0, rz)]);
+  g.globalAlpha = 1;
+  poly(g, "#2c3a40", [P(0.6, 3.0, rz - 2), P(8.4, 3.0, rz - 2), P(8.4, 3.0, rz + 1), P(0.6, 3.0, rz + 1)]);
+  poly(g, "#1c262a", [P(8.4, 0.2, rz - 2), P(8.4, 3.0, rz - 2), P(8.4, 3.0, rz + 1), P(8.4, 0.2, rz + 1)]);
+  poly(g, "#4a5c64", [P(0.6, 0.2, rz + 1), P(8.4, 0.2, rz + 1), P(8.4, 0.2, rz - 1), P(0.6, 0.2, rz - 1)]);
 }
 
-function ground(g: G) {
-  px(g, "#7a7a82", 0, 92, LIMBO_W, 26);
-  px(g, "#8e8e96", 0, 92, LIMBO_W, 2);
-  for (let x = 0; x < LIMBO_W; x += 16) px(g, "#6a6a72", x, 104 + ((x / 16) % 2) * 3, 15, 1);
-  px(g, "#b8b8c0", 0, 118, LIMBO_W, 3); // the kerb
-  px(g, "#4a4a54", 0, 121, LIMBO_W, 23);
-  for (let x = 6; x < LIMBO_W; x += 34) px(g, "#d8d8a0", x, 134, 18, 2);
-  px(g, "#3a3a44", 0, 121, LIMBO_W, 1);
-}
-
-function shelter(g: G, tod: TimeOfDay) {
-  const glass = tod === "night" ? "rgba(120,160,220,0.14)" : "rgba(180,220,255,0.2)";
-  // Back panel and glass.
-  px(g, glass, 74, 38, 134, 56);
-  px(g, "rgba(255,255,255,0.12)", 86, 40, 3, 52);
-  px(g, "rgba(255,255,255,0.1)", 150, 40, 5, 52);
-  // Posts.
-  px(g, "#3a4a52", 72, 34, 4, 62);
-  px(g, "#3a4a52", 206, 34, 4, 62);
-  px(g, "#56666e", 72, 34, 1, 62);
-  px(g, "#56666e", 206, 34, 1, 62);
-  // Roof.
-  px(g, "#2c3a40", 66, 28, 150, 6);
-  px(g, "#4a5c64", 66, 28, 150, 2);
-  px(g, "#1c262a", 66, 34, 150, 2);
-  // The notice board and the timetable on the glass.
-  px(g, "#e8e0c8", 176, 48, 20, 26);
-  px(g, "#3a4a52", 176, 48, 20, 3);
-  for (let i = 0; i < 5; i++) px(g, "#8a8470", 179, 54 + i * 4, 14, 1);
-}
-
-function sign(g: G, t: number) {
-  // The bus stop pole, with its sign: a round blue disc and a small board with the name.
-  px(g, "#3a3a44", 228, 54, 3, 64);
+function sign(g: G) {
+  // The bus stop pole and its round blue sign, out at the end of the pavement.
+  box(g, 2.6, 5.0, 0, 0.12, 0.12, 40, "#8a8a96", "#3a3a44", "#2a2a32");
+  const [sx, sy] = P(2.66, 5.06, 46);
   g.fillStyle = "#2a6ac0";
   g.beginPath();
-  g.arc(229.5, 52, 8, 0, Math.PI * 2);
+  g.arc(sx, sy, 8, 0, Math.PI * 2);
   g.fill();
   g.strokeStyle = "#fff";
   g.lineWidth = 1;
   g.beginPath();
-  g.arc(229.5, 52, 6.5, 0, Math.PI * 2);
+  g.arc(sx, sy, 6.4, 0, Math.PI * 2);
   g.stroke();
-  px(g, "#fff", 225, 50, 9, 4);
-  px(g, "#2a6ac0", 226, 51, 7, 2);
-  px(g, "#fff", 226, 51, 2, 2);
-  px(g, "#e8e0c8", 218, 62, 24, 8);
-  px(g, "#3a3a44", 220, 64, 20, 1);
-  px(g, "#3a3a44", 220, 67, 14, 1);
-  void t;
+  px(g, "#fff", sx - 4, sy - 2, 9, 4);
+  px(g, "#2a6ac0", sx - 3, sy - 1, 7, 2);
+  px(g, "#fff", sx - 3, sy - 1, 2, 2);
+}
+
+function lamp(g: G, tod: TimeOfDay, t: number) {
+  box(g, 0.5, 5.0, 0, 0.14, 0.14, 44, "#8a8a96", "#2a2a32", "#1e1e24");
+  const [lx, ly] = P(0.57, 5.07, 46);
+  px(g, "#2a2a32", lx - 4, ly, 9, 2);
+  if (tod === "night" || tod === "dusk") {
+    const flick = 0.6 + Math.sin(t * 9) * 0.04 + (Math.sin(t * 1.3) > 0.97 ? -0.3 : 0);
+    g.globalAlpha = (tod === "night" ? 0.3 : 0.16) * flick;
+    px(g, "#ffd88a", lx - 18, ly - 4, 36, 44);
+    g.globalAlpha = 1;
+    px(g, "#ffe8a8", lx - 3, ly + 2, 6, 2);
+  } else px(g, "#c8c0a8", lx - 3, ly + 2, 6, 2);
 }
 
 function bench(g: G, tod: TimeOfDay) {
-  const wood = tod === "night" ? "#4a3626" : "#8a6038";
-  const hi = tod === "night" ? "#5e4630" : "#a87a48";
-  // Back rest, behind the people.
-  px(g, "#2c241c", 90, 72, 70, 2);
-  for (const y of [74, 78]) {
-    px(g, wood, 90, y, 70, 3);
-    px(g, hi, 90, y, 70, 1);
-  }
-  px(g, "#2c241c", 90, 72, 3, 16);
-  px(g, "#2c241c", 157, 72, 3, 16);
+  const wood = tod === "night" ? ["#5e4630", "#4a3626", "#382818"] : ["#b88a52", "#8a6038", "#6a4828"];
+  const dark = "#241a14";
+  // The back rest, behind the people.
+  box(g, 3.0, 1.2, 9, 3.2, 0.12, 2, wood[0], wood[1], wood[2]);
+  box(g, 3.0, 1.2, 13, 3.2, 0.12, 2, wood[0], wood[1], wood[2]);
+  box(g, 3.0, 1.2, 9, 0.14, 0.14, 8, dark, dark, dark);
+  box(g, 6.1, 1.2, 9, 0.14, 0.14, 8, dark, dark, dark);
+  // The seat, with legs.
+  box(g, 3.0, 1.3, 7, 3.25, 0.7, 2, wood[0], wood[1], wood[2]);
+  for (const x of [3.1, 6.3]) box(g, x, 1.35, 0, 0.14, 0.6, 7, dark, dark, dark);
+  poly(g, "rgba(0,0,0,0.25)", [P(2.9, 1.5, 0), P(6.6, 1.5, 0), P(6.6, 2.2, 0), P(2.9, 2.2, 0)]);
 }
 
-function benchFront(g: G, tod: TimeOfDay) {
-  const wood = tod === "night" ? "#4a3626" : "#8a6038";
-  const hi = tod === "night" ? "#5e4630" : "#a87a48";
-  px(g, "rgba(0,0,0,0.3)", 88, 100, 76, 3);
-  px(g, wood, 88, 86, 74, 4);
-  px(g, hi, 88, 86, 74, 1);
-  px(g, "#241a14", 88, 90, 74, 1);
-  for (const x of [92, 154]) px(g, "#241a14", x, 90, 3, 11);
-}
-
-function figure(g: G, look: keyof typeof LOOKS, x: number, feet: number, face: number, t: number, extra?: () => void) {
+/** A person really sitting: hips on the seat, thighs forward, shins down. (x, y) is the seat point on the screen. */
+const FIG = 1.4;
+function seated(g: G, look: keyof typeof LOOKS, ox: number, oy: number, t: number, who: "hero" | "lady") {
   g.save();
-  g.translate(Math.round(x), feet);
-  g.scale(2.3, 2.3);
-  // Seated: no walking step, a slight breathing.
-  drawPerson(g, LOOKS[look], 0, 0, face, 0, Math.round(Math.sin(t * 1.6) * 0.4));
-  extra?.();
+  g.translate(ox, oy);
+  g.scale(FIG, FIG);
+  const sx = 0;
+  const sy = 0;
+  const L = LOOKS[look];
+  const br = Math.round(Math.sin(t * 1.6) * 0.5);
+  const female = who === "hero" && heroIsFemale();
+  // Shadow on the seat.
+  px(g, "rgba(0,0,0,0.22)", sx - 5, sy - 1, 10, 2);
+  // Shins and shoes hang down in front of the seat, thighs come forward toward the viewer.
+  px(g, L.legs, sx - 4, sy, 8, 3);
+  px(g, "rgba(255,255,255,0.12)", sx - 4, sy, 8, 1);
+  px(g, L.legs, sx - 4, sy + 3, 3, 7);
+  px(g, L.legs, sx + 1, sy + 3, 3, 7);
+  px(g, "#1c1818", sx - 5, sy + 9, 4, 2);
+  px(g, "#1c1818", sx + 1, sy + 9, 4, 2);
+  // The body: arms in the lap.
+  px(g, L.body, sx - 4, sy - 9 + br, 8, 9 - br);
+  px(g, L.accent, sx - 4, sy - 5, 8, 1);
+  px(g, L.body, sx - 6, sy - 8 + br, 2, 7);
+  px(g, L.body, sx + 4, sy - 8 + br, 2, 7);
+  px(g, L.skin, sx - 6, sy - 2, 2, 2);
+  px(g, L.skin, sx + 4, sy - 2, 2, 2);
+  // The head.
+  const hy = sy - 16 + br;
+  px(g, L.skin, sx - 3, hy, 6, 6);
+  px(g, L.hair, sx - 3, hy - 1, 6, 2);
+  px(g, L.hair, sx - 4, hy, 1, 4);
+  px(g, L.hair, sx + 3, hy, 1, 4);
+  px(g, "#1a1210", sx - 2, hy + 3, 1, 1);
+  px(g, "#1a1210", sx + 1, hy + 3, 1, 1);
+  if (female) {
+    px(g, L.hair, sx - 4, hy, 1, 8);
+    px(g, L.hair, sx + 3, hy, 1, 8);
+    px(g, "#e8708f", sx + 2, hy - 1, 2, 2);
+  }
+  if (who === "lady") {
+    px(g, "#d8d8de", sx - 2, hy - 3, 4, 3); // a bun
+    px(g, "#c8c8d0", sx - 3, hy + 2, 6, 1); // glasses
+    px(g, "#9a5aa0", sx - 4, sy - 9, 8, 2); // shawl
+    px(g, "#5a3a22", sx + 5, sy - 3, 4, 4); // a handbag on her lap
+    px(g, "#7a5a32", sx + 5, sy - 4, 4, 1);
+  }
   g.restore();
 }
 
-function ladyDetails(g: G) {
-  // A small bun, a shawl and a handbag on her knee, and a walking stick against the bench.
-  px(g, "#d8d8de", -2, -15, 5, 3);
-  px(g, "#c4c4cc", -1, -16, 3, 1);
-  px(g, "#9a5aa0", -5, -9, 10, 2);
-  px(g, "#5a3a22", 6, -5, 4, 3);
-  px(g, "#7a5a32", 6, -6, 4, 1);
-}
-
-/** The whole scene. `busX` is the bus's left edge; `door` 0..1 how far the door is open; `hero` is where the hero sits (null once he has boarded). */
 export interface LimboFrame {
   t: number;
   tod: TimeOfDay;
-  busX: number | null;
+  /** The bus's front along x, in tiles (null when it is not there). */
+  bus: number | null;
+  /** 0 shut .. 1 open. */
   door: number;
-  hero: { x: number; feet: number; seated: boolean } | null;
+  /** The hero: seated, or walking toward the road (walk 0..1), or gone (null). */
+  hero: { seated: true } | { seated: false; walk: number } | null;
   fade: number;
 }
 
 export function drawLimbo(g: G, f: LimboFrame) {
   g.imageSmoothingEnabled = false;
   sky(g, f.tod, f.t);
-  backdrop(g, f.tod);
-  ground(g);
-  lampGlow(g, f.tod, f.t);
-  sign(g, f.t);
-  shelter(g, f.tod);
+  slab(g, f.tod);
+  shelterBack(g, f.tod);
+  lamp(g, f.tod, f.t);
   bench(g, f.tod);
-  figure(g, "oldlady", SEAT.lady.x, SEAT.lady.feet, -1, f.t, () => ladyDetails(g));
-  if (f.hero?.seated) figure(g, "hero", SEAT.hero.x, SEAT.hero.feet, 1, f.t);
-  benchFront(g, f.tod);
-  if (f.hero && !f.hero.seated) {
-    g.save();
-    g.translate(Math.round(f.hero.x), Math.round(f.hero.feet));
-    g.scale(2.3, 2.3);
-    drawPerson(g, LOOKS.hero, 0, 0, 1, Math.floor(f.t * 6) % 2, 0);
-    g.restore();
+  const [lx, ly] = seatPx(LX);
+  seated(g, "oldlady", lx, ly, f.t, "lady");
+  if (f.hero?.seated) {
+    const [hx, hy] = seatPx(HX);
+    seated(g, "hero", hx, hy, f.t, "hero");
   }
-  if (f.busX !== null) drawBus(g, f.busX, f.door, f.tod);
-  // A little mist drifting along the road: this is not quite anywhere.
-  g.globalAlpha = 0.12;
-  for (let i = 0; i < 4; i++) px(g, "#e8ecff", ((f.t * 5 + i * 70) % (LIMBO_W + 80)) - 60, 112 + i * 6, 70, 5);
+  if (f.hero && !f.hero.seated) walker(g, f.t, f.hero.walk);
+  shelterFront(g, f.tod);
+  sign(g);
+  if (f.bus !== null) drawBus(g, f.bus, f.door, f.tod);
+  // A little mist drifting under and round the slab: this is not quite anywhere.
+  g.globalAlpha = 0.16;
+  for (let i = 0; i < 5; i++) px(g, "#e8ecff", ((f.t * 5 + i * 70) % (LIMBO_W + 90)) - 70, 128 + i * 6, 80, 5);
   g.globalAlpha = 1;
   if (f.fade > 0) {
     g.globalAlpha = f.fade;
@@ -213,41 +270,74 @@ export function drawLimbo(g: G, f: LimboFrame) {
   }
 }
 
-function drawBus(g: G, x: number, door: number, tod: TimeOfDay) {
-  const y = 100; // top of the bus
+/** The hero walking from the bench across the pavement toward the bus door. */
+function walker(g: G, t: number, walk: number) {
+  const y = 1.75 + (BUS_Y - 1.75 - 0.2) * walk;
+  const [x0, y0] = P(HX, y, 0);
+  g.save();
+  g.translate(x0, y0);
+  g.scale(FIG, FIG);
+  const x = 0;
+  const yy = 0;
+  const L = LOOKS.hero;
+  const step = Math.floor(t * 8) % 2;
+  px(g, "rgba(0,0,0,0.25)", x - 5, yy - 1, 10, 3);
+  px(g, L.legs, x - 3, yy - 8, 3, 8 - step);
+  px(g, L.legs, x + 1, yy - 8, 3, 7 + step);
+  px(g, "#1c1818", x - 4, yy - 1 - step, 4, 2);
+  px(g, "#1c1818", x + 1, yy - 1 + step - 1, 4, 2);
+  px(g, L.body, x - 4, yy - 17, 8, 9);
+  px(g, L.accent, x - 4, yy - 12, 8, 1);
+  px(g, L.skin, x - 3, yy - 23, 6, 6);
+  px(g, L.hair, x - 3, yy - 24, 6, 2);
+  if (heroIsFemale()) {
+    px(g, L.hair, x - 4, yy - 23, 1, 8);
+    px(g, L.hair, x + 3, yy - 23, 1, 8);
+  }
+  g.restore();
+}
+
+function drawBus(g: G, front: number, door: number, tod: TimeOfDay) {
   const lit = tod === "night" || tod === "dusk";
-  px(g, "rgba(0,0,0,0.35)", x + 2, y + 45, 150, 3);
-  px(g, "#d8d4c0", x, y, 150, 44);
-  px(g, "#f0ecd8", x, y, 150, 3);
-  px(g, "#2a6a8a", x, y + 28, 150, 6);
-  px(g, "#1e4a62", x, y + 34, 150, 2);
-  px(g, "#b8b4a0", x, y + 38, 150, 6);
-  // The destination board.
-  px(g, "#101418", x + 8, y + 3, 48, 8);
-  px(g, "#ffb030", x + 11, y + 6, 12, 1);
-  px(g, "#ffb030", x + 11, y + 8, 22, 1);
+  const x0 = front - BUS_LEN;
+  const glass = lit ? "#f4d890" : "#a8d4ec";
+  const dark = "#1c2a34";
+  // Shadow on the road.
+  poly(g, "rgba(0,0,0,0.28)", [P(x0 - 0.1, BUS_Y, 0), P(front + 0.2, BUS_Y, 0), P(front + 0.2, BUS_Y + BUS_W + 0.3, 0), P(x0 - 0.1, BUS_Y + BUS_W + 0.3, 0)]);
+  box(g, x0, BUS_Y, 4, BUS_LEN, BUS_W, BUS_H - 4, "#f0ecd8", "#d8d4c0", "#c4c0ac");
+  // Wheels, under the body, on the side we can see.
+  for (const u of [0.9, BUS_LEN - 1.1]) {
+    poly(g, "#14141a", [P(x0 + u, BUS_Y + BUS_W + 0.02, 0), P(x0 + u + 0.8, BUS_Y + BUS_W + 0.02, 0), P(x0 + u + 0.8, BUS_Y + BUS_W + 0.02, 9), P(x0 + u, BUS_Y + BUS_W + 0.02, 9)]);
+    poly(g, "#4a4a54", [P(x0 + u + 0.25, BUS_Y + BUS_W + 0.02, 2), P(x0 + u + 0.55, BUS_Y + BUS_W + 0.02, 2), P(x0 + u + 0.55, BUS_Y + BUS_W + 0.02, 6), P(x0 + u + 0.25, BUS_Y + BUS_W + 0.02, 6)]);
+  }
+  const yf = BUS_Y + BUS_W + 0.01; // the side we can see
+  const face = (u0: number, u1: number, v0: number, v1: number, col: string) => poly(g, col, [P(x0 + u0, yf, v0), P(x0 + u1, yf, v0), P(x0 + u1, yf, v1), P(x0 + u0, yf, v1)]);
+  face(0, BUS_LEN, 10, 14, "#2a6a8a"); // the blue stripe along the side
+  face(0, BUS_LEN, 8, 10, "#1e4a62");
   // Windows, lit from inside at dusk and night.
-  for (let i = 0; i < 6; i++) {
-    const wx = x + 58 + i * 15;
-    px(g, "#2a3a44", wx, y + 6, 12, 18);
-    px(g, lit ? "#f4d890" : "#a8d4ec", wx + 1, y + 7, 10, 16);
-    px(g, "rgba(255,255,255,0.3)", wx + 1, y + 7, 3, 16);
+  for (let i = 0; i < 3; i++) {
+    const u = 0.25 + i * 1.0;
+    face(u, u + 0.8, 18, 29, dark);
+    face(u + 0.05, u + 0.75, 19, 28, glass);
   }
-  // The door (it opens as it stops): glass folds back and a dark doorway shows.
-  const dx = x + 38;
-  px(g, "#2a3a44", dx, y + 6, 18, 36);
-  px(g, "#101418", dx + 1, y + 7, 16, 35);
-  if (door < 1) {
-    const w = Math.round(8 * (1 - door));
-    px(g, lit ? "#f4d890" : "#a8d4ec", dx + 1, y + 7, w, 34);
-    px(g, lit ? "#f4d890" : "#a8d4ec", dx + 17 - w, y + 7, w, 34);
-  } else px(g, "#2a2018", dx + 1, y + 38, 16, 4);
-  // Wheels.
-  for (const wx of [x + 22, x + 120]) {
-    px(g, "#14141a", wx, y + 34, 18, 12);
-    px(g, "#4a4a54", wx + 5, y + 38, 8, 6);
+  for (let i = 0; i < 1; i++) {
+    const u = 0.25 + 3 * 1.0;
+    face(u, u + 0.8, 18, 29, dark);
+    face(u + 0.05, u + 0.75, 19, 28, glass);
   }
-  // Lights.
-  px(g, lit ? "#fff0a0" : "#e8e0c0", x, y + 30, 3, 4);
-  px(g, "#c03030", x + 147, y + 30, 3, 4);
+  // The door, near the front: two panels that slide apart as it stops.
+  const du = BUS_LEN - 2.2;
+  face(du, du + 1.0, 4, 29, dark);
+  const open = 0.5 * door;
+  face(du + 0.04, du + 0.04 + 0.46 * (1 - door * 0.9), 5, 28, glass);
+  face(du + 0.96 - 0.46 * (1 - door * 0.9), du + 0.96, 5, 28, glass);
+  void open;
+  // The front, with its windscreen, headlights and the destination board.
+  const fp = (v: number, y: number) => P(front, y, v);
+  poly(g, dark, [fp(16, BUS_Y + 0.15), fp(16, BUS_Y + BUS_W - 0.15), fp(29, BUS_Y + BUS_W - 0.15), fp(29, BUS_Y + 0.15)]);
+  poly(g, glass, [fp(17, BUS_Y + 0.25), fp(17, BUS_Y + BUS_W - 0.25), fp(28, BUS_Y + BUS_W - 0.25), fp(28, BUS_Y + 0.25)]);
+  poly(g, "#101418", [fp(29.5, BUS_Y + 0.3), fp(29.5, BUS_Y + BUS_W - 0.3), fp(32, BUS_Y + BUS_W - 0.3), fp(32, BUS_Y + 0.3)]);
+  poly(g, "#ffb030", [fp(30, BUS_Y + 0.5), fp(30, BUS_Y + 1.0), fp(31, BUS_Y + 1.0), fp(31, BUS_Y + 0.5)]);
+  poly(g, "#fff0a0", [fp(8, BUS_Y + 0.2), fp(8, BUS_Y + 0.5), fp(11, BUS_Y + 0.5), fp(11, BUS_Y + 0.2)]);
+  poly(g, "#fff0a0", [fp(8, BUS_Y + BUS_W - 0.5), fp(8, BUS_Y + BUS_W - 0.2), fp(11, BUS_Y + BUS_W - 0.2), fp(11, BUS_Y + BUS_W - 0.5)]);
 }
