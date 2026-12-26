@@ -846,7 +846,6 @@ export class MazeScene {
     g.save();
     g.translate(-cx, -cy);
     g.drawImage(fl, 0, 0);
-    if (this.pickup) drawPickup(g, this.id, this.pickup.x, this.pickup.y, this.clock);
     // The way out on the right: a soft light in the opening.
     const [ex, ey] = this.exitCell;
     const [ox, oy] = this.centre(ex, ey);
@@ -878,6 +877,11 @@ export class MazeScene {
         g.restore();
       },
     });
+    // The distraction stands among the people, so a tall one in the top row is not cut off by the hedge behind it.
+    if (this.pickup) {
+      const pk = this.pickup;
+      ents.push({ y: pk.y + 2, draw: () => drawPickup(g, this.id, pk.x, pk.y, this.clock) });
+    }
     ents.push({ y: this.ball.y, draw: () => this.drawBall(g, undefined) });
     if (this.plugT >= 0) {
       // The great ball rolls in from the left and settles in the entrance.
