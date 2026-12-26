@@ -3,7 +3,6 @@ import type { PointerEvent as RPointerEvent } from "react";
 import { MazeScene, type MazeHud, type MazeId, VIEW_H, VIEW_W } from "../lib/quest/forum/maze";
 import { CanyonFrame, FrameTop } from "./CanyonFrame";
 import { DeathScene } from "./DeathScene";
-import { useDragLook } from "./useDragLook";
 
 interface QuestMazeProps {
   maze: MazeId;
@@ -22,7 +21,7 @@ const ARROWS = [
   { k: "right", x: 1, y: 0, label: "▶", cls: "right-0 top-1/2 -translate-y-1/2" },
 ] as const;
 
-/** A maze: tap to walk, or hold the d-pad (which can be dragged to wherever it suits). Landscape only. */
+/** A maze: walk with the d-pad (which can be dragged to wherever it suits); tap only to choose where to land off a trampoline. Landscape only. */
 export function QuestMaze({ maze, onPickup, onCleared, onDied }: QuestMazeProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const sceneRef = useRef<MazeScene | null>(null);
@@ -97,8 +96,8 @@ export function QuestMaze({ maze, onPickup, onCleared, onDied }: QuestMazeProps)
     const rect = cv.getBoundingClientRect();
     scene.tap(((e.clientX - rect.left) / rect.width) * VIEW_W + Math.round(scene.cam.x), ((e.clientY - rect.top) / rect.height) * VIEW_H + Math.round(scene.cam.y));
   };
-  // Drag the picture to look around is not needed here (the camera follows), so a tap is only a tap.
-  const look = useDragLook({ viewW: VIEW_W, viewH: VIEW_H, pan: () => {}, stopLook: () => {}, onTap: tap });
+  // Walking is for the d-pad. A tap on the picture only matters while aiming off a trampoline.
+  const look = { onPointerUp: tap };
 
   const press = (k: string, x: number, y: number) => {
     setHeld(k);
@@ -138,7 +137,7 @@ export function QuestMaze({ maze, onPickup, onCleared, onDied }: QuestMazeProps)
         className="block h-auto w-full touch-none"
         style={{ imageRendering: "pixelated", aspectRatio: `${VIEW_W} / ${VIEW_H}` }}
         role="img"
-        aria-label="A maze of stone walls with spikes on top. Tap to walk, or use the d-pad."
+        aria-label="A maze of stone walls with spikes on top. Use the d-pad to walk."
       />
       <FrameTop>
         <span className="rounded-full border border-white/30 bg-black/50 px-2 py-0.5 text-xs">{sc?.theme.name ?? "Maze"}</span>
