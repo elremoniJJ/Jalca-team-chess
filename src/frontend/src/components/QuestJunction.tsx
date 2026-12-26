@@ -156,8 +156,8 @@ export function QuestJunction({ tod, owned, from, onStep, onTown, onHills, onArm
       return {
         who,
         text: STORY_PAGES[who][id][n],
-        next: n === 0 ? `st${st[1]}-${id}-1` : `menu${st[1]}`,
-        buttons: [],
+        next: n === 0 ? `st${st[1]}-${id}-1` : undefined,
+        buttons: n === 0 ? [] : [{ label: "Ask about another one", to: `menu${st[1]}` }, { label: "That's enough", to: "close" }],
       };
     }
     const m = /^rule(\d)$/.exec(talk);
