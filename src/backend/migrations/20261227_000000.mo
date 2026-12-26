@@ -716,9 +716,8 @@ module {
   // The first sixteen entries on the sheet are written by the town's characters. Their
   // author is the management canister's id, which can never sign anything, so nobody
   // can delete them.
-  let seedAuthor : Principal = Principal.fromText("aaaaa-aa");
-
   public func migration(old : OldActor) : NewActor {
+    let seedAuthor : Principal = Principal.fromText("aaaaa-aa");
     {
       var gameState = old.gameState;
       players = old.players;
