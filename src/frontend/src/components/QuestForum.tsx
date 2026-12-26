@@ -8,6 +8,7 @@ import { HostContext, type PicBox } from "./CanyonFrame";
 import { MAZE_ORDER } from "../lib/quest/forum/maze";
 import { QuestMaze } from "./QuestMaze";
 import { QuestArmillaria } from "./QuestArmillaria";
+import { QuestZipline } from "./QuestZipline";
 import { type DistractionId, carried, goneMarker, pickupPerk } from "../lib/quest/distractions";
 import { ForumBubble, PlayerSayContext } from "./ForumBubble";
 import { ForumDuel } from "./ForumDuel";
@@ -109,6 +110,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const maze = mazeIdx !== null;
   // On the Armillaria itself, beyond the last maze.
   const [armillaria, setArmillaria] = useState(false);
+  const [ride, setRide] = useState(false);
   const roadRef = useRef(false);
   roadRef.current = road || beach || hills || maze || armillaria || junction !== null;
   const [laneNote, setLaneNote] = useState(false);
@@ -1163,18 +1165,27 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
             if (errandStep(ownedRef.current, "webtree") < 3) record([questPerk("webtree", 3)]);
           }}
           onZipline={() => {
-            // The zipline home (a proper ride comes in a later update): the hero lands back in the ghost town, keeping everything.
+            // The ride home is a short film (see QuestZipline); the hero lands at WebTree's shop.
             setArmillaria(false);
             setJunction(null);
+            setRide(true);
+          }}
+        />
+      )}
+      {ride && (
+        <QuestZipline
+          carrying={carried(owned)}
+          onDone={() => {
+            setRide(false);
             const sc = sceneRef.current;
             if (sc) {
-              sc.hx = SPAWN.c + 0.5;
-              sc.hy = SPAWN.r + 0.5;
+              sc.hx = 14.5;
+              sc.hy = 20.5;
               sc.path = [];
               sc.free = false;
               sc.snapCamera();
             }
-            setHelperNote("You ride the zipline home to the ghost town.");
+            setHelperNote("You ride the zipline home and land at WebTree's shop.");
           }}
         />
       )}

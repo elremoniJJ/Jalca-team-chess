@@ -3,7 +3,10 @@ import type { DistractionId } from "../distractions";
 
 type Ctx = CanvasRenderingContext2D;
 
+/** While true, the dark ground shadows under the pickups are left out (used when they hang in the air). */
+export const airborne = { on: false };
 const ell = (g: Ctx, x: number, y: number, rx: number, ry: number, col: string, rot = 0) => {
+  if (airborne.on && col === "rgba(0,0,0,0.32)") return;
   g.fillStyle = col;
   g.beginPath();
   g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
