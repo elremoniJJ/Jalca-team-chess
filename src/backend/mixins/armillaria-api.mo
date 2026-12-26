@@ -9,9 +9,10 @@ import Armillaria "../lib/armillaria";
 // characters and must be free to abbreviate.
 mixin (armillariaStore : Types.ArmillariaStore) {
 
-  // The newest 50 posts, newest first. `mine` marks the caller's own posts.
-  public shared query ({ caller }) func getArmillariaPosts() : async [Types.ArmView] {
-    Armillaria.newest(armillariaStore, caller);
+  // One page of 40 entries, newest first. With a number, the page is built around that entry; a number above the
+  // highest (or none) gives the newest page. `mine` marks the caller's own posts.
+  public shared query ({ caller }) func getArmillariaPage(center : ?Nat) : async Types.ArmPage {
+    Armillaria.page(armillariaStore, caller, center);
   };
 
   public shared ({ caller }) func postArmillaria(text : Text) : async Types.PostResult {
@@ -21,6 +22,7 @@ mixin (armillariaStore : Types.ArmillariaStore) {
 
   // Delete one of the caller's own posts.
   public shared ({ caller }) func deleteArmillaria(id : Nat) : async Bool {
+    if (caller.isAnonymous()) { return false };
     Armillaria.remove(armillariaStore, caller, id);
   };
 };

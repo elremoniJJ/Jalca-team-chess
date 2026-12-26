@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { DistractionId } from "../lib/quest/distractions";
 import { AH, AW, ArmillariaScene, SNASSY } from "../lib/quest/forum/armillaria-art";
 import { blockHeroFx } from "../lib/quest/forum/art";
-import { POST_MAX, isWriteLocked, outcomeText, postDate, setWriteLocked, useArmillariaPosts, useWriteArmillaria } from "../lib/quest/armillaria";
+import { JUMP_FROM, POST_MAX, isWriteLocked, outcomeText, postDate, setWriteLocked, useArmillariaPage, useWriteArmillaria } from "../lib/quest/armillaria";
 import { CanyonFrame, FrameBottom, FrameTop, personBox } from "./CanyonFrame";
 import { ComicBubble } from "./ComicBubble";
 import { BagButton, useBagScreen } from "./InventoryBag";
@@ -93,7 +93,12 @@ export function QuestArmillaria({ paused = false, onArrived, onZipline }: QuestA
   const who = identity ? identity.getPrincipal().toText() : "";
   const whoRef = useRef(who);
   whoRef.current = who;
-  const { posts, unavailable, loading, refetch } = useArmillariaPosts(reading);
+  const [center, setCenter] = useState<bigint | null>(null);
+  const [focusId, setFocusId] = useState<bigint | null>(null);
+  const [jump, setJump] = useState("");
+  const { page, unavailable, loading, refetch } = useArmillariaPage(reading, center);
+  const posts = page.posts;
+  const listRef = useRef<HTMLUListElement | null>(null);
   const { post, remove } = useWriteArmillaria();
   const [text, setText] = useState("");
   const [note, setNote] = useState<string | null>(null);
@@ -103,6 +108,43 @@ export function QuestArmillaria({ paused = false, onArrived, onZipline }: QuestA
   useEffect(() => {
     if (reading) void refetch();
   }, [reading, refetch]);
+  // Opening the sheet always starts at the newest entries.
+  useEffect(() => {
+    if (!reading) {
+      setCenter(null);
+      setFocusId(null);
+      setJump("");
+    }
+  }, [reading]);
+  // After a jump, bring the chosen entry to the middle of the list.
+  useEffect(() => {
+    if (focusId === null || loading) return;
+    const el = listRef.current?.querySelector<HTMLElement>(`[data-entry="${String(focusId)}"]`);
+    el?.scrollIntoView({ block: "center" });
+  }, [focusId, loading, page]);
+  const goTo = () => {
+    const n = Number.parseInt(jump.replace(/\D/g, ""), 10);
+    if (!Number.isFinite(n)) return;
+    // A number above the highest goes to the highest; below 1 goes to 1.
+    const want = BigInt(Math.max(1, n));
+    const id = want > page.highest ? page.highest : want;
+    if (id < 1n) return;
+    setCenter(id);
+    setFocusId(id);
+    setJump(String(id));
+  };
+  const older = () => {
+    const last = posts[posts.length - 1];
+    if (!last || last.id <= 1n) return;
+    setFocusId(null);
+    setCenter(last.id > 21n ? last.id - 20n : 1n);
+  };
+  const newer = () => {
+    const first = posts[0];
+    if (!first) return;
+    setFocusId(null);
+    setCenter(first.id + 21n > page.highest ? null : first.id + 21n);
+  };
 
   const speech = [
     "Welcome, traveller. I am Snassy the Warlock, and this great fungus is the Armillaria.",
@@ -125,6 +167,8 @@ export function QuestArmillaria({ paused = false, onArrived, onZipline }: QuestA
     setNote(outcomeText[r]);
     if (r === "ok") {
       setText("");
+      setCenter(null);
+      setFocusId(null);
       setWriteLocked(who, true);
       setLocked(true);
     }
@@ -166,12 +210,40 @@ export function QuestArmillaria({ paused = false, onArrived, onZipline }: QuestA
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/60 p-2" data-ocid="quest.armillaria.page" onPointerDown={(e) => e.target === e.currentTarget && setReading(false)}>
           <div className="flex max-h-full w-full max-w-xl flex-col gap-2 p-4" style={SHEET_STYLE}>
             <p className="text-[15px] font-bold italic leading-snug">{HEADER}</p>
-            <ul className="min-h-0 flex-1 space-y-1.5 overflow-y-auto border-y border-[#5a3a1e]/40 py-2" data-ocid="quest.armillaria.list">
+            {Number(page.count) > JUMP_FROM && (
+              <div className="flex items-center gap-2 text-xs" data-ocid="quest.armillaria.jump">
+                <label htmlFor="arm-jump" className="italic">Go to entry</label>
+                <input
+                  id="arm-jump"
+                  inputMode="numeric"
+                  value={jump}
+                  maxLength={6}
+                  onChange={(e) => setJump(e.target.value.replace(/\D/g, ""))}
+                  onKeyDown={(e) => e.key === "Enter" && goTo()}
+                  placeholder={`1 - ${String(page.highest)}`}
+                  data-ocid="quest.armillaria.jump_input"
+                  className="w-24 border-0 border-b-2 border-[#3a2210] bg-[#e8d2a4]/40 px-1 py-0.5 text-[16px] italic focus:outline-none"
+                  style={{ color: "#1c0e04" }}
+                />
+                <button type="button" onClick={goTo} disabled={jump.length === 0} data-ocid="quest.armillaria.jump_go" className="rounded border-2 border-[#3a2210] px-2 py-0.5 font-bold disabled:opacity-40">
+                  Go
+                </button>
+              </div>
+            )}
+            <ul ref={listRef} className="min-h-0 flex-1 space-y-1.5 overflow-y-auto border-y border-[#5a3a1e]/40 py-2" data-ocid="quest.armillaria.list">
+              {posts.length > 0 && posts[0].id < page.highest && (
+                <li className="text-center">
+                  <button type="button" onClick={newer} data-ocid="quest.armillaria.newer" className="text-xs underline">
+                    newer entries
+                  </button>
+                </li>
+              )}
               {loading && <li className="text-sm italic">The ink is still drying...</li>}
               {!loading && unavailable && <li className="text-sm italic">The sheet is blank. Nothing can be written on it yet.</li>}
               {!loading && !unavailable && posts.length === 0 && <li className="text-sm italic">The sheet is bare. Be the first to write on it.</li>}
               {posts.map((p) => (
-                <li key={String(p.id)} className="border-b border-dotted border-[#5a3a1e]/35 pb-1 text-[15px] leading-snug">
+                <li key={String(p.id)} data-entry={String(p.id)} className={`border-b border-dotted border-[#5a3a1e]/35 pb-1 text-[15px] leading-snug ${focusId === p.id ? "bg-[#c89a50]/35" : ""}`}>
+                  <span className="mr-1 text-xs font-bold text-[#5a3a1e]">{`#${String(p.id)}`}</span>
                   <span className="mr-2 text-xs italic text-[#5a3a1e]">{postDate(p.at)}</span>
                   <span className="break-words">{p.text}</span>
                   {p.mine && (
@@ -181,6 +253,13 @@ export function QuestArmillaria({ paused = false, onArrived, onZipline }: QuestA
                   )}
                 </li>
               ))}
+              {posts.length > 0 && posts[posts.length - 1].id > 1n && (
+                <li className="text-center">
+                  <button type="button" onClick={older} data-ocid="quest.armillaria.older" className="text-xs underline">
+                    older entries
+                  </button>
+                </li>
+              )}
             </ul>
             {canWrite ? (
               <div className="space-y-1">

@@ -6,7 +6,8 @@ module {
   // Adds the Armillaria board of Quest mode.
   //
   // One new stable actor field is introduced: `armillariaStore`, the short
-  // public posts written by signed-in, named players. It starts empty. Every
+  // public posts written by signed-in players. It starts with sixteen
+  // entries written by the town's characters. Every
   // other actor field carries through untouched.
   //
   // `OldActor` is the NewActor of 20261216_000000.mo (the deployed version).
@@ -712,6 +713,11 @@ module {
     armillariaStore : ArmillariaStore;
   };
 
+  // The first sixteen entries on the sheet are written by the town's characters. Their
+  // author is the management canister's id, which can never sign anything, so nobody
+  // can delete them.
+  let seedAuthor : Principal = Principal.fromText("aaaaa-aa");
+
   public func migration(old : OldActor) : NewActor {
     {
       var gameState = old.gameState;
@@ -749,7 +755,24 @@ module {
       diseaseStore = old.diseaseStore;
       fearStore = old.fearStore;
       speedRunStore = old.speedRunStore;
-      armillariaStore = { var posts = []; var nextId = 1; var lastAt = Map.empty<Principal, Int>() };
+      armillariaStore = { var posts = [
+        { id = 1; author = seedAuthor; text = "Opened my shop on the first dry day. Shelves are thin, the road is long. Keep the lamps lit and trade will come. - W"; at = 1796893200_000_000_000 },
+        { id = 2; author = seedAuthor; text = "The theatre is empty, mate, but the dummy still laughs. Light the lamps and they'll come. I'm on nobody's side. - D"; at = 1796998620_000_000_000 },
+        { id = 3; author = seedAuthor; text = "Forged the gate hinges myself. A town is only as strong as its weakest joint. Slow work, honest iron. We'll hold. - L"; at = 1797104040_000_000_000 },
+        { id = 4; author = seedAuthor; text = "River's low and the fish are wary. Someone is selling us empty nets. I'll keep casting. Prove me wrong, town. - Z"; at = 1797169860_000_000_000 },
+        { id = 5; author = seedAuthor; text = "Watched the carts crawl over the bridge. A faster ford, a wider road, bigger barns, and then this town grows. - H"; at = 1797271680_000_000_000 },
+        { id = 6; author = seedAuthor; text = "Carving a whole new world out of oak, board by board. First of its kind in these hills. Tell me what splits. - HS"; at = 1797337500_000_000_000 },
+        { id = 7; author = seedAuthor; text = "Our town is lovely and nobody knows it. Paint bolder signs, send word down the river. A hidden town is a dead one. - Ja"; at = 1797442920_000_000_000 },
+        { id = 8; author = seedAuthor; text = "I only play cups and ball. Trust or cheat? Folk say trust, then lift the cup. I hope this town proves them wrong. - T"; at = 1797508740_000_000_000 },
+        { id = 9; author = seedAuthor; text = "Coin is scarce, trust scarcer. I'll lend to anyone who stays. A town that pays its debts is a town that lasts. - R"; at = 1797610560_000_000_000 },
+        { id = 10; author = seedAuthor; text = "hi i walk to the big mushroom it so big. spoon hide again. i hope the town get more cows and red fishes - C"; at = 1797676380_000_000_000 },
+        { id = 11; author = seedAuthor; text = "Hello everybody. I hope this town stays kind. Cow, I'm right here if you want to talk. - Sp"; at = 1797781800_000_000_000 },
+        { id = 12; author = seedAuthor; text = "Moving a house across the hills was easy. Escaping the bears was not. Thank you for the rescue. I mean to stay and farm. - U"; at = 1797844020_000_000_000 },
+        { id = 13; author = seedAuthor; text = "Jerry's not going anywhere. Swept the town, swept the mazes. Grumbling never mended a roof. Work or hush. - Je"; at = 1797949440_000_000_000 },
+        { id = 14; author = seedAuthor; text = "Guarding the gate. None pass without proof. A town with no gate is only a field. Ask me of any distraction. - XB"; at = 1798054860_000_000_000 },
+        { id = 15; author = seedAuthor; text = "Small stove, small cart, small comforts. Ask Xander of the distractions first, then me. Mine are better. - Sm"; at = 1798120680_000_000_000 },
+        { id = 16; author = seedAuthor; text = "The sheet drinks ink and keeps it. Write kindly, or at least briefly. - Sn"; at = 1798222500_000_000_000 }
+      ]; var nextId = 17; var lastAt = Map.empty<Principal, Int>() };
     };
   };
 };

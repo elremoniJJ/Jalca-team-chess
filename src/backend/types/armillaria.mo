@@ -34,6 +34,16 @@ module {
     mine : Bool;
   };
 
+  // One page of the board.
+  //   highest: the number of the newest entry (0 when the board is empty).
+  //   count:   how many entries are on the board in all.
+  //   posts:   up to 40 entries, newest first.
+  public type ArmPage = {
+    highest : Nat;
+    count : Nat;
+    posts : [ArmView];
+  };
+
   public type PostResult = {
     #ok : Nat;
     #empty;

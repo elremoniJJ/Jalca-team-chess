@@ -4,7 +4,7 @@ import { useCallback } from "react";
 import { getActor } from "../backend-actor";
 
 /**
- * The Armillaria board: short public posts, newest first. Anyone can read. Only a signed-in player can write, and the
+ * The Armillaria board: short public posts, newest first, every one kept. Anyone can read. Only a signed-in player can write, and the
  * backend adds the date itself. No names are shown, and no words are filtered. After writing, the player must zipline back
  * to the ghost town before writing again; that lock lives in this browser.
  */
@@ -20,8 +20,20 @@ export interface ArmPost {
 
 export type PostOutcome = "ok" | "empty" | "tooLong" | "tooSoon" | "notSignedIn" | "error";
 
+export interface ArmPage {
+  /** The number of the newest entry (0 when the sheet is bare). */
+  highest: bigint;
+  /** How many entries there are in all. */
+  count: bigint;
+  /** Up to 40 entries, newest first. */
+  posts: ArmPost[];
+}
+const EMPTY_PAGE: ArmPage = { highest: 0n, count: 0n, posts: [] };
+/** The jump-to field only appears when there are more entries than this. */
+export const JUMP_FROM = 20;
+
 type ArmActor = {
-  getArmillariaPosts?: () => Promise<ArmPost[]>;
+  getArmillariaPage?: (center: [] | [bigint]) => Promise<ArmPage>;
   postArmillaria?: (text: string) => Promise<Record<string, unknown>>;
   deleteArmillaria?: (id: bigint) => Promise<boolean>;
 };
@@ -45,26 +57,29 @@ export function postDate(at: bigint): string {
   }
 }
 
-/** The newest 50 posts. `unavailable` is true when the backend does not have the board yet. */
-export function useArmillariaPosts(enabled: boolean) {
+/**
+ * One page of the sheet. `center` is an entry number to build the page around (null = the newest page). `unavailable`
+ * is true when the backend does not have the board yet.
+ */
+export function useArmillariaPage(enabled: boolean, center: bigint | null) {
   const { identity } = useInternetIdentity();
   const who = identity ? identity.getPrincipal().toText() : "";
-  const query = useQuery<{ posts: ArmPost[]; unavailable: boolean }, Error>({
-    queryKey: ["armillaria", who],
+  const query = useQuery<{ page: ArmPage; unavailable: boolean }, Error>({
+    queryKey: ["armillaria", who, center === null ? "newest" : String(center)],
     enabled,
     staleTime: 0,
     refetchOnMount: "always",
     queryFn: async () => {
       try {
         const a = await armActor();
-        if (typeof a.getArmillariaPosts !== "function") return { posts: [], unavailable: true };
-        return { posts: await a.getArmillariaPosts(), unavailable: false };
+        if (typeof a.getArmillariaPage !== "function") return { page: EMPTY_PAGE, unavailable: true };
+        return { page: await a.getArmillariaPage(center === null ? [] : [center]), unavailable: false };
       } catch {
-        return { posts: [], unavailable: false };
+        return { page: EMPTY_PAGE, unavailable: false };
       }
     },
   });
-  return { posts: query.data?.posts ?? [], unavailable: query.data?.unavailable ?? false, loading: query.isLoading, refetch: query.refetch };
+  return { page: query.data?.page ?? EMPTY_PAGE, unavailable: query.data?.unavailable ?? false, loading: query.isLoading, refetch: query.refetch };
 }
 
 export function useWriteArmillaria() {

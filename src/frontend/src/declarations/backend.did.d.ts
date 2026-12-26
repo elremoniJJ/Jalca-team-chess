@@ -746,7 +746,7 @@ export interface _SERVICE {
   'removeMyQuestPerks' : ActorMethod<[Array<string>], QuestProgress>,
   'getDiseasedPieces' : ActorMethod<[], Array<DiseasedPiece>>,
   'getMySpeedRunName' : ActorMethod<[], [] | [string]>,
-  'getArmillariaPosts' : ActorMethod<[], Array<{ 'id' : bigint, 'at' : bigint, 'mine' : boolean, 'text' : string }>>,
+  'getArmillariaPage' : ActorMethod<[[] | [bigint]], { 'highest' : bigint, 'count' : bigint, 'posts' : Array<{ 'id' : bigint, 'at' : bigint, 'mine' : boolean, 'text' : string }> }>,
   'postArmillaria' : ActorMethod<[string], { 'ok' : bigint } | { 'empty' : null } | { 'tooLong' : null } | { 'tooSoon' : null } | { 'notSignedIn' : null }>,
   'deleteArmillaria' : ActorMethod<[bigint], boolean>,
   'getSpeedBoard' : ActorMethod<[], { 'mine' : Array<[string, bigint]>, 'levels' : Array<[string, Array<{ 'ms' : bigint, 'name' : string }>]>, 'stages' : Array<[bigint, Array<{ 'ms' : bigint, 'name' : string }>]> }>,

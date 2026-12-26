@@ -7,8 +7,9 @@ import Types "../types/armillaria";
 // Pure helpers for the Armillaria board.
 module {
   public let maxChars : Nat = 140;
-  public let showNewest : Nat = 50;
-  public let maxKept : Nat = 1000;
+  // How many entries one page holds, and how many the board keeps in all (a safety cap).
+  public let pageSize : Nat = 40;
+  public let maxKept : Nat = 20_000;
   // At least this long between two posts of one player (nanoseconds, 60 s).
   public let gapNs : Int = 60_000_000_000;
 
@@ -41,13 +42,42 @@ module {
     found;
   };
 
-  // The newest `showNewest` posts, newest first.
-  public func newest(store : Types.ArmillariaStore, caller : Principal) : [Types.ArmView] {
+  // One page of entries, newest first. `center` is an entry number: the page is built around it (that entry in the
+  // middle). A number above the highest, or no number, gives the newest page. A number that no longer exists
+  // (deleted) uses the next entry that does.
+  public func page(store : Types.ArmillariaStore, caller : Principal, center : ?Nat) : Types.ArmPage {
     let total = store.posts.size();
-    let n = if (total < showNewest) { total } else { showNewest };
-    Array.tabulate<Types.ArmView>(n, func(i : Nat) : Types.ArmView {
-      let p = store.posts[total - 1 - i];
+    if (total == 0) { return { highest = 0; count = 0; posts = [] } };
+    let highest = store.posts[total - 1].id;
+    // `mid` is the index (0 = oldest) the page is built around.
+    var mid : Nat = total - 1;
+    switch (center) {
+      case (?c) {
+        if (c <= highest) {
+          // The first entry whose id is at least c (ids only grow, so a binary search works).
+          var lo : Nat = 0;
+          var hi : Nat = total - 1;
+          while (lo < hi) {
+            let m = (lo + hi) / 2;
+            if (store.posts[m].id < c) { lo := m + 1 } else { hi := m };
+          };
+          mid := lo;
+        };
+      };
+      case null {};
+    };
+    let half : Nat = pageSize / 2;
+    var first : Nat = if (mid > half) { mid - half } else { 0 };
+    var last : Nat = first + pageSize; // exclusive
+    if (last > total) {
+      last := total;
+      first := if (total > pageSize) { total - pageSize } else { 0 };
+    };
+    let n : Nat = last - first;
+    let posts = Array.tabulate<Types.ArmView>(n, func(i : Nat) : Types.ArmView {
+      let p = store.posts[last - 1 - i];
       { id = p.id; text = p.text; at = p.at; mine = p.author == caller };
     });
+    { highest = highest; count = total; posts = posts };
   };
 };
