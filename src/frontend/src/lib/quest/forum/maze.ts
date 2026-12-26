@@ -488,7 +488,8 @@ export class MazeScene {
   }
 
   private clampX = (v: number) => Math.max(0, Math.min(this.worldW - VIEW_W, v));
-  private clampY = (v: number) => Math.max(0, Math.min(this.worldH - VIEW_H, v));
+  /** The camera may look a little above the top of the maze, so tall things in the top row (a dancer, a whirl) are not cut off. */
+  private clampY = (v: number) => Math.max(-30, Math.min(this.worldH - VIEW_H, v));
 
   private walk(dt: number) {
     const mx = this.dir.x;
