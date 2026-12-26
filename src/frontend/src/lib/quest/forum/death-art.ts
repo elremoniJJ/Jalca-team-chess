@@ -13,7 +13,7 @@ export const DEATH_SKIP_AFTER = 1.5;
 
 /** "freddyBox" is not a death: Freddy Longarms lifts the hero and drops him in the box, where he can still save himself. */
 /** "terror" is not a death either: with no courage, the snakes close in and he bolts across the plain. */
-export type DeathKind = "wall" | "floor" | "snake" | "freddyBox" | "terror" | "bears" | "pit" | "ball";
+export type DeathKind = "wall" | "floor" | "snake" | "freddyBox" | "terror" | "bears" | "pit" | "ball" | "spikes";
 
 /** How long a scene lasts, in seconds. */
 export const sceneTime = (k: DeathKind) => (k === "terror" ? 3 : DEATH_TIME);
@@ -25,6 +25,7 @@ export const DEATH_CAPTION: Record<DeathKind, { title: string; text: string }> =
   bears: { title: "In the Bear Hills", text: "The bears gather round, sniff you over and lumber away. Then you rise, and the ghost town takes you in." },
   terror: { title: "Without courage", text: "The flying snakes circle, you freeze, and then you run." },
   pit: { title: "In the maze", text: "The leaves gave way and the spikes did the rest. Then you rise, and the ghost town takes you in." },
+  spikes: { title: "On the spikes", text: "The walls of the maze have iron spikes along the top, and you came down on them. Then you rise, and the ghost town takes you in." },
   ball: { title: "In the maze", text: "The ball rolls over you, and everything you carried is gone. Then you rise, and the ghost town takes you in." },
   freddyBox: { title: "Freddy Longarms", text: "His arms lift you off the ground and carry you to the box. He drops you in next to Cow and Spoon, and the lid slams shut." },
 };
@@ -484,7 +485,64 @@ function bgHills(g: G, t: number) {
   void t;
 }
 
+/** The hero lands on a spiked wall of the maze: the body lies across the spikes, a leaf drifts down, the spirit rises. */
+function drawSpikeWall(g: G, t: number) {
+  // The dark corridor behind: old stone and a faint torch glow.
+  px(g, "#0d0b10", 0, 0, LW, LH);
+  for (let y = 0; y < 62; y += 8) for (let x = ((y / 8) % 2) * 8; x < LW; x += 16) px(g, "#18141c", x, y, 15, 7);
+  const glow = 0.12 + Math.sin(t * 5) * 0.03;
+  g.globalAlpha = glow;
+  px(g, "#ffb050", 150, 8, 30, 34);
+  g.globalAlpha = 1;
+  px(g, "#4a3020", 163, 20, 3, 12);
+  px(g, "#ffc060", 162, 16, 5, 5);
+  px(g, "#ff8a30", 163, 17, 3, 3);
+  // The dirt floor behind the wall.
+  px(g, "#3a2f22", 0, 60, LW, 10);
+  rocks(g, 11, 61, 68, "#2c2418", "#4a3c2a", 24);
+  // The body falls in and settles across the spike tips.
+  const drop = ease(seg(t, 0.2, 0.9));
+  const bounce = t > 0.9 ? Math.sin(seg(t, 0.9, 1.5) * Math.PI) * (1 - seg(t, 0.9, 1.5)) * 5 : 0;
+  const bx = 54;
+  const by = -20 + (63 + 20) * drop - bounce;
+  const bodyFade = seg(t, 3.4, 4.6);
+  g.save();
+  g.translate(bx, by);
+  g.scale(2.2, 2.2);
+  drawBody(g, 0, 0, bodyFade);
+  g.restore();
+  // The wall: a stone slab with iron spikes along its top. The spikes under the body poke up in front of it.
+  px(g, "#5a5240", 0, 70, LW, 38);
+  for (let y = 70; y < LH; y += 8) for (let x = ((y / 8) % 2) * 9; x < LW; x += 18) px(g, "#6c6450", x, y, 17, 1);
+  px(g, "#3b3627", 0, 70, LW, 3);
+  px(g, "#7a7258", 0, 73, LW, 1);
+  const spike = (x: number, lit: boolean) => {
+    for (let y = 0; y < 14; y++) px(g, lit ? "#e0e4ec" : "#aeb2bc", x - Math.floor((14 - y) / 5), 56 + y, 1 + Math.floor((14 - y) / 2.5), 1);
+    px(g, "#6a6e78", x + 1, 58, 1, 12);
+  };
+  for (let x = 5; x < LW; x += 10) spike(x, false);
+  // Three spikes come up through the body.
+  if (t > 0.95) for (const x of [65, 75, 85]) for (let y = 0; y < 7; y++) px(g, "#d4d8e0", x - Math.floor((7 - y) / 4), 56 + y - 4, 1 + Math.floor((7 - y) / 3), 1);
+  // A few leaves drift down.
+  for (let i = 0; i < 4; i++) {
+    const k = (t * 0.25 + i * 0.27) % 1;
+    px(g, i % 2 ? "#a06a2a" : "#7a8a3a", 20 + i * 44 + Math.sin(t * 2 + i) * 6, k * 62, 3, 2);
+  }
+  const spirit = seg(t, 3.4, 5.2);
+  big(g, 110 + Math.sin(t * 2) * 3, 56 - spirit * 40, () => drawSpirit(g, 0, 0, spirit * (1 - seg(t, 5, 6))));
+  const dark = Math.max(1 - seg(t, 0, 0.5), seg(t, 5, DEATH_TIME));
+  if (dark > 0) {
+    g.globalAlpha = dark;
+    px(g, "#000", 0, 0, LW, LH);
+    g.globalAlpha = 1;
+  }
+}
+
 function drawScene(g: G, kind0: DeathKind, t: number) {
+  if (kind0 === "spikes") {
+    drawSpikeWall(g, t);
+    return;
+  }
   // The maze deaths are played out in the dark, like the canyon floor.
   const kind: DeathKind = kind0 === "pit" || kind0 === "ball" ? "floor" : kind0;
   if (kind === "freddyBox") {

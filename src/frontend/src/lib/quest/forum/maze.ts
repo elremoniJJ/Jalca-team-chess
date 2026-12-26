@@ -52,7 +52,7 @@ export const THEMES: Record<MazeId, MazeTheme> = {
 export interface MazeHud {
   banner: string;
   aim: boolean;
-  dead: "" | "pit" | "ball";
+  dead: "" | "pit" | "ball" | "spikes";
   cleared: boolean;
   holding: boolean;
   /** The ball is close (a warning rumble). */
@@ -100,7 +100,7 @@ export class MazeScene {
   clock = 0;
   moving = false;
   paused = false;
-  dead: "" | "pit" | "ball" = "";
+  dead: "" | "pit" | "ball" | "spikes" = "";
   deadT = 0;
   cleared = false;
   /** The way back to the junction is open until the money is picked up; then a great money ball plugs it. */
@@ -360,7 +360,7 @@ export class MazeScene {
     if ((x || y) && this.aim) this.aim = false;
   }
 
-  private die(how: "pit" | "ball") {
+  private die(how: "pit" | "ball" | "spikes") {
     if (this.dead) return;
     this.dead = how;
     this.deadT = 0;
@@ -395,8 +395,8 @@ export class MazeScene {
         const [ccx, ccy] = this.centre(cx, cy);
         if (this.hx > this.worldW - PAD) {
           // out over the right edge: only the real way out counts
-          if (!this.open(this.CW - 1, cy, 1, 0) || cy !== this.exitCell[1]) this.die("pit");
-        } else if (this.solid(this.hx, this.hy)) this.die("pit");
+          if (!this.open(this.CW - 1, cy, 1, 0) || cy !== this.exitCell[1]) this.die("spikes");
+        } else if (this.solid(this.hx, this.hy)) this.die("spikes");
         else if (this.pit[cy * this.CW + cx] && Math.hypot(this.hx - ccx, this.hy - ccy) < 10) this.die("pit");
         else this.onTramp = !!this.tramp[cy * this.CW + cx];
       }
@@ -680,23 +680,56 @@ export class MazeScene {
     this.wallLayer = wl;
   }
 
+  /** An above-ground trampoline: a round frame on little legs, a taut mat with a lit edge, and springs around the rim. */
   private drawTramp(g: CanvasRenderingContext2D, cx: number, cy: number) {
-    g.fillStyle = "rgba(0,0,0,0.3)";
+    const lift = 5;
+    // Shadow on the ground.
+    g.fillStyle = "rgba(0,0,0,0.32)";
     g.beginPath();
-    g.ellipse(cx, cy + 3, 10, 5.5, 0, 0, Math.PI * 2);
+    g.ellipse(cx + 1, cy + 5, 12, 5.5, 0, 0, Math.PI * 2);
     g.fill();
-    g.fillStyle = "#3a5aa0";
+    // Legs.
+    g.strokeStyle = "#3a3a44";
+    g.lineWidth = 2;
+    for (const lx of [-9, -3, 3, 9]) {
+      g.beginPath();
+      g.moveTo(cx + lx, cy - lift + 2);
+      g.lineTo(cx + lx * 1.05, cy + 4);
+      g.stroke();
+    }
+    // The frame (a red ring), the mat inside it.
+    g.fillStyle = "#b02a2a";
     g.beginPath();
-    g.ellipse(cx, cy, 10, 6.5, 0, 0, Math.PI * 2);
+    g.ellipse(cx, cy - lift, 12, 6.8, 0, 0, Math.PI * 2);
     g.fill();
-    g.fillStyle = "#1a1a2a";
+    g.fillStyle = "#1c2a58";
     g.beginPath();
-    g.ellipse(cx, cy, 7, 4.2, 0, 0, Math.PI * 2);
+    g.ellipse(cx, cy - lift, 10, 5.4, 0, 0, Math.PI * 2);
     g.fill();
-    g.strokeStyle = "#e0c060";
+    g.fillStyle = "#2c4a96";
+    g.beginPath();
+    g.ellipse(cx, cy - lift - 0.6, 8.8, 4.4, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "rgba(255,255,255,0.22)";
+    g.beginPath();
+    g.ellipse(cx - 2, cy - lift - 1.6, 4, 1.4, -0.2, 0, Math.PI * 2);
+    g.fill();
+    // Springs round the rim.
+    g.strokeStyle = "#c8ccd4";
     g.lineWidth = 1;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const rx = cx + Math.cos(a) * 10.4;
+      const ry = cy - lift + Math.sin(a) * 5.8;
+      g.beginPath();
+      g.moveTo(rx, ry);
+      g.lineTo(cx + Math.cos(a) * 8.2, cy - lift + Math.sin(a) * 4.5);
+      g.stroke();
+    }
+    // The red frame's lit top edge.
+    g.strokeStyle = "rgba(255,170,150,0.55)";
     g.beginPath();
-    g.ellipse(cx, cy, 10, 6.5, 0, 0, Math.PI * 2);
+    g.ellipse(cx, cy - lift, 12, 6.8, 0, Math.PI * 1.05, Math.PI * 1.95);
     g.stroke();
   }
 

@@ -13,7 +13,7 @@ interface QuestMazeProps {
   /** The way out was reached. */
   onCleared: () => void;
   /** The hero died (a pit, spikes or the ball): the parent takes everything carried and wakes the hero in the ghost town. */
-  onDied: (cause: "pit" | "ball") => void;
+  onDied: (cause: "pit" | "ball" | "spikes") => void;
 }
 
 const ARROWS = [
@@ -211,7 +211,7 @@ export function QuestMaze({ maze, onPickup, onLeave, onCleared, onDied }: QuestM
           <p className="text-lg">Turn your tablet sideways to play the mazes.</p>
         </div>
       )}
-      {hud?.dead && <DeathScene kind={hud.dead} onDone={() => onDied(hud.dead as "pit" | "ball")} />}
+      {hud?.dead && <DeathScene kind={hud.dead} onDone={() => onDied(hud.dead as "pit" | "ball" | "spikes")} />}
     </CanyonFrame>
   );
 }
