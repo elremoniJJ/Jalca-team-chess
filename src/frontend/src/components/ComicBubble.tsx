@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { HostContext, type PicBox } from "./CanyonFrame";
 import { ComicSkinStyle } from "./ComicSkin";
+import { useTypewriter } from "./Typewriter";
 
 /**
  * A speech bubble like in a comic: a round, pale bubble with a little pointed tail aimed at the head of whoever is
@@ -43,6 +44,8 @@ export function ComicBubble({
   const host = useContext(HostContext);
   const ref = useRef<HTMLDivElement | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  // Spoken speech is written out letter by letter; the player's own choices (buttons) are not.
+  const typed = useTypewriter(children, !(variant === "hero" && interactive));
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -155,11 +158,18 @@ export function ComicBubble({
         ref={ref}
         role={onNext ? "button" : undefined}
         tabIndex={onNext ? 0 : undefined}
-        onClick={onNext}
-        onKeyDown={(e) => {
-          if (onNext && (e.key === "Enter" || e.key === " ")) onNext();
+        onClick={() => {
+          // The first tap finishes the sentence; the next one goes on.
+          if (!typed.done) typed.skip();
+          else onNext?.();
         }}
-        className={`comic-skin absolute z-[21] ${(onNext || interactive) && !hidden ? "pointer-events-auto" : "pointer-events-none"} ${onNext ? "cursor-pointer" : ""}`}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            if (!typed.done) typed.skip();
+            else onNext?.();
+          }
+        }}
+        className={`comic-skin absolute z-[21] ${(onNext || interactive || !typed.done) && !hidden ? "pointer-events-auto" : "pointer-events-none"} ${onNext || !typed.done ? "cursor-pointer" : ""}`}
         style={{
           left: bl,
           top: bt,
@@ -178,9 +188,9 @@ export function ComicBubble({
         {name && (
           <p style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase", color: variant === "hero" ? "#1d4f8a" : "#8a4b14", marginBottom: 2 }}>{name}</p>
         )}
-        {children}
+        {typed.content}
         {onNext && (
-          <p style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6, marginTop: 3, fontSize: 11, color: "#6b4a2a" }}>
+          <p style={{ visibility: typed.done ? "visible" : "hidden", display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6, marginTop: 3, fontSize: 11, color: "#6b4a2a" }}>
             {nextLabel}
             <span
               className="animate-pulse"

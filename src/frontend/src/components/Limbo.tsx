@@ -74,14 +74,17 @@ export function Limbo({ onDone }: LimboProps) {
     live.current.stopped = stopped;
   }, [stopped]);
 
-  // The old lady speaks first, a moment after the hero has sat down.
+  // Choices appear once she has finished saying her line.
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    const id = window.setTimeout(() => {
-      setLine("What do you think happens when you die?");
-      setStep("q");
-    }, 1800);
+    setReady(false);
+    if (!line) return;
+    const id = window.setTimeout(() => setReady(true), 250 + (line.length / 30) * 1000 + 350);
     return () => window.clearTimeout(id);
-  }, []);
+  }, [line, step]);
+  const talkAfter = useRef(false);
+  const stepRef = useRef<Step>("wait");
+  stepRef.current = step;
 
   useEffect(() => {
     const g = ref.current?.getContext("2d");
@@ -129,6 +132,11 @@ export function Limbo({ onDone }: LimboProps) {
           h.y = ny;
         } else {
           h.moving = false;
+          if (talkAfter.current) {
+            talkAfter.current = false;
+            setLine("What do you think happens when you die?");
+            setStep("q");
+          }
           if (h.sitAfter) {
             h.seated = true;
             h.sitAfter = false;
@@ -195,6 +203,28 @@ export function Limbo({ onDone }: LimboProps) {
     const r = cv.getBoundingClientRect();
     const [wx, wy] = unproject(((e.clientX - r.left) / r.width) * LIMBO_W, ((e.clientY - r.top) / r.height) * LIMBO_H);
     const h = hero.current;
+    // Nothing else while they are talking.
+    if (stepRef.current !== "wait" && stepRef.current !== "bus") return;
+    // Tap the old lady to talk to her (once, before the bus is called).
+    const px = ((e.clientX - r.left) / r.width) * LIMBO_W;
+    const py = ((e.clientY - r.top) / r.height) * LIMBO_H;
+    if (stepRef.current === "wait" && Math.abs(px - SEAT.lady.x) < 12 && py < SEAT.lady.feet + 4 && py > SEAT.lady.feet - 40) {
+      const close = h.seated || Math.hypot(h.x - HERO_SEAT.x, h.y - HERO_SEAT.y) < 2.4;
+      if (close) {
+        h.tx = h.x;
+        h.ty = h.y;
+        setLine("What do you think happens when you die?");
+        setStep("q");
+      } else {
+        // Walk over to her first; she speaks when he arrives.
+        h.sitAfter = false;
+        h.tx = HERO_SEAT.x - 0.9;
+        h.ty = BENCH_RECT.y1 + 0.5;
+        talkAfter.current = true;
+      }
+      return;
+    }
+    talkAfter.current = false;
     const nearSeat = Math.hypot(wx - HERO_SEAT.x, wy - (HERO_SEAT.y + 0.3)) < 1.0;
     if (nearSeat) {
       if (h.seated) return;
@@ -210,7 +240,7 @@ export function Limbo({ onDone }: LimboProps) {
     if (h.seated) {
       h.seated = false;
       h.x = HERO_SEAT.x;
-      h.y = HERO_SEAT.y + 0.45;
+      h.y = BENCH_RECT.y1 + 0.2;
     }
     h.sitAfter = false;
     h.tx = cx;
@@ -270,7 +300,7 @@ export function Limbo({ onDone }: LimboProps) {
           <ComicBubble speaker={lady} avoid={[heroBox]} name="Old lady" ocid="quest.limbo.lady">
             {line}
           </ComicBubble>
-          {step === "q" && (
+          {step === "q" && ready && (
             <ComicChoices
               hero={heroBox}
               avoid={[lady]}
@@ -283,7 +313,7 @@ export function Limbo({ onDone }: LimboProps) {
               ]}
             />
           )}
-          {step === "sure" && (
+          {step === "sure" && ready && (
             <ComicChoices
               hero={heroBox}
               avoid={[lady]}
@@ -294,7 +324,7 @@ export function Limbo({ onDone }: LimboProps) {
               ]}
             />
           )}
-          {step === "follow" && (
+          {step === "follow" && ready && (
             <ComicChoices
               hero={heroBox}
               avoid={[lady]}
@@ -312,6 +342,14 @@ export function Limbo({ onDone }: LimboProps) {
         <ComicBubble speaker={lady} avoid={[heroBox]} name="Old lady" onNext={callBus} nextLabel="Next" ocid="quest.limbo.lady_end">
           {line}
         </ComicBubble>
+      )}
+
+      {step === "wait" && (
+        <FrameBottom>
+          <div className="flex justify-center">
+            <p className="pointer-events-none rounded-full border border-amber-200/50 bg-black/60 px-3 py-1 text-xs text-amber-100">Tap the ground to walk. Tap the old lady to talk to her.</p>
+          </div>
+        </FrameBottom>
       )}
 
       {stopped && !boarding && (
