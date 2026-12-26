@@ -660,11 +660,20 @@ export class ZiplineScene {
     if (!id) return;
     const sway = Math.sin(tt * 2.1);
     if (id === "money") {
-      // The purse swings from the grip.
+      // The purse hangs from his free hand, swinging beside him.
+      const x = hx + 20 + sway * 3;
+      const fy = hy - 2 + Math.abs(sway) * 1.5;
+      for (let i = 0; i < 12; i++) {
+        const k = i / 11;
+        const ax = hx + 6 + k * (x - hx - 4), ay = gripY + 1 + k * (fy - 22 - gripY);
+        box(g, "#100a16", ax - 1, ay - 1, 4, 4);
+        box(g, "#cfae94", ax, ay, 2, 2);
+      }
+      box(g, "#100a16", x - 2, fy - 24, 5, 5);
+      box(g, "#cfae94", x - 1, fy - 23, 3, 3);
       airborne.on = true;
-      drawPickup(g, "money", hx - 30, gripY + 36 + sway * 2, tt);
+      drawPickup(g, "money", x + 8, fy + 4, tt);
       airborne.on = false;
-      box(g, "#14141c", Math.round(hx - 31), Math.round(gripY), 2, 22);
     } else if (id === "lust") {
       // She holds on to his hand and dangles beside him, still dancing.
       const x = hx + 21 + sway * 2;
