@@ -855,8 +855,7 @@ function drawScene(g: G, kind0: DeathKind, t: number) {
     drawSpikeWall(g, t);
     return;
   }
-  // The maze deaths are played out in the dark, like the canyon floor.
-  const kind: DeathKind = kind0 === "ball" ? "floor" : kind0;
+  const kind = kind0;
   if (kind === "freddyBox") {
     drawFreddyBox(g, t);
     return;
