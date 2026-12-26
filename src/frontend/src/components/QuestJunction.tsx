@@ -5,6 +5,8 @@ import { errandStep } from "../lib/quest/forum/errands";
 import type { TimeOfDay } from "../lib/quest/forum/scene";
 import { CanyonFrame, FrameTop, frameBtn, personBox, type PicBox } from "./CanyonFrame";
 import { ComicBubble, ComicChoices } from "./ComicBubble";
+import { STORY_PAGES } from "../lib/quest/forum/gatekeepers";
+import { DISTRACTION_INFO, DISTRACTION_ORDER, type DistractionId } from "../lib/quest/distractions";
 
 interface QuestJunctionProps {
   tod: TimeOfDay;
@@ -27,7 +29,7 @@ type Page = { who: "x" | "s"; text: string; next?: string };
 /** What the gatekeepers say, page by page. The ids are the "to" of the buttons. */
 const RULES: Page[] = [
   { who: "s", text: "There are five mazes, one after the other. Each hides a distraction: Money, Lust, Dopamine, Sloth and Rage." },
-  { who: "s", text: "You can carry only one distraction at a time. While you carry one, you cannot read or write on the Armillaria." },
+  { who: "s", text: "You can carry only one distraction at a time, so choose well. Whichever you carry, you can still read and write on the Armillaria." },
   { who: "x", text: "Watch your step. Pits hide under the leaves, with spikes at the bottom. Trampolines can lift you over walls, but never land on a wall: the walls have spikes on top." },
   { who: "s", text: "A ball rolls around each maze. If it rolls over you, you lose everything you carry. And there is no way back. After the first maze, only the zipline at the end takes you home." },
 ];
@@ -72,7 +74,7 @@ export function QuestJunction({ tod, owned, from, onStep, onTown, onHills, onArm
       scene.draw(g);
       if (scene.talkRequest) {
         scene.talkRequest = false;
-        if (!scene.gateOpen && talkRef.current === null) setTalk("ask");
+        if (talkRef.current === null) setTalk(scene.gateOpen ? `menu${scene.talkWho}` : "ask");
       }
       if (scene.exit === "hills" && !openRef.current.hillsOpen) {
         scene.exit = "";
@@ -136,6 +138,28 @@ export function QuestJunction({ tod, owned, from, onStep, onTown, onHills, onArm
     }
     if (talk === "hello") return { who: "x", text: "Oh, you know WebTree?", next: "hello2", buttons: [] };
     if (talk === "hello2") return { who: "s", text: "Well, in that case, there are some things you should know about these mazes...", next: "rule0", buttons: [] };
+    // After the gate is open: ask the gatekeeper about the distractions. "menu0"/"menu1" is the list, "st0-money-0" a story page.
+    const mm = /^menu([01])$/.exec(talk);
+    if (mm) {
+      const who = mm[1] === "1" ? "s" : "x";
+      return {
+        who,
+        text: who === "x" ? "You want to know about the distractions? Ask. I have carried every one of them." : "Distractions? Oh, I could talk about them all day. Which one?",
+        buttons: [...DISTRACTION_ORDER.map((id) => ({ label: DISTRACTION_INFO[id].name, to: `st${mm[1]}-${id}-0` })), { label: "Another time", to: "close" }],
+      };
+    }
+    const st = /^st([01])-(money|lust|dopamine|sloth|rage)-([01])$/.exec(talk);
+    if (st) {
+      const who = st[1] === "1" ? "s" : "x";
+      const id = st[2] as DistractionId;
+      const n = Number(st[3]);
+      return {
+        who,
+        text: STORY_PAGES[who][id][n],
+        next: n === 0 ? `st${st[1]}-${id}-1` : `menu${st[1]}`,
+        buttons: [],
+      };
+    }
     const m = /^rule(\d)$/.exec(talk);
     if (m) {
       const i = Number(m[1]);
@@ -158,7 +182,7 @@ export function QuestJunction({ tod, owned, from, onStep, onTown, onHills, onArm
       onStep("webtree", 2);
       if (sc) {
         sc.gateOpen = true;
-        sc.setBanner("The gatekeepers step aside. The way east is open.");
+        sc.setBanner("The gatekeepers step aside. The way east is open. Tap either of them to hear about the distractions.");
       }
       setTalk(null);
     } else setTalk(to);
@@ -194,7 +218,7 @@ export function QuestJunction({ tod, owned, from, onStep, onTown, onHills, onArm
           name={speaker.name}
           avoid={people().filter((b, i) => i !== (v.who === "s" ? 2 : 1))}
           onNext={v.next ? () => press(v.next as string) : undefined}
-          nextLabel={v.next === "ask2" || v.next === "hello2" ? "Next" : "Go on"}
+          nextLabel={v.next === "ask2" || v.next === "hello2" || v.next?.startsWith("menu") ? "Next" : "Go on"}
           ocid="quest.junction.talk"
         >
           <p>{v.text}</p>

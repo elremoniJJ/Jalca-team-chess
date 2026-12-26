@@ -1,6 +1,6 @@
 import { useInternetIdentity } from "@caffeineai/core-infrastructure";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DISTRACTION_INFO, type DistractionId } from "../lib/quest/distractions";
+import type { DistractionId } from "../lib/quest/distractions";
 import { AH, AW, ArmillariaScene, SNASSY } from "../lib/quest/forum/armillaria-art";
 import { blockHeroFx } from "../lib/quest/forum/art";
 import { POST_MAX, isWriteLocked, outcomeText, postDate, setWriteLocked, useArmillariaPosts, useWriteArmillaria } from "../lib/quest/armillaria";
@@ -9,8 +9,8 @@ import { ComicBubble } from "./ComicBubble";
 import { BagButton, useBagScreen } from "./InventoryBag";
 
 interface QuestArmillariaProps {
-  /** The distraction the player carries, if any: while it is carried nothing can be read or written. */
-  carrying: DistractionId | null;
+  /** The distraction the player carries, if any (it makes no difference to reading and writing). */
+  carrying?: DistractionId | null;
   /** The bag is open: the clearing holds still. */
   paused?: boolean;
   /** The player is on the Armillaria (step 3 of WebTree's errand). */
@@ -37,7 +37,7 @@ const SHEET_STYLE: React.CSSProperties = {
  * The Armillaria: a small clearing to walk around (see armillaria-art.ts). A giant honey fungus carries the board, a
  * sheet of cured fungus. Snassy the Warlock explains it when tapped, and a zipline post at the edge leads home.
  */
-export function QuestArmillaria({ carrying, paused = false, onArrived, onZipline }: QuestArmillariaProps) {
+export function QuestArmillaria({ paused = false, onArrived, onZipline }: QuestArmillariaProps) {
   useBagScreen("armillaria", {});
   useEffect(() => blockHeroFx(), []);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -47,9 +47,6 @@ export function QuestArmillaria({ carrying, paused = false, onArrived, onZipline
   const [reading, setReading] = useState(false);
   const cb = useRef({ onArrived, onZipline });
   cb.current = { onArrived, onZipline };
-  const heavy = carrying ? DISTRACTION_INFO[carrying].name : null;
-  const heavyRef = useRef(heavy);
-  heavyRef.current = heavy;
   const overlayOpen = talk !== null || reading;
   scene.paused = paused || overlayOpen;
 
@@ -78,8 +75,7 @@ export function QuestArmillaria({ carrying, paused = false, onArrived, onZipline
         setTalk(0);
       } else if (scene.request === "read") {
         scene.request = "";
-        if (heavyRef.current) scene.setBanner(`Your mind is full of the distraction you carry (${heavyRef.current}). Put it down first: open your bag.`);
-        else setReading(true);
+        setReading(true);
       }
       if (scene.exit === "zipline") {
         scene.exit = "";
@@ -111,7 +107,7 @@ export function QuestArmillaria({ carrying, paused = false, onArrived, onZipline
   const speech = [
     "Welcome, traveller. I am Snassy the Warlock, and this great fungus is the Armillaria.",
     "Players come here from many different dimensions. Each walks a different road, yet you all read and write the same sheet.",
-    "The cured sheet on its stalk will not take a mind that is full of a distraction. Put down whatever you carry first, if you carry anything.",
+    "Read what the others wrote, and write your own few words. It does not matter what you carry.",
     "When you have had enough, look for the zipline post at the edge of the clearing. It will carry you home.",
   ];
 

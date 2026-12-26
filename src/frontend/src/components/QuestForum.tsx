@@ -617,11 +617,11 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
                 if (!cur) return null;
                 if (armillaria) {
                   record([goneMarker(ownedRef.current)]);
-                  return "You put it down at the edge of the clearing. You carry nothing now, so you can read and write.";
+                  return "You put it down at the edge of the clearing. You carry nothing now.";
                 }
                 mazeDropRef.current?.(cur.id);
                 record([goneMarker(ownedRef.current)]);
-                return "You put it down. You carry nothing now, and in the Armillaria you will be able to read and write. Walk onto it again if you change your mind.";
+                return "You put it down. You carry nothing now. Walk onto it again if you change your mind.";
               }
             : undefined,
         robotControl: {

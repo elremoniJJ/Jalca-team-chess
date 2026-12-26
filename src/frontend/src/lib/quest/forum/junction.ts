@@ -43,6 +43,8 @@ export class JunctionScene {
   /** Where the hero has left the map: "town", "hills" or "armillaria". */
   exit: "" | "town" | "hills" | "armillaria" = "";
   talkRequest = false;
+  /** Which gatekeeper was tapped last: 0 is XanderBrendon, 1 is Smugandcomfy. */
+  talkWho = 0;
   banner = "";
   private bannerT = 0;
   private talkCool = 0;
@@ -89,10 +91,13 @@ export class JunctionScene {
 
   tap(x: number, y: number) {
     if (this.paused || this.exit) return;
-    for (const k of this.gateOpen ? [] : this.gatekeepers()) {
+    const keepers = this.gatekeepers();
+    for (let ki = 0; ki < keepers.length; ki++) {
+      const k = keepers[ki];
       if (Math.abs(x - k.x) < 16 && y > k.y - 40 && y < k.y + 8) {
-        // Walk up to the gate: the talk starts when the hero is close.
-        this.tx = Math.min(GATE_X - 8, k.x - 30);
+        // Walk up to the gatekeeper: the talk starts when the hero is close.
+        this.talkWho = ki;
+        this.tx = this.gateOpen ? k.x - 26 : Math.min(GATE_X - 8, k.x - 30);
         this.ty = k.y;
         this.wantTalk = true;
         this.setRoute();
