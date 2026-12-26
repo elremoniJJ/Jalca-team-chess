@@ -78,44 +78,57 @@ function drawSack(g: Ctx, x: number, y: number, clock: number) {
   }
 }
 
-/** A go-go dancer, dancing on the spot on a little lit stage. */
+/** A go-go dancer on a little lit stage: hip out, one hand on the hip, the other up in her hair, swaying to the music. */
 function drawDancer(g: Ctx, x: number, y: number, clock: number) {
-  const sway = Math.sin(clock * 6);
+  const sw = Math.sin(clock * 4.2);
   const glow = 0.25 + Math.sin(clock * 4) * 0.1;
   ell(g, x, y + 1, 12, 4, "rgba(0,0,0,0.32)");
   ell(g, x, y, 11, 3.6, `rgba(255,90,170,${0.35 + glow})`);
   ell(g, x, y, 8, 2.6, `rgba(255,200,230,${0.3 + glow})`);
-  // Legs and white boots.
-  const lx = x - 2 + sway * 1.5;
-  const rx = x + 2 - sway * 1.5;
-  box(g, "#f0c8a8", lx, y - 9, 2, 5);
-  box(g, "#f0c8a8", rx, y - 9, 2, 5);
-  box(g, "#f4f4f8", lx - 0.5, y - 5, 3, 5);
-  box(g, "#f4f4f8", rx - 0.5, y - 5, 3, 5);
-  box(g, "#c0c4d0", lx - 0.5, y - 1, 3, 1);
-  box(g, "#c0c4d0", rx - 0.5, y - 1, 3, 1);
-  // A short, sparkling dress.
-  g.fillStyle = "#ff4aa8";
-  g.beginPath();
-  g.moveTo(x - 4 + sway, y - 17);
-  g.lineTo(x + 4 + sway, y - 17);
-  g.lineTo(x + 6 - sway, y - 9);
-  g.lineTo(x - 6 - sway, y - 9);
-  g.fill();
-  box(g, "#ffb0dc", x - 3 + sway, y - 16, 2, 5);
-  // Arms up, waving.
-  box(g, "#f0c8a8", x - 6 + sway * 2, y - 22 + sway, 2, 6);
-  box(g, "#f0c8a8", x + 4 - sway * 2, y - 22 - sway, 2, 6);
-  // Head, ponytail swinging.
-  box(g, "#f0c8a8", x - 2 + sway, y - 22, 4, 4);
-  box(g, "#e8c040", x - 3 + sway, y - 24, 6, 3);
-  box(g, "#e8c040", x + 3 + sway + sway * 2, y - 23, 2, 5);
-  box(g, "#7a2a5a", x - 1 + sway, y - 20, 1, 1);
-  box(g, "#7a2a5a", x + 1 + sway, y - 20, 1, 1);
-  // Sparkles and little hearts.
-  for (let i = 0; i < 4; i++) {
-    const k = (clock * 0.8 + i * 0.25) % 1;
-    box(g, i % 2 ? "#fff" : "#ffd0ec", x - 9 + i * 6 + Math.sin(clock * 3 + i) * 2, y - 8 - k * 18, 1, 1);
+  const hip = sw * 2; // hips swing one way, shoulders the other
+  const sh = -sw * 1.5;
+  // Legs: one straight, one crossed in front, white go-go boots, long.
+  box(g, "#e8b890", x - 2 + hip, y - 11, 2, 7);
+  box(g, "#e8b890", x + 1 + hip * 0.4, y - 11, 2, 7);
+  box(g, "#f6f6fa", x - 2.5 + hip, y - 6, 3, 6);
+  box(g, "#f6f6fa", x + 0.5 + hip * 0.4, y - 6, 3, 6);
+  box(g, "#bcc0cc", x - 2.5 + hip, y - 1, 3, 1);
+  box(g, "#bcc0cc", x + 0.5 + hip * 0.4, y - 1, 3, 1);
+  box(g, "#d8dce8", x - 2.5 + hip, y - 6, 3, 1);
+  box(g, "#d8dce8", x + 0.5 + hip * 0.4, y - 6, 3, 1);
+  // Short shorts in neon pink with a gold belt.
+  box(g, "#ff2e9a", x - 4 + hip, y - 14, 8, 4);
+  box(g, "#ffd04a", x - 4 + hip, y - 14, 8, 1);
+  box(g, "#c01870", x - 4 + hip, y - 11, 8, 1);
+  // Waist and a cropped sparkling top.
+  box(g, "#e8b890", x - 3 + (hip + sh) / 2, y - 17, 6, 3);
+  box(g, "#7a2ae0", x - 4 + sh, y - 22, 8, 5);
+  box(g, "#b070ff", x - 3 + sh, y - 22, 3, 1);
+  box(g, "#ffffff", x + 1 + sh, y - 20, 1, 1);
+  // Arms: left hand on the hip, right arm up behind the head.
+  box(g, "#e8b890", x - 7 + sh, y - 21, 2, 3);
+  box(g, "#e8b890", x - 6 + (hip + sh) / 2, y - 18, 2, 3);
+  box(g, "#e8b890", x + 4 + sh, y - 24, 2, 4);
+  box(g, "#e8b890", x + 3 + sh, y - 28, 2, 4);
+  // Head, tilted, with long wavy hair that follows the swing.
+  const hx = x + sh * 1.2;
+  box(g, "#e8b890", hx - 2, y - 28, 4, 5);
+  box(g, "#e8b890", hx - 1, y - 23, 2, 1);
+  box(g, "#5a1a14", hx - 3, y - 31, 7, 4);
+  box(g, "#5a1a14", hx - 4, y - 28, 2, 7);
+  box(g, "#5a1a14", hx + 2, y - 28, 2, 4);
+  box(g, "#8a2a1e", hx - 3, y - 31, 3, 1);
+  const flow = Math.round(sw * 2);
+  box(g, "#5a1a14", hx - 5 + flow, y - 22, 2, 5);
+  box(g, "#5a1a14", hx - 4 + flow, y - 18, 2, 3);
+  // Face: lashes, eyes, red lips.
+  box(g, "#2a0a14", hx - 1, y - 27, 1, 1);
+  box(g, "#2a0a14", hx + 1, y - 27, 1, 1);
+  box(g, "#ff2a4a", hx - 1, y - 24.5, 2, 1);
+  // Sparkles drifting up.
+  for (let i = 0; i < 5; i++) {
+    const k = (clock * 0.7 + i * 0.2) % 1;
+    box(g, i % 2 ? "#fff" : "#ffd0ec", x - 11 + i * 5 + Math.sin(clock * 3 + i) * 2, y - 6 - k * 26, 1, 1);
   }
 }
 
@@ -200,24 +213,28 @@ function drawSlothBot(g: Ctx, x: number, y: number, clock: number) {
   g.fillText("z", x + 11, y - 27 - k * 7);
 }
 
-/** A whirl of dust with a furious face in it: the spin of the tasmanian devil. */
+/** A grey tornado with white swirls and a furious face, its point on the ground: the spin of the tasmanian devil. */
 function drawWhirl(g: Ctx, x: number, y: number, clock: number) {
-  ell(g, x, y + 1, 11, 3.5, "rgba(0,0,0,0.32)");
-  for (let i = 0; i < 7; i++) {
-    const k = i / 6;
-    const w = 4 + k * 9;
-    const cy = y - 2 - (1 - k) * 18;
-    const off = Math.sin(clock * 9 + i * 0.9) * (2 + k * 2);
-    ell(g, x + off, cy, w, 2.2, i % 2 ? "rgba(150,100,70,0.9)" : "rgba(190,140,100,0.9)");
-    ell(g, x + off, cy - 0.6, w * 0.8, 1.2, "rgba(230,190,150,0.6)");
+  ell(g, x, y + 1, 9, 3, "rgba(0,0,0,0.32)");
+  const N = 9;
+  for (let i = 0; i < N; i++) {
+    const k = i / (N - 1); // 0 at the point on the ground, 1 at the top
+    const w = 1.5 + k * 11;
+    const cy = y - 1 - k * 26;
+    const off = Math.sin(clock * 8 + i * 0.8) * (0.6 + k * 2.2);
+    ell(g, x + off, cy, w, 2.3, i % 2 ? "#6f7480" : "#8b909c");
+    ell(g, x + off, cy - 0.7, w * 0.8, 1.2, i % 2 ? "#a4a9b4" : "#c0c4ce");
+    // A white swirl streak running round the funnel.
+    const ph = (clock * 5 + i * 1.3) % (Math.PI * 2);
+    box(g, "#ffffff", x + off + Math.cos(ph) * w * 0.8, cy + Math.sin(ph) * 1.3, 3, 1);
   }
-  // The face in the middle of the whirl.
-  const fy = y - 12;
-  box(g, "#fff2e0", x - 5, fy, 4, 3);
-  box(g, "#fff2e0", x + 1, fy, 4, 3);
+  // The face in the upper funnel.
+  const fy = y - 20;
+  box(g, "#f4f4f8", x - 5, fy, 4, 3);
+  box(g, "#f4f4f8", x + 1, fy, 4, 3);
   box(g, "#e01808", x - 3, fy + 1, 2, 2);
   box(g, "#e01808", x + 1, fy + 1, 2, 2);
-  g.strokeStyle = "#301008";
+  g.strokeStyle = "#20242c";
   g.lineWidth = 1.4;
   g.beginPath();
   g.moveTo(x - 6, fy - 1.5);
@@ -225,21 +242,74 @@ function drawWhirl(g: Ctx, x: number, y: number, clock: number) {
   g.moveTo(x + 6, fy - 1.5);
   g.lineTo(x + 1.5, fy + 1);
   g.stroke();
-  box(g, "#301008", x - 3, fy + 5, 7, 2);
-  box(g, "#fff2e0", x - 2, fy + 5, 1, 1);
-  box(g, "#fff2e0", x + 1, fy + 5, 1, 1);
-  box(g, "#fff2e0", x + 3, fy + 5, 1, 1);
-  // Flying bits.
+  box(g, "#20242c", x - 3, fy + 5, 7, 2);
+  box(g, "#f4f4f8", x - 2, fy + 5, 1, 1);
+  box(g, "#f4f4f8", x + 1, fy + 5, 1, 1);
+  box(g, "#f4f4f8", x + 3, fy + 5, 1, 1);
+  // Dust and bits thrown out round the point, and a whirl of dust at the top.
   for (let i = 0; i < 6; i++) {
     const a = clock * 6 + i * 1.05;
-    box(g, i % 2 ? "#a06a2a" : "#7a8a3a", x + Math.cos(a) * 12, y - 8 + Math.sin(a) * 3 - i * 2, 2, 1);
+    box(g, i % 2 ? "#9a9ea8" : "#d8dbe2", x + Math.cos(a) * (5 + i), y - 1 + Math.sin(a) * 2, 2, 1);
   }
 }
 
 // ---------------------------------------------------------------- the balls
 
+/** The Lust "ball": a cartoon pair in a neon orange bra that hops along instead of rolling, squashing on every landing. */
+function drawBounce(g: Ctx, x: number, y: number, R: number, roll: number) {
+  const ph = Math.abs(Math.sin(roll / 6)); // 0 on the ground, 1 at the top of a hop
+  const hop = ph * R * 0.9;
+  const squash = 1 - 0.25 * Math.pow(1 - ph, 6);
+  ell(g, x, y + 3, R * (1 - ph * 0.35), 3 * (1 - ph * 0.3), `rgba(0,0,0,${0.35 - ph * 0.15})`);
+  const by = y - R + 2 - hop;
+  const lag = Math.sin(roll / 6 + 1.2) * 1.4; // the cups jiggle a little behind the hop
+  for (const side of [-1, 1]) {
+    const cx = x + side * R * 0.58;
+    const cy = by + lag * (side > 0 ? 1 : 0.7);
+    const rx = R * 0.66;
+    const ry = R * 0.62 * squash;
+    // The skin, then the neon orange cup over most of it.
+    ell(g, cx, cy, rx, ry, "#f2b890");
+    ell(g, cx - side * R * 0.08, cy - R * 0.1, rx * 0.5, ry * 0.34, "#ffd8b8");
+    g.save();
+    g.beginPath();
+    g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    g.clip();
+    g.fillStyle = "#ff6a00";
+    g.fillRect(cx - rx, cy + ry * 0.05, rx * 2, ry * 1.3);
+    g.fillStyle = "#ffa030";
+    g.fillRect(cx - rx, cy + ry * 0.05, rx * 2, 1.5);
+    g.fillStyle = "rgba(255,255,255,0.55)";
+    g.beginPath();
+    g.ellipse(cx - side * rx * 0.3, cy + ry * 0.2, rx * 0.22, ry * 0.12, -0.6, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+    g.strokeStyle = "rgba(90,30,0,0.55)";
+    g.lineWidth = 1;
+    g.beginPath();
+    g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    g.stroke();
+    // The strap goes up from the outer side of each cup.
+    g.strokeStyle = "#ff7a10";
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(cx + side * rx * 0.55, cy - ry * 0.55);
+    g.lineTo(cx + side * rx * 0.3, cy - ry * 1.9);
+    g.stroke();
+  }
+  // The bridge between the cups, and a glow.
+  box(g, "#ff6a00", x - 1.5, by + R * 0.05, 3, 2);
+  box(g, "#ffe0a0", x - 0.5, by + R * 0.05, 1, 1);
+  g.fillStyle = "rgba(255,140,30,0.18)";
+  g.beginPath();
+  g.ellipse(x, by, R * 1.5, R * 0.9, 0, 0, Math.PI * 2);
+  g.fill();
+}
+
+
 /** Draw a ball of this kind, standing on the ground at (x, y), with radius R, turned by `roll` pixels. */
 export function drawBallOf(g: Ctx, kind: DistractionId, x: number, y: number, R: number, roll: number, clock: number) {
+  if (kind === "lust") return drawBounce(g, x, y, R, roll);
   const bx = x;
   const by = y - R + 2;
   ell(g, x, y + 3, R * 0.9, 3, "rgba(0,0,0,0.35)");
@@ -263,7 +333,6 @@ export function drawBallOf(g: Ctx, kind: DistractionId, x: number, y: number, R:
   g.fillStyle = grad;
   g.fillRect(bx - R, by - R, R * 2, R * 2);
   if (kind === "money") bitcoin(g, bx, by, R, roll);
-  else if (kind === "lust") gstring(g, bx, by, R, roll);
   else if (kind === "dopamine") swirl(g, bx, by, R, roll, clock);
   else if (kind === "rage") cracks(g, bx, by, R, roll);
   g.restore();
@@ -319,37 +388,6 @@ function bitcoin(g: Ctx, bx: number, by: number, R: number, roll: number) {
   g.lineTo(1.4 * s2, 5.8 * s2);
   g.stroke();
   g.restore();
-}
-
-/** A satin ball wearing a g-string: a thin string round the middle and a small lacy triangle in front, turning with the ball. */
-function gstring(g: Ctx, bx: number, by: number, R: number, roll: number) {
-  const a = roll / 9;
-  const cx = bx + Math.sin(a) * R * 0.55;
-  const w = Math.max(0.25, Math.cos(a));
-  // The string, tilted a little, round the ball.
-  g.strokeStyle = "#1a0a14";
-  g.lineWidth = 1.2;
-  g.beginPath();
-  g.ellipse(bx, by + R * 0.12, R * 0.98, R * 0.3, -0.18, 0, Math.PI * 2);
-  g.stroke();
-  // The little triangle of lace on the front.
-  g.save();
-  g.translate(cx, by + R * 0.28);
-  g.scale(w, 1);
-  g.fillStyle = "#1a0a14";
-  g.beginPath();
-  g.moveTo(-R * 0.34, -R * 0.2);
-  g.lineTo(R * 0.34, -R * 0.2);
-  g.lineTo(0, R * 0.34);
-  g.fill();
-  g.fillStyle = "#ff9ad0";
-  g.fillRect(-1, -R * 0.12, 2, 2);
-  g.restore();
-  // A satin shine.
-  g.fillStyle = "rgba(255,255,255,0.45)";
-  g.beginPath();
-  g.ellipse(bx - R * 0.4, by - R * 0.45, R * 0.3, R * 0.16, -0.6, 0, Math.PI * 2);
-  g.fill();
 }
 
 /** A shiny ball of swirling colours. */
