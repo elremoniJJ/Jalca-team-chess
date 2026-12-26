@@ -1,5 +1,6 @@
 /** The death scenes: a short pixel scene for every way the hero can die, 192 x 108 pixels, about six seconds each. */
 import { LOOKS, drawPerson, hash } from "./art";
+import { drawBallOf } from "./maze-art";
 import { heroIsFemale } from "../hero-gender";
 
 /** The scene is drawn on a 192 x 108 grid, on a canvas twice that size, so the edges are finer. */
@@ -13,7 +14,7 @@ export const DEATH_SKIP_AFTER = 1.5;
 
 /** "freddyBox" is not a death: Freddy Longarms lifts the hero and drops him in the box, where he can still save himself. */
 /** "terror" is not a death either: with no courage, the snakes close in and he bolts across the plain. */
-export type DeathKind = "wall" | "floor" | "snake" | "freddyBox" | "terror" | "bears" | "pit" | "pitLust" | "pitDopamine" | "pitSloth" | "pitRage" | "ball" | "spikes";
+export type DeathKind = "wall" | "floor" | "snake" | "freddyBox" | "terror" | "bears" | "pit" | "pitLust" | "pitDopamine" | "pitSloth" | "pitRage" | "ball" | "ballLust" | "ballDopamine" | "ballSloth" | "ballRage" | "spikes";
 
 /** How long a scene lasts, in seconds. */
 export const sceneTime = (k: DeathKind) => (k === "terror" ? 3 : DEATH_TIME);
@@ -30,7 +31,11 @@ export const DEATH_CAPTION: Record<DeathKind, { title: string; text: string }> =
   pitSloth: { title: "In the Sloth maze", text: "The leaves gave way, and you fell softly into cushions, onto the spikes beneath. Then you rise, and the ghost town takes you in." },
   pitRage: { title: "In the Rage maze", text: "The leaves gave way, and you fell among glowing embers, onto the spikes beneath. Then you rise, and the ghost town takes you in." },
   spikes: { title: "On the spikes", text: "The walls of the maze have iron spikes along the top, and you came down on them. Then you rise, and the ghost town takes you in." },
-  ball: { title: "In the maze", text: "The ball rolls over you, and everything you carried is gone. Then you rise, and the ghost town takes you in." },
+  ball: { title: "The ball of money", text: "The great coin-ball rolls right over you, and your pockets burst. Everything you carried is gone. Then you rise, and the ghost town takes you in." },
+  ballLust: { title: "The bouncing pair", text: "They bounce, and bounce, and come down on you. You lie there with hearts in your eyes, and everything you carried is gone. Then you rise, and the ghost town takes you in." },
+  ballDopamine: { title: "The shiny ball", text: "You cannot look away from the swirling colours, and it rolls over you while you stare. Everything you carried is gone. Then you rise, and the ghost town takes you in." },
+  ballSloth: { title: "The sloth ball", text: "It comes so slowly that you think you have all the time in the world. You do not. Everything you carried is gone. Then you rise, and the ghost town takes you in." },
+  ballRage: { title: "The ball of fire", text: "It hits you in a roar of flames. Everything you carried is gone, and so are your clothes. Then you rise, and the ghost town takes you in." },
   freddyBox: { title: "Freddy Longarms", text: "His arms lift you off the ground and carry you to the box. He drops you in next to Cow and Spoon, and the lid slams shut." },
 };
 
@@ -662,9 +667,188 @@ function drawPit(g: G, t: number, variant: "money" | "lust" | "dopamine" | "slot
   }
 }
 
+// ------------------------------------------------------------------ the five ball deaths
+
+type BallKind = "money" | "lust" | "dopamine" | "sloth" | "rage";
+const GY = 82; // the floor of the maze corridor
+
+function bgMazeCorridor(g: G, t: number, kind: BallKind) {
+  const tint: Record<BallKind, [string, string, string, string]> = {
+    money: ["#0d0b10", "#1a161e", "#3a2f22", "#ffb050"],
+    lust: ["#14090f", "#2a1320", "#4a2a36", "#ff6aa8"],
+    dopamine: ["#0a0d18", "#161c30", "#34405a", "#6affe0"],
+    sloth: ["#0c110a", "#18221a", "#3e4a2c", "#a0c860"],
+    rage: ["#140806", "#2a1210", "#4a2a20", "#ff6030"],
+  };
+  const [bg, brick, floor, glow] = tint[kind];
+  px(g, bg, 0, 0, LW, LH);
+  for (let y = 0; y < 70; y += 8) for (let x = ((y / 8) % 2) * 8; x < LW; x += 16) px(g, brick, x, y, 15, 7);
+  g.globalAlpha = 0.1 + Math.sin(t * 5) * 0.03;
+  px(g, glow, 150, 6, 36, 40);
+  g.globalAlpha = 1;
+  px(g, "#4a3020", 166, 20, 3, 12);
+  px(g, glow, 165, 15, 5, 5);
+  px(g, floor, 0, 70, LW, LH - 70);
+  px(g, "rgba(0,0,0,0.25)", 0, 70, LW, 2);
+  rocks(g, 21, 72, LH - 3, "#241c14", "#4a3c2a", 26);
+}
+
+/** The hero standing, or flat on the floor. */
+function heroAt(g: G, x: number, flat: number, face: number, t: number) {
+  g.save();
+  g.translate(Math.round(x), GY);
+  g.scale(2.4, 2.4 * (1 - flat * 0.88));
+  drawPerson(g, LOOKS.hero, 0, 0, face, Math.floor(t * 4) % 2, 0);
+  g.restore();
+}
+
+function drawBallDeath(g: G, t: number, kind: BallKind) {
+  bgMazeCorridor(g, t, kind);
+  const R = 22;
+  const HX = 56;
+  let ballX = 260;
+  let flat = 0;
+  let hero = true;
+  let roll = 0;
+  const hit = kind === "sloth" ? 3.0 : kind === "lust" ? 2.6 : 1.9;
+  const start = 0.3;
+  // The approach: from the right, at a different pace for each ball.
+  const a = ease(seg(t, start, hit));
+  const lin = seg(t, start, hit);
+  const prog = kind === "sloth" ? lin : kind === "dopamine" ? lin : a;
+  ballX = 250 + (HX + 6 - 250) * prog;
+  // After the hit it carries on to the left (or the sloth settles on the hero).
+  const after = seg(t, hit, hit + 1.4);
+  if (kind !== "sloth" && kind !== "lust") ballX = HX + 6 - after * 120;
+  roll = (250 - ballX) * 1.1;
+  let ballY = GY;
+  if (kind === "lust") {
+    // Bounces: three hops that get closer, the last comes down on him.
+    const k = seg(t, start, hit);
+    const hopN = k * 3;
+    const f = hopN % 1;
+    ballY = GY - Math.sin(f * Math.PI) * (30 - Math.floor(hopN) * 6);
+    roll = hopN * Math.PI * 6;
+    ballX = 250 + (HX + 6 - 250) * k;
+    const post = seg(t, hit, hit + 1.5);
+    ballY -= Math.sin(post * Math.PI * 2) * 6 * (1 - post);
+    ballX = HX + 6 + post * 80;
+    if (t >= hit) ballY = GY - Math.abs(Math.sin(post * Math.PI * 3)) * 12 * (1 - post);
+  }
+  const struck = t >= hit;
+  if (struck) flat = ease(seg(t, hit, hit + 0.25));
+  if (kind === "sloth" && struck) {
+    // The sloth ball settles slowly on top of the flat hero and the sloth falls asleep.
+    ballX = HX + 6 + Math.max(0, 10 - (t - hit) * 10);
+  }
+  // The body.
+  const standing = !struck || flat < 1;
+  if (hero && t < hit + 0.25) {
+    // The hero turns to look and cringes; the dopamine hero stares, spellbound.
+    const face = 1;
+    heroAt(g, HX, flat, face, kind === "dopamine" ? 0 : t);
+    if (kind === "dopamine" && !struck) {
+      // Swirling eyes: a little rainbow whirl above his head.
+      const cols = ["#ff3a6a", "#ffee3a", "#3aee8a", "#3ab4ff", "#a45aff"];
+      for (let i = 0; i < 5; i++) {
+        const aa = t * 6 + i * 1.25;
+        px(g, cols[i], HX + Math.cos(aa) * 6 - 1, GY - 42 + Math.sin(aa) * 2, 2, 2);
+      }
+    }
+    if (kind === "lust" && !struck) for (let i = 0; i < 3; i++) px(g, "#ff5a96", HX - 8 + i * 8, GY - 46 - ((t * 14 + i * 5) % 10), 3, 3);
+  } else {
+    // Flat in the dirt: the hero lies pressed to the floor.
+    g.save();
+    g.translate(HX - 12, GY);
+    g.scale(1.9, 1.9);
+    drawBody(g, 0, 0, seg(t, 3.4, 4.6));
+    g.restore();
+  }
+  void standing;
+  // The ball itself (and any helpers belonging to it).
+  const rollNow = roll;
+  if (kind === "rage") {
+    // Flames lick the floor behind it.
+    for (let i = 0; i < 6; i++) px(g, i % 2 ? "#ff8a20" : "#ffd050", ballX + 14 + i * 5, GY - 3 - ((t * 20 + i * 3) % 5), 3, 3);
+  }
+  drawBallOf(g, kind, ballX, ballY, R, rollNow, t);
+  // What the impact does.
+  if (struck) {
+    const p = t - hit;
+    if (kind === "money") {
+      // Pockets burst: coins fly up in arcs and land all round.
+      for (let i = 0; i < 18; i++) {
+        const vx = (hash(i, 1, 55) - 0.3) * 60;
+        const vy = 40 + hash(i, 2, 55) * 40;
+        const x = HX + vx * p * 0.8;
+        const y = GY - 10 - (vy * p - 60 * p * p);
+        if (y < GY - 1 && p < 2.2) {
+          px(g, "#8a6414", x, y + 1, 4, 2);
+          px(g, "#ffd860", x, y, 4, 2);
+        } else if (p >= 2.2) {
+          px(g, "#8a6414", x, GY - 1, 4, 2);
+          px(g, "#ffd860", x, GY - 2, 4, 2);
+        }
+      }
+    } else if (kind === "lust") {
+      for (let i = 0; i < 8; i++) {
+        const k = (p * 0.5 + i * 0.125) % 1;
+        px(g, i % 2 ? "#ff5a96" : "#ffb0d0", HX - 14 + i * 5 + Math.sin(t * 4 + i) * 3, GY - 12 - k * 40, 3, 3);
+        px(g, i % 2 ? "#ff5a96" : "#ffb0d0", HX - 15 + i * 5 + Math.sin(t * 4 + i) * 3, GY - 13 - k * 40, 1, 1);
+      }
+    } else if (kind === "dopamine") {
+      const cols = ["#ff3a6a", "#ffb02a", "#ffee3a", "#3aee8a", "#3ab4ff", "#a45aff"];
+      for (let i = 0; i < 26; i++) {
+        const ang = hash(i, 1, 66) * Math.PI * 2;
+        const sp = 20 + hash(i, 2, 66) * 50;
+        const x = HX + Math.cos(ang) * sp * Math.min(p, 1.2);
+        const y = GY - 10 - Math.abs(Math.sin(ang)) * sp * Math.min(p, 1.2) + 30 * p * p;
+        if (y < GY) px(g, cols[i % 6], x, y, 2, 2);
+      }
+    } else if (kind === "sloth") {
+      // Zzz over the sleeping sloth.
+      for (let i = 0; i < 3; i++) {
+        const k = (t * 0.4 + i * 0.33) % 1;
+        px(g, "#e8f0ff", ballX + 12 + i * 4, GY - 44 - k * 16, 3, 1);
+        px(g, "#e8f0ff", ballX + 13 + i * 4, GY - 43 - k * 16, 1, 1);
+        px(g, "#e8f0ff", ballX + 12 + i * 4, GY - 42 - k * 16, 3, 1);
+      }
+    } else if (kind === "rage") {
+      // He burns: flames over the body, then only embers and ash.
+      const burn = 1 - seg(t, hit + 1.2, hit + 2.8);
+      for (let i = 0; i < 10; i++) {
+        const h = 8 + hash(i, 3, 77) * 12;
+        const fl = (Math.sin(t * 14 + i * 1.7) + 1) * 0.5;
+        const hh = h * burn * (0.6 + fl * 0.5);
+        if (hh > 1) {
+          px(g, "#ff5a10", HX - 22 + i * 4, GY - hh, 3, hh);
+          px(g, "#ffd050", HX - 21 + i * 4, GY - hh * 0.6, 1, hh * 0.6);
+        }
+      }
+      for (let i = 0; i < 6; i++) {
+        const k = (t * 0.9 + i * 0.17) % 1;
+        px(g, "#ffb040", HX - 18 + i * 7 + Math.sin(t * 5 + i) * 2, GY - 12 - k * 30, 1, 1);
+      }
+    }
+  }
+  // The spirit rises.
+  const spirit = seg(t, 3.4, 5.2);
+  big(g, 56 + Math.sin(t * 2) * 3, 74 - spirit * 60, () => drawSpirit(g, 0, 0, spirit * (1 - seg(t, 5, 6))));
+  const dark = Math.max(1 - seg(t, 0, 0.5), seg(t, 5, DEATH_TIME));
+  if (dark > 0) {
+    g.globalAlpha = dark;
+    px(g, "#000", 0, 0, LW, LH);
+    g.globalAlpha = 1;
+  }
+}
+
 function drawScene(g: G, kind0: DeathKind, t: number) {
   if (kind0 === "pit" || kind0 === "pitLust" || kind0 === "pitDopamine" || kind0 === "pitSloth" || kind0 === "pitRage") {
     drawPit(g, t, kind0 === "pit" ? "money" : (kind0.slice(3).toLowerCase() as "lust" | "dopamine" | "sloth" | "rage"));
+    return;
+  }
+  if (kind0 === "ball" || kind0 === "ballLust" || kind0 === "ballDopamine" || kind0 === "ballSloth" || kind0 === "ballRage") {
+    drawBallDeath(g, t, kind0 === "ball" ? "money" : (kind0.slice(4).toLowerCase() as BallKind));
     return;
   }
   if (kind0 === "spikes") {

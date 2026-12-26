@@ -23,6 +23,7 @@ interface QuestMazeProps {
 }
 
 const sceneNext = (m: MazeId) => (m === "money" ? "the Lust maze" : m === "lust" ? "the Dopamine maze" : m === "dopamine" ? "the Sloth maze" : "the Rage maze");
+const ballKind = (m: MazeId) => (m === "money" ? "ball" : m === "lust" ? "ballLust" : m === "dopamine" ? "ballDopamine" : m === "sloth" ? "ballSloth" : "ballRage") as DeathKind;
 const pitKind = (m: MazeId) => (m === "money" ? "pit" : m === "lust" ? "pitLust" : m === "dopamine" ? "pitDopamine" : m === "sloth" ? "pitSloth" : "pitRage") as DeathKind;
 /** A maze: walk with the d-pad (which can be dragged to wherever it suits); tap only to choose where to land off a trampoline. Landscape only. */
 export function QuestMaze({ maze, entered, carrying, onPickup, onLeave, onCleared, onDied }: QuestMazeProps) {
@@ -266,7 +267,7 @@ export function QuestMaze({ maze, entered, carrying, onPickup, onLeave, onCleare
           <p className="text-lg">Turn your tablet sideways to play the mazes.</p>
         </div>
       )}
-      {hud?.dead && <DeathScene kind={hud.dead === "pit" ? pitKind(maze) : hud.dead} onDone={() => onDied(hud.dead as "pit" | "ball" | "spikes")} />}
+      {hud?.dead && <DeathScene kind={hud.dead === "pit" ? pitKind(maze) : hud.dead === "ball" ? ballKind(maze) : hud.dead} onDone={() => onDied(hud.dead as "pit" | "ball" | "spikes")} />}
     </CanyonFrame>
   );
 }

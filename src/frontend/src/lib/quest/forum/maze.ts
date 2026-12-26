@@ -392,19 +392,29 @@ export class MazeScene {
     const d = Math.hypot(dx, dy);
     if (d < 8) {
       this.aim = false;
+      this.stickLock = false;
       return;
     }
     const k = Math.min(1, JUMP_RANGE / d);
     this.jump = { sx: this.hx, sy: this.hy, ex: this.hx + dx * k, ey: this.hy + dy * k, t: 0 };
     this.aim = false;
+    this.stickLock = false;
   }
 
   /** The direction held, as a stick: (x, y) up to length 1, and how far it is pushed is how fast the hero walks. */
   setDir(x: number, y: number) {
+    // Landing off a trampoline is chosen with a tap. A finger still resting on the stick must not cancel that:
+    // the stick is ignored until it is let go (or comes back to the middle), and only a firm push after that walks away.
+    if (this.stickLock) {
+      if (Math.hypot(x, y) < 0.2) this.stickLock = false;
+      this.dir.x = this.dir.y = 0;
+      return;
+    }
     this.dir.x = x;
     this.dir.y = y;
-    if (Math.hypot(x, y) > 0.3 && this.aim) this.aim = false;
+    if (Math.hypot(x, y) > 0.6 && this.aim) this.aim = false;
   }
+  private stickLock = false;
 
   private die(how: "pit" | "ball" | "spikes") {
     if (this.dead) return;
@@ -506,6 +516,7 @@ export class MazeScene {
       if (near && !this.onTramp) {
         this.onTramp = true;
         this.aim = true;
+        this.stickLock = true;
         this.dir.x = this.dir.y = 0;
         this.setBanner("A trampoline! Tap where you want to land. The walls have spikes on top: keep off them.");
       }
