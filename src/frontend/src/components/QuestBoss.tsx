@@ -53,7 +53,8 @@ import {
 import { MedievalPiece } from "./MedievalPieces";
 import { MoveTrail } from "./MoveTrail";
 import { FearBanner, FearDrops, FearFlash, fearClass, useFearFlash } from "./FearFx";
-import { type CastEntry, type PanelSpell, QuestBossPanel } from "./QuestBossPanel";
+import { type CastEntry, type PanelInstrument, type PanelSpell, QuestBossPanel } from "./QuestBossPanel";
+import { DancerBadge } from "./DancerBadge";
 import { QuestBossScene, type BossSceneButton } from "./QuestBossScene";
 import { OfficerCap, QuestDiseaseMark } from "./QuestDiseaseMark";
 import { WindFx, isWindFxSpell } from "./WindFx";
@@ -82,7 +83,7 @@ export interface FightConfig {
   scene?: (id: BossSceneId, buttons: BossSceneButton[]) => ReactNode;
   /** The player has an Orc horn: a button cures the fear on their pieces (it never runs out and takes no turn). */
   horn?: boolean;
-  /** The player carries the Hex instrument: a button turns an enemy piece next to one of his own to his side (it costs his turn). */
+  /** The player carries the go-go dancer (the Hex instrument): once a game she turns a random enemy piece to his side. */
   hex?: boolean;
 }
 
@@ -206,8 +207,8 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
   const [shield, setShield] = useState(0);
   const [used, setUsed] = useState<boolean[]>(() => spells.map(() => false));
   const [castThisTurn, setCastThisTurn] = useState(false);
-  /** The Hex instrument is in hand: false, or true with the own piece chosen so far (or null). */
-  const [hexMode, setHexMode] = useState<false | { from: number | null }>(false);
+  /** The go-go dancer has been used in this game (she can be used once). */
+  const [dancerUsed, setDancerUsed] = useState(false);
   const [casts, setCasts] = useState<CastEntry[]>([]);
   const [takenByYou, setTakenByYou] = useState<Pc[]>([]);
   const [takenByBoss, setTakenByBoss] = useState<Pc[]>([]);
@@ -461,66 +462,10 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     }, THINK_MS);
   }, [announce, bots, botMove, later, botNoSpells, playFx, put, settle, spellCheckEnd, tier]);
 
-  /** The squares next to this one that hold an enemy piece the Hex can turn (never a king). */
-  const hexTargets = (g: Game, from: number): number[] => {
-    const out: number[] = [];
-    for (let dr = -1; dr <= 1; dr++) {
-      for (let df = -1; df <= 1; df++) {
-        if (!dr && !df) continue;
-        const r = (from >> 3) + dr;
-        const f = (from & 7) + df;
-        if (r < 0 || r > 7 || f < 0 || f > 7) continue;
-        const t = g.board[r * 8 + f];
-        if (t && t.c === "Black" && t.t !== "King") out.push(r * 8 + f);
-      }
-    }
-    return out;
-  };
-
-  const clickHex = (sq: number) => {
-    const g = gameRef.current;
-    const piece = g.board[sq];
-    const mode = hexMode;
-    if (!mode) return;
-    if (piece && piece.c === "White") {
-      const n = hexTargets(g, sq).length;
-      if (n === 0) {
-        setMsg("No enemy piece stands next to that one. Choose another of your pieces.");
-        setHexMode({ from: null });
-        return;
-      }
-      setHexMode({ from: sq });
-      setSelected(sq);
-      setMsg("Now tap the enemy piece next to it that should join you.");
-      return;
-    }
-    if (mode.from !== null && piece && hexTargets(g, mode.from).includes(sq)) {
-      const board = g.board.slice();
-      board[sq] = { ...(piece as Pc), c: "White" };
-      if (inCheck(board, "White")) {
-        setMsg("That would leave your king in check.");
-        return;
-      }
-      const next: Game = { ...g, board, turn: "Black", ep: null, half: g.half + 1 };
-      setHexMode(false);
-      setSelected(null);
-      setDest(null);
-      put(next);
-      setMsg(`The Hex hums, and ${bossName}'s ${piece.t.toLowerCase()} turns to your side!`);
-      if (!settle(next)) botTurn();
-      return;
-    }
-    setMsg("Tap one of your own pieces first, then the enemy piece next to it.");
-  };
-
   const clickSquare = (sq: number) => {
     if (busy || result) return;
     const g = gameRef.current;
     if (g.turn !== "White") return;
-    if (hexMode) {
-      clickHex(sq);
-      return;
-    }
     const piece = g.board[sq];
     // Tap 1: choose a piece. Tapping it again lets it go.
     if (selected !== null && sq === selected) {
@@ -649,7 +594,38 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     setMsg("You blow the Orc horn. Your pieces stand tall again: the fear is gone. Your move.");
   };
 
+  /** The go-go dancer: a random enemy piece (not a king) joins the player's side, and the player goes on with his move. */
+  const useDancer = () => {
+    if (busy || result || dancerUsed) return;
+    const g = gameRef.current;
+    if (g.turn !== "White") return;
+    const picks: number[] = [];
+    g.board.forEach((p, sq) => {
+      if (!p || p.c !== "Black" || p.t === "King") return;
+      const board = g.board.slice();
+      board[sq] = { ...p, c: "White", dancer: true };
+      // The result must be a fair position: his king not in check on his own move, and he has a move to play.
+      if (inCheck(board, "Black") || inCheck(board, "White")) return;
+      if (legalMoves({ ...g, board, ep: null }).length === 0) return;
+      picks.push(sq);
+    });
+    if (picks.length === 0) {
+      setMsg("The dancer looks around the board, but there is no piece she can turn right now.");
+      return;
+    }
+    const sq = picks[Math.floor(Math.random() * picks.length)];
+    const board = g.board.slice();
+    const p = board[sq] as Pc;
+    board[sq] = { ...p, c: "White", dancer: true };
+    setDancerUsed(true);
+    setSelected(null);
+    setDest(null);
+    put({ ...g, board, ep: null });
+    setMsg(`The go-go dancer sways up to ${bossName}'s ${p.t.toLowerCase()}, and it turns to your side! Make your move.`);
+  };
+
   const again = () => {
+    setDancerUsed(false);
     setIntro(false);
     setResigned(false);
     setEndShown(false);
@@ -657,7 +633,6 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     timers.current = [];
     memsRef.current = bots.map(() => newMemory());
     botTurnNo.current = 0;
-    setHexMode(false);
     fearRef.current = 0;
     playerFearRef.current = 0;
     diseaseRef.current = [];
@@ -743,6 +718,38 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     ];
   });
 
+  // The instruments: spells that never run out. The dancer works once, and is exhausted when her piece is gone.
+  const dancerSq = game.board.findIndex((p) => p?.dancer && p.c === "White");
+  const myTurn = !busy && result === null && !intro && game.turn === "White";
+  const instruments: PanelInstrument[] = [];
+  if (fight?.hex) {
+    const status = dancerSq >= 0 ? "working" : dancerUsed ? "exhausted" : "ready";
+    instruments.push({
+      id: "dancer",
+      name: "Go-go dancer (Hex)",
+      blurb:
+        status === "working"
+          ? "She is dancing beside the piece she turned. When it falls, she goes with it."
+          : status === "exhausted"
+            ? "Her piece has fallen, and she has gone. She cannot be used again this game."
+            : "Turns one random enemy piece to your side, then you go on with your move. Once a game.",
+      status,
+      disabled: status !== "ready" || !myTurn,
+      hint: status === "ready" && !myTurn ? "Wait for your turn" : undefined,
+      onUse: useDancer,
+    });
+  }
+  if (fight?.horn) {
+    instruments.push({
+      id: "horn",
+      name: "Orc horn",
+      blurb: fearView.player > 0 ? "Blow it to cure the fear on your pieces. It never runs out and costs no turn." : "Cures the fear an enemy spell puts on your pieces. Nothing frightens you now.",
+      status: fearView.player > 0 ? "ready" : "idle",
+      disabled: fearView.player <= 0 || !myTurn,
+      onUse: blowHorn,
+    });
+  }
+
   const targets =
     selected !== null ? playerMoves(game, selected).map((m) => m.to) : [];
   const diseaseMarks = new Map(diseased.map((d) => [d.square, d.spreads]));
@@ -773,31 +780,6 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
             { who: bossName, turns: fearView.boss },
           ]}
         />
-        {fight?.hex && !busy && !result && !intro && game.turn === "White" && (
-          <button
-            type="button"
-            onClick={() => {
-              setSelected(null);
-              setDest(null);
-              setHexMode(hexMode ? false : { from: null });
-              setMsg(hexMode ? "You put the Hex instrument away. Your move." : "The Hex instrument: tap one of your pieces, then the enemy piece next to it that should join you. It costs your turn.");
-            }}
-            data-ocid="quest.boss_fight.hex"
-            className={`rounded-lg border px-4 py-2 text-sm font-medium ${hexMode ? "border-fuchsia-300 bg-fuchsia-200/30" : "border-fuchsia-300/70 bg-fuchsia-100/10 hover:bg-fuchsia-100/20"}`}
-          >
-            {hexMode ? "Put the Hex instrument away" : "Play the Hex instrument (turns a neighbouring enemy piece)"}
-          </button>
-        )}
-        {fight?.horn && fearView.player > 0 && !busy && !result && !intro && (
-          <button
-            type="button"
-            onClick={blowHorn}
-            data-ocid="quest.boss_fight.horn"
-            className="rounded-lg border border-amber-300 bg-amber-100/10 px-4 py-2 text-sm font-medium hover:bg-amber-100/20"
-          >
-            Blow the Orc horn (cures your fear)
-          </button>
-        )}
         <div
           ref={boardBox}
           className="relative aspect-square w-full"
@@ -841,6 +823,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
                         />
                       </span>
                     )}
+                    {p?.dancer && p.c === "White" && <DancerBadge />}
                     {forbidden && <span className="sq-fear-forbid" aria-hidden="true" />}
                     {afraidTurns > 0 && <FearDrops turns={afraidTurns} />}
                     {p && p.t === "Pawn" && p.c === "Black" && fight?.pawnSkin === "officer" && (
@@ -953,6 +936,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
           casts={casts}
           shield={shield}
           spells={panelSpells}
+          instruments={instruments}
           onCast={castMine}
           turn={game.turn}
           thinking={busy}

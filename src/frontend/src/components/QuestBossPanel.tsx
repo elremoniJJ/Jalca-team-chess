@@ -31,6 +31,18 @@ export interface PanelSpell {
   hint?: string;
 }
 
+/** An instrument: like a spell that never runs out, but with its own state. */
+export interface PanelInstrument {
+  id: "dancer" | "horn";
+  name: string;
+  blurb: string;
+  /** "ready" can be used; "working" is doing its job; "exhausted" is spent for this game; "idle" has nothing to do now. */
+  status: "ready" | "working" | "exhausted" | "idle";
+  disabled: boolean;
+  hint?: string;
+  onUse: () => void;
+}
+
 interface QuestBossPanelProps {
   bossName: string;
   /** The boss's pixel sprite id, e.g. "bot-peon". */
@@ -39,6 +51,7 @@ interface QuestBossPanelProps {
   /** Power of the player's Subao Ve shield. */
   shield: number;
   spells: PanelSpell[];
+  instruments?: PanelInstrument[];
   onCast: (index: number) => void;
   turn: "White" | "Black";
   thinking: boolean;
@@ -178,7 +191,7 @@ function TeamWindow({
   );
 }
 
-function SpellsTab({ bossName, casts, shield, spells, onCast }: QuestBossPanelProps) {
+function SpellsTab({ bossName, casts, shield, spells, instruments, onCast }: QuestBossPanelProps) {
   const mine = casts.filter((c) => c.who === "White");
   const theirs = casts.filter((c) => c.who === "Black");
   return (
@@ -187,6 +200,36 @@ function SpellsTab({ bossName, casts, shield, spells, onCast }: QuestBossPanelPr
         <TeamWindow team="White" title="You" casts={mine} shield={shield} />
         <TeamWindow team="Black" title={bossName} casts={theirs} shield={0} />
       </div>
+      {instruments && instruments.length > 0 && (
+        <div className="flex flex-col gap-1.5" data-ocid="quest.boss_panel.instruments">
+          <h4 className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">Your instruments: they never run out, and cost no turn</h4>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {instruments.map((ins) => (
+              <button
+                key={ins.id}
+                type="button"
+                disabled={ins.disabled}
+                onClick={ins.onUse}
+                title={ins.hint ?? ins.blurb}
+                data-ocid={`quest.boss_fight.instrument.${ins.id}`}
+                className="rounded-lg border border-fuchsia-400/50 px-2 py-2 text-left text-sm hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <span className="font-medium">{ins.name}</span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[0.65rem] font-semibold uppercase ${
+                      ins.status === "working" ? "bg-emerald-500/20 text-emerald-700" : ins.status === "exhausted" ? "bg-red-500/15 text-red-700" : ins.status === "idle" ? "bg-muted text-muted-foreground" : "bg-fuchsia-500/20 text-fuchsia-700"
+                    }`}
+                  >
+                    {ins.status === "working" ? "working" : ins.status === "exhausted" ? "exhausted" : ins.status === "idle" ? "not needed" : "ready"}
+                  </span>
+                </span>
+                <span className="block text-xs text-muted-foreground">{ins.blurb}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="flex flex-col gap-1.5">
         <h4 className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">
           Your spells: one per turn, each once

@@ -11,6 +11,8 @@ export interface Pc {
   c: Color;
   /** True for a piece a spell brought onto the board. */
   summoned?: boolean;
+  /** The piece the go-go dancer turned to this side: she dances beside it until it is gone. */
+  dancer?: boolean;
 }
 
 export type Board = (Pc | null)[];
@@ -323,7 +325,7 @@ export function applyMove(g: Game, m: Move): Game {
       board[home] = null;
     }
   }
-  board[m.to] = m.promo ? { t: m.promo, c: p.c, summoned: p.summoned } : p;
+  board[m.to] = m.promo ? { t: m.promo, c: p.c, summoned: p.summoned, dancer: p.dancer } : p;
   if (p.t === "Pawn" && Math.abs(m.to - m.from) === 16) {
     ep = (m.from + m.to) / 2;
   }
