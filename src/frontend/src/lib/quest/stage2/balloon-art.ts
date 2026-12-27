@@ -437,27 +437,10 @@ export class BalloonArt {
       g.fillStyle = "#2a2e38";
       for (let i = 0; i < 20; i++) g.fillRect((i * 53 - s.x * SX) % (BW + 40), GY + 6, 18, 2);
     }
-    // The landing area, on the beach.
-    {
-      const a = px(s.zoneA);
-      const b = px(s.zoneB);
-      if (b > -10 && a < BW + 10) {
-        g.fillStyle = "#f4f0e4";
-        g.fillRect(a, GY - 1, b - a, 3);
-        for (let x = a; x < b; x += 14) {
-          g.fillStyle = "#e0402a";
-          g.fillRect(x, GY - 1, 7, 3);
-        }
-        for (const fx of [a, b]) {
-          g.fillStyle = "#6a4a20";
-          g.fillRect(fx - 1, GY - 22, 2, 22);
-          g.fillStyle = "#e0402a";
-          g.fillRect(fx + 1, GY - 22, 11, 7);
-          g.fillStyle = "#fff";
-          g.fillRect(fx + 1, GY - 18, 11, 2);
-        }
-        label(g, "LANDING AREA", (a + b) / 2, GY - 30, 8, "#fff", "center");
-      }
+    // Jalca Unchained's balloon, lying on the beach where it came down.
+    if (s.rival.phase === "landed") {
+      const x = px(s.rival.x);
+      if (x > -40 && x < BW + 40) this.drawRival(g, s, x, GY, 250 / 1.1, 250);
     }
     // Spells.
     for (const o of s.orbs) {
@@ -623,7 +606,7 @@ export class BalloonArt {
     // Jalca Unchained's balloon is among the buildings, so a skyscraper in front of it hides it.
     const items: { d: number; draw: () => void }[] = bl.map((o) => ({ d: o.r.dx, draw: () => drawB(o) }));
     const rv = s.rival;
-    if (rv.alpha > 0.02 && rv.phase !== "gone") {
+    if (rv.alpha > 0.02) {
       const rr = rel(rv.x, rv.y);
       if (rr.dx > 15) {
         const p = proj(rv.x, rv.y, rv.z);
@@ -859,16 +842,17 @@ export class BalloonArt {
     const fog = clamp(d / 900, 0, 0.7);
     g.save();
     g.globalAlpha = clamp(rv.alpha * (1 - fog * 0.55), 0, 1);
-    const deflate = rv.phase === "landed" ? Math.max(0.15, 1 - rv.t * 0.35) : 1;
-    const R = 12 * k;
-    const eh = 28 * k * deflate;
-    const ey = y - 12 * k - eh / 2;
+    const lying = rv.phase === "landed" ? clamp(rv.t / 3, 0, 1) : 0;
+    const R = (12 + 7 * lying) * k;
+    const eh = (28 - 18 * lying) * k;
+    const ey = y - 12 * k * (1 - lying) - eh / 2 - 1 * k * lying;
+    const ex = x + 14 * k * lying;
     g.strokeStyle = "#2a1a40";
     g.lineWidth = Math.max(0.6, 1.2 * k);
     for (const o of [-8, -3, 3, 8]) {
       g.beginPath();
       g.moveTo(x + o * k, y - 3 * k);
-      g.lineTo(x + o * 1.4 * k, ey + eh / 2 - 2 * k);
+      g.lineTo(ex + o * 1.4 * k * (1 - lying * 0.6), ey + eh / 2 - 2 * k);
       g.stroke();
     }
     g.fillStyle = "#6a4a28";
@@ -876,14 +860,14 @@ export class BalloonArt {
     const cols = ["#3a1a6a", "#e8c050", "#3a1a6a", "#e8c050", "#3a1a6a", "#e8c050"];
     g.save();
     g.beginPath();
-    g.ellipse(x, ey, R, eh / 2, 0, 0, 7);
+    g.ellipse(ex, ey, R, eh / 2, 0, 0, 7);
     g.clip();
     for (let i = 0; i < 6; i++) {
       g.fillStyle = cols[i];
-      g.fillRect(x - R + (i * 2 * R) / 6, ey - eh / 2, (2 * R) / 6 + 0.5, eh);
+      g.fillRect(ex - R + (i * 2 * R) / 6, ey - eh / 2, (2 * R) / 6 + 0.5, eh);
     }
     g.fillStyle = "rgba(0,0,30,0.25)";
-    g.fillRect(x, ey - eh / 2, R, eh);
+    g.fillRect(ex, ey - eh / 2, R, eh);
     g.restore();
     if (rv.phase === "descend" && Math.floor(this.tt * 6) % 2 === 0) {
       g.fillStyle = "#ffb030";
@@ -893,6 +877,7 @@ export class BalloonArt {
       // A puff of dust where it came down.
       for (let i = 0; i < 9; i++) {
         const u = clamp(rv.t / 4, 0, 1);
+        if (u >= 1) break;
         g.fillStyle = `rgba(190,170,130,${0.5 * (1 - u)})`;
         g.beginPath();
         g.arc(x + (hash(i, 1) - 0.5) * 26 * k * (0.4 + u), y - (hash(i, 2) * 14 + u * 14) * k, (4 + u * 9) * k, 0, 7);

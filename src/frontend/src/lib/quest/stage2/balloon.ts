@@ -93,7 +93,7 @@ export interface Rival {
   x: number;
   y: number;
   z: number;
-  /** away: out of sight. glimpse: seen in the distance. descend: coming down. landed: on the ground, a puff of dust. gone. */
+  /** away: out of sight. glimpse: seen in the distance. descend: coming down. landed: lying on the beach for good. */
   phase: "away" | "glimpse" | "descend" | "landed" | "gone";
   t: number;
   /** How clearly it can be seen (it comes out of the cloud and goes back in). */
@@ -590,7 +590,6 @@ function stepRival(s: BalloonState, dt: number) {
     }
   } else if (r.phase === "landed") {
     r.z = 0;
-    if (r.t > 4) r.phase = "gone";
   }
 }
 
