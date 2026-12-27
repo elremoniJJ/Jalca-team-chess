@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { QuestSpeedBoard, SpeedTimes, StageSpeed } from "./QuestSpeedBoard";
 import { STAGE2_GROUP, levelKey, useSpeedBoard, useSpeedRun } from "../lib/quest/speed-run";
 import { RAT_KING, type Persona } from "../lib/quest/boss/jalca";
-import { type PlayerSpell, rollHiddenSpell } from "../lib/quest/boss/player-spells";
+import { type PlayerSpell, rollHiddenSpell, rollTierSpell } from "../lib/quest/boss/player-spells";
 import { levelsBeaten, recordQuestProgress } from "../lib/quest/account-progress";
 import type { BossSceneId } from "../lib/quest/boss-art";
 import { QuestBoss } from "./QuestBoss";
@@ -14,6 +14,7 @@ import { OF_H, OF_W, drawOfficerScene } from "../lib/quest/stage2/officer-art";
 import { SL_H, SL_W, drawSlimeScene } from "../lib/quest/stage2/slime-art";
 import { QuestRatFight } from "./QuestRatFight";
 import { QuestRoad } from "./QuestRoad";
+import { QuestBalloon } from "./QuestBalloon";
 import { QuestRatKingScene } from "./QuestRatKingScene";
 
 /** Stage 2, "The Chase": the twelve levels in order. Built one at a time. */
@@ -30,7 +31,7 @@ export const STAGE2_STEPS: StepDef[] = [
   { id: "2.2", title: "The slime", built: true },
   { id: "3.1", title: "The road", built: true },
   { id: "3.2", title: "The traffic officer", built: true },
-  { id: "4.1", title: "The hot-air balloon", built: false },
+  { id: "4.1", title: "The hot-air balloon", built: true },
   { id: "4.2", title: "The crab-man", built: false },
   { id: "4.3", title: "Tricky Jalca Unchained", built: false },
   { id: "5.1", title: "Story time and the poems", built: false },
@@ -122,6 +123,10 @@ export function QuestStage2({ signedIn, onExit }: QuestStage2Props) {
   const [fishSpells, setFishSpells] = useState<PlayerSpell[]>([]);
   /** Parcel spells from the road; the traffic officer fight (3.2) will use them. */
   const [roadSpells, setRoadSpells] = useState<PlayerSpell[]>([]);
+  /** Spells caught in the balloon (4.1). The crab-man (4.2) and Tricky Jalca Unchained (4.3) will use them. */
+  const [skySpells, setSkySpells] = useState<PlayerSpell[]>([]);
+  /** The balloon landed on the landing area: the crab-man is skipped. */
+  const [balloonLanded, setBalloonLanded] = useState(false);
 
   // The speed-run clock: one per step, running from the pick until the win.
   // Only a signed-in, named player gets a clock; for everyone else this does nothing.
@@ -301,6 +306,18 @@ export function QuestStage2({ signedIn, onExit }: QuestStage2Props) {
         fight={officerFight}
         onWin={() => finish(5)}
         onLeave={() => setStep(null)}
+      />
+    );
+  }
+  if (step === 6) {
+    return (
+      <QuestBalloon
+        onLeave={() => setStep(null)}
+        onWin={(r) => {
+          setSkySpells(r.spells.map((t) => rollTierSpell(t, Math.random)));
+          setBalloonLanded(r.landed);
+          finish(6);
+        }}
       />
     );
   }

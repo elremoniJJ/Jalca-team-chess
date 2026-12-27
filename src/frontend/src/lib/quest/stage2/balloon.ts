@@ -1,0 +1,486 @@
+/**
+ * Stage 2, level 4.1: the hot-air balloon. Pure rules, no drawing.
+ *
+ * The world has three axes. `x` is forward (towards the landing area on the beach), `y` is sideways (negative = left =
+ * the city, positive = right = the sea, the beach is the strip between) and `z` is the height. Winds blow along x and
+ * y and change with height and time: the higher, the stronger and the more chaotic. The balloon has a limited tank of
+ * propane. The player sees the same world through three views (side, top, front); see balloon-art.ts.
+ *
+ * Hazards: seagulls that carry crabs and aim for the ropes, skyscrapers over the city, sharks that jump over the sea.
+ * Prizes: spells floating in the air (tiers B, S, A, M, OP). The ropes pick a spell up, the balloon bounces it away and
+ * the basket knocks it down.
+ */
+
+export const ZMAX = 110;
+export const XEND = 1050;
+export const ZONE_A = 890;
+export const ZONE_B = 970;
+export const BEACH_HALF = 22;
+export const YLIM = 170;
+export const TANK = 85;
+export const ROPES = 4;
+export const BASKET_HP = 3;
+
+export type Terrain = "city" | "beach" | "sea";
+export function terrainAt(y: number): Terrain {
+  return y < -BEACH_HALF ? "city" : y > BEACH_HALF ? "sea" : "beach";
+}
+
+/** A small seeded random generator, so the world is the same however often it is drawn. */
+export function mulberry(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export interface Building {
+  x: number;
+  y: number;
+  w: number;
+  d: number;
+  h: number;
+}
+
+export interface Orb {
+  id: number;
+  tier: number;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  state: "air" | "bounced" | "fall" | "got" | "gone";
+  t: number;
+}
+
+export interface Gull {
+  id: number;
+  x: number;
+  y: number;
+  z: number;
+  aimY: number;
+  aimZ: number;
+  aimT: number;
+  state: "fly" | "flee" | "dead";
+  vz: number;
+  t: number;
+}
+
+export interface Shark {
+  id: number;
+  x: number;
+  y: number;
+  state: "idle" | "warn" | "jump" | "cool";
+  t: number;
+  bit: boolean;
+}
+
+export type EndKind = "landed" | "missed" | "sea" | "city";
+
+export interface Input {
+  up: boolean;
+  down: boolean;
+  left: boolean;
+  right: boolean;
+}
+
+export type FlashKind = "snip" | "bite" | "smash" | "caught" | "bounce" | "drop" | "crash";
+
+export interface BalloonState {
+  t: number;
+  phase: "play" | "end";
+  end: EndKind | null;
+  endNote: string;
+  endT: number;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  /** What the wind is doing to the balloon right now. */
+  windU: number;
+  windV: number;
+  propane: number;
+  burning: boolean;
+  ropes: number;
+  basket: number;
+  hitCd: number;
+  launched: boolean;
+  /** Tiers (0..4) of the spells the ropes have picked up. */
+  caught: number[];
+  orbs: Orb[];
+  gulls: Gull[];
+  sharks: Shark[];
+  buildings: Building[];
+  gullTimer: number;
+  nextId: number;
+  note: string;
+  noteT: number;
+  rnd: () => number;
+  /** Little events that just happened, for the art to flash. */
+  flashes: { kind: FlashKind; t: number }[];
+}
+
+// ---------------------------------------------------------------- the wind
+
+/** How strong the wind is at a height. */
+export function windPower(z: number): number {
+  const h = Math.max(0, Math.min(1, z / ZMAX));
+  return 6 + 34 * h ** 1.3;
+}
+
+/** How wide each forward/backward band is, and how fast the bands drift sideways, at a height. */
+export function windBand(z: number): { wave: number; drift: number } {
+  const h = Math.max(0, Math.min(1, z / ZMAX));
+  return { wave: 100 - 46 * h, drift: 0.12 + 0.5 * h ** 1.5 };
+}
+
+/** Forward (u) and sideways (v, positive = towards the sea) wind at a place and time. */
+export function wind(x: number, y: number, z: number, t: number): { u: number; v: number } {
+  const h = Math.max(0, Math.min(1, z / ZMAX));
+  const A = windPower(z);
+  const { wave, drift } = windBand(z);
+  const bias = 0.45 - 0.5 * h;
+  const u = A * (bias + Math.sin((2 * Math.PI * y) / wave + z * 0.09 + drift * t));
+  const v = 0.55 * A * Math.sin((2 * Math.PI * x) / 320 + 0.07 * t * (1 + 2 * h) + z * 0.05 + 1.3);
+  return { u, v };
+}
+
+// ---------------------------------------------------------------- making the world
+
+const TIERS = [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 4];
+
+export function newBalloon(seed = Math.floor(Math.random() * 1e9)): BalloonState {
+  const rnd = mulberry(seed);
+  const buildings: Building[] = [];
+  for (let x = 0; x < XEND + 40; x += 26) {
+    for (let y = -34; y > -YLIM - 20; y -= 26) {
+      if (rnd() < 0.12) continue;
+      const depth = Math.min(1, (-y - BEACH_HALF) / 130);
+      const h = 14 + rnd() * 34 + depth * 40 * rnd();
+      buildings.push({ x: x + (rnd() - 0.5) * 6, y: y + (rnd() - 0.5) * 4, w: 14 + rnd() * 6, d: 14 + rnd() * 6, h });
+    }
+  }
+  const orbs: Orb[] = [];
+  let id = 1;
+  for (const tier of TIERS) {
+    const r = rnd() * 6.2;
+    const region = r < 1 ? "beach" : r < 3.6 ? "sea" : "city";
+    const y = region === "beach" ? (rnd() * 2 - 1) * BEACH_HALF * 0.85 : region === "sea" ? 32 + rnd() * 120 : -(32 + rnd() * 120);
+    const x = 80 + rnd() * 800;
+    let z = 12 + rnd() * 88;
+    if (region === "city") {
+      let top = 0;
+      for (const b of buildings) if (Math.abs(b.x - x) < b.w / 2 + 10 && Math.abs(b.y - y) < b.d / 2 + 10) top = Math.max(top, b.h);
+      z = Math.max(z, top + 8);
+    }
+    orbs.push({ id: id++, tier, x, y, z, vx: 0, vy: 0, vz: 0, state: "air", t: 0 });
+  }
+  const sharks: Shark[] = [];
+  for (let i = 0; i < 26; i++) sharks.push({ id: i, x: 60 + rnd() * 880, y: 34 + rnd() * 110, state: "idle", t: 0, bit: false });
+  return {
+    t: 0,
+    phase: "play",
+    end: null,
+    endNote: "",
+    endT: 0,
+    x: 24,
+    y: 0,
+    z: 0,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    windU: 0,
+    windV: 0,
+    propane: TANK,
+    burning: false,
+    ropes: ROPES,
+    basket: BASKET_HP,
+    hitCd: 0,
+    launched: false,
+    caught: [],
+    orbs,
+    gulls: [],
+    sharks,
+    buildings,
+    gullTimer: 7,
+    nextId: 1000,
+    note: "Hold up to fire the burner and rise.",
+    noteT: 6,
+    rnd,
+    flashes: [],
+  };
+}
+
+// ---------------------------------------------------------------- the rules
+
+/** How fast the burner uses propane while climbing, and while only holding the height. */
+export const climbBurn = (z: number) => 3.0 * (1 + 1.2 * (z / ZMAX));
+export const hoverBurn = (z: number) => 0.45 * (1 + 1.5 * (z / ZMAX));
+
+const CLIMB = 18;
+const VENT = -22;
+const SINK = -9;
+const STEER = 14;
+export const TIER_LABEL = ["basic", "skilled", "advanced", "mastery", "OP"];
+export const TIER_LETTER = ["B", "S", "A", "M", "OP"];
+
+function say(s: BalloonState, text: string, secs = 3) {
+  s.note = text;
+  s.noteT = secs;
+}
+
+function finish(s: BalloonState, kind: EndKind, note: string) {
+  if (s.phase === "end") return;
+  s.phase = "end";
+  s.end = kind;
+  s.endNote = note;
+  s.endT = 0;
+}
+
+/** The balloon comes down at the ground where it is. */
+function touchdown(s: BalloonState) {
+  const ter = terrainAt(s.y);
+  if (ter === "sea") finish(s, "sea", "The balloon came down in the sea.");
+  else if (ter === "city") finish(s, "city", "The balloon came down in the city.");
+  else if (s.x >= ZONE_A && s.x <= ZONE_B) finish(s, "landed", "You touch down on the landing area.");
+  else finish(s, "missed", s.x < ZONE_A ? "You came down short of the landing area." : "You came down beyond the landing area.");
+}
+
+export function stepBalloon(s: BalloonState, dt: number, inp: Input): void {
+  s.t += dt;
+  if (s.noteT > 0) s.noteT -= dt;
+  s.flashes = s.flashes.filter((f) => s.t - f.t < 0.8);
+  if (s.phase === "end") {
+    s.endT += dt;
+    return;
+  }
+  s.hitCd = Math.max(0, s.hitCd - dt);
+
+  // --- the burner and the height
+  const hasGas = s.propane > 0;
+  let target = hasGas ? 0 : SINK;
+  s.burning = false;
+  if (inp.down) target = VENT;
+  else if (inp.up && hasGas && s.z < ZMAX) {
+    target = CLIMB;
+    s.burning = true;
+    s.propane -= climbBurn(s.z) * dt;
+  } else if (hasGas) {
+    s.propane -= hoverBurn(s.z) * dt;
+  }
+  if (s.propane < 0) s.propane = 0;
+  if (!s.launched && s.z <= 0 && target < 0) target = 0;
+  s.vz += (target - s.vz) * Math.min(1, 5 * dt);
+  s.z += s.vz * dt;
+  if (s.z > ZMAX) {
+    s.z = ZMAX;
+    s.vz = Math.min(0, s.vz);
+  }
+  if (s.propane <= 0 && s.launched && s.note !== EMPTY_NOTE) say(s, EMPTY_NOTE, 5);
+
+  // --- the wind and the steering
+  const w = wind(s.x, s.y, s.z, s.t);
+  s.windU = w.u;
+  s.windV = w.v;
+  const k = Math.min(1, 1.2 * dt);
+  s.vx += (w.u - s.vx) * k;
+  s.vy += (w.v - s.vy) * k;
+  const steer = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+  s.x = Math.max(0, s.x + s.vx * dt);
+  s.y = Math.max(-YLIM, Math.min(YLIM, s.y + (s.vy + steer * STEER) * dt));
+  if (!s.launched && s.z > 4) s.launched = true;
+  if (!s.launched) {
+    s.x = Math.min(s.x, 28);
+    s.vx = 0;
+  }
+
+  // --- skyscrapers
+  if (s.y < -BEACH_HALF + 14) {
+    for (const b of s.buildings) {
+      if (Math.abs(b.x - s.x) > b.w / 2 + 5 || Math.abs(b.y - s.y) > b.d / 2 + 5) continue;
+      if (s.z < b.h - 1 && s.launched) {
+        if (!hasGas) {
+          s.flashes.push({ kind: "crash", t: s.t });
+          finish(s, "city", "With the tank empty, you could not clear the roofs.");
+          return;
+        }
+        if (s.hitCd <= 0) {
+          s.hitCd = 1.2;
+          s.basket -= 1;
+          s.vz = 24;
+          s.vx = -14;
+          s.flashes.push({ kind: "crash", t: s.t });
+          say(s, "The basket scrapes a skyscraper!");
+        }
+      }
+    }
+  }
+
+  // --- sharks
+  for (const sh of s.sharks) {
+    sh.t += dt;
+    const near = Math.abs(sh.x - s.x) < 30 && Math.abs(sh.y - s.y) < 16 && s.z < 22 && terrainAt(s.y) === "sea";
+    if (sh.state === "idle" && near) {
+      sh.state = "warn";
+      sh.t = 0;
+      sh.bit = false;
+    } else if (sh.state === "warn" && sh.t > 0.8) {
+      sh.state = "jump";
+      sh.t = 0;
+    } else if (sh.state === "jump") {
+      const arc = Math.sin(Math.min(1, sh.t / 0.8) * Math.PI) * 26;
+      if (!sh.bit && Math.hypot(sh.x - s.x, sh.y - s.y) < 8 && Math.abs(arc - s.z) < 9 && s.hitCd <= 0) {
+        sh.bit = true;
+        s.hitCd = 1.2;
+        s.basket -= 1;
+        s.flashes.push({ kind: "bite", t: s.t });
+        say(s, "A shark takes a bite out of the basket!");
+      }
+      if (sh.t > 0.8) {
+        sh.state = "cool";
+        sh.t = 0;
+      }
+    } else if (sh.state === "cool" && sh.t > 5) sh.state = "idle";
+  }
+
+  // --- seagulls with crabs
+  s.gullTimer -= dt;
+  if (s.gullTimer <= 0) {
+    if (s.launched && s.gulls.filter((g) => g.state === "fly").length < 3) {
+      s.gullTimer = 4.5 + s.rnd() * 3;
+      s.gulls.push({
+        id: s.nextId++,
+        x: s.x + 190,
+        y: s.y + (s.rnd() - 0.5) * 30,
+        z: Math.max(8, Math.min(ZMAX - 6, s.z + (s.rnd() - 0.5) * 50)),
+        aimY: s.y,
+        aimZ: s.z + 7,
+        aimT: 0,
+        state: "fly",
+        vz: 0,
+        t: 0,
+      });
+    } else s.gullTimer = 2;
+  }
+  for (const g of s.gulls) {
+    g.t += dt;
+    if (g.state === "dead") {
+      g.vz -= 60 * dt;
+      g.z += g.vz * dt;
+      g.x -= 6 * dt;
+      continue;
+    }
+    if (g.state === "fly") {
+      g.aimT -= dt;
+      if (g.aimT <= 0) {
+        g.aimT = 0.4;
+        g.aimY = s.y;
+        g.aimZ = s.z + 7;
+      }
+      g.x -= 34 * dt;
+      g.y += Math.max(-16, Math.min(16, (g.aimY - g.y) * 2.2)) * dt;
+      g.vz = Math.max(-26, Math.min(26, (g.aimZ - g.z) * 3));
+      g.z += g.vz * dt;
+      if (s.launched) {
+        const dh = Math.hypot(g.x - s.x, g.y - s.y);
+        const dz = g.z - s.z;
+        if (dh < 9 && dz > -6 && dz < 32) {
+          if (dz < 3) {
+            g.state = "dead";
+            g.vz = 0;
+            s.flashes.push({ kind: "smash", t: s.t });
+            say(s, "A gull flies into the basket and tumbles away.");
+          } else if (dz <= 11) {
+            g.state = "flee";
+            s.ropes -= 1;
+            s.flashes.push({ kind: "snip", t: s.t });
+            say(s, s.ropes > 0 ? "A crab snips a rope!" : "The last rope is cut!");
+          } else {
+            g.state = "dead";
+            g.vz = 0;
+            s.flashes.push({ kind: "smash", t: s.t });
+            say(s, "A gull bounces off the balloon.");
+          }
+        }
+      }
+    } else {
+      g.x -= 20 * dt;
+      g.z += 22 * dt;
+      g.y += (g.y > s.y ? 8 : -8) * dt;
+    }
+  }
+  s.gulls = s.gulls.filter((g) => g.x > s.x - 70 && g.z > -5 && g.z < ZMAX + 40 && g.t < 40);
+
+  // --- the floating spells
+  for (const o of s.orbs) {
+    if (o.state === "got" || o.state === "gone") continue;
+    o.t += dt;
+    if (o.state === "fall") {
+      o.vz -= 70 * dt;
+      o.z += o.vz * dt;
+      if (o.z <= 0) o.state = "gone";
+      continue;
+    }
+    if (o.state === "bounced") {
+      o.x += o.vx * dt;
+      o.y += o.vy * dt;
+      o.z += o.vz * dt;
+      const d = Math.max(0, 1 - 1.4 * dt);
+      o.vx *= d;
+      o.vy *= d;
+      o.vz *= d;
+      o.z = Math.max(6, Math.min(ZMAX + 5, o.z));
+      if (o.t > 0.9) o.state = "air";
+      continue;
+    }
+    const dh = Math.hypot(o.x - s.x, o.y - s.y);
+    const dz = o.z - s.z;
+    if (dz >= -4 && dz < 3 && dh < 6) {
+      o.state = "fall";
+      o.vz = -10;
+      s.flashes.push({ kind: "drop", t: s.t });
+      say(s, "The basket knocked a spell out of the sky.");
+    } else if (dz >= 3 && dz <= 11 && dh < 9) {
+      o.state = "got";
+      s.caught.push(o.tier);
+      s.flashes.push({ kind: "caught", t: s.t });
+      say(s, `The ropes caught a ${TIER_LABEL[o.tier]} spell!`);
+    } else if (dz > 11 && dz <= 30 && dh < 12) {
+      const dx = o.x - s.x;
+      const dy = o.y - s.y;
+      const n = Math.max(0.01, Math.hypot(dx, dy));
+      o.state = "bounced";
+      o.t = 0;
+      o.vx = (dx / n) * 34 + s.vx * 0.5;
+      o.vy = (dy / n) * 34;
+      o.vz = 14;
+      s.flashes.push({ kind: "bounce", t: s.t });
+      say(s, "The balloon bounced a spell away.");
+    }
+  }
+
+  // --- the ending
+  if (s.ropes <= 0 || s.basket <= 0) {
+    const why = s.ropes <= 0 ? "With every rope cut, the basket fell." : "The basket broke apart.";
+    const ter = terrainAt(s.y);
+    if (ter === "beach") finish(s, "missed", `${why} It dropped onto the beach.`);
+    else finish(s, ter, why);
+    return;
+  }
+  if (s.launched && s.z <= 0) {
+    s.z = 0;
+    touchdown(s);
+    return;
+  }
+  if (s.x >= XEND) finish(s, "missed", "The wind carried you far past the landing area.");
+}
+
+const EMPTY_NOTE = "The tank is empty. Steer and glide down.";

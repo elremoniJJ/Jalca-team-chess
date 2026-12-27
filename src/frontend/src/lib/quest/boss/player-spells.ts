@@ -89,3 +89,11 @@ export function rollHiddenSpell(kind: "Rat tail" | "Bird" | "Fish" | "Parcel", r
   const from = rnd() < hexChance ? hex : rest;
   return spellFromDef(from[Math.floor(rnd() * from.length) % from.length], kind);
 }
+
+/** A spell of one tier (0 Basic .. 4 OP), like those floating in the sky of the balloon level. Shown as a mystery until cast. */
+export function rollTierSpell(tier: number, rnd: () => number): PlayerSpell {
+  const pool = SPELLS.filter((s) => s.level === tier + 1);
+  const from = pool.length > 0 ? pool : SPELLS.filter((s) => s.level <= 2);
+  const letter = ["B", "S", "A", "M", "OP"][tier] ?? "B";
+  return spellFromDef(from[Math.floor(rnd() * from.length) % from.length], `Sky spell (${letter})`);
+}
