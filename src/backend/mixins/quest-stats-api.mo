@@ -13,7 +13,7 @@ import Prize "../lib/prize";
 mixin (questStatsStore : Types.QuestStatsStore, speedRunStore : SpeedRunTypes.SpeedRunStore, rosterBindings : ChessTypes.RosterBindingStore) {
 
   // The most guest devices remembered, so the list cannot grow without end.
-  let maxGuestDevices : Nat = 100_000;
+  func maxGuestDevices() : Nat { 100_000 };
 
   // Called once each time a player enters single-player Quest mode. A signed-in player is counted
   // under their Internet Identity; a guest under the anonymous id their browser made (8 to 64 characters).
@@ -25,7 +25,7 @@ mixin (questStatsStore : Types.QuestStatsStore, speedRunStore : SpeedRunTypes.Sp
           switch (questStatsStore.guests.get(id)) {
             case (?n) { questStatsStore.guests.add(id, n + 1) };
             case null {
-              if (questStatsStore.guests.size() < maxGuestDevices) {
+              if (questStatsStore.guests.size() < maxGuestDevices()) {
                 questStatsStore.guests.add(id, 1);
               };
             };
