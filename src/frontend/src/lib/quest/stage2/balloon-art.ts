@@ -23,6 +23,9 @@ import {
 
 export const BW = 480;
 export const BH = 270;
+import { drawBossFigure } from "../boss-art";
+import { drawCrabMan } from "./crabman";
+
 type G = CanvasRenderingContext2D;
 
 interface Sky {
@@ -1013,7 +1016,7 @@ export class BalloonArt {
       // Landed or missed: the beach, with someone walking up to the basket.
       this.front(g, s);
       const walk = Math.min(1, t / 3.2);
-      const sc = 0.5 + walk * 2.6;
+      const sc = kind === "landed" ? 1 + walk * 5.4 : 0.8 + walk * 3.6;
       const fy = H0 + 14 + walk * 84;
       if (kind === "landed") {
         person(g, 262, fy, sc, "unchained", t);
@@ -1032,58 +1035,24 @@ export class BalloonArt {
   }
 }
 
-/** A figure seen from the basket, feet at (x, y); `k` scales it. */
+let figCanvas: HTMLCanvasElement | null = null;
+
+/** A figure seen from the basket, feet at (x, y); `k` is the on-screen size of one sprite pixel (the figure is painted at 4 and scaled). */
 function person(g: G, x: number, y: number, k: number, who: "unchained" | "crab", t: number) {
-  const bob = Math.sin(t * 7) * 0.8 * k;
+  const FW = 240;
+  const FH = 300;
+  const FB = 290;
+  figCanvas ??= document.createElement("canvas");
+  figCanvas.width = FW;
+  figCanvas.height = FH;
+  const f = figCanvas.getContext("2d");
+  if (!f) return;
+  f.imageSmoothingEnabled = false;
+  if (who === "crab") drawCrabMan(f, FW / 2, FB, 4, t);
+  else drawBossFigure(f, "unchained", FW / 2, FB, 4, "taunt", t);
+  const q = k / 4;
   g.save();
-  g.translate(x, y + bob);
-  g.scale(k, k);
-  if (who === "crab") {
-    g.fillStyle = "#c83a20";
-    g.beginPath();
-    g.ellipse(0, -26, 26, 18, 0, 0, 7);
-    g.fill();
-    g.fillRect(-12, -10, 5, 12);
-    g.fillRect(8, -10, 5, 12);
-    g.fillStyle = "#a82c18";
-    for (const m of [-1, 1]) {
-      g.beginPath();
-      g.ellipse(m * 32, -44 + Math.sin(t * 6 + m) * 4, 11, 8, 0, 0, 7);
-      g.fill();
-      g.fillRect(m * 26 - 2, -40, 4, 18);
-    }
-    g.fillStyle = "#fff";
-    g.fillRect(-12, -46, 6, 8);
-    g.fillRect(6, -46, 6, 8);
-    g.fillStyle = "#111";
-    g.fillRect(-10, -43, 3, 4);
-    g.fillRect(8, -43, 3, 4);
-  } else {
-    // Jalca Unchained: a long purple coat with gold trim, wild hair.
-    g.fillStyle = "#2a1a40";
-    g.fillRect(-4, -12, 3, 12);
-    g.fillRect(1, -12, 3, 12);
-    g.fillStyle = "#3a1a6a";
-    g.beginPath();
-    g.moveTo(-10, -12);
-    g.lineTo(-7, -42);
-    g.lineTo(7, -42);
-    g.lineTo(10, -12);
-    g.fill();
-    g.fillStyle = "#e8c050";
-    g.fillRect(-1, -42, 2, 30);
-    g.fillRect(-10, -14, 20, 2);
-    g.fillStyle = "#3a1a6a";
-    g.fillRect(-11, -40 + Math.sin(t * 5) * 2, 4, 14);
-    g.fillRect(7, -40 - Math.sin(t * 5) * 2, 4, 14);
-    g.fillStyle = "#e8b890";
-    g.fillRect(-4, -52, 8, 10);
-    g.fillStyle = "#1a1020";
-    g.fillRect(-5, -55, 10, 5);
-    g.fillRect(-6, -54, 2, 8);
-    g.fillRect(4, -54, 2, 8);
-    g.fillRect(-3, -48, 2, 2);
-    g.fillRect(1, -48, 2, 2);
-  }
+  g.imageSmoothingEnabled = false;
+  g.drawImage(figCanvas, x - (FW / 2) * q, y - FB * q, FW * q, FH * q);
   g.restore();
 }

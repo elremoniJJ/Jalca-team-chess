@@ -819,6 +819,20 @@ function peon(x: number, feetY: number, s: number, pose: PeonPose, t: number): v
   c.restore();
 }
 
+/** One boss sprite painted on any canvas (used outside the boss fights): its feet at (x, feetY), `s` the pixel size. */
+export function drawBossFigure(ctx: CanvasRenderingContext2D, boss: BossArtId, x: number, feetY: number, s: number, pose: "idle" | "taunt", t: number): void {
+  const pc = c;
+  const pb = B;
+  c = ctx;
+  B = boss;
+  try {
+    peon(x, feetY, s, pose, t);
+  } finally {
+    c = pc;
+    B = pb;
+  }
+}
+
 type HeroPose = "idle" | "think" | "tip" | "sad" | "cheer" | "shake";
 
 /** The player: a villager in a blue tunic, drawn from the side. */
