@@ -1,6 +1,6 @@
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { BalloonArt, BH, BW } from "../lib/quest/stage2/balloon-art";
-import { type BalloonState, type Input, TIER_LABEL, newBalloon, stepBalloon } from "../lib/quest/stage2/balloon";
+import { type BalloonState, type Input, TIER_LABEL, newBalloon, stepBalloon, tryGrab } from "../lib/quest/stage2/balloon";
 import { timeOfDayAt } from "../lib/quest/forum/scene";
 
 export interface BalloonResult {
@@ -33,11 +33,12 @@ export function QuestBalloon({ onWin, onLeave }: QuestBalloonProps) {
             <li>Use the stick. Push it up to fire the burner and climb (it burns the most propane); push it down to let air out and sink. Let go and the balloon holds its height, burning a little. The further you push, the harder it works, and the higher you are, the more propane it burns.</li>
             <li>Push it left and right to steer sideways. The city lies to the left, the sea to the right, and the beach is the safe way between.</li>
             <li>The air always drifts you forward. Higher up the winds get stronger and wilder, and near the top they can even push you back.</li>
-            <li>You look out from the basket. The beach curves round the bay towards the city, and the landing area is marked by tall striped beacons. The air carries you round the bay at a steady speed, so cutting over the city is a shorter way round, but the skyscrapers are tall and higher air burns more propane.</li>
+            <li>You look out from the basket. The beach curves round the bay towards the city. The air carries you round the bay at a steady speed, so cutting over the city is a shorter way round, but the skyscrapers are tall and higher air burns more propane.</li>
+            <li>The landing area is not marked. Jalca Unchained's balloon went ahead of you: watch for it in the distance, and watch where it comes down.</li>
             <li>You cannot see straight down. When a roof or the water is close below, the edges of the screen glow red.</li>
             <li>Seagulls with crabs aim for the ropes. Dodge them by moving up or down at the last moment: a gull that hits the basket or the balloon is hurt. Skyscrapers and jumping sharks damage the basket.</li>
-            <li>Spells float in the air. Catch them with the ropes. The balloon bounces them away and the basket knocks them down.</li>
-            <li>Miss the landing area and you must fight the crab-man on the beach. The empty tank over the sea or the city is the end.</li>
+            <li>Spells float in the air. Fly alongside one and <b>tap it</b> to reach out and grab it. If it is too far, your hand closes on empty air, and the hand needs a moment before it can try again. Hit a spell with the balloon and it bounces away; hit it with the basket and it falls.</li>
+            <li>Come down on the beach away from where he landed and you must fight the crab-man. An empty tank over the sea or the city is the end.</li>
           </ul>
           <button type="button" onClick={() => setIntro(false)} data-ocid="quest.balloon.start" className="rounded-lg bg-primary px-3 py-2 text-primary-foreground hover:opacity-90">
             Take off
@@ -173,6 +174,16 @@ function Flight({ onWin, onLeave, onAgain }: QuestBalloonProps & { onAgain: () =
             ref={canvasRef}
             width={BW}
             height={BH}
+            onPointerDown={(e) => {
+              // Tap a spell to reach out and grab it. Too far away, and the hand closes on empty air.
+              if (st.current.phase !== "play") return;
+              const r = e.currentTarget.getBoundingClientRect();
+              const px = ((e.clientX - r.left) / r.width) * BW;
+              const py = ((e.clientY - r.top) / r.height) * BH;
+              const o = art.pick(st.current, px, py);
+              const res = tryGrab(st.current, o);
+              if (res !== "busy") art.startReach(px, py, res === "got", o?.tier ?? 0);
+            }}
             data-ocid="quest.balloon.canvas"
             className="h-full w-full select-none rounded-lg border-2 border-black/60"
             style={{ touchAction: "none", imageRendering: "pixelated" }}

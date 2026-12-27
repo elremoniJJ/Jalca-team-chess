@@ -13,8 +13,8 @@
 
 export const ZMAX = 110;
 export const XEND = 2400;
-export const ZONE_A = 2110;
-export const ZONE_B = 2200;
+/** Half the length of the landing area, which is unmarked: Jalca Unchained's balloon shows where it is. */
+export const ZONE_HALF = 55;
 export const BEACH_HALF = 22;
 /** The farthest the balloon can go to the right (sea) and to the left (city). */
 export const YMAX = 170;
@@ -89,6 +89,19 @@ export interface Shark {
   bit: boolean;
 }
 
+export interface Rival {
+  x: number;
+  y: number;
+  z: number;
+  /** away: out of sight. glimpse: seen in the distance. descend: coming down. landed: on the ground, a puff of dust. gone. */
+  phase: "away" | "glimpse" | "descend" | "landed" | "gone";
+  t: number;
+  /** How clearly it can be seen (it comes out of the cloud and goes back in). */
+  alpha: number;
+  /** Which glimpse windows have been announced. */
+  seen: number;
+}
+
 export type EndKind = "landed" | "missed" | "sea" | "city";
 
 /** The analog stick: x from -1 (left) to 1 (right), y from -1 (sink) to 1 (climb). How far it is pushed is how hard. */
@@ -121,7 +134,15 @@ export interface BalloonState {
   ropes: number;
   basket: number;
   hitCd: number;
+  /** The hand is busy (after a grab or an empty swipe) for this long. */
+  grabCd: number;
   launched: boolean;
+  /** The landing area (it is on the beach and never drawn): its middle and its ends. */
+  zoneC: number;
+  zoneA: number;
+  zoneB: number;
+  /** Jalca Unchained's balloon, which went before and lands on the landing area. */
+  rival: Rival;
   /** Tiers (0..4) of the spells the ropes have picked up. */
   caught: number[];
   orbs: Orb[];
@@ -197,6 +218,7 @@ export function newBalloon(seed = Math.floor(Math.random() * 1e9)): BalloonState
     }
     orbs.push({ id: id++, tier, x, y, z, vx: 0, vy: 0, vz: 0, state: "air", t: 0 });
   }
+  const zoneC = 1950 + rnd() * 300;
   const sharks: Shark[] = [];
   for (let i = 0; i < 32; i++) sharks.push({ id: i, x: 60 + rnd() * 2000, y: 34 + rnd() * 110, state: "idle", t: 0, bit: false });
   return {
@@ -219,7 +241,12 @@ export function newBalloon(seed = Math.floor(Math.random() * 1e9)): BalloonState
     ropes: ROPES,
     basket: BASKET_HP,
     hitCd: 0,
+    grabCd: 0,
     launched: false,
+    zoneC,
+    zoneA: zoneC - ZONE_HALF,
+    zoneB: zoneC + ZONE_HALF,
+    rival: { x: 0, y: 0, z: 80, phase: "away", t: 0, alpha: 0, seen: 0 },
     caught: [],
     orbs,
     gulls: [],
@@ -265,8 +292,8 @@ function touchdown(s: BalloonState) {
   const ter = terrainAt(s.y);
   if (ter === "sea") finish(s, "sea", "The balloon came down in the sea.");
   else if (ter === "city") finish(s, "city", "The balloon came down in the city.");
-  else if (s.x >= ZONE_A && s.x <= ZONE_B) finish(s, "landed", "You touch down on the landing area.");
-  else finish(s, "missed", s.x < ZONE_A ? "You came down short of the landing area." : "You came down beyond the landing area.");
+  else if (s.x >= s.zoneA && s.x <= s.zoneB) finish(s, "landed", "You touch down where Jalca Unchained landed.");
+  else finish(s, "missed", s.x < s.zoneA ? "You came down short of where Jalca Unchained landed." : "You came down beyond where Jalca Unchained landed.");
 }
 
 export function stepBalloon(s: BalloonState, dt: number, inp: Input): void {
@@ -278,6 +305,7 @@ export function stepBalloon(s: BalloonState, dt: number, inp: Input): void {
     return;
   }
   s.hitCd = Math.max(0, s.hitCd - dt);
+  s.grabCd = Math.max(0, s.grabCd - dt);
 
   // --- the burner and the height
   const hasGas = s.propane > 0;
@@ -468,11 +496,6 @@ export function stepBalloon(s: BalloonState, dt: number, inp: Input): void {
       o.vz = -10;
       s.flashes.push({ kind: "drop", t: s.t });
       say(s, "The basket knocked a spell out of the sky.");
-    } else if (dz >= 3 && dz <= 11 && dh < 9) {
-      o.state = "got";
-      s.caught.push(o.tier);
-      s.flashes.push({ kind: "caught", t: s.t });
-      say(s, `The ropes caught a ${TIER_LABEL[o.tier]} spell!`);
     } else if (dz > 11 && dz <= 30 && dh < 12) {
       const dx = o.x - s.x;
       const dy = o.y - s.y;
@@ -486,6 +509,8 @@ export function stepBalloon(s: BalloonState, dt: number, inp: Input): void {
       say(s, "The balloon bounced a spell away.");
     }
   }
+
+  stepRival(s, dt);
 
   // --- the ending
   if (s.ropes <= 0 || s.basket <= 0) {
@@ -504,3 +529,96 @@ export function stepBalloon(s: BalloonState, dt: number, inp: Input): void {
 }
 
 const EMPTY_NOTE = "The tank is empty. Steer and glide down.";
+
+// ---------------------------------------------------------------- Jalca Unchained's balloon
+
+/** Where along the course (the player's x) Jalca Unchained's balloon can be glimpsed in the distance. */
+const GLIMPSES: [number, number][] = [
+  [380, 560],
+  [1000, 1180],
+];
+
+const ease = (u: number) => u * u * (3 - 2 * u);
+
+function stepRival(s: BalloonState, dt: number) {
+  const r = s.rival;
+  if (r.phase === "gone") return;
+  if (r.phase === "away" || r.phase === "glimpse") {
+    if (s.x >= s.zoneC - 700) {
+      // It is time: it comes out of the clouds high above the beach and starts to descend towards the landing area.
+      r.phase = "descend";
+      r.t = 0;
+      r.x = s.zoneC - 180;
+      r.y = 0;
+      r.z = 78;
+      r.alpha = 0;
+      say(s, "Far ahead, a balloon is coming down.", 6);
+      return;
+    }
+    let inside = -1;
+    for (let i = 0; i < GLIMPSES.length; i++) if (s.x >= GLIMPSES[i][0] && s.x <= GLIMPSES[i][1]) inside = i;
+    if (inside >= 0) {
+      r.phase = "glimpse";
+      r.t += dt;
+      r.x = s.x + 480;
+      r.y = 60 * Math.sin(r.t * 0.35 + inside * 2);
+      r.z = 74 + 8 * Math.sin(r.t * 0.5);
+      const [a, b] = GLIMPSES[inside];
+      const edge = Math.min(s.x - a, b - s.x) / 50;
+      r.alpha = Math.max(0, Math.min(0.9, edge));
+      if (r.seen <= inside && r.alpha > 0.5) {
+        r.seen = inside + 1;
+        say(s, inside === 0 ? "A balloon in the distance. Jalca Unchained?" : "There it is again, far ahead.", 5);
+      }
+    } else {
+      r.phase = "away";
+      r.alpha = Math.max(0, r.alpha - dt);
+    }
+    return;
+  }
+  r.t += dt;
+  if (r.phase === "descend") {
+    r.alpha = Math.min(1, r.t / 1.5);
+    const u = Math.min(1, r.t / 11);
+    r.x = s.zoneC - 180 + 180 * ease(u);
+    r.z = 78 * (1 - ease(u) * 0.97) * (1 - u * 0.0);
+    if (u >= 1) {
+      r.phase = "landed";
+      r.t = 0;
+      r.z = 0;
+      r.x = s.zoneC;
+    }
+  } else if (r.phase === "landed") {
+    r.z = 0;
+    if (r.t > 4) r.phase = "gone";
+  }
+}
+
+// ---------------------------------------------------------------- grabbing a spell with the hand
+
+/** The most the hand can reach, sideways and ahead, and how high or low. */
+export const REACH_MIN = 3;
+export const REACH_MAX = 26;
+
+/**
+ * The player taps a spell. If it is close enough, the hand grabs it. Returns "got", "far" (an empty swipe: not close
+ * enough) or "busy" (the hand is still on its way back).
+ */
+export function tryGrab(s: BalloonState, o: Orb | null): "got" | "far" | "busy" {
+  if (s.phase !== "play" || s.grabCd > 0) return "busy";
+  s.grabCd = 0.7;
+  if (o && (o.state === "air" || o.state === "bounced")) {
+    const dx = o.x - s.x;
+    const dh = Math.hypot(dx, o.y - s.y);
+    const dz = o.z - s.z;
+    if (dx >= -4 && dh >= REACH_MIN && dh <= REACH_MAX && dz >= -4 && dz <= 16) {
+      o.state = "got";
+      s.caught.push(o.tier);
+      s.flashes.push({ kind: "caught", t: s.t });
+      say(s, `You grabbed a ${TIER_LABEL[o.tier]} spell!`);
+      return "got";
+    }
+  }
+  say(s, "Your hand closes on empty air.", 1.6);
+  return "far";
+}

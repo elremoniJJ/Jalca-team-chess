@@ -14,8 +14,6 @@ import {
   TIER_LETTER,
   XEND,
   ZMAX,
-  ZONE_A,
-  ZONE_B,
   ROPES,
   BASKET_HP,
   COAST_R,
@@ -252,6 +250,7 @@ export class BalloonArt {
   night: boolean;
   private dust: { x: number; y: number; z: number; px: number; py: number }[] = [];
   private tt = 0;
+  private reachAnim: { t: number; tx: number; ty: number; ok: boolean; tier: number } | null = null;
   private seed = 1;
 
   constructor(tod: TimeOfDay) {
@@ -262,6 +261,10 @@ export class BalloonArt {
 
   update(dt: number, s: BalloonState) {
     this.tt += dt;
+    if (this.reachAnim) {
+      this.reachAnim.t += dt;
+      if (this.reachAnim.t > 0.75) this.reachAnim = null;
+    }
     // The dust of the front view drifts with the wind where it is.
     const R = 90;
     for (const d of this.dust) {
@@ -436,8 +439,8 @@ export class BalloonArt {
     }
     // The landing area, on the beach.
     {
-      const a = px(ZONE_A);
-      const b = px(ZONE_B);
+      const a = px(s.zoneA);
+      const b = px(s.zoneB);
       if (b > -10 && a < BW + 10) {
         g.fillStyle = "#f4f0e4";
         g.fillRect(a, GY - 1, b - a, 3);
@@ -488,28 +491,19 @@ export class BalloonArt {
 
   // ------------------------------------------------------------ front view (inside the basket)
 
-  /** How far below the basket the nearest thing to hit is (a roof, or the ground). */
-  private clearance(s: BalloonState): number {
-    let top = 0;
-    if (s.y < -BEACH_HALF + 14)
-      for (const b of s.buildings) if (Math.abs(b.x - s.x) < b.w / 2 + 5 && Math.abs(b.y - s.y) < b.d / 2 + 5) top = Math.max(top, b.h);
-    return s.z - top;
-  }
-
-  private front(g: G, s: BalloonState) {
-    const sk = this.sky;
+  /** Where things are relative to the basket: the beach is an arc, so the view turns with it. */
+  private frame(s: BalloonState) {
     const F = 250;
     const H0 = 118;
     const ez = s.z + 6;
     const R = COAST_R;
-    // The beach is an arc: the view turns with it. Positions are unrolled (x along the beach, y from it); this finds where
-    // a thing is relative to the basket: dx ahead, dy to the right.
     const ab = s.x / R;
     const rb = R + s.y;
     const cb = Math.cos(ab);
     const sb = Math.sin(ab);
     const pbx = rb * cb;
     const pby = rb * sb;
+    // Unrolled positions (x along the beach, y from it) to: dx ahead of the basket, dy to its right.
     const rel = (os: number, oy: number) => {
       const ao = os / R;
       const ro = R + oy;
@@ -521,6 +515,44 @@ export class BalloonArt {
       const r = rel(os, oy);
       return { x: 240 + (r.dy * F) / r.dx, y: H0 - ((oz - ez) * F) / r.dx, d: r.dx };
     };
+    return { F, H0, ez, R, ab, rb, rel, proj };
+  }
+
+  /** The spell under a tap on the picture (canvas coordinates), if any. */
+  pick(s: BalloonState, px: number, py: number): Orb | null {
+    const { F, proj } = this.frame(s);
+    let best: Orb | null = null;
+    let bd = 1e9;
+    for (const o of s.orbs) {
+      if (o.state !== "air" && o.state !== "bounced") continue;
+      const p = proj(o.x, o.y, o.z);
+      if (p.d < 2 || p.d > 300) continue;
+      const r = clamp((7 * F) / p.d, 1.5, 40) + 14;
+      const dd = Math.hypot(p.x - px, p.y - py);
+      if (dd <= r && dd < bd) {
+        bd = dd;
+        best = o;
+      }
+    }
+    return best;
+  }
+
+  /** The hand reaches for a point on the picture. */
+  startReach(tx: number, ty: number, ok: boolean, tier: number) {
+    this.reachAnim = { t: 0, tx, ty, ok, tier };
+  }
+
+  /** How far below the basket the nearest thing to hit is (a roof, or the ground). */
+  private clearance(s: BalloonState): number {
+    let top = 0;
+    if (s.y < -BEACH_HALF + 14)
+      for (const b of s.buildings) if (Math.abs(b.x - s.x) < b.w / 2 + 5 && Math.abs(b.y - s.y) < b.d / 2 + 5) top = Math.max(top, b.h);
+    return s.z - top;
+  }
+
+  private front(g: G, s: BalloonState) {
+    const sk = this.sky;
+    const { F, H0, ez, R, ab, rb, rel, proj } = this.frame(s);
     sky(g, sk, H0 + 2);
     stars(g, sk, H0);
     for (let i = 0; i < 7; i++) cloud(g, ((i * 140 - ab * F * 0.9 + s.y * 0.8 + this.tt * 2) % 640 + 640) % 640 - 80, 30 + hash(i, 4) * 70, 1 + hash(i, 5), sk.cloud, 0.6);
@@ -539,7 +571,6 @@ export class BalloonArt {
       const fog = clamp(d / 700, 0, 0.88);
       const colAt = (t: "city" | "beach" | "sea") => {
         if (t === "beach") {
-          if (wx >= ZONE_A && wx <= ZONE_B) return Math.floor(wx / 14) % 2 ? "#e0402a" : "#f4f0e4";
           return sk.sand;
         }
         if (t === "sea") return Math.floor(wx / 9) % 2 ? sk.sea : sk.seaDeep;
@@ -564,12 +595,12 @@ export class BalloonArt {
       .map((b) => ({ b, r: rel(b.x, b.y) }))
       .filter((o) => o.r.dx > 6)
       .sort((a, c) => c.r.dx - a.r.dx);
-    for (const { b, r } of bl) {
+    const drawB = ({ b, r }: { b: Building; r: { dx: number; dy: number } }) => {
       const d = r.dx - b.w / 2;
-      if (d < 4) continue;
+      if (d < 4) return;
       const bx = 240 + (r.dy * F) / d;
       const w = (b.d * F) / d;
-      if (bx + w / 2 < -5 || bx - w / 2 > BW + 5) continue;
+      if (bx + w / 2 < -5 || bx - w / 2 > BW + 5) return;
       const baseY = H0 + (ez * F) / d;
       const topY = H0 - ((b.h - ez) * F) / d;
       g.fillStyle = buildingTone(b, sk, 0);
@@ -588,37 +619,19 @@ export class BalloonArt {
       g.globalAlpha = clamp(d / 700, 0, 0.88);
       g.fillRect(bx - w / 2, topY, w, baseY - topY);
       g.globalAlpha = 1;
-    }
-    // The landing area: tall striped beacons at its four corners, visible from far away.
-    for (const fx of [ZONE_A, ZONE_B]) {
-      for (const fy of [-BEACH_HALF, BEACH_HALF]) {
-        const p0 = proj(fx, fy, 0);
-        const p1 = proj(fx, fy, 80);
-        if (p0.d < 5 || p0.d > 2000) continue;
-        const k = F / p0.d;
-        g.strokeStyle = "#fff";
-        g.lineWidth = clamp(3 * k, 1, 6);
-        g.beginPath();
-        g.moveTo(p0.x, p0.y);
-        g.lineTo(p1.x, p1.y);
-        g.stroke();
-        g.strokeStyle = "#e0402a";
-        g.setLineDash([clamp(9 * k, 2, 30), clamp(9 * k, 2, 30)]);
-        g.beginPath();
-        g.moveTo(p0.x, p0.y);
-        g.lineTo(p1.x, p1.y);
-        g.stroke();
-        g.setLineDash([]);
-        g.fillStyle = "#e0402a";
-        g.fillRect(p1.x, p1.y, clamp(14 * k, 3, 40), clamp(9 * k, 2, 26));
-        if (Math.floor(this.tt * 2) % 2 === 0) {
-          g.fillStyle = "#ffe46a";
-          g.beginPath();
-          g.arc(p1.x, p1.y - 2, clamp(3 * k, 1.5, 6), 0, 7);
-          g.fill();
-        }
+    };
+    // Jalca Unchained's balloon is among the buildings, so a skyscraper in front of it hides it.
+    const items: { d: number; draw: () => void }[] = bl.map((o) => ({ d: o.r.dx, draw: () => drawB(o) }));
+    const rv = s.rival;
+    if (rv.alpha > 0.02 && rv.phase !== "gone") {
+      const rr = rel(rv.x, rv.y);
+      if (rr.dx > 15) {
+        const p = proj(rv.x, rv.y, rv.z);
+        items.push({ d: rr.dx, draw: () => this.drawRival(g, s, p.x, p.y, p.d, F) });
       }
     }
+    items.sort((a, c) => c.d - a.d);
+    for (const it of items) it.draw();
     // Sharks that are about to jump or are jumping.
     for (const sh of s.sharks) {
       if (sh.state === "idle" || sh.state === "cool") continue;
@@ -741,29 +754,7 @@ export class BalloonArt {
     g.fillRect(0, 216, BW, 9);
     g.fillStyle = "rgba(0,0,0,0.25)";
     g.fillRect(0, 225, BW, 3);
-    // The hand.
-    g.fillStyle = "#e0b890";
-    g.beginPath();
-    g.ellipse(352, 218, 24, 14, -0.15, 0, 7);
-    g.fill();
-    for (let i = 0; i < 4; i++) {
-      g.beginPath();
-      g.ellipse(338 + i * 11, 209, 5, 10, 0.1 * (i - 1.5), 0, 7);
-      g.fill();
-    }
-    g.beginPath();
-    g.ellipse(374, 214, 9, 5, 0.7, 0, 7);
-    g.fill();
-    g.strokeStyle = "rgba(90,50,20,0.5)";
-    g.lineWidth = 1;
-    for (let i = 0; i < 3; i++) {
-      g.beginPath();
-      g.moveTo(342 + i * 11, 206);
-      g.lineTo(342 + i * 11, 216);
-      g.stroke();
-    }
-    g.fillStyle = "#5a6a8a";
-    g.fillRect(380, 222, 40, 4);
+    this.hand(g);
     g.fillStyle = sk.light < 0.8 ? "rgba(6,10,40,0.2)" : "rgba(0,0,0,0)";
     g.fillRect(0, 0, BW, 216);
     // Too close to what lies below the basket: the edges of the picture glow red (you cannot see straight down).
@@ -777,6 +768,139 @@ export class BalloonArt {
       g.fillRect(0, 0, BW, BH);
       label(g, "TOO LOW", 240, 76, 10, "#ffb0a0", "center");
     }
+  }
+
+  // ------------------------------------------------------------ the hand
+
+  private hand(g: G) {
+    const a = this.reachAnim;
+    const rx = 352;
+    const ry = 218;
+    let ext = 0;
+    let fist = false;
+    let hx = rx;
+    let hy = ry;
+    if (a) {
+      const u = a.t / 0.75;
+      const e = (v: number) => v * v * (3 - 2 * v);
+      ext = u < 0.4 ? e(u / 0.4) : 1 - e((u - 0.4) / 0.6);
+      fist = a.ok && u >= 0.4;
+      hx = rx + (a.tx - rx) * ext;
+      hy = ry + (a.ty - ry) * ext;
+    }
+    if (ext > 0.04) {
+      g.strokeStyle = "#5a6a8a";
+      g.lineWidth = 15;
+      g.lineCap = "round";
+      g.beginPath();
+      g.moveTo(rx + 44, 262);
+      g.lineTo(hx + 4, hy + 8);
+      g.stroke();
+      g.strokeStyle = "#7a8aaa";
+      g.lineWidth = 4;
+      g.beginPath();
+      g.moveTo(rx + 40, 262);
+      g.lineTo(hx + 2, hy + 6);
+      g.stroke();
+      g.lineCap = "butt";
+    }
+    g.save();
+    g.translate(hx - rx, hy - ry);
+    g.fillStyle = "#e0b890";
+    if (fist) {
+      g.beginPath();
+      g.ellipse(rx, ry - 2, 15, 12, 0, 0, 7);
+      g.fill();
+      for (let i = 0; i < 4; i++) {
+        g.beginPath();
+        g.ellipse(rx - 9 + i * 6, ry - 11, 4, 5, 0, 0, 7);
+        g.fill();
+      }
+      if (a) {
+        const o = { id: 1, tier: a.tier } as Orb;
+        drawOrbDot(g, rx, ry - 4, 8 * (1 - ext * 0.3), o, this.tt, true);
+      }
+    } else {
+      g.beginPath();
+      g.ellipse(rx, ry, 24, 14, -0.15, 0, 7);
+      g.fill();
+      const open = clamp(ext * 2, 0, 1);
+      for (let i = 0; i < 4; i++) {
+        g.beginPath();
+        g.ellipse(rx - 14 + i * 11 + (i - 1.5) * 3 * open, ry - 9 - open * 5, 5, 10 + open * 2, (i - 1.5) * 0.18 * open + 0.1 * (i - 1.5), 0, 7);
+        g.fill();
+      }
+      g.beginPath();
+      g.ellipse(rx + 22, ry - 4 - open * 3, 9, 5, 0.7 - open * 0.5, 0, 7);
+      g.fill();
+      g.strokeStyle = "rgba(90,50,20,0.5)";
+      g.lineWidth = 1;
+      for (let i = 0; i < 3; i++) {
+        g.beginPath();
+        g.moveTo(rx - 10 + i * 11, ry - 12);
+        g.lineTo(rx - 10 + i * 11, ry - 2);
+        g.stroke();
+      }
+    }
+    g.restore();
+    if (ext <= 0.04) {
+      g.fillStyle = "#5a6a8a";
+      g.fillRect(380, 222, 40, 4);
+    }
+  }
+
+  // ------------------------------------------------------------ Jalca Unchained's balloon
+
+  /** `x, y` is where its basket is on the picture, `d` how far away it is. */
+  private drawRival(g: G, s: BalloonState, x: number, y: number, d: number, F: number) {
+    const rv = s.rival;
+    const k = F / d;
+    const sk = this.sky;
+    const fog = clamp(d / 900, 0, 0.7);
+    g.save();
+    g.globalAlpha = clamp(rv.alpha * (1 - fog * 0.55), 0, 1);
+    const deflate = rv.phase === "landed" ? Math.max(0.15, 1 - rv.t * 0.35) : 1;
+    const R = 12 * k;
+    const eh = 28 * k * deflate;
+    const ey = y - 12 * k - eh / 2;
+    g.strokeStyle = "#2a1a40";
+    g.lineWidth = Math.max(0.6, 1.2 * k);
+    for (const o of [-8, -3, 3, 8]) {
+      g.beginPath();
+      g.moveTo(x + o * k, y - 3 * k);
+      g.lineTo(x + o * 1.4 * k, ey + eh / 2 - 2 * k);
+      g.stroke();
+    }
+    g.fillStyle = "#6a4a28";
+    g.fillRect(x - 6 * k, y - 4 * k, 12 * k, 5 * k);
+    const cols = ["#3a1a6a", "#e8c050", "#3a1a6a", "#e8c050", "#3a1a6a", "#e8c050"];
+    g.save();
+    g.beginPath();
+    g.ellipse(x, ey, R, eh / 2, 0, 0, 7);
+    g.clip();
+    for (let i = 0; i < 6; i++) {
+      g.fillStyle = cols[i];
+      g.fillRect(x - R + (i * 2 * R) / 6, ey - eh / 2, (2 * R) / 6 + 0.5, eh);
+    }
+    g.fillStyle = "rgba(0,0,30,0.25)";
+    g.fillRect(x, ey - eh / 2, R, eh);
+    g.restore();
+    if (rv.phase === "descend" && Math.floor(this.tt * 6) % 2 === 0) {
+      g.fillStyle = "#ffb030";
+      g.fillRect(x - 1 * k, y - 8 * k, 2 * k, 4 * k);
+    }
+    if (rv.phase === "landed") {
+      // A puff of dust where it came down.
+      for (let i = 0; i < 9; i++) {
+        const u = clamp(rv.t / 4, 0, 1);
+        g.fillStyle = `rgba(190,170,130,${0.5 * (1 - u)})`;
+        g.beginPath();
+        g.arc(x + (hash(i, 1) - 0.5) * 26 * k * (0.4 + u), y - (hash(i, 2) * 14 + u * 14) * k, (4 + u * 9) * k, 0, 7);
+        g.fill();
+      }
+    }
+    g.restore();
+    void sk;
   }
 
   // ------------------------------------------------------------ the HUD
@@ -800,8 +924,6 @@ export class BalloonArt {
     g.fillRect(x0 - 6, 6, w + 12, 24);
     g.fillStyle = "#3a4a60";
     g.fillRect(x0, 16, w, 4);
-    g.fillStyle = "#e0402a";
-    g.fillRect(x0 + (ZONE_A / XEND) * w, 13, ((ZONE_B - ZONE_A) / XEND) * w, 10);
     g.fillStyle = "#ffffff";
     g.beginPath();
     g.arc(x0 + clamp(s.x / XEND, 0, 1) * w, 18, 4, 0, 7);
