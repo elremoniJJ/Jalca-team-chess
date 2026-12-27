@@ -17,6 +17,7 @@ import {
   legalMoves,
   materialOf,
   other,
+  PIECE_VALUE,
 } from "./chess";
 import { type Diseased, hexTargets, infect, isDiseaseSpell, remapDiseased } from "./disease";
 import { castWind } from "./wind";
@@ -27,6 +28,8 @@ export interface Persona {
   hex?: boolean;
   /** Favours the three Hex fear spells (the traffic officer). */
   fear?: boolean;
+  /** The Crab-man: casts only the Pincer and the Tidal wave. */
+  crab?: boolean;
   /** His first-choice killing spell, if he has one. */
   kill: string | null;
   /** His own summon. */
@@ -87,7 +90,8 @@ type Effect =
   | { k: "summon"; t: PT; random?: boolean }
   | { k: "disease"; name: string }
   | { k: "fear"; turns: number }
-  | { k: "wind"; name: string };
+  | { k: "wind"; name: string }
+  | { k: "freeze"; n: number; turns: number };
 
 export interface SpellDef {
   name: string;
@@ -134,6 +138,22 @@ export const SPELLS: SpellDef[] = [
   { name: "Runray", kind: "hex", level: 4, effect: { k: "fear", turns: 2 }, says: "makes {their} pieces tremble so they cannot move forward for 2 turns" },
   { name: "Tin Twung", kind: "hex", level: 5, effect: { k: "fear", turns: 3 }, says: "traumatises {their} pieces so they cannot move forward for 3 turns" },
 ];
+
+/** The Crab-man's own two spells (not in the player's pool). */
+export const PINCER: SpellDef = {
+  name: "Pincer",
+  kind: "hex",
+  level: 3,
+  effect: { k: "freeze", n: 2, turns: 3 },
+  says: "clamps two of {their} best pieces so they cannot move for 3 turns",
+};
+export const TIDAL_WAVE: SpellDef = {
+  name: "Tidal wave",
+  kind: "elemental",
+  level: 4,
+  effect: { k: "wind", name: "Tidal wave" },
+  says: "washes a great wave across the board, sweeping pieces sideways",
+};
 
 /** The closest-to-centre order the backend uses to place summoned pieces. */
 const SUMMON_ORDER = [
@@ -204,6 +224,11 @@ export function hasEffect(
       return true;
     case "wind":
       return true;
+    case "freeze": {
+      let n = 0;
+      for (const p of board) if (p && p.c === foe && p.t !== "King" && p.t !== "Pawn") n++;
+      return n >= 2;
+    }
   }
 }
 
@@ -212,6 +237,11 @@ export interface BotMemory {
   turns: number;
   summonsCast: number;
   killsCast: number;
+  /** Crab-man: Pincers and Tidal waves cast so far. */
+  pinches?: number;
+  waves?: number;
+  /** Crab-man: the turn of his last Pincer (they are spaced out). */
+  lastPinch?: number;
 }
 
 export function newMemory(): BotMemory {
@@ -239,6 +269,7 @@ export function pickSpell(
   tier: TierDef = EASY,
   diseased: Diseased[] = [],
 ): SpellDef | null {
+  if (p.crab) return pickCrabSpell(board, team, mem, rnd);
   const hi = p.unchained ? 4 : tier.levelHi;
   const isSig = (name: string) =>
     name === p.summon ||
@@ -278,6 +309,25 @@ export function pickSpell(
   return pool[Math.floor(rnd() * pool.length) % pool.length];
 }
 
+/** The Crab-man: a Pincer when two good pieces are in reach; late in the game, sometimes a Tidal wave. */
+function pickCrabSpell(board: Board, team: Color, mem: BotMemory, rnd: () => number): SpellDef | null {
+  const pinches = mem.pinches ?? 0;
+  const waves = mem.waves ?? 0;
+  // The wave only comes when it would really wash some pieces along.
+  const washes = castWind("Tidal wave", board, team, () => 0.5).moved.length >= 3;
+  if (mem.turns >= 14 && waves < 2 && washes && rnd() < 0.6) {
+    mem.waves = waves + 1;
+    return TIDAL_WAVE;
+  }
+  // A Pincer holds for 3 of your turns, so he waits a while before the next one.
+  if (pinches < 5 && mem.turns - (mem.lastPinch ?? -99) >= 7 && hasEffect(board, team, PINCER)) {
+    mem.pinches = pinches + 1;
+    mem.lastPinch = mem.turns;
+    return PINCER;
+  }
+  return null;
+}
+
 export function spellByName(name: string): SpellDef | undefined {
   return SPELLS.find((s) => s.name === name);
 }
@@ -306,6 +356,8 @@ export interface CastResult {
   diseased?: Diseased[];
   /** Moves the other side must make without moving forward (fear spells only). */
   fear?: number;
+  /** Pieces clamped by a Pincer: squares and the turns they stay still. */
+  frozen?: { sq: number; turns: number }[];
   /** One line for the message box. */
   text: string;
   /** Squares that changed, for a short flash on the board. */
@@ -366,6 +418,25 @@ export function castSpell(
       if (myKing >= 0 && knightHits(sq, myKing)) board[sq] = null;
       touched.push(sq);
     }
+  } else if (e.k === "freeze") {
+    // The two most valuable pieces that can still move (never the king).
+    const cands: number[] = [];
+    const theirs: Game = { ...g, board, turn: foe, ep: null };
+    for (let i = 0; i < 64; i++) {
+      const p = board[i];
+      // Only pieces that could move now: clamping a boxed-in piece does nothing.
+      if (p && p.c === foe && p.t !== "King" && p.t !== "Pawn" && legalMoves(theirs).some((m) => m.from === i)) cands.push(i);
+    }
+    cands.sort((a, b) => PIECE_VALUE[board[b]!.t] - PIECE_VALUE[board[a]!.t] || rnd() - 0.5);
+    const hit = cands.slice(0, e.n);
+    const verbP = who === "You" ? "cast" : "casts";
+    return {
+      game: { ...g, ep: null },
+      frozen: hit.map((sq) => ({ sq, turns: e.turns })),
+      text: `${who} ${verbP} ${s.name}: it ${s.says.replace("{their}", their)}.`,
+      touched: hit,
+      checkWin: false,
+    };
   } else if (e.k === "fear") {
     const verbF = who === "You" ? "cast" : "casts";
     return {

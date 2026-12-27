@@ -498,3 +498,9 @@ Nothing 50%, Subao Ve 25%, Basic 12%, Skilled 6%, Advanced 4%, Mastery 2%, OP 1%
 - A "TOO LOW" red glow warns when a roof or the water is close below the basket (you cannot see straight down).
 
 - Endings stay in the first-person view (inside the basket): Jalca Unchained walks up after a landing, the crab-man after a miss, the sea rises over the rim with fins circling, a window wall fills the view in the city crash.
+
+## 2026-12-27: level 4.2, the Crab-man (built)
+- Shown only when the balloon **missed** the landing area (after landing correctly the stage goes straight on; 4.3 is not built yet). Picking 4.2 from the list with no sky spells gives two random Basic/Skilled ones.
+- **Plays a step above Easy, in his own style** (`lib/quest/boss/crab.ts`): a 3-ply material search plus captures, so he never gives a rook or queen for a pawn and never allows a mate in one. Style bonuses: the **sideways crawl** (slides pieces along a rank, sits on the flanks early), the **pincer** (likes moves that attack two pieces at once) and the **brute** (takes the centre, wins material). Even trades of minor pieces or better cost him points unless he is 3+ ahead.
+- **His spells** (not in the player's pool): **Pincer** clamps the two most valuable movable pieces of yours for 3 of your turns (blue overlay with a counter; a clamped piece can still be captured; the claw lets go if nothing else could move); at most one every 7 of his turns. **Tidal wave** from turn 14, at most twice, only when it would really wash 3+ pieces sideways (reuses the wind engine; Wind effect on the board).
+- Fight set-up in `QuestStage2.tsx` (`crabFight`, Tricky rhythm, balloon spells as the player's extra spells). Scenes: `crab-art.ts` (beach, tipped basket, the rival's collapsed balloon in the distance, the crab sinking into the sand when beaten) with ESL talk in `esl.ts` (`CRAB_SCENES`). Win clue: Unchained went up the dunes, towards the old tower.

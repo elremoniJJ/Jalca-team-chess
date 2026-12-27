@@ -9,9 +9,11 @@ import { QuestBoss } from "./QuestBoss";
 import type { BossSceneButton } from "./QuestBossScene";
 import { QuestBikeChase } from "./QuestBikeChase";
 import { QuestEslScene } from "./QuestEslScene";
-import { OFFICER_SCENES, type OfficerSceneId, SLIME_SCENES, type SlimeSceneId } from "../lib/quest/stage2/esl";
+import { CRAB_SCENES, type CrabSceneId, OFFICER_SCENES, type OfficerSceneId, SLIME_SCENES, type SlimeSceneId } from "../lib/quest/stage2/esl";
 import { OF_H, OF_W, drawOfficerScene } from "../lib/quest/stage2/officer-art";
 import { SL_H, SL_W, drawSlimeScene } from "../lib/quest/stage2/slime-art";
+import { CR_H, CR_W, drawCrabScene } from "../lib/quest/stage2/crab-art";
+import { CRAB_MAN } from "../lib/quest/boss/crab";
 import { QuestRatFight } from "./QuestRatFight";
 import { QuestRoad } from "./QuestRoad";
 import { QuestBalloon } from "./QuestBalloon";
@@ -32,7 +34,7 @@ export const STAGE2_STEPS: StepDef[] = [
   { id: "3.1", title: "The road", built: true },
   { id: "3.2", title: "The traffic officer", built: true },
   { id: "4.1", title: "The hot-air balloon", built: true },
-  { id: "4.2", title: "The crab-man", built: false },
+  { id: "4.2", title: "The crab-man", built: true },
   { id: "4.3", title: "Tricky Jalca Unchained", built: false },
   { id: "5.1", title: "Story time and the poems", built: false },
   { id: "5.2", title: "Khru Kai Kaew", built: false },
@@ -160,6 +162,10 @@ export function QuestStage2({ signedIn, onExit }: QuestStage2Props) {
     if (i === 3 && fishSpells.length === 0) {
       setFishSpells(Array.from({ length: 3 }, () => rollHiddenSpell("Fish", Math.random)));
     }
+    // Jumping straight to 4.2 gives a couple of sky spells to start with.
+    if (i === 7 && skySpells.length === 0) {
+      setSkySpells([rollTierSpell(0, Math.random), rollTierSpell(1, Math.random)]);
+    }
     setStep(i);
   };
 
@@ -232,6 +238,30 @@ export function QuestStage2({ signedIn, onExit }: QuestStage2Props) {
       );
     },
   }), [roadSpells]);
+
+  const crabFight = useMemo(() => ({
+    bots: [CRAB_MAN],
+    tier: "tricky" as const,
+    extraSpells: skySpells,
+    sprite: "crab-man",
+    scene: (id: BossSceneId, buttons: BossSceneButton[]) => {
+      const sid = (id in CRAB_SCENES ? id : "draw") as CrabSceneId;
+      const sc = CRAB_SCENES[sid];
+      return (
+        <QuestEslScene
+          key={sid}
+          title={sc.title}
+          bossName="Crab-man"
+          lines={sc.lines}
+          draw={(ctx, f) => drawCrabScene(ctx, sid, f)}
+          width={CR_W}
+          height={CR_H}
+          buttons={buttons}
+          ocid={`quest.crab_scene.${sid}`}
+        />
+      );
+    },
+  }), [skySpells]);
 
   if (step === null) {
     return <Select
@@ -316,8 +346,20 @@ export function QuestStage2({ signedIn, onExit }: QuestStage2Props) {
         onWin={(r) => {
           setSkySpells(r.spells.map((t) => rollTierSpell(t, Math.random)));
           setBalloonLanded(r.landed);
-          finish(6);
+          // Landed on the beach where Jalca Unchained landed: the Crab-man is skipped. Missed: he is next.
+          finish(6, r.landed ? null : 7);
         }}
+      />
+    );
+  }
+  if (step === 7) {
+    return (
+      <QuestBoss
+        level={1}
+        held={[]}
+        fight={crabFight}
+        onWin={() => finish(7)}
+        onLeave={() => setStep(null)}
       />
     );
   }

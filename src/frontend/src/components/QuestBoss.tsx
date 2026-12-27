@@ -58,6 +58,7 @@ import { DancerBadge } from "./DancerBadge";
 import { QuestBossScene, type BossSceneButton } from "./QuestBossScene";
 import { OfficerCap, QuestDiseaseMark } from "./QuestDiseaseMark";
 import { WindFx, isWindFxSpell } from "./WindFx";
+import { chooseCrabMove } from "../lib/quest/boss/crab";
 import { type QuestBanner, QuestSpellBanner } from "./QuestSpellBanner";
 import { bossArtFor, type BossSceneId } from "../lib/quest/boss-art";
 
@@ -161,9 +162,22 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
   const fearRef = useRef(0);
   /** Moves the player must still make without moving forward (the officer's fear spells). */
   const playerFearRef = useRef(0);
-  /** The player's legal moves from a square, honouring fear. */
+  /** Pieces of yours clamped by the Crab-man's Pincer: square and turns left. */
+  const frozenRef = useRef<{ sq: number; turns: number }[]>([]);
+  const [frozen, setFrozenState] = useState<{ sq: number; turns: number }[]>([]);
+  const setFrozen = (f: { sq: number; turns: number }[]) => {
+    frozenRef.current = f;
+    setFrozenState(f);
+  };
+  /** The player's legal moves from a square, honouring fear and the Pincer. */
   const playerMoves = (g: Game, from: number) => {
-    const all = legalFrom(g, from);
+    let all = legalFrom(g, from);
+    const clamp = frozenRef.current.filter((f) => g.board[f.sq]?.c === "White");
+    if (clamp.length > 0 && clamp.some((f) => f.sq === from)) {
+      // A clamped piece stays put, unless nothing else could move (then the claw lets go).
+      const free = legalMoves(g).some((m) => !clamp.some((f) => f.sq === m.from));
+      if (free) all = [];
+    }
     if (playerFearRef.current <= 0) return all;
     const calm = (m: { from: number; to: number }) => (m.to >> 3) <= (m.from >> 3);
     const mine = all.filter(calm);
@@ -372,7 +386,10 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
   const botMove = useCallback(() => {
     const g = gameRef.current;
     const frightened = fearRef.current > 0;
-    const m = chooseMove(g, Math.random, frightened);
+    const crab = bots[botTurnNo.current % bots.length].crab === true;
+    const m = crab
+      ? chooseCrabMove(g, Math.random, frightened, memsRef.current[0].turns)
+      : chooseMove(g, Math.random, frightened);
     if (frightened && m) fearRef.current -= 1;
     const bi = botTurnNo.current % bots.length;
     if (!m) {
@@ -435,6 +452,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
           }
           const cast = castSpell(g, "Black", spell, bot.name, Math.random, "your", diseaseRef.current);
           if (cast.fear) playerFearRef.current = Math.max(playerFearRef.current, cast.fear);
+          if (cast.frozen) setFrozen(cast.frozen);
           setCasts((l) => [...l, { who: "Black", name: spell.name, landed: true }]);
           if (cast.diseased) {
             diseaseRef.current = cast.diseased;
@@ -444,7 +462,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
           playFx(g.board, cast.game.board, cast.touched);
           announce(spell.name, `${bot.name}: landed`);
           if (isWindFxSpell(spell.name) && !reducedMotion()) setWindFx({ id: Date.now(), name: spell.name, black: true });
-          setMsg(cast.fear ? `${bot.name}'s spell landed! You are afraid: your pieces cannot move forward for ${cast.fear} ${cast.fear === 1 ? "turn" : "turns"}.` : `${bot.name}'s spell landed!`);
+          setMsg(cast.frozen ? `${bot.name}'s Pincer landed! Two of your pieces are clamped and cannot move for ${cast.frozen[0].turns} turns.` : cast.fear ? `${bot.name}'s spell landed! You are afraid: your pieces cannot move forward for ${cast.fear} ${cast.fear === 1 ? "turn" : "turns"}.` : `${bot.name}'s spell landed!`);
           if (cast.checkWin) {
             spellCheckEnd("Black");
             setBusy(false);
@@ -476,6 +494,8 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     if (piece && piece.c === "White") {
       setSelected(sq);
       setDest(null);
+      const clamp = frozenRef.current.find((f) => f.sq === sq);
+      if (clamp && playerMoves(g, sq).length === 0) setMsg(`That piece is clamped by the Pincer for ${clamp.turns} more ${clamp.turns === 1 ? "turn" : "turns"}.`);
       return;
     }
     if (selected === null) return;
@@ -496,6 +516,13 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     const m = options.find((o) => o.promo === "Queen") ?? options[0];
     if (playerFearRef.current > 0) playerFearRef.current -= 1;
     const next = applyMove(g, m);
+    if (frozenRef.current.length > 0) {
+      setFrozen(
+        frozenRef.current
+          .map((f) => ({ ...f, turns: f.turns - 1 }))
+          .filter((f) => f.turns > 0 && next.board[f.sq]?.c === "White" && f.sq !== m.from),
+      );
+    }
     const lost = lostPieces(g.board, next.board, "Black");
     if (lost.length > 0) setTakenByYou((l) => [...l, ...lost]);
     const step = diseaseStep(g, m, next, "White");
@@ -635,6 +662,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     botTurnNo.current = 0;
     fearRef.current = 0;
     playerFearRef.current = 0;
+    setFrozen([]);
     diseaseRef.current = [];
     setDiseased([]);
     setBanner(null);
@@ -825,6 +853,15 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
                     )}
                     {p?.dancer && p.c === "White" && <DancerBadge />}
                     {forbidden && <span className="sq-fear-forbid" aria-hidden="true" />}
+                    {p?.c === "White" && frozen.some((f) => f.sq === sq) && (
+                      <span
+                        className="pointer-events-none absolute inset-[3%] flex items-end justify-end rounded-sm"
+                        style={{ background: "rgba(120,200,255,0.38)", border: "2px solid rgba(190,235,255,0.95)", boxShadow: "inset 0 0 8px rgba(255,255,255,0.7)" }}
+                        aria-hidden="true"
+                      >
+                        <span className="rounded-sm bg-[#7a1c18] px-[3px] text-[10px] font-bold leading-none text-[#ffe9c8]">{frozen.find((f) => f.sq === sq)?.turns}</span>
+                      </span>
+                    )}
                     {afraidTurns > 0 && <FearDrops turns={afraidTurns} />}
                     {p && p.t === "Pawn" && p.c === "Black" && fight?.pawnSkin === "officer" && (
                       <span className={`absolute inset-[6%]${hidden.includes(sq) ? " invisible" : ""}`}>

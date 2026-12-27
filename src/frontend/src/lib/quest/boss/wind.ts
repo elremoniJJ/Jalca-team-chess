@@ -27,6 +27,8 @@ export const WIND_SPELLS: Record<string, WindSpec> = {
   "Zomantu Benchai": { kind: "wind", fromRight: false, rows: TWO },
   "Conbaotu Benfy": { kind: "wind", fromRight: true, rows: THREE },
   "Conbaotu Benchai": { kind: "wind", fromRight: false, rows: THREE },
+  // The Crab-man's wave: it rolls in from the sea (the caster's right) over the board's near ranks.
+  "Tidal wave": { kind: "wind", fromRight: true, rows: { 2: 1, 3: 2, 4: 3, 5: 3, 6: 2 } },
   "Luc Swhy": { kind: "tornado", fromRight: false, rows: {} },
   "Vet Dolin Sao Moc": { kind: "redspot", fromRight: false, rows: {} },
 };

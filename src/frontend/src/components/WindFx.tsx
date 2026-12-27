@@ -18,6 +18,7 @@ const WIND_RANKS: Record<string, { ranks: number[]; strength: 1 | 2 | 3 }> = {
   "Zomantu Benchai": { ranks: [3, 4, 5, 6], strength: 2 },
   "Conbaotu Benfy": { ranks: [2, 3, 4, 5, 6, 7], strength: 3 },
   "Conbaotu Benchai": { ranks: [2, 3, 4, 5, 6, 7], strength: 3 },
+  "Tidal wave": { ranks: [2, 3, 4, 5, 6], strength: 3 },
 };
 
 export const WIND_FX_NAMES = [
@@ -65,7 +66,7 @@ export function WindFx({ spellName, casterIsBlack, flipped }: WindFxProps) {
   if (wind) {
     // Benfy blows from the caster's right to the caster's left. For White that
     // is towards the a-file; Black is seated opposite, so it is reversed.
-    const fromRight = spellName.endsWith("Benfy");
+    const fromRight = spellName.endsWith("Benfy") || spellName === "Tidal wave";
     const towardsA = casterIsBlack ? !fromRight : fromRight;
     // On a board shown from White's side the a-file is on the left.
     const visualDir: 1 | -1 = towardsA === !flipped ? -1 : 1;

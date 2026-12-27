@@ -171,3 +171,56 @@ export const OFFICER_SCENES = {
   },
 };
 export type OfficerSceneId = keyof typeof OFFICER_SCENES;
+
+/** The Crab-man on the beach (level 4.2): the player missed the landing place. */
+export const CRAB_START: EslLine[] = [
+  { who: "boss", text: "Snip, snip! Who fell out of the sky onto my beach?" },
+  {
+    who: "player",
+    parts: ["I'm sorry. I ", " the landing place."],
+    blanks: [{ options: ["missed", "miss", "missing", "misses"], answer: 0 }],
+  },
+  { who: "boss", text: "Nobody lands on my beach without asking. Play me at chess, or I'll pinch you into the sea." },
+  {
+    who: "player",
+    parts: ["I ", " Jalca Unchained. Did you see his balloon? "],
+    blanks: [{ options: ["am chasing", "chase", "chased", "chasing am"], answer: 0 }],
+  },
+  { who: "boss", text: "He landed here, then he walked away. Win, and I'll tell you which way. Lose, and you stay." },
+  {
+    who: "player",
+    parts: ["Then I ", " win. Let's play!"],
+    blanks: [{ options: ["will", "would be", "am", "did"], answer: 0 }],
+  },
+  { who: "boss", text: "Sideways, sideways... and then SNAP!" },
+];
+
+export const CRAB_SCENES = {
+  start: { title: "The Crab-man", lines: CRAB_START },
+  win: {
+    title: "The crab gives way",
+    lines: [
+      { who: "boss", text: "Checkmate?! My shell... it's cracked. All right, all right." },
+      { who: "boss", text: "Jalca Unchained went up the dunes, towards the old tower. Go on. And mind my beach!" },
+    ] as EslLine[],
+  },
+  mate: {
+    title: "Checkmate",
+    lines: [
+      { who: "boss", text: "Checkmate! Snap, snap! You are mine now." },
+      { who: "boss", text: "Back into the basket with you. Try the flight again." },
+    ] as EslLine[],
+  },
+  resign: {
+    title: "You gave up",
+    lines: [{ who: "boss", text: "Giving up already? Hee hee. Come back when you can play like a crab." }] as EslLine[],
+  },
+  draw: {
+    title: "A draw",
+    lines: [
+      { who: "boss", text: "A draw? Hmm. A crab never lets go, you know." },
+      { who: "boss", text: "Again. Right now." },
+    ] as EslLine[],
+  },
+};
+export type CrabSceneId = keyof typeof CRAB_SCENES;
