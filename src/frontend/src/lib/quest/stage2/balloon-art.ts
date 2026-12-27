@@ -741,7 +741,7 @@ export class BalloonArt {
     g.fillStyle = sk.light < 0.8 ? "rgba(6,10,40,0.2)" : "rgba(0,0,0,0)";
     g.fillRect(0, 0, BW, 216);
     // Too close to what lies below the basket: the edges of the picture glow red (you cannot see straight down).
-    const clear = this.clearance(s);
+    const clear = s.phase === "end" ? 99 : this.clearance(s);
     if (s.launched && clear < 16) {
       const a = clamp((16 - clear) / 16, 0, 1) * (0.35 + 0.15 * Math.sin(this.tt * 10));
       const gr = g.createRadialGradient(240, 135, 80, 240, 135, 280);
@@ -954,85 +954,136 @@ export class BalloonArt {
 
   // ------------------------------------------------------------ the endings
 
-  /** Draws the ending over the side view of the last frame. */
+  /** Draws the ending from inside the basket, as in flight: the view stays first-person. */
   drawEnd(g: G, s: BalloonState) {
     const t = s.endT;
     const kind = s.end ?? "missed";
+    const H0 = 118;
     g.save();
     g.imageSmoothingEnabled = false;
-    // The scene is the side view, with the balloon taken out and drawn here.
-    this.side(g, s, false);
-    const bx = 150;
-    const GY = 252;
-    const sk = this.sky;
-    if (kind === "landed") {
-      drawBalloonSide(g, bx, GY, this.tt, false, s.ropes, Math.max(0.35, 1 - t * 0.25), sk);
-      for (let i = 0; i < 40; i++) {
-        const u = t * 60 + i * 31;
-        g.fillStyle = ["#ff5a5a", "#ffd24a", "#7aff9a", "#8fd0ff", "#ff8ad8"][i % 5];
-        g.fillRect(((i * 53 + 20) % 460) + 10, ((u * (0.6 + hash(i, 1) * 0.6)) % 300) - 20, 3, 5);
-      }
-      label(g, "THE BALLOON LANDS", 240, 120, 18, "#fff7c0", "center");
-    } else if (kind === "missed") {
-      drawBalloonSide(g, bx, GY, this.tt, false, s.ropes, Math.max(0.35, 1 - t * 0.25), sk);
-      // The crab-man walks in from the right.
-      const cxm = BW + 50 - Math.min(1, t / 3) * 150;
-      g.save();
-      g.translate(cxm, GY - 4);
-      g.fillStyle = "#c83a20";
-      g.beginPath();
-      g.ellipse(0, -26, 26, 18, 0, 0, 7);
-      g.fill();
-      g.fillRect(-12, -10, 5, 12);
-      g.fillRect(8, -10, 5, 12);
-      g.fillStyle = "#a82c18";
-      for (const k of [-1, 1]) {
-        g.beginPath();
-        g.ellipse(k * 32, -44 + Math.sin(t * 6 + k) * 4, 11, 8, 0, 0, 7);
-        g.fill();
-        g.fillRect(k * 26 - 2, -40, 4, 18);
-      }
-      g.fillStyle = "#fff";
-      g.fillRect(-12, -46, 6, 8);
-      g.fillRect(6, -46, 6, 8);
-      g.fillStyle = "#111";
-      g.fillRect(-10, -43, 3, 4);
-      g.fillRect(8, -43, 3, 4);
+    // The last frame, without the HUD.
+    if (kind === "sea") {
+      // The basket sinks: the whole picture slides up as the water climbs over the rim.
+      const sink = Math.min(1, t / 2.5);
+      g.translate(0, -sink * 40);
+      this.front(g, s);
       g.restore();
-      label(g, "THE CRAB-MAN WAITS", 240, 110, 16, "#ffd0c0", "center");
-    } else if (kind === "sea") {
-      const sink = Math.min(1, t / 3);
-      drawBalloonSide(g, bx, GY - 4 + sink * 26, this.tt, false, s.ropes, 1 - sink * 0.5, sk);
-      g.fillStyle = sk.sea;
-      g.globalAlpha = 0.8;
-      g.fillRect(0, GY - 2 + sink * 4, BW, BH);
-      g.globalAlpha = 1;
+      g.save();
+      g.imageSmoothingEnabled = false;
+      const lvl = BH - sink * 175;
+      g.fillStyle = "rgba(40,110,150,0.78)";
+      g.fillRect(0, lvl, BW, BH - lvl);
+      g.fillStyle = "rgba(200,240,255,0.55)";
+      for (let x = 0; x < BW; x += 6) g.fillRect(x, lvl + Math.sin(x * 0.12 + t * 4) * 2, 6, 2);
+      // Fins circle in front.
       for (let i = 0; i < 3; i++) {
-        const x = bx + Math.cos(t * 1.4 + i * 2.1) * 70;
+        const fx = 240 + Math.cos(t * 0.9 + i * 2.1) * (110 + i * 25);
+        const fy = lvl - 6 + i * 3;
         g.fillStyle = "#38424e";
         g.beginPath();
-        g.moveTo(x - 5, GY + 3);
-        g.lineTo(x, GY - 10);
-        g.lineTo(x + 6, GY + 3);
+        g.moveTo(fx - 7, fy + 8);
+        g.lineTo(fx, fy - 12 - i * 2);
+        g.lineTo(fx + 8, fy + 8);
         g.fill();
       }
-      label(g, "DOWN INTO THE SEA", 240, 110, 16, "#d8f0ff", "center");
-    } else {
-      // The city: the balloon drapes over a roof, smoke rising.
-      g.fillStyle = "#3c414c";
-      g.fillRect(bx - 28, GY - 60, 56, 60);
-      drawBalloonSide(g, bx, GY - 60, this.tt, false, s.ropes, Math.max(0.3, 1 - t * 0.4), sk);
-      for (let i = 0; i < 14; i++) {
-        const u = (t * 0.6 + i * 0.13) % 1.6;
-        g.fillStyle = `rgba(60,60,64,${0.5 * (1 - u / 1.6)})`;
+      label(g, "DOWN INTO THE SEA", 240, 40, 16, "#d8f0ff", "center");
+    } else if (kind === "city") {
+      this.front(g, s);
+      // A wall of windows rushes up and fills the view; then smoke.
+      const u = Math.min(1, t / 1.2);
+      const top = 216 - u * 216;
+      g.fillStyle = "#4a505c";
+      g.fillRect(0, top, BW, 216 - top);
+      g.fillStyle = "#e8d890";
+      for (let r = 0; r < 10; r++) for (let c = 0; c < 16; c++) {
+        const wy = top + r * 22 + 6;
+        if (hash(r, c) < 0.45 && wy < 206) g.fillRect(c * 30 + 6, wy, 14, 10);
+      }
+      for (let i = 0; i < 16; i++) {
+        const w = (t * 0.5 + i * 0.11) % 1.5;
+        g.fillStyle = `rgba(50,50,54,${0.55 * (1 - w / 1.5)})`;
         g.beginPath();
-        g.arc(bx - 20 + hash(i, 2) * 40 + Math.sin(u * 4 + i) * 6, GY - 70 - u * 60, 5 + u * 8, 0, 7);
+        g.arc(60 + hash(i, 2) * 360 + Math.sin(w * 4 + i) * 10, 216 - w * 200, 14 + w * 22, 0, 7);
         g.fill();
       }
-      label(g, "CRASHED INTO THE CITY", 240, 110, 16, "#ffd0c0", "center");
+      g.fillStyle = "rgba(255,40,30,0.18)";
+      g.fillRect(0, 0, BW, BH);
+      label(g, "CRASHED INTO THE CITY", 240, 40, 16, "#ffd0c0", "center");
+    } else {
+      // Landed or missed: the beach, with someone walking up to the basket.
+      this.front(g, s);
+      const walk = Math.min(1, t / 3.2);
+      const sc = 0.5 + walk * 2.6;
+      const fy = H0 + 14 + walk * 84;
+      if (kind === "landed") {
+        person(g, 262, fy, sc, "unchained", t);
+        for (let i = 0; i < 40; i++) {
+          const u = t * 60 + i * 31;
+          g.fillStyle = ["#ff5a5a", "#ffd24a", "#7aff9a", "#8fd0ff", "#ff8ad8"][i % 5];
+          g.fillRect(((i * 53 + 20) % 460) + 10, ((u * (0.6 + hash(i, 1) * 0.6)) % 300) - 20, 3, 5);
+        }
+        label(g, "YOU TOUCH DOWN", 240, 36, 18, "#fff7c0", "center");
+      } else {
+        person(g, 236, fy, sc, "crab", t);
+        label(g, "THE CRAB-MAN WAITS", 240, 36, 16, "#ffd0c0", "center");
+      }
     }
     g.restore();
-    g.fillStyle = "rgba(0,0,0,0.0)";
-    g.fillRect(0, 0, 1, 1);
   }
+}
+
+/** A figure seen from the basket, feet at (x, y); `k` scales it. */
+function person(g: G, x: number, y: number, k: number, who: "unchained" | "crab", t: number) {
+  const bob = Math.sin(t * 7) * 0.8 * k;
+  g.save();
+  g.translate(x, y + bob);
+  g.scale(k, k);
+  if (who === "crab") {
+    g.fillStyle = "#c83a20";
+    g.beginPath();
+    g.ellipse(0, -26, 26, 18, 0, 0, 7);
+    g.fill();
+    g.fillRect(-12, -10, 5, 12);
+    g.fillRect(8, -10, 5, 12);
+    g.fillStyle = "#a82c18";
+    for (const m of [-1, 1]) {
+      g.beginPath();
+      g.ellipse(m * 32, -44 + Math.sin(t * 6 + m) * 4, 11, 8, 0, 0, 7);
+      g.fill();
+      g.fillRect(m * 26 - 2, -40, 4, 18);
+    }
+    g.fillStyle = "#fff";
+    g.fillRect(-12, -46, 6, 8);
+    g.fillRect(6, -46, 6, 8);
+    g.fillStyle = "#111";
+    g.fillRect(-10, -43, 3, 4);
+    g.fillRect(8, -43, 3, 4);
+  } else {
+    // Jalca Unchained: a long purple coat with gold trim, wild hair.
+    g.fillStyle = "#2a1a40";
+    g.fillRect(-4, -12, 3, 12);
+    g.fillRect(1, -12, 3, 12);
+    g.fillStyle = "#3a1a6a";
+    g.beginPath();
+    g.moveTo(-10, -12);
+    g.lineTo(-7, -42);
+    g.lineTo(7, -42);
+    g.lineTo(10, -12);
+    g.fill();
+    g.fillStyle = "#e8c050";
+    g.fillRect(-1, -42, 2, 30);
+    g.fillRect(-10, -14, 20, 2);
+    g.fillStyle = "#3a1a6a";
+    g.fillRect(-11, -40 + Math.sin(t * 5) * 2, 4, 14);
+    g.fillRect(7, -40 - Math.sin(t * 5) * 2, 4, 14);
+    g.fillStyle = "#e8b890";
+    g.fillRect(-4, -52, 8, 10);
+    g.fillStyle = "#1a1020";
+    g.fillRect(-5, -55, 10, 5);
+    g.fillRect(-6, -54, 2, 8);
+    g.fillRect(4, -54, 2, 8);
+    g.fillRect(-3, -48, 2, 2);
+    g.fillRect(1, -48, 2, 2);
+  }
+  g.restore();
 }

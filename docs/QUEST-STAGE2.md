@@ -496,3 +496,5 @@ Nothing 50%, Subao Ve 25%, Basic 12%, Skilled 6%, Advanced 4%, Mastery 2%, OP 1%
 - The landing area is hidden (random spot on the beach, 1950 to 2250 along it, 110 long). Jalca Unchained's balloon is glimpsed in the distance twice, then descends 700 units before the spot (visible if no skyscraper is in the way) and lands on it. After landing it deflates in a puff of dust and stays lying on the beach as the visual cue.
 - Ending: land on the hidden area = skip the crab-man; land elsewhere on the beach = the crab-man fight (4.2, not built). Landing flag and caught spells are kept in `QuestStage2` (`balloonLanded`, `skySpells`) for 4.2 and 4.3.
 - A "TOO LOW" red glow warns when a roof or the water is close below the basket (you cannot see straight down).
+
+- Endings stay in the first-person view (inside the basket): Jalca Unchained walks up after a landing, the crab-man after a miss, the sea rises over the rim with fins circling, a window wall fills the view in the city crash.
