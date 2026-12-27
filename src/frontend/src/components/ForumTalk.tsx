@@ -11,7 +11,7 @@ import { SPELL_PRICES, coinsLeft } from "../lib/quest/powers";
 import type { Npc } from "../lib/quest/forum/world";
 import {
   EGG_EXTRA, EGG_NAMES, HENN_PLAN, NEED_NIGHTMARISH, READY_ASK, REMARK_ONLY, RESPECT, RESPECT_CHOICES, RESPECT_REPLY,
-  allJoined, eggInPerk, eggOkPerk, eggOn, inParty, isRecruit, missingNames,
+  allJoined, eggDone, eggInPerk, eggOkPerk, eggOn, inParty, isRecruit, missingNames,
 } from "../lib/quest/forum/egg";
 
 interface ForumTalkProps {
@@ -50,6 +50,8 @@ interface ForumTalkProps {
   result: DuelResult | null;
   /** Henn's egging quest moves on: perks to keep (started, respect given, joined the party). */
   onEgg: (perks: string[]) => void;
+  /** Henn leads everyone to the mansion (the egging scene starts). */
+  onEggMarch: () => void;
   onClose: () => void;
 }
 
@@ -94,7 +96,7 @@ const rewardText = (r: Reward) => (r.kind === "spell" ? `${r.name} (${r.school} 
  * Talking to one of the eight people: their greeting and question, the prize for a right answer, the
  * offer of a game of spell chess and its rematches, then the small errand and their projects.
  */
-export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, onCups, onStep, onItem, bag, onGive, onTake, onKit, onMend, onPlayPrize, opening, onPlay, result, onEgg, onClose }: ForumTalkProps) {
+export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, onCups, onStep, onItem, bag, onGive, onTake, onKit, onMend, onPlayPrize, opening, onPlay, result, onEgg, onEggMarch, onClose }: ForumTalkProps) {
   const talk = TALKS[npc.id];
   const duel = DUEL_TALK[npc.id];
   const [view, setView] = useState<View>(opening && ERRANDS[npc.id] ? { t: "questmore" } : { t: "menu" });
@@ -321,8 +323,12 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
 
       {view.t === "egghenn" && (
         <>
-          <p className="text-sm leading-relaxed">{allJoined(owned) ? HENN_PLAN.ready : HENN_PLAN.waiting(missingNames(owned))}</p>
-          {allJoined(owned) && <p className="text-xs text-white/60">{HENN_PLAN.marchSoon}</p>}
+          <p className="text-sm leading-relaxed">{eggDone(owned) ? HENN_PLAN.after : allJoined(owned) ? HENN_PLAN.ready : HENN_PLAN.waiting(missingNames(owned))}</p>
+          {allJoined(owned) && !eggDone(owned) && (
+            <button type="button" onClick={onEggMarch} data-ocid="quest.forum.egg_march" className={btnGold}>
+              Let's go!
+            </button>
+          )}
           <button type="button" onClick={() => setView({ t: "menu" })} data-ocid="quest.forum.egg_henn_back" className={btn}>
             Back
           </button>

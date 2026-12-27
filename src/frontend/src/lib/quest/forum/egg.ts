@@ -55,7 +55,7 @@ export const HENN_PLAN = {
   waiting: (names: string[]) => `Not yet. We need everyone for this egging. Still missing: ${names.join(", ")}.`,
   ready:
     "All six! You did it! Ha! Now we have a crowd, and now it is a day to remember. Wait here a moment. I will call the others from the town centre, and then we march on the mansion!",
-  marchSoon: "(The march to the mansion arrives in the next patch.)",
+  after: "Ah, the day we egged the mansion. Best day this town ever had. Don't tell the agents I said so.",
 };
 
 /** What each of the six says when the player has beaten them at Nightmarish, and the answers the player can give. */

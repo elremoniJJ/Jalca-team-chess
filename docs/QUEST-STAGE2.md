@@ -512,3 +512,6 @@ Nothing 50%, Subao Ve 25%, Basic 12%, Skilled 6%, Advanced 4%, Mastery 2%, OP 1%
 - `ForumTalk`: Henn's plan screens, the six recruits' respect speech (only after Nightmarish is beaten), Join / "let you know" / "Ready to join?". Henn says who is still missing until all six are in; when all are, he is excited (the march and egging are stage 2, not built yet).
 - Four new talk-only townsfolk (ICP_Georgia, charm, Agnostic, MechanisusAF) in the town centre; Henn and Roboklop get an extra remark.
 - Party members walk behind the hero (`ForumScene.party`, `trail`).
+
+## Henn's egging, part 2 (the march and the mansion)
+`components/QuestEggScene.tsx` + `lib/quest/forum/egg-art.ts`. Henn's "Let's go!" (after all six joined) opens a full-screen scene: march, five eggs each (held item goes into the bag via `hold(null)`), choices 1/2/3, tap-to-throw, crowd throws, ghost Mayor DOM ("That's not very nice..."), green 1/0 rain with cleaning agents, crowd flees. Finishing sets perk `fe-done`; Henn then remarks on "the day we egged the mansion". "Walk away" (choice 3 only) leaves without finishing.

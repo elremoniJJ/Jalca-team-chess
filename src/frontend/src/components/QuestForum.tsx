@@ -13,6 +13,7 @@ import { type DistractionId, carried, goneMarker, pickupPerk } from "../lib/ques
 import { ForumBubble, PlayerSayContext } from "./ForumBubble";
 import { ForumDuel } from "./ForumDuel";
 import { partyOf } from "../lib/quest/forum/egg";
+import { QuestEggScene } from "./QuestEggScene";
 import { TIMES_OF_DAY, TIME_LABEL, type TimeOfDay, timeOfDayAt } from "../lib/quest/forum/scene";
 import { ForumTalk } from "./ForumTalk";
 import { type DuelResult, REWARD_COUNTS, beatenPerk, rollMany } from "../lib/quest/forum/duel";
@@ -69,6 +70,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const wonRef = useRef<Set<string>>(new Set());
   const [owned, setOwned] = useState<string[]>(() => readLocalProgress().perks.filter(isForumPerk));
   const [cups, setCups] = useState(false);
+  const [eggScene, setEggScene] = useState<{ held: string | null } | null>(null);
   // The canyon road (another map) is open, and the lane west was tried without a reason to take it.
   const [road, setRoad] = useState(false);
   // Where the road begins: the town's end of it, or (when the Waifu brings the hero) at the signpost.
@@ -952,6 +954,11 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
               }}
               onPlayPrize={(prize) => startDuel(panel.npc, 3, prize)}
               onEgg={(p) => record(p)}
+              onEggMarch={() => {
+                const h = heldRef.current;
+                setPanel(null);
+                setEggScene({ held: h ? ITEM_INFO[h].name : null });
+              }}
               opening={openingRef.current}
               onPlay={(tier) => startDuel(panel.npc, tier)}
               result={duelResult}
@@ -1275,6 +1282,17 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
         <div className="fixed inset-0 z-[60]" data-ocid="quest.forum.cups_overlay">
           <ForumCups perks={owned} onResolve={resolveCups} onClose={() => setCups(false)} />
         </div>
+      )}
+      {eggScene && (
+        <QuestEggScene
+          party={partyOf(owned)}
+          heldName={eggScene.held}
+          onStash={() => hold(null)}
+          onDone={(done) => {
+            if (done) record(["fe-done"]);
+            setEggScene(null);
+          }}
+        />
       )}
       {duel && (
         <div className="fixed inset-0 z-[60]" data-ocid="quest.forum.duel">
