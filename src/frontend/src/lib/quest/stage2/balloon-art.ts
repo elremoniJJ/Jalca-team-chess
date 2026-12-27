@@ -1095,7 +1095,7 @@ export class BalloonArt {
       // Landed or missed: the beach, with someone walking up to the basket.
       this.front(g, s);
       const walk = Math.min(1, t / 3.2);
-      const sc = kind === "landed" ? 1.2 + walk * 6.8 : 0.8 + walk * 2.6;
+      const sc = kind === "landed" ? 1.2 + walk * 6.8 : 0.8 + walk * 3.4;
       const fy = H0 + 14 + walk * 84;
       if (kind === "landed") {
         person(g, 330, fy, sc, "unchained", t);
