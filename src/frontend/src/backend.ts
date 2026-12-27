@@ -1015,6 +1015,8 @@ export interface backendInterface {
     getArmillariaPage(center: [] | [bigint]): Promise<{ highest: bigint; count: bigint; posts: Array<{ id: bigint; at: bigint; mine: boolean; text: string }> }>;
     postArmillaria(text: string): Promise<Record<string, unknown>>;
     deleteArmillaria(id: bigint): Promise<boolean>;
+    recordQuestEntry(guestId: [] | [string]): Promise<void>;
+    getQuestStats(): Promise<[] | [{ guestDevices: bigint; identityPlayers: bigint; players: Array<{ name: string; entries: bigint }> }]>;
     getSpeedBoard(): Promise<{ mine: Array<[string, bigint]>; levels: Array<[string, Array<{ ms: bigint; name: string }>]>; stages: Array<[bigint, Array<{ ms: bigint; name: string }>]> }>;
     startSpeedLevel(key: string): Promise<boolean>;
     setSpeedRunName(name: string): Promise<boolean>;
@@ -1466,6 +1468,30 @@ export class Backend implements backendInterface {
             }
         } else {
             return await this.actor.postArmillaria(text) as any;
+        }
+    }
+    async recordQuestEntry(guestId: [] | [string]): Promise<void> {
+        if (this.processError) {
+            try {
+                return await this.actor.recordQuestEntry(guestId) as any;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            return await this.actor.recordQuestEntry(guestId) as any;
+        }
+    }
+    async getQuestStats(): Promise<[] | [{ guestDevices: bigint; identityPlayers: bigint; players: Array<{ name: string; entries: bigint }> }]> {
+        if (this.processError) {
+            try {
+                return await this.actor.getQuestStats() as any;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            return await this.actor.getQuestStats() as any;
         }
     }
     async deleteArmillaria(id: bigint): Promise<boolean> {

@@ -81,6 +81,8 @@ import SpeedRunTypes "types/speed-run";
 import SpeedRunApi "mixins/speed-run-api";
 import ArmillariaTypes "types/armillaria";
 import ArmillariaApi "mixins/armillaria-api";
+import QuestStatsTypes "types/quest-stats";
+import QuestStatsApi "mixins/quest-stats-api";
 
 actor {
   // Flatten the parallel 10-place Sunday-competition archive into one row per
@@ -298,6 +300,10 @@ actor {
   // empty store.
   let armillariaStore : ArmillariaTypes.ArmillariaStore;
 
+  // Quest entry counts: per Internet Identity player and per guest device, for the owner's stats
+  // window. NOT exposed through any OQL entity. Initialized by the migration chain to an empty store.
+  let questStatsStore : QuestStatsTypes.QuestStatsStore;
+
   // Spell inventories: per Internet Identity principal, the spells the player
   // keeps in their account instead of as NFTs, plus where the player wants the
   // next earned spell to go. NOT exposed through any OQL entity. Initialized
@@ -514,6 +520,7 @@ actor {
   include FearApi(fearStore);
   include SpeedRunApi(speedRunStore, rosterBindings);
   include ArmillariaApi(armillariaStore);
+  include QuestStatsApi(questStatsStore, speedRunStore, rosterBindings);
 
   // Spell board state public API — exposes the active spell board state for
   // the current game (spell-use gate + blocked/explosive squares) so the

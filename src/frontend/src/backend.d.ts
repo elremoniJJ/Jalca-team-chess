@@ -962,6 +962,8 @@ export interface backendInterface {
     getArmillariaPage(center: [] | [bigint]): Promise<{ highest: bigint; count: bigint; posts: Array<{ id: bigint; at: bigint; mine: boolean; text: string }> }>;
     postArmillaria(text: string): Promise<Record<string, unknown>>;
     deleteArmillaria(id: bigint): Promise<boolean>;
+    recordQuestEntry(guestId: [] | [string]): Promise<void>;
+    getQuestStats(): Promise<[] | [{ guestDevices: bigint; identityPlayers: bigint; players: Array<{ name: string; entries: bigint }> }]>;
     getSpeedBoard(): Promise<{ mine: Array<[string, bigint]>; levels: Array<[string, Array<{ ms: bigint; name: string }>]>; stages: Array<[bigint, Array<{ ms: bigint; name: string }>]> }>;
     startSpeedLevel(key: string): Promise<boolean>;
     setSpeedRunName(name: string): Promise<boolean>;

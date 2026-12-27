@@ -68,6 +68,8 @@ import { type FightConfig, QuestBoss } from "../components/QuestBoss";
 import type { PlayerSpell } from "../lib/quest/boss/player-spells";
 import { QuestLevelSelect } from "../components/QuestLevelSelect";
 import { SpeedRunBadge } from "../components/SpeedRunBadge";
+import { QuestStatsWindow } from "../components/QuestStatsWindow";
+import { useRecordQuestEntry } from "../lib/quest/stats";
 import { levelKey, useSpeedRun } from "../lib/quest/speed-run";
 import { QuestStage2 } from "../components/QuestStage2";
 import { QuestGate } from "../components/QuestGate";
@@ -973,10 +975,13 @@ function QuestPlay({
 
 /** The black gate screen comes first; the realm's levels start after it. */
 function QuestRoute() {
+  // Each visit to Quest mode is counted once (for the owner's window).
+  useRecordQuestEntry();
   return (
     <>
       <QuestRouteInner />
       <SpeedRunBadge />
+      <QuestStatsWindow />
     </>
   );
 }

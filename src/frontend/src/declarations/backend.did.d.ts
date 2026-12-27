@@ -749,6 +749,8 @@ export interface _SERVICE {
   'getArmillariaPage' : ActorMethod<[[] | [bigint]], { 'highest' : bigint, 'count' : bigint, 'posts' : Array<{ 'id' : bigint, 'at' : bigint, 'mine' : boolean, 'text' : string }> }>,
   'postArmillaria' : ActorMethod<[string], { 'ok' : bigint } | { 'empty' : null } | { 'tooLong' : null } | { 'tooSoon' : null } | { 'notSignedIn' : null }>,
   'deleteArmillaria' : ActorMethod<[bigint], boolean>,
+  'recordQuestEntry' : ActorMethod<[[] | [string]], undefined>,
+  'getQuestStats' : ActorMethod<[], [] | [{ 'guestDevices' : bigint, 'identityPlayers' : bigint, 'players' : Array<{ 'name' : string, 'entries' : bigint }> }]>,
   'getSpeedBoard' : ActorMethod<[], { 'mine' : Array<[string, bigint]>, 'levels' : Array<[string, Array<{ 'ms' : bigint, 'name' : string }>]>, 'stages' : Array<[bigint, Array<{ 'ms' : bigint, 'name' : string }>]> }>,
   'startSpeedLevel' : ActorMethod<[string], boolean>,
   'setSpeedRunName' : ActorMethod<[string], boolean>,
