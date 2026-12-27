@@ -13,6 +13,7 @@ import { CRAB_SCENES, type CrabSceneId, OFFICER_SCENES, type OfficerSceneId, SLI
 import { OF_H, OF_W, drawOfficerScene } from "../lib/quest/stage2/officer-art";
 import { SL_H, SL_W, drawSlimeScene } from "../lib/quest/stage2/slime-art";
 import { CR_H, CR_W, drawCrabScene } from "../lib/quest/stage2/crab-art";
+import { CrabDeathScene } from "./CrabDeathScene";
 import { CRAB_MAN } from "../lib/quest/boss/crab";
 import { QuestRatFight } from "./QuestRatFight";
 import { QuestRoad } from "./QuestRoad";
@@ -246,6 +247,11 @@ export function QuestStage2({ signedIn, onExit }: QuestStage2Props) {
     sprite: "crab-man",
     scene: (id: BossSceneId, buttons: BossSceneButton[]) => {
       const sid = (id in CRAB_SCENES ? id : "draw") as CrabSceneId;
+      // When the Crab-man wins (mate or resign): the gruesome scene, then the bus stop of Limbo, then the fight restarts.
+      if (sid === "mate" || sid === "resign") {
+        const again = buttons.find((b) => b.primary) ?? buttons[0];
+        return <CrabDeathScene key={sid} onDone={again.onClick} />;
+      }
       const sc = CRAB_SCENES[sid];
       return (
         <QuestEslScene

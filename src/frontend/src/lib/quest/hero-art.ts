@@ -118,3 +118,46 @@ export function drawHeroSprite(c: G, x: number, feet: number, s: number, pose: H
   paint(c, rows, ox, oy, s, 0, 0);
   c.restore();
 }
+
+/** Rows 0-6 of the standing sprite are the head and neck; the rest is the body. */
+export const HERO_HEAD_ROWS = 7;
+export const HERO_ROWS = STAND.length;
+
+/**
+ * One half of the standing hero (for the Crab-man's death scene). Same placement as drawHeroSprite with
+ * pose "stand" and no bob: feet at (x, feet). The cut neck is red. `eaten` (0 to 1) takes pixels of the
+ * body away, from the head end first, in a ragged way.
+ */
+export function drawHeroPart(c: G, x: number, feet: number, s: number, part: "head" | "body", eaten = 0): void {
+  const from = part === "head" ? 0 : HERO_HEAD_ROWS;
+  const to = part === "head" ? HERO_HEAD_ROWS : STAND.length;
+  const w = 14 * s;
+  const ox = x - w / 2;
+  const oy = feet - STAND.length * s;
+  const hash = (i: number, j: number) => {
+    const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const gone = (i: number, j: number) => part === "body" && hash(i, j) * 0.7 + ((j - HERO_HEAD_ROWS) / (STAND.length - HERO_HEAD_ROWS)) * 0.3 < eaten;
+  const o = Math.max(1, Math.round(s / 3));
+  const cell = (i: number, j: number, col: string, dx = 0, dy = 0) => {
+    c.fillStyle = col;
+    c.fillRect(ox + i * s + dx, oy + j * s + dy, s, s);
+  };
+  for (const [ax, ay] of [[-o, 0], [o, 0], [0, -o], [0, o]] as [number, number][]) {
+    for (let j = from; j < to; j++) {
+      for (let i = 0; i < 14; i++) if (STAND[j][i] !== "." && !gone(i, j)) cell(i, j, "#15161c", ax, ay);
+    }
+  }
+  for (let j = from; j < to; j++) {
+    for (let i = 0; i < 14; i++) if (STAND[j][i] !== "." && !gone(i, j)) cell(i, j, PAL[STAND[j][i]]);
+  }
+  // The cut.
+  c.fillStyle = "#8a0f14";
+  if (part === "head") c.fillRect(ox + 5 * s, oy + 6 * s + Math.round(s * 0.55), 4 * s, Math.ceil(s * 0.45));
+  else if (eaten < 0.15) {
+    c.fillRect(ox + 3 * s, oy + 7 * s, 8 * s, Math.ceil(s * 0.6));
+    c.fillStyle = "#b01820";
+    c.fillRect(ox + 5 * s, oy + 7 * s, 4 * s, Math.ceil(s * 0.4));
+  }
+}

@@ -15,7 +15,7 @@ function text(c: CanvasRenderingContext2D, s: string, x: number, y: number, col 
 }
 
 /** The beach where the balloon came down: sea, sand, a wrecked basket and, far off, Jalca Unchained's collapsed balloon. */
-function beach(c: CanvasRenderingContext2D, t: number) {
+export function beach(c: CanvasRenderingContext2D, t: number) {
   const sky = c.createLinearGradient(0, 0, 0, 120);
   sky.addColorStop(0, "#6ab4ea");
   sky.addColorStop(1, "#d6ecf8");
