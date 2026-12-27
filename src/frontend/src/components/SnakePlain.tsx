@@ -17,7 +17,7 @@ import { HeartRow } from "./Hearts";
 
 interface SnakePlainProps {
   tod: TimeOfDay;
-  /** How far the Dionysus quest has got: 3 = Freddy beaten, 4 = Cow and Spoon freed. Read once, when the plain is entered. */
+  /** How far the Dionysus quest has got: 3 = Freddy beaten, 4 = cowlevel and Spoon freed. Read once, when the plain is entered. */
   step: number;
   /** A step of the quest has been reached. */
   onStep: (n: 3 | 4) => void;
@@ -59,7 +59,7 @@ type Line = { who: string; text: string };
 const COW: Look = LOOKS.cow;
 const SPOON: Look = LOOKS.spoon;
 
-/** Cow and Spoon, standing in the dark of the box. */
+/** cowlevel and Spoon, standing in the dark of the box. */
 function Pair({ rescued }: { rescued: boolean }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
@@ -74,7 +74,7 @@ function Pair({ rescued }: { rescued: boolean }) {
       g.fillRect(0, 0, 64, 24);
     }
   }, [rescued]);
-  return <canvas ref={ref} width={64} height={24} className="mx-auto block h-12 w-32" style={{ imageRendering: "pixelated" }} role="img" aria-label="Cow and Spoon" />;
+  return <canvas ref={ref} width={64} height={24} className="mx-auto block h-12 w-32" style={{ imageRendering: "pixelated" }} role="img" aria-label="cowlevel and Spoon" />;
 }
 
 /** The first sight of the plain, animated, behind the introduction. */
@@ -313,7 +313,7 @@ export function SnakePlain({ tod, step, onStep, onLeave, onFled, onDied }: Snake
   const nextLock = () => {
     setLockMsg(null);
     if (lock + 1 >= LOCKS.length) {
-      // The locks fall off one by one, the lid opens, and Cow and Spoon climb out: all shown on the picture.
+      // The locks fall off one by one, the lid opens, and cowlevel and Spoon climb out: all shown on the picture.
       sceneRef.current?.startRelease();
     } else setLock(lock + 1);
   };
@@ -512,7 +512,7 @@ export function SnakePlain({ tod, step, onStep, onLeave, onFled, onDied }: Snake
                 <FrameBubble ax={ax} ay={ay} speaker={speaker} avoid={peopleOnPicture()} tone="red" ocid="quest.plain.freddy_speech">
                   <p className="text-[10px] italic text-red-200/80">A man in a green jacket steps out from behind the box. He takes his hands out of his pockets, and his arms keep coming, all the way down to his knees.</p>
                   <p>
-                    <span className="font-medium text-red-200">Freddy Longarms: </span>"Nobody opens that box. Cow and Spoon are staying right where they are. Go home, friend. Or keep them company."
+                    <span className="font-medium text-red-200">Freddy Longarms: </span>"Nobody opens that box. cowlevel and Spoon are staying right where they are. Go home, friend. Or keep them company."
                   </p>
                 </FrameBubble>
               );
@@ -538,7 +538,7 @@ export function SnakePlain({ tod, step, onStep, onLeave, onFled, onDied }: Snake
         {hud.phase === "box" && !rel && hud.boxOpen && (
           <FrameCard ocid="quest.plain.box_open">
             <p className="text-xs font-medium text-amber-100">The open box</p>
-            <p className="text-xs leading-relaxed">The lid stands open, the five padlocks lie in the dust, and the box is empty. Cow and Spoon have gone home. It is quite a big box, now that nobody is in it.</p>
+            <p className="text-xs leading-relaxed">The lid stands open, the five padlocks lie in the dust, and the box is empty. cowlevel and Spoon have gone home. It is quite a big box, now that nobody is in it.</p>
             <button type="button" onClick={() => sceneRef.current?.leaveBox()} data-ocid="quest.plain.box_back" className={frameGold}>
               Step back
             </button>
@@ -583,12 +583,12 @@ export function SnakePlain({ tod, step, onStep, onLeave, onFled, onDied }: Snake
             <p className="text-xs font-medium text-red-200">Inside the box</p>
             <Pair rescued={false} />
             <p className="text-xs leading-relaxed">
-              It is dark, it smells of old wood, and you are not alone. Cow and Spoon are sitting against the far wall. Outside, Freddy Longarms laughs, and his footsteps go away.
+              It is dark, it smells of old wood, and you are not alone. cowlevel and Spoon are sitting against the far wall. Outside, Freddy Longarms laughs, and his footsteps go away.
             </p>
             {talk ? (
               <div className="space-y-2" data-ocid="quest.plain.talk">
                 <p className="text-xs text-amber-100">
-                  {talk.who === "cow" ? "Cow" : "Spoon"}: {talk.stage === 0 ? BOX_TALK[talk.who].ask : BOX_TALK[talk.who].after}
+                  {talk.who === "cow" ? "cowlevel" : "Spoon"}: {talk.stage === 0 ? BOX_TALK[talk.who].ask : BOX_TALK[talk.who].after}
                 </p>
                 {talk.stage === 0 ? (
                   <button type="button" onClick={() => setTalk({ who: talk.who, stage: 1 })} data-ocid="quest.plain.talk_reply" className={frameGold}>
@@ -603,7 +603,7 @@ export function SnakePlain({ tod, step, onStep, onLeave, onFled, onDied }: Snake
             ) : (
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => setTalk({ who: "cow", stage: 0 })} data-ocid="quest.plain.talk_cow" className={frameGold}>
-                  Talk to Cow
+                  Talk to cowlevel
                 </button>
                 <button type="button" onClick={() => setTalk({ who: "spoon", stage: 0 })} data-ocid="quest.plain.talk_spoon" className={frameGold}>
                   Talk to Spoon

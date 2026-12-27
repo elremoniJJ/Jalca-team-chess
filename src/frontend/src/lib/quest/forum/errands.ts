@@ -93,15 +93,15 @@ export const ERRANDS: Record<string, Errand> = {
     entry: (_owned, step, bag) => (step >= 4 ? "done" : step === 3 ? "freddy" : step >= 2 ? (bag.includes("horn") ? "remind" : "spare") : step === 1 ? "again" : null),
     nodes: {
       start: {
-        say: "Do you see these two? This is Cow, and this is Spoon. They are just dummies. They are not real.",
+        say: "Do you see these two? This is cowlevel, and this is Spoon. They are just dummies. They are not real.",
         choices: [{ label: "I know.", to: "know" }],
       },
       know: {
-        say: "Then you will understand when I tell you that the real Cow and the real Spoon are missing. I have not seen them in a while.",
+        say: "Then you will understand when I tell you that the real cowlevel and the real Spoon are missing. I have not seen them in a while.",
         choices: [{ label: "How long has it been?", to: "long" }],
       },
       long: {
-        say: "Cow went missing first, about a week ago. Maybe longer. And Spoon went looking for Cow when Cow had not come back by the next day.",
+        say: "cowlevel went missing first, about a week ago. Maybe longer. And Spoon went looking for cowlevel when cowlevel had not come back by the next day.",
         choices: [{ label: "Are you worried?", to: "worried" }],
       },
       worried: {
@@ -124,7 +124,7 @@ export const ERRANDS: Record<string, Errand> = {
         choices: [{ label: "Who?", to: "who" }],
       },
       who: {
-        say: "Freddy Longarms. He has long arms of the law. So long and legally binding that he could even capture as large a person as Cow.",
+        say: "Freddy Longarms. He has long arms of the law. So long and legally binding that he could even capture as large a person as cowlevel.",
         choices: [{ label: "Why would he do that?", to: "why" }],
       },
       why: {
@@ -146,7 +146,7 @@ export const ERRANDS: Record<string, Errand> = {
       horn_what: {
         say: "To dispel fear. Whenever you or your pieces get scared, just blow the Orc horn. It renews courage.",
         choices: [
-          { label: "I don't want an Orc horn, or to go looking for Cow, Spoon or Freddy Longarms.", to: "refuse" },
+          { label: "I don't want an Orc horn, or to go looking for cowlevel, Spoon or Freddy Longarms.", to: "refuse" },
           { label: "Okay. Give me the Orc horn.", to: "take" },
         ],
       },
@@ -194,7 +194,7 @@ export const ERRANDS: Record<string, Errand> = {
         choices: [],
       },
       done: {
-        say: "Cow and Spoon are back beside me, and it is all down to you. I never doubted you for a second. Well. Perhaps for one second. Don't be scared, mate. And don't ever forget what the locks taught you.",
+        say: "cowlevel and Spoon are back beside me, and it is all down to you. I never doubted you for a second. Well. Perhaps for one second. Don't be scared, mate. And don't ever forget what the locks taught you.",
         choices: [],
       },
     },

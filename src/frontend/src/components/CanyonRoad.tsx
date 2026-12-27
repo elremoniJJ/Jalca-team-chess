@@ -30,7 +30,7 @@ interface CanyonRoadProps {
   hasChair?: boolean;
   /** The climber died on the wall: back to the quest boxes. */
   onDied?: () => void;
-  /** How far the Dionysus quest has got (3: Freddy beaten, 4: Cow and Spoon freed). */
+  /** How far the Dionysus quest has got (3: Freddy beaten, 4: cowlevel and Spoon freed). */
   dionysusStep: number;
   /** The Snake Plain reached a step of the Dionysus quest. */
   onDionysus: (n: 3 | 4) => void;

@@ -36,7 +36,7 @@ export const DEATH_CAPTION: Record<DeathKind, { title: string; text: string }> =
   ballDopamine: { title: "The shiny ball", text: "You cannot look away from the swirling colours, and it rolls over you while you stare. Everything you carried is gone. Then you rise, and find yourself at a bus stop." },
   ballSloth: { title: "The sloth ball", text: "It comes so slowly that you think you have all the time in the world. You do not. Everything you carried is gone. Then you rise, and find yourself at a bus stop." },
   ballRage: { title: "The ball of fire", text: "It hits you in a roar of flames. Everything you carried is gone, and so are your clothes. Then you rise, and find yourself at a bus stop." },
-  freddyBox: { title: "Freddy Longarms", text: "His arms lift you off the ground and carry you to the box. He drops you in next to Cow and Spoon, and the lid slams shut." },
+  freddyBox: { title: "Freddy Longarms", text: "His arms lift you off the ground and carry you to the box. He drops you in next to cowlevel and Spoon, and the lid slams shut." },
 };
 
 type G = CanvasRenderingContext2D;

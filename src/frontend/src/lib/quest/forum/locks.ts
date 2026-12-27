@@ -83,7 +83,7 @@ export const LOCKS: LockQuestion[] = [
   },
 ];
 
-/** Cow and Spoon in the box: the only thing they ever offer. */
+/** cowlevel and Spoon in the box: the only thing they ever offer. */
 export const BOX_TALK = {
   cow: { ask: "Want to buy some Doxa?", answer: "I have no money.", after: "Then I cannot help you. Moo." },
   spoon: { ask: "Doxa is very cheap today. Honest.", answer: "I have no money.", after: "Come back when you do. Clink." },
@@ -91,14 +91,14 @@ export const BOX_TALK = {
 
 /** What is said when the box is opened, by the locks or by Dionysus. */
 export const RELEASE_LINES: { who: string; text: string }[] = [
-  { who: "Cow", text: "I'm hungry." },
+  { who: "cowlevel", text: "I'm hungry." },
   { who: "Spoon", text: "Let's first thank our adventuring hero, then get back to town." },
-  { who: "Cow", text: "Thanks advent churner!" },
+  { who: "cowlevel", text: "Thanks advent churner!" },
   { who: "Spoon", text: "Thanks for your help! Hope to see you around town, soon!" },
-  { who: "Cow", text: "He's my flavor-right advent-churner, but you know what, Spoon? You're still my flavor-right fry-end." },
+  { who: "cowlevel", text: "He's my flavor-right advent-churner, but you know what, Spoon? You're still my flavor-right fry-end." },
 ];
 
 export const RESCUE_LINES: { who: string; text: string }[] = [
   { who: "Dionysus", text: "Seven turns of the clock, and a gentleman's chair kept the time. Stand back, mate!" },
-  { who: "", text: "Dionysus lifts the lid off the huge box as if it were a hat. Cow and Spoon tumble out, blinking in the light." },
+  { who: "", text: "Dionysus lifts the lid off the huge box as if it were a hat. cowlevel and Spoon tumble out, blinking in the light." },
 ];

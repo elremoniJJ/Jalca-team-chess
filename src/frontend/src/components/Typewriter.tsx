@@ -14,13 +14,13 @@ function reducedMotion(): boolean {
 }
 
 /** When each letter appears, in seconds: steady, with a short breath at a comma and a longer one at the end of a sentence. */
-function timeline(text: string): number[] {
+function timeline(text: string, cps = CPS): number[] {
   const times: number[] = [];
   let t = 0.2;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     times.push(t);
-    t += 1 / CPS;
+    t += 1 / cps;
     const next = text[i + 1];
     if (/[.!?…]/.test(c) && (!next || next === " ")) t += 0.28;
     else if (/[,;:—]/.test(c)) t += 0.12;
@@ -57,8 +57,11 @@ export function Typed({
   onDone,
   skipRef,
   className,
+  cps,
 }: {
   children: ReactNode;
+  /** Letters per second (slower for a character who speaks slowly). */
+  cps?: number;
   onDone?: (done: boolean) => void;
   skipRef?: MutableRefObject<(() => void) | null>;
   className?: string;
@@ -66,6 +69,8 @@ export function Typed({
   const ref = useRef<HTMLDivElement | null>(null);
   const cb = useRef(onDone);
   cb.current = onDone;
+  const cpsRef = useRef(cps);
+  cpsRef.current = cps;
 
   useEffect(() => {
     const el = ref.current;
@@ -116,7 +121,7 @@ export function Typed({
           chars.push(prev);
         }
       }
-      const times = timeline(text);
+      const times = timeline(text, cpsRef.current);
       if (done) cb.current?.(false);
       done = false;
       el.style.pointerEvents = "none";

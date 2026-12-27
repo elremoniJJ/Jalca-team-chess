@@ -76,7 +76,7 @@ export class ForumScene {
   free = false;
   /** NPCs that have been talked to: no "!" above them. */
   met = new Set<string>();
-  /** The Dionysus quest is done: Cow and Spoon stand in town, and the dummies are gone. */
+  /** The Dionysus quest is done: cowlevel and Spoon stand in town, and the dummies are gone. */
   freed = false;
   /** Signs whose note has been read. */
   read = new Set<string>();

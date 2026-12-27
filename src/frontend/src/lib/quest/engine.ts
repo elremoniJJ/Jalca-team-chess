@@ -158,8 +158,16 @@ const DIRS: [number, number][] = [
 
 /** 1 to 6 are the villagers, 7 the spell teacher (level 1), 8 the chef, 9 the cyclops (level 4). */
 export function isSprite(ch: string): boolean {
-  return ch >= "1" && ch <= "9";
+  return (ch >= "1" && ch <= "9") || ch === LEPRECHAUN_TILE;
 }
+
+/** The map tile of the leprechaun (sprite number 10): he is on every level of Stage 1. */
+export const LEPRECHAUN_TILE = "L";
+export const LEPRECHAUN_SPRITE = 10;
+
+/** The sprite number of a map tile. */
+export const spriteNumber = (ch: string): number => (ch === LEPRECHAUN_TILE ? LEPRECHAUN_SPRITE : Number(ch));
+const tileOf = (i: number): string => (i === LEPRECHAUN_SPRITE ? LEPRECHAUN_TILE : String(i));
 
 /** The map tile of the spell teacher. */
 export const TEACHER_TILE = "7";
@@ -261,8 +269,7 @@ function placeCyclops(
 }
 
 /**
- * The leprechaun of the forest (level 2) uses the same map tile as the cyclops
- * ("9"). He stands on a random open tile right next to the trees, never close
+ * The leprechaun (every level of Stage 1) has a tile of his own ("L", sprite 10). He stands on a random open tile right next to the trees, never close
  * to the entrance, the dangers or a villager, and only where the gate and every
  * villager can still be reached.
  */
@@ -304,7 +311,7 @@ function placeLeprechaun(
       .map((x) => x.p);
     for (const p of order) {
       const rows = map.map((row, r) =>
-        r === p.r ? row.slice(0, p.c) + CYCLOPS_TILE + row.slice(p.c + 1) : row,
+        r === p.r ? row.slice(0, p.c) + LEPRECHAUN_TILE + row.slice(p.c + 1) : row,
       );
       if (openWorld(rows)) return rows;
     }
@@ -312,12 +319,12 @@ function placeLeprechaun(
   return map;
 }
 
-/** The leprechaun vanishes (after a wrong answer): his tile becomes open ground again. */
+/** The leprechaun vanishes: his tile becomes open ground again (no longer used: he stays after a wrong answer). */
 export function removeLeprechaun(st: QuestState): void {
-  const t = findTile(st.map, CYCLOPS_TILE);
+  const t = findTile(st.map, LEPRECHAUN_TILE);
   if (!t) return;
   const under = MAPS[st.lv]?.[t.r]?.[t.c];
-  const ch = under && under !== CYCLOPS_TILE ? under : ".";
+  const ch = under && under !== LEPRECHAUN_TILE ? under : ".";
   st.map = st.map.map((row, r) =>
     r === t.r ? row.slice(0, t.c) + ch + row.slice(t.c + 1) : row,
   );
@@ -476,8 +483,8 @@ export function newLevel(
   if (lv === 1) map = placeTeacher(map, dangers, rnd);
   // Level 4 has the cyclops, who lets the player pick spells for testing.
   if (lv === 4) map = placeCyclops(map, dangers, rnd);
-  // Level 2 has a leprechaun near the trees, who guards the secret question.
-  if (lv === 2) map = placeLeprechaun(map, dangers, rnd);
+  // Every level of Stage 1 has a leprechaun, who guards the secret question.
+  map = placeLeprechaun(map, dangers, rnd);
   const st: QuestState = {
     lv,
     map,
@@ -604,7 +611,7 @@ export function clickTile(st: QuestState, r: number, c: number): number {
   if (isSprite(ch)) {
     if (path.length) path.pop();
     st.path = path;
-    return Number(ch);
+    return spriteNumber(ch);
   }
   st.path = path;
   return 0;
@@ -616,7 +623,7 @@ export function stepPlayer(st: QuestState, dr: number, dc: number): number {
   const n = { r: st.pl.r + dr, c: st.pl.c + dc };
   if (n.r < 0 || n.c < 0 || n.r > 15 || n.c > 15) return 0;
   const ch = st.map[n.r][n.c];
-  if (isSprite(ch)) return Number(ch);
+  if (isSprite(ch)) return spriteNumber(ch);
   if (WALKABLE.includes(ch)) {
     st.pl = n;
     st.path = [];
@@ -627,7 +634,7 @@ export function stepPlayer(st: QuestState, dr: number, dc: number): number {
 
 /** Is the player next to (or on) sprite number i? */
 export function nextToSprite(st: QuestState, i: number): boolean {
-  const p = findTile(st.map, String(i));
+  const p = findTile(st.map, tileOf(i));
   if (!p) return false;
   return Math.abs(p.r - st.pl.r) + Math.abs(p.c - st.pl.c) <= 1;
 }

@@ -30,7 +30,7 @@ const SHADOW_TIME = 2.6;
 const DIVE_TIME = 0.95;
 const WAIFU_SHOUTS = ["Take that, snake!", "Got you!", "Stay away from us!"];
 
-/** The opening of the box: the locks drop off one by one, the lid lifts, Cow and Spoon speak, climb out and talk to the hero. */
+/** The opening of the box: the locks drop off one by one, the lid lifts, cowlevel and Spoon speak, climb out and talk to the hero. */
 interface RelStep {
   k: "locks" | "lid" | "say" | "climb" | "leave";
   dur?: number;
@@ -485,7 +485,7 @@ export class PlainScene {
     this.say("Freddy Longarms steps out from behind the box.", "bad", 3);
   }
 
-  /** The fifth lock is answered: the box opens, with Cow and Spoon climbing out. */
+  /** The fifth lock is answered: the box opens, with cowlevel and Spoon climbing out. */
   startRelease() {
     if (this.phase !== "box" || this.boxOpen) return;
     this.phase = "release";
@@ -507,7 +507,7 @@ export class PlainScene {
     const st = REL_STEPS[r.i];
     if (st.k !== "say" || !st.who) return null;
     const a = this.relActor(st.who);
-    return { who: st.who, name: st.who === "cow" ? "Cow" : "Spoon", text: st.text ?? "", x: (a.x - this.cam.x) / VIEW_W, y: (a.y - 22 - this.cam.y) / VIEW_H };
+    return { who: st.who, name: st.who === "cow" ? "cowlevel" : "Spoon", text: st.text ?? "", x: (a.x - this.cam.x) / VIEW_W, y: (a.y - 22 - this.cam.y) / VIEW_H };
   }
 
   /** Move on from the line being said. */
@@ -563,7 +563,7 @@ export class PlainScene {
     return { locks: part("locks"), lid: Math.min(1, part("lid") / (REL_STEPS[at("lid")].dur ?? 1)), climb: part("climb"), leave: part("leave"), i: r.i };
   }
 
-  /** Where Cow or Spoon is just now (feet, world pixels), how he is moving, and how visible he is. */
+  /** Where cowlevel or Spoon is just now (feet, world pixels), how he is moving, and how visible he is. */
   private relActor(who: "cow" | "spoon"): { x: number; y: number; stage: "peek" | "rise" | "jump" | "stand" | "leave"; alpha: number; face: 1 | -1 } {
     const bx = BOX.c0 * TS, by = BOX.r0 * TS, bw = (BOX.c1 - BOX.c0 + 1) * TS;
     const inX = bx + bw / 2 + (who === "cow" ? -16 : 16);
@@ -1548,11 +1548,11 @@ export class PlainScene {
       g.fillStyle = "rgba(0,0,0,0.5)";
       g.fillRect(x + w / 2 - 14, y + 50, 6, 2);
     }
-    // Cow and Spoon, once they are out.
+    // cowlevel and Spoon, once they are out.
     if (this.rel) this.drawRelActors(g, t, "outside");
   }
 
-  /** Cow and Spoon in the opening of the box (clipped to the top of it), or jumping and standing outside it. */
+  /** cowlevel and Spoon in the opening of the box (clipped to the top of it), or jumping and standing outside it. */
   private drawRelActors(g: CanvasRenderingContext2D, t: number, where: "inside" | "outside") {
     const y = BOX.r0 * TS;
     for (const who of ["cow", "spoon"] as const) {

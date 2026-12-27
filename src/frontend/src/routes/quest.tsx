@@ -421,10 +421,10 @@ function QuestPlay({
       } else {
         pendingRef.current = i;
         const who =
-          i === 9
-            ? lvRef.current === 2
-              ? "the leprechaun"
-              : "the cyclops"
+          i === 10
+            ? "the leprechaun"
+            : i === 9
+            ? "the cyclops"
             : i === 7
             ? teacherName
             : i === 8
@@ -727,7 +727,7 @@ function QuestPlay({
                       Chef: {chefFor(LEVEL)?.name}
                     </button>
                   )}
-                  {findTile(st.map, "9") && LEVEL !== 2 && (
+                  {findTile(st.map, "9") && (
                     <button
                       type="button"
                       onClick={() => walkToSprite(9)}
@@ -735,6 +735,16 @@ function QuestPlay({
                       className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs hover:bg-muted/60"
                     >
                       Cyclops
+                    </button>
+                  )}
+                  {findTile(st.map, "L") && (
+                    <button
+                      type="button"
+                      onClick={() => walkToSprite(10)}
+                      data-ocid="quest.leprechaun_button"
+                      className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs hover:bg-muted/60"
+                    >
+                      Leprechaun
                     </button>
                   )}
                   {askedRef.current && LEVEL === 1 && (
@@ -766,7 +776,7 @@ function QuestPlay({
               />
             )}
 
-            {talking === 9 && LEVEL === 2 && (
+            {talking === 10 && (
               <QuestLeprechaun
                 key="leprechaun"
                 onPass={() => {
@@ -781,7 +791,7 @@ function QuestPlay({
               />
             )}
 
-            {talking === 9 && LEVEL !== 2 && (
+            {talking === 9 && (
               <QuestCyclops
                 key="cyclops"
                 taken={cyclopsRef.current}

@@ -32,7 +32,7 @@ export interface QuestDef {
 export const QUESTS: QuestDef[] = [
   {
     id: "cow-and-spoon",
-    name: "Find Cow and Spoon",
+    name: "Find cowlevel and Spoon",
     giver: "Dionysus",
     npc: "dionysus",
     lastStep: 4,

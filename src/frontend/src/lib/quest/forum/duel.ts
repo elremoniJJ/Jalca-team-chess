@@ -47,7 +47,7 @@ export const PERSONAS: Record<string, Persona> = {
   jaxopaxo: persona("Jaxopaxo", "Newkai Dodan", "Thayma", { hex: true }),
   webtree: persona("Webtree", null, "Lazarus"),
   henrysuso: persona("Henry_Suso", null, "Lazarus"),
-  cow: persona("Cow", null, "Hipsy Titam"),
+  cow: persona("cowlevel", null, "Hipsy Titam"),
   spoon: persona("Spoon", "Chila Cao", "Lazarus"),
 };
 

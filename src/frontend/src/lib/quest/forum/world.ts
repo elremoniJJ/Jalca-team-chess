@@ -49,7 +49,7 @@ export interface Npc {
   c: number;
   /** Which way they face: -1 left, 1 right. */
   face: -1 | 1;
-  /** Only there once the Dionysus quest is done (Cow and Spoon, freed from the box). */
+  /** Only there once the Dionysus quest is done (cowlevel and Spoon, freed from the box). */
   freed?: boolean;
 }
 
@@ -116,7 +116,7 @@ export const NPCS: Npc[] = [
   { id: "jaxopaxo", name: "Jaxopaxo", role: "Painter", r: 6, c: 10, face: -1 },
   { id: "webtree", name: "Webtree", role: "Shop owner", r: 19, c: 14, face: 1 },
   { id: "henrysuso", name: "Henry_Suso", role: "Woodworker", r: 30, c: 17, face: 1 },
-  { id: "cow", name: "Cow", role: "Dionysus' friend", r: 10, c: 14, face: -1, freed: true },
+  { id: "cow", name: "cowlevel", role: "Dionysus' friend", r: 10, c: 14, face: -1, freed: true },
   { id: "spoon", name: "Spoon", role: "Dionysus' friend", r: 10, c: 15, face: -1, freed: true },
 ];
 

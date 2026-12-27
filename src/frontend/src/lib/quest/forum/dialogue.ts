@@ -72,7 +72,7 @@ export const QUESTIONS: ForumQuestion[] = [
   },
   {
     id: "q12", npc: "dionysus", sign: "clock",
-    prompt: "Spoon says the great clock never stops. Cow says it is already too late. So tell me, traveller: how many times does the clock tick every second?",
+    prompt: "Spoon says the great clock never stops. cowlevel says it is already too late. So tell me, traveller: how many times does the clock tick every second?",
     options: ["About 9", "About 90", "About 900", "About 9,000"], answer: 1,
   },
   {
@@ -125,7 +125,7 @@ export const TALKS: Record<string, NpcTalk> = {
     hints: {},
     chat: [
       "Doxa is available at a very fair price, and one should always be polite about it.",
-      "Cow is a dear friend, but she eats a great deal. A great deal.",
+      "cowlevel is a dear friend, but she eats a great deal. A great deal.",
       "Thank you again for the rescue. I mean it, and I will keep saying it.",
     ],
   },
@@ -142,11 +142,11 @@ export const TALKS: Record<string, NpcTalk> = {
     },
   },
   dionysus: {
-    meet: "Shh. Spoon says you are new here. Cow says you are late. Both are right, in their way. Riddles are my trade, traveller.",
-    greet: "Spoon remembers you. Cow does not. Cow never remembers.",
-    right: "Spoon says well done. Cow says it was luck. Take your prize.",
-    wrong: "Spoon sighs. Cow laughs. Go and look again, traveller. The answer is written where time is told.",
-    won: "No more riddles today. Even Spoon and Cow must rest at the end of the world.",
+    meet: "Shh. Spoon says you are new here. cowlevel says you are late. Both are right, in their way. Riddles are my trade, traveller.",
+    greet: "Spoon remembers you. cowlevel does not. cowlevel never remembers.",
+    right: "Spoon says well done. cowlevel says it was luck. Take your prize.",
+    wrong: "Spoon sighs. cowlevel laughs. Go and look again, traveller. The answer is written where time is told.",
+    won: "No more riddles today. Even Spoon and cowlevel must rest at the end of the world.",
     hints: { q12: "Look to where time is told: the tower south of the plaza. Read the plaque on the great clock." },
   },
   roboklop: {
