@@ -591,13 +591,31 @@ export class BalloonArt {
       if (x < -10 || x > BW + 10 || y < -10 || y > BH + 10) continue;
       drawOrbDot(g, x, y, 3.4, o, this.tt, false);
     }
-    // Gulls: tiny, grey, hard to see.
+    // Gulls from above: a white bird with its wings spread, a dark shadow on the ground and the crab as a red dot.
     for (const gl of s.gulls) {
       const x = sx(gl.y);
       const y = sy(gl.x);
-      if (x < -5 || x > BW + 5 || y < -5 || y > BH + 5) continue;
-      g.fillStyle = "rgba(120,124,130,0.65)";
-      g.fillRect(x - 1, y - 1, 3, 2);
+      if (x < -10 || x > BW + 10 || y < -10 || y > BH + 10) continue;
+      const flap = Math.sin(this.tt * 14 + gl.id) * 1.5;
+      g.fillStyle = "rgba(0,0,0,0.22)";
+      g.beginPath();
+      g.ellipse(x + 3, y + 4, 7, 2.4, 0, 0, 7);
+      g.fill();
+      g.strokeStyle = gl.state === "dead" ? "#b8b8b0" : "#f4f4f0";
+      g.lineWidth = 2.4;
+      g.beginPath();
+      g.moveTo(x - 8, y + 2 + flap);
+      g.lineTo(x, y - 1);
+      g.lineTo(x + 8, y + 2 + flap);
+      g.stroke();
+      g.fillStyle = "#f4f4f0";
+      g.beginPath();
+      g.ellipse(x, y, 2.4, 4, 0, 0, 7);
+      g.fill();
+      g.fillStyle = "#f0a020";
+      g.fillRect(x - 1, y - 6, 2, 2);
+      g.fillStyle = "#e0482a";
+      g.fillRect(x - 1.5, y + 2, 3, 3);
     }
     // The balloon from above: a circle.
     const R = 12 * KX;

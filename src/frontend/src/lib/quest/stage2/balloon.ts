@@ -12,12 +12,12 @@
  */
 
 export const ZMAX = 110;
-export const XEND = 1550;
-export const ZONE_A = 1340;
-export const ZONE_B = 1430;
+export const XEND = 2600;
+export const ZONE_A = 2280;
+export const ZONE_B = 2380;
 export const BEACH_HALF = 22;
 export const YLIM = 170;
-export const TANK = 120;
+export const TANK = 110;
 export const ROPES = 4;
 export const BASKET_HP = 3;
 
@@ -83,11 +83,10 @@ export interface Shark {
 
 export type EndKind = "landed" | "missed" | "sea" | "city";
 
+/** The analog stick: x from -1 (left) to 1 (right), y from -1 (sink) to 1 (climb). How far it is pushed is how hard. */
 export interface Input {
-  up: boolean;
-  down: boolean;
-  left: boolean;
-  right: boolean;
+  x: number;
+  y: number;
 }
 
 export type FlashKind = "snip" | "bite" | "smash" | "caught" | "bounce" | "drop" | "crash";
@@ -109,6 +108,8 @@ export interface BalloonState {
   windV: number;
   propane: number;
   burning: boolean;
+  /** How hard the burner is firing, 0..1. */
+  burnPower: number;
   ropes: number;
   basket: number;
   hitCd: number;
@@ -130,10 +131,16 @@ export interface BalloonState {
 
 // ---------------------------------------------------------------- the wind
 
-/** How strong the wind is at a height. */
+/** How much the wind varies around its steady forward drift, at a height. Low down it is calm. */
 export function windPower(z: number): number {
   const h = Math.max(0, Math.min(1, z / ZMAX));
-  return 8 + 28 * h ** 1.3;
+  return 3 + 27 * h ** 1.6;
+}
+
+/** The steady forward drift of the air: the balloon always tends forward. */
+export function windDrift(z: number): number {
+  const h = Math.max(0, Math.min(1, z / ZMAX));
+  return 17 + 7 * h;
 }
 
 /** How wide each forward/backward band is, and how fast the bands drift sideways, at a height. */
@@ -147,9 +154,8 @@ export function wind(x: number, y: number, z: number, t: number): { u: number; v
   const h = Math.max(0, Math.min(1, z / ZMAX));
   const A = windPower(z);
   const { wave, drift } = windBand(z);
-  const bias = 0.55 - 0.55 * h;
-  const u = A * (bias + Math.sin((2 * Math.PI * y) / wave + z * 0.09 + drift * t));
-  const v = 0.4 * A * Math.sin((2 * Math.PI * x) / 560 + 0.04 * t * (1 + 2 * h) + z * 0.04 + 1.3);
+  const u = windDrift(z) + A * Math.sin((2 * Math.PI * y) / wave + z * 0.09 + drift * t);
+  const v = 0.3 * A * Math.sin((2 * Math.PI * x) / 560 + 0.04 * t * (1 + 2 * h) + z * 0.04 + 1.3);
   return { u, v };
 }
 
@@ -174,7 +180,7 @@ export function newBalloon(seed = Math.floor(Math.random() * 1e9)): BalloonState
     const r = rnd() * 6.2;
     const region = r < 1 ? "beach" : r < 3.6 ? "sea" : "city";
     const y = region === "beach" ? (rnd() * 2 - 1) * BEACH_HALF * 0.85 : region === "sea" ? 32 + rnd() * 120 : -(32 + rnd() * 120);
-    const x = 100 + rnd() * 1200;
+    const x = 100 + rnd() * 2060;
     let z = 12 + rnd() * 88;
     if (region === "city") {
       let top = 0;
@@ -184,7 +190,7 @@ export function newBalloon(seed = Math.floor(Math.random() * 1e9)): BalloonState
     orbs.push({ id: id++, tier, x, y, z, vx: 0, vy: 0, vz: 0, state: "air", t: 0 });
   }
   const sharks: Shark[] = [];
-  for (let i = 0; i < 32; i++) sharks.push({ id: i, x: 60 + rnd() * 1300, y: 34 + rnd() * 110, state: "idle", t: 0, bit: false });
+  for (let i = 0; i < 32; i++) sharks.push({ id: i, x: 60 + rnd() * 2200, y: 34 + rnd() * 110, state: "idle", t: 0, bit: false });
   return {
     t: 0,
     phase: "play",
@@ -201,6 +207,7 @@ export function newBalloon(seed = Math.floor(Math.random() * 1e9)): BalloonState
     windV: 0,
     propane: TANK,
     burning: false,
+    burnPower: 0,
     ropes: ROPES,
     basket: BASKET_HP,
     hitCd: 0,
@@ -266,13 +273,18 @@ export function stepBalloon(s: BalloonState, dt: number, inp: Input): void {
 
   // --- the burner and the height
   const hasGas = s.propane > 0;
+  const dead = (v: number) => (Math.abs(v) < 0.12 ? 0 : Math.sign(v) * ((Math.abs(v) - 0.12) / 0.88));
+  const ay = dead(inp.y);
+  const ax = dead(inp.x);
   let target = hasGas ? 0 : SINK;
   s.burning = false;
-  if (inp.down) target = VENT;
-  else if (inp.up && hasGas && s.z < ZMAX) {
-    target = CLIMB;
+  s.burnPower = 0;
+  if (ay < 0) target = VENT * -ay;
+  else if (ay > 0 && hasGas && s.z < ZMAX) {
+    target = CLIMB * ay;
     s.burning = true;
-    s.propane -= climbBurn(s.z) * dt;
+    s.burnPower = ay;
+    s.propane -= climbBurn(s.z) * ay * dt;
   } else if (hasGas) {
     s.propane -= hoverBurn(s.z) * dt;
   }
@@ -293,7 +305,7 @@ export function stepBalloon(s: BalloonState, dt: number, inp: Input): void {
   const k = Math.min(1, 1.2 * dt);
   s.vx += (w.u - s.vx) * k;
   s.vy += (w.v - s.vy) * k;
-  const steer = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+  const steer = ax;
   s.x = Math.max(0, s.x + s.vx * dt);
   s.y = Math.max(-YLIM, Math.min(YLIM, s.y + (s.vy + steer * STEER) * dt));
   if (!s.launched && s.z > 4) s.launched = true;

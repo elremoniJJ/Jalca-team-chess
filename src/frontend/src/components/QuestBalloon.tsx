@@ -15,7 +15,7 @@ interface QuestBalloonProps {
   onLeave: () => void;
 }
 
-const NONE: Input = { up: false, down: false, left: false, right: false };
+const NONE: Input = { x: 0, y: 0 };
 
 /** Level 4.1: fly the hot-air balloon to the landing area on the beach. */
 export function QuestBalloon({ onWin, onLeave }: QuestBalloonProps) {
@@ -30,9 +30,9 @@ export function QuestBalloon({ onWin, onLeave }: QuestBalloonProps) {
             Jalca Unchained went up the beach in a hot-air balloon, and now you are in another. There is little propane in the tank. Reach the landing area on the beach and come down on it.
           </p>
           <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-            <li>Up fires the burner and climbs (it burns the most propane). Down lets air out and sinks. Let go and the balloon holds its height, burning a little. The higher you are, the more propane it burns.</li>
-            <li>Left and right steer sideways. The city lies to the left, the sea to the right, and the beach is the safe way between.</li>
-            <li>Winds change with height, and the higher you go the stronger and wilder they get. Forward winds help; backward winds push you back.</li>
+            <li>Use the stick. Push it up to fire the burner and climb (it burns the most propane); push it down to let air out and sink. Let go and the balloon holds its height, burning a little. The further you push, the harder it works, and the higher you are, the more propane it burns.</li>
+            <li>Push it left and right to steer sideways. The city lies to the left, the sea to the right, and the beach is the safe way between.</li>
+            <li>The air always drifts you forward. Higher up the winds get stronger and wilder, and near the top they can even push you back.</li>
             <li>Toggle the view: <b>Side</b> shows height and seagulls with crabs that cut ropes. <b>Top</b> shows the winds, the beach and the landing area. <b>Front</b> shows what is coming, as you would see it from the basket.</li>
             <li>Seagulls can be dodged by moving up or down at the last moment. Skyscrapers and jumping sharks damage the basket.</li>
             <li>Spells float in the air. Catch them with the ropes. The balloon bounces them away and the basket knocks them down.</li>
@@ -94,7 +94,11 @@ function Flight({ onWin, onLeave, onAgain }: QuestBalloonProps & { onAgain: () =
   }, [art]);
 
   useEffect(() => {
-    const keys: Record<string, keyof Input> = {
+    const held = { up: false, down: false, left: false, right: false };
+    const sync = () => {
+      inp.current = { x: (held.right ? 1 : 0) - (held.left ? 1 : 0), y: (held.up ? 1 : 0) - (held.down ? 1 : 0) };
+    };
+    const keys: Record<string, keyof typeof held> = {
       ArrowUp: "up", w: "up", W: "up",
       ArrowDown: "down", s: "down", S: "down",
       ArrowLeft: "left", a: "left", A: "left",
@@ -104,14 +108,18 @@ function Flight({ onWin, onLeave, onAgain }: QuestBalloonProps & { onAgain: () =
       const k = keys[e.key];
       if (k) {
         e.preventDefault();
-        inp.current[k] = true;
+        held[k] = true;
+        sync();
       } else if (e.key === "1") setView("side");
       else if (e.key === "2") setView("top");
       else if (e.key === "3") setView("front");
     };
     const up = (e: KeyboardEvent) => {
       const k = keys[e.key];
-      if (k) inp.current[k] = false;
+      if (k) {
+        held[k] = false;
+        sync();
+      }
     };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
@@ -121,25 +129,49 @@ function Flight({ onWin, onLeave, onAgain }: QuestBalloonProps & { onAgain: () =
     };
   }, []);
 
-  const hold = (k: keyof Input) => ({
-    onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
-      e.preventDefault();
-      e.currentTarget.setPointerCapture(e.pointerId);
-      inp.current[k] = true;
-    },
-    onPointerUp: () => {
-      inp.current[k] = false;
-    },
-    onPointerCancel: () => {
-      inp.current[k] = false;
-    },
-    onLostPointerCapture: () => {
-      inp.current[k] = false;
-    },
-  });
+  // The analog stick, like the one in the mazes: the knob follows the finger inside the base, and how far it is pushed is how hard.
+  const [knob, setKnob] = useState({ x: 0, y: 0 });
+  const [pad, setPad] = useState({ x: 3, y: 55 });
+  const baseRef = useRef<HTMLDivElement | null>(null);
+  const stickId = useRef<number | null>(null);
+  const setStick = (e: PointerEvent<HTMLDivElement>) => {
+    const el = baseRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const rad = r.width / 2;
+    let dx = (e.clientX - (r.left + rad)) / rad;
+    let dy = (e.clientY - (r.top + rad)) / rad;
+    const len = Math.hypot(dx, dy);
+    if (len > 1) {
+      dx /= len;
+      dy /= len;
+    }
+    setKnob({ x: dx, y: dy });
+    // Up on the stick is up in the air.
+    inp.current = { x: dx, y: -dy };
+  };
+  const releaseStick = () => {
+    stickId.current = null;
+    setKnob({ x: 0, y: 0 });
+    inp.current = { ...NONE };
+  };
+  const dragPad = useRef<{ id: number; ox: number; oy: number; px: number; py: number } | null>(null);
+  const onPadDown = (e: PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragPad.current = { id: e.pointerId, ox: e.clientX, oy: e.clientY, px: pad.x, py: pad.y };
+  };
+  const onPadMove = (e: PointerEvent<HTMLDivElement>) => {
+    const d = dragPad.current;
+    const host = e.currentTarget.parentElement?.parentElement;
+    if (!d || d.id !== e.pointerId || !host) return;
+    const r = host.getBoundingClientRect();
+    setPad({
+      x: Math.max(0, Math.min(80, d.px + ((e.clientX - d.ox) / r.width) * 100)),
+      y: Math.max(4, Math.min(62, d.py + ((e.clientY - d.oy) / r.height) * 100)),
+    });
+  };
 
   const s = st.current;
-  const btn = "flex h-11 w-11 select-none items-center justify-center rounded-lg border border-white/50 bg-black/45 text-lg text-white active:bg-white/30";
   const vbtn = (v: View, text: string) => (
     <button
       key={v}
@@ -167,13 +199,44 @@ function Flight({ onWin, onLeave, onAgain }: QuestBalloonProps & { onAgain: () =
           />
           {phase === "play" && (
             <>
-              <div className="absolute bottom-3 left-3 grid grid-cols-3 gap-1" style={{ touchAction: "none" }}>
-                <span />
-                <button type="button" aria-label="Burner: climb" data-ocid="quest.balloon.up" className={btn} {...hold("up")}>▲</button>
-                <span />
-                <button type="button" aria-label="Steer left" data-ocid="quest.balloon.left" className={btn} {...hold("left")}>◀</button>
-                <button type="button" aria-label="Vent: sink" data-ocid="quest.balloon.down" className={btn} {...hold("down")}>▼</button>
-                <button type="button" aria-label="Steer right" data-ocid="quest.balloon.right" className={btn} {...hold("right")}>▶</button>
+              <div className="absolute z-30" style={{ left: `${pad.x}%`, top: `${pad.y}%`, width: "min(24vw, 150px)", aspectRatio: "1 / 1" }} data-ocid="quest.balloon.dpad">
+                <div
+                  ref={baseRef}
+                  onPointerDown={(e) => {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    stickId.current = e.pointerId;
+                    setStick(e);
+                  }}
+                  onPointerMove={(e) => {
+                    if (stickId.current === e.pointerId) setStick(e);
+                  }}
+                  onPointerUp={releaseStick}
+                  onPointerCancel={releaseStick}
+                  onContextMenu={(e) => e.preventDefault()}
+                  data-ocid="quest.balloon.stick"
+                  className="absolute inset-0 touch-none select-none rounded-full border-2 border-white/50 bg-black/35"
+                  aria-label="Balloon stick: up fires the burner, down lets air out, left and right steer. The further you push, the harder."
+                >
+                  <span className="pointer-events-none absolute left-1/2 top-[6%] -translate-x-1/2 text-xs text-white/50">▲</span>
+                  <span className="pointer-events-none absolute bottom-[6%] left-1/2 -translate-x-1/2 text-xs text-white/50">▼</span>
+                  <span className="pointer-events-none absolute left-[6%] top-1/2 -translate-y-1/2 text-xs text-white/50">◀</span>
+                  <span className="pointer-events-none absolute right-[6%] top-1/2 -translate-y-1/2 text-xs text-white/50">▶</span>
+                  <span
+                    className="pointer-events-none absolute size-[44%] rounded-full border-2 border-white/70 bg-amber-100/60 shadow-md"
+                    style={{ left: `${28 + knob.x * 28}%`, top: `${28 + knob.y * 28}%` }}
+                  />
+                </div>
+                <div
+                  onPointerDown={onPadDown}
+                  onPointerMove={onPadMove}
+                  onPointerUp={() => {
+                    dragPad.current = null;
+                  }}
+                  className="absolute -right-2 -top-2 flex size-8 touch-none cursor-move items-center justify-center rounded-full border-2 border-white/60 bg-black/60 text-xs text-white/90"
+                  aria-label="Drag to move the stick"
+                >
+                  ✥
+                </div>
               </div>
               <div className="absolute bottom-3 right-3 flex flex-col gap-1">
                 {vbtn("side", "Side")}
