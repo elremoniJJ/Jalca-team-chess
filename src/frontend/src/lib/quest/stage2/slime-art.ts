@@ -1,3 +1,4 @@
+import { drawHeroSprite } from "../hero-art";
 
 export const SL_W = 480;
 export const SL_H = 270;
@@ -5,35 +6,9 @@ export const GY = 205;
 
 type Pose = "stand" | "cheer" | "slump";
 
-/** The Stage 1 player sprite, standing off his bike. */
+/** The player, standing: one drawing shared by every Quest scene (see hero-art.ts). */
 export function hero(c: CanvasRenderingContext2D, x: number, feet: number, s: number, pose: Pose, t: number): void {
-  let dy = 0;
-  let rot = 0;
-  if (pose === "stand") dy = Math.floor(t / 5) % 2 ? 0 : -1;
-  if (pose === "cheer") dy = -Math.round(Math.abs(Math.sin(t / 2)) * 10);
-  if (pose === "slump") {
-    rot = 0.2;
-    dy = s * 2;
-  }
-  c.save();
-  c.translate(x, feet + dy);
-  c.rotate(rot);
-  const px = (a: number, b: number, w: number, h: number, col: string) => {
-    c.fillStyle = col;
-    c.fillRect(-6 * s + a * s, -15 * s + b * s, w * s, h * s);
-  };
-  c.fillStyle = "rgba(0,0,0,.3)";
-  c.fillRect(-6 * s, -s - dy, 12 * s, s);
-  px(1, 0, 10, 14, "#ffffff");
-  px(3, 1, 6, 5, "#f1c9a0");
-  px(3, 0, 6, 2, "#2a2a2a");
-  px(4, 3, 1, 1, "#222222");
-  px(7, 3, 1, 1, "#222222");
-  px(3, 6, 6, 5, "#2b6cc4");
-  px(3, 6, 6, 1, "rgba(255,255,255,.35)");
-  px(3, 11, 2, 3, "#3a3040");
-  px(7, 11, 2, 3, "#3a3040");
-  c.restore();
+  drawHeroSprite(c, x, feet, s, pose, t);
 }
 
 function R(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, col: string) {

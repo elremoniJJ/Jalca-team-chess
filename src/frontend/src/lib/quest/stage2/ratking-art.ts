@@ -1,3 +1,4 @@
+import { drawHeroSprite } from "../hero-art";
 /**
  * Pixel scenes for the Rat King (Stage 2, level 1.2), drawn in code on a
  * 384x216 canvas like the other boss scenes. The Rat King is an original
@@ -236,35 +237,7 @@ type HeroPose = "walk" | "stand" | "slump" | "cheer" | "kneel";
 
 /** The Stage 1 player sprite (see `person` in lib/quest/draw.ts), scaled up. */
 function hero(x: number, feet: number, s: number, pose: HeroPose, t: number): void {
-  let dy = 0;
-  let rot = 0;
-  if (pose === "walk") dy = Math.floor(t / 2) % 2 ? 0 : -s;
-  if (pose === "stand") dy = Math.floor(t / 5) % 2 ? 0 : -1;
-  if (pose === "cheer") dy = -Math.round(Math.abs(Math.sin(t / 2)) * 12);
-  if (pose === "slump") {
-    rot = 0.2;
-    dy = s * 2;
-  }
-  if (pose === "kneel") dy = s * 3;
-  c.save();
-  c.translate(x, feet + dy);
-  c.rotate(rot);
-  const px = (a: number, b: number, w: number, h: number, col: string) =>
-    R(-6 * s + a * s, -15 * s + b * s, w * s, h * s, col);
-  c.fillStyle = "rgba(0,0,0,.3)";
-  c.fillRect(-6 * s, -1 * s - dy, 12 * s, 1 * s);
-  px(1, 0, 10, 14, "#ffffff");
-  px(3, 1, 6, 5, "#f1c9a0");
-  px(3, 0, 6, 2, "#2a2a2a");
-  px(4, 3, 1, 1, "#222222");
-  px(7, 3, 1, 1, "#222222");
-  px(3, 6, 6, 5, "#2b6cc4");
-  px(3, 6, 6, 1, "rgba(255,255,255,.35)");
-  if (pose !== "kneel") {
-    px(3, 11, 2, 3, "#3a3040");
-    px(7, 11, 2, 3, "#3a3040");
-  }
-  c.restore();
+  drawHeroSprite(c, x, feet, s, pose, t);
 }
 
 /** A small rat from the Rat King's gang. */

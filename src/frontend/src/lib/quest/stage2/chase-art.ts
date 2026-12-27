@@ -1,3 +1,4 @@
+import { drawHeroSprite } from "../hero-art";
 import {
   CHANNEL_HALF,
   D_TOTAL,
@@ -306,21 +307,7 @@ export function drawChase(ctx: CanvasRenderingContext2D, s: ChaseState, ty: numb
     const k = Math.min(1, s.t / RUN_MS);
     const px = 20 + (BX - 20) * k;
     const bob = Math.floor(tick / 2) % 2 ? 0 : -2;
-    const u = 2;
-    const ox = px - 6 * u;
-    const oy = CY - 15 * u + 40 + bob;
-    const rect = (a: number, b: number, w: number, h: number, col: string) => {
-      ctx.fillStyle = col;
-      ctx.fillRect(ox + a * u, oy + b * u, w * u, h * u);
-    };
-    rect(1, 0, 10, 14, "#ffffff");
-    rect(3, 1, 6, 5, "#f1c9a0");
-    rect(3, 0, 6, 2, "#2a2a2a");
-    rect(4, 3, 1, 1, "#222");
-    rect(7, 3, 1, 1, "#222");
-    rect(3, 6, 6, 5, "#2b6cc4");
-    rect(3, 11, 2, 3, "#3a3040");
-    rect(7, 11, 2, 3, "#3a3040");
+    drawHeroSprite(ctx, px, CY + 40 + 14 + bob, 3, "walk", tick);
     drawBike(ctx, BX, CY + 40 + 14, false, tick);
   } else {
     drawBike(ctx, BX, by, s.slowT > 0, tick);

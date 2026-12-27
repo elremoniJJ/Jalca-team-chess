@@ -1,3 +1,4 @@
+import { drawHeroSprite } from "../lib/quest/hero-art";
 import { type MouseEvent, useEffect, useReducer, useRef } from "react";
 import {
   BITE_MS,
@@ -197,15 +198,7 @@ function draw(ctx: CanvasRenderingContext2D, s: SewerState) {
     ctx.fillStyle = "rgba(80,160,255,.35)";
     ctx.fillRect(ox + k, oy + 14 * k, 14 * k, 2 * k);
     px(2, 13, 8, 2, "rgba(0,0,0,.25)");
-    px(1, 0, 10, 14, "#ffffff");
-    px(3, 1, 6, 5, "#f1c9a0");
-    px(3, 0, 6, 2, "#2a2a2a");
-    px(4, 3, 1, 1, "#222222");
-    px(7, 3, 1, 1, "#222222");
-    px(3, 6, 6, 5, "#2b6cc4");
-    px(3, 6, 6, 1, "rgba(255,255,255,.25)");
-    px(3, 11, 2, 3, "#3a3040");
-    px(7, 11, 2, 3, "#3a3040");
+    drawHeroSprite(ctx, ox + 9 * k, oy + (15 + bob) * k, k * 0.75, "stand", 0);
   }
 }
 
