@@ -1,0 +1,156 @@
+import type { Npc } from "./world";
+
+/**
+ * Henn's quest: the egging of the mayor's mansion. The player must win over six townsfolk (by beating each at
+ * Nightmarish spell chess), and then they all go to the mansion together.
+ *
+ * Progress is kept in the account's perks:
+ *   fe-on        Henn has told the player about the plan.
+ *   fe-ok-<id>   the person has given their respect and said "let me know" (not in the party yet).
+ *   fe-in-<id>   the person has joined the player's party.
+ *   fe-done      the egging has happened (reserved for the second half of the quest).
+ */
+export const EGG_RECRUITS = ["dionysus", "webtree", "lorimer", "zackds", "cow", "spoon"] as const;
+export type EggRecruit = (typeof EGG_RECRUITS)[number];
+
+/** The crowd already angry at the mayor: they walk to the mansion with Henn. */
+export const EGG_CROWD = ["roboklop", "tmin", "jaxopaxo", "henrysuso", "georgia", "charm", "agnostic", "mechanisus"] as const;
+
+export const eggOn = (owned: string[]) => owned.includes("fe-on");
+export const eggDone = (owned: string[]) => owned.includes("fe-done");
+export const eggOkPerk = (id: string) => `fe-ok-${id}`;
+export const eggInPerk = (id: string) => `fe-in-${id}`;
+export const isRecruit = (id: string): id is EggRecruit => (EGG_RECRUITS as readonly string[]).includes(id);
+export const inParty = (owned: string[], id: string) => owned.includes(eggInPerk(id));
+export const partyOf = (owned: string[]): string[] => EGG_RECRUITS.filter((id) => owned.includes(eggInPerk(id)));
+export const allJoined = (owned: string[]) => partyOf(owned).length === EGG_RECRUITS.length;
+export const missingNames = (owned: string[]): string[] =>
+  EGG_RECRUITS.filter((id) => !owned.includes(eggInPerk(id))).map((id) => EGG_NAMES[id]);
+
+export const EGG_NAMES: Record<EggRecruit, string> = {
+  dionysus: "Dionysus",
+  webtree: "WebTree",
+  lorimer: "Lorimer",
+  zackds: "ZackDS",
+  cow: "cowlevel",
+  spoon: "Spoon",
+};
+
+/** Four more angry townsfolk, standing in the town centre. They only talk. */
+export const EGG_NPCS: Npc[] = [
+  { id: "georgia", name: "ICP_Georgia", role: "Gold counter", r: 11, c: 12, face: 1 },
+  { id: "charm", name: "charm", role: "Doubter", r: 12, c: 12, face: -1 },
+  { id: "agnostic", name: "Agnostic", role: "Bystander", r: 13, c: 12, face: 1 },
+  { id: "mechanisus", name: "MechanisusAF", role: "Ruined investor", r: 12, c: 13, face: -1 },
+];
+export const REMARK_ONLY = new Set(EGG_NPCS.map((n) => n.id));
+
+/** What Henn says, step by step, when he lets the player in on the plan. */
+export const HENN_PLAN = {
+  intro:
+    "...You answered true. Then I will trust you with this. The man in that mansion, Mayor DOM, took the town's good name and its gold, and he has not once come down the road to look at what is left. Words have not moved him. So I have another idea.",
+  idea: "Eggs. A great many eggs, thrown at his fine white walls, by everyone in this town who has had enough. Not just me. All of us, together.",
+  how: "The others will not follow a stranger. But I hear you have become quite good at spell chess. Beat each of them at their very hardest game, the Nightmarish one, and they will respect you enough to join us. Dionysus, WebTree, Lorimer, ZackDS, cowlevel and Spoon. All six.",
+  go: "Go on, then. Win them over, and come back to me.",
+  waiting: (names: string[]) => `Not yet. We need everyone for this egging. Still missing: ${names.join(", ")}.`,
+  ready:
+    "All six! You did it! Ha! Now we have a crowd, and now it is a day to remember. Wait here a moment. I will call the others from the town centre, and then we march on the mansion!",
+  marchSoon: "(The march to the mansion arrives in the next patch.)",
+};
+
+/** What each of the six says when the player has beaten them at Nightmarish, and the answers the player can give. */
+export const RESPECT: Record<EggRecruit, string> = {
+  dionysus:
+    "Shh. Spoon says you play like a storm. cowlevel says it was luck. Spoon is right, as he usually is. You have my respect, hero, and my hand. Whatever you wish to do, I will help.",
+  webtree:
+    "Hm. I have not lost a game like that in many years. Very well. You have earned my respect, and my help in whatever you mean to do.",
+  lorimer:
+    "Ha! That was a hammer on a hot blade, friend! You have my respect, and my arm besides. Whatever you wish to do, I will stand with you.",
+  zackds:
+    "Well, I'll be. I cast my line for a quiet evening and caught a champion instead. You have my respect. Whatever you wish to do, I'm with you.",
+  cow: "Moo. That is a word of great respect where I come from. Whatever you want to do, hero, I will help. As long as there is cake at the end.",
+  spoon:
+    "Splendid! Quite splendid, dear hero. You have my respect, and cowlevel's too, though cowlevel will not say so. Whatever you wish to do, we will help, politely.",
+};
+export const RESPECT_CHOICES = {
+  later: "Thanks, I'll let you know when I need your help.",
+  join: "Great, come join me!",
+};
+export const RESPECT_REPLY: Record<"later" | "join", Record<EggRecruit, string>> = {
+  later: {
+    dionysus: "Of course. Spoon and I will be right here.",
+    webtree: "Very well. Come to me when you are ready.",
+    lorimer: "Aye. The forge will be hot when you need me.",
+    zackds: "No hurry. The fish aren't going anywhere.",
+    cow: "Okay! I will wait. Moo.",
+    spoon: "Of course, dear hero. Whenever you are ready.",
+  },
+  join: {
+    dionysus: "Then lead on, hero. We follow.",
+    webtree: "Then lead on. I am right behind you.",
+    lorimer: "Now we are talking! Lead the way.",
+    zackds: "Lead on, then. I'll bring my rod, just in case.",
+    cow: "Yay! I am coming! Which way is the cake?",
+    spoon: "Delightful! Lead on, dear hero.",
+  },
+};
+export const READY_ASK: Record<EggRecruit, string> = {
+  dionysus: "Are you ready for us to join you, hero?",
+  webtree: "Is it time? Do you want me with you now?",
+  lorimer: "Ready for me to come along now, friend?",
+  zackds: "Want me along now?",
+  cow: "Is it time? Can I come now?",
+  spoon: "Is it time, dear hero? Shall we come along?",
+};
+/** What they say before the player has beaten them at the hardest game, once Henn's plan is known. */
+export const NEED_NIGHTMARISH: Record<EggRecruit, string> = {
+  dionysus: "Spoon says Henn has plans. cowlevel says they involve eggs. I will hear you out, but only once you have beaten me at my hardest game.",
+  webtree: "Henn has been muttering about the mansion again. If you want my help, beat me at my hardest game first.",
+  lorimer: "Henn has been at it again, has he? If you want my arm for it, beat me at my very hardest game, friend.",
+  zackds: "Henn talks and talks. If you want me along, win my hardest game, and then we'll see.",
+  cow: "Henn says there are eggs. I like eggs. Beat me at the hardest game, and I will come.",
+  spoon: "Henn has a plan, I hear. Beat me at my very hardest game, dear hero, and we shall discuss it politely.",
+};
+
+/** The people who only talk: a few words each (never about anything but the town). */
+export const EGG_TALKS: Record<string, { meet: string; greet: string; chat: string[] }> = {
+  georgia: {
+    meet: "Don't mind me. I am counting the gold wagons leaving the mansion yard. Every week, the same number, by night. I keep a tally in chalk.",
+    greet: "Eleven wagons this week. Eleven. Nobody believes me.",
+    chat: [
+      "The bells they ring to say business is booming? Wet rope, I say. Somebody is pulling it from the inside.",
+      "Twice the magistrate's coach has rolled in here, and twice it left with its curtains drawn.",
+      "The men who sit on the mansion steps in fine hats are paid to smile. Don't ask who pays them.",
+    ],
+  },
+  charm: {
+    meet: "The mayor promised us a Seventy-Day Harvest. Did it fail, then? I only ask.",
+    greet: "The Harvest. Has it failed?",
+    chat: [
+      "He promised a full barn. Now it seems he is already dreaming of next year's fields.",
+      "Seventy days, he said. I counted. I am still counting.",
+    ],
+  },
+  agnostic: {
+    meet: "Honestly, I only want to know one thing: did anyone really think the barns would fill by next year, when the mill is not even built?",
+    greet: "Still no mill. Still asking.",
+    chat: [
+      "A harvest festival without a mill is a very big party for very few loaves.",
+      "I am not angry. I am only counting what was promised against what was built.",
+    ],
+  },
+  mechanisus: {
+    meet: "The Harvest cut my savings by seventy in the hundred. A great success, the mansion tells us, and for all the leeches who sup at its table.",
+    greet: "Oh, it's you. Come to admire my shrunken purse?",
+    chat: [
+      "Seventy in the hundred! If that is what success costs, I should hate to see a failure.",
+      "The mansion is full of well-fed insiders. The rest of us eat the porridge from the bottom of the pot.",
+    ],
+  },
+};
+
+/** An extra word from the two who are already in town (shown with their other talk). */
+export const EGG_EXTRA: Record<string, string> = {
+  henn: "When the carts leave the mansion by night, I do not ask where they go. I only count how few come back.",
+  roboklop: "Count the lamps lit in the town. Then count the lamps lit in the mansion. Tell me the difference.",
+};

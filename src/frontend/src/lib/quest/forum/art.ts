@@ -634,6 +634,10 @@ export const LOOKS: Record<string, Look> = {
   snassy: { skin: "#d8c4b0", hair: "#d6d6ee", body: "#4a2a6a", accent: "#2a1440", legs: "#1a1226", extra: "warlock" },
   oldlady: { skin: "#e6c4a8", hair: "#d8d8de", body: "#7a4a7e", accent: "#4a2a52", legs: "#3a2a3e", extra: "glasses" },
   cow: { skin: "#efe9dc", hair: "#2a2a2a", body: "#f4f0e6", accent: "#2a2a2a", legs: "#3a3a3a", extra: "cowhead" },
+  georgia: { skin: "#e6bd98", hair: "#6a3a22", body: "#7a5a2a", accent: "#4a3418", legs: "#2e2a24", extra: "glasses" },
+  charm: { skin: "#d9b08a", hair: "#1e1e24", body: "#3a5a6a", accent: "#22343e", legs: "#2a2a30", extra: "cap" },
+  agnostic: { skin: "#e0b898", hair: "#8a8a8a", body: "#5a5a5e", accent: "#3a3a3e", legs: "#2c2c30", extra: "hat" },
+  mechanisus: { skin: "#cfae94", hair: "#2a2018", body: "#5a2a2a", accent: "#3a1a1a", legs: "#26222a", extra: "hood" },
   spoon: { skin: "#cfd3d8", hair: "#8a8f96", body: "#b9bec6", accent: "#7a8088", legs: "#5a5f66", extra: "spoonhead" },
 };
 

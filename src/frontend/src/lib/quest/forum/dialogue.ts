@@ -102,7 +102,13 @@ export interface NpcTalk {
   chat?: string[];
 }
 
+import { EGG_TALKS } from "./egg";
+
 export const TALKS: Record<string, NpcTalk> = {
+  // Four more of the angry townsfolk: they only talk.
+  ...Object.fromEntries(
+    Object.entries(EGG_TALKS).map(([id, t]) => [id, { meet: t.meet, greet: t.greet, right: "", wrong: "", won: "", hints: {}, chat: t.chat } as NpcTalk]),
+  ),
   cow: {
     meet: "Moo! It is you, our adventuring hero! You opened the box! I dreamed of sandwiches the whole time in there. Thank you, thank you. I am so hungry. Do you have anything to eat?",
     greet: "Hello again, hero! I can smell food somewhere. Is it you?",

@@ -1,3 +1,4 @@
+import { EGG_NPCS } from "./egg";
 /**
  * The ICP ghost town, 1726: a dying village, 40 x 40 tiles. The old village sits in the
  * north-west corner; the clue places (clock, water tower, station, bank...) lie around it.
@@ -118,6 +119,8 @@ export const NPCS: Npc[] = [
   { id: "henrysuso", name: "Henry_Suso", role: "Woodworker", r: 30, c: 17, face: 1 },
   { id: "cow", name: "cowlevel", role: "Dionysus' friend", r: 10, c: 14, face: -1, freed: true },
   { id: "spoon", name: "Spoon", role: "Dionysus' friend", r: 10, c: 15, face: -1, freed: true },
+  // Four more of the angry townsfolk, in the town centre (they only talk).
+  ...EGG_NPCS,
 ];
 
 export const DECOR: Decor[] = [

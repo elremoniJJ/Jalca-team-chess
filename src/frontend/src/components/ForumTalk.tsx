@@ -9,6 +9,10 @@ import { ForumErrand } from "./ForumErrand";
 import { POOL, SCHOOLS, type Reward, answeredPerk, collectionFromPerks, ownsItem, rewardPerk, rollReward } from "../lib/quest/forum/rewards";
 import { SPELL_PRICES, coinsLeft } from "../lib/quest/powers";
 import type { Npc } from "../lib/quest/forum/world";
+import {
+  EGG_EXTRA, EGG_NAMES, HENN_PLAN, NEED_NIGHTMARISH, READY_ASK, REMARK_ONLY, RESPECT, RESPECT_CHOICES, RESPECT_REPLY,
+  allJoined, eggInPerk, eggOkPerk, eggOn, inParty, isRecruit, missingNames,
+} from "../lib/quest/forum/egg";
 
 interface ForumTalkProps {
   npc: Npc;
@@ -44,10 +48,17 @@ interface ForumTalkProps {
   onPlay: (tier: number) => void;
   /** How the last game ended, so the talk can go on from there. */
   result: DuelResult | null;
+  /** Henn's egging quest moves on: perks to keep (started, respect given, joined the party). */
+  onEgg: (perks: string[]) => void;
   onClose: () => void;
 }
 
 type View =
+  | { t: "eggplan"; step: number }
+  | { t: "eggrecruit" }
+  | { t: "eggreply"; kind: "later" | "join" }
+  | { t: "eggready" }
+  | { t: "egghenn" }
   | { t: "menu" }
   | { t: "ask"; q: ForumQuestion; order: number[] }
   | { t: "right"; reward: Reward | null; had: boolean }
@@ -83,7 +94,7 @@ const rewardText = (r: Reward) => (r.kind === "spell" ? `${r.name} (${r.school} 
  * Talking to one of the eight people: their greeting and question, the prize for a right answer, the
  * offer of a game of spell chess and its rematches, then the small errand and their projects.
  */
-export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, onCups, onStep, onItem, bag, onGive, onTake, onKit, onMend, onPlayPrize, opening, onPlay, result, onClose }: ForumTalkProps) {
+export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, onCups, onStep, onItem, bag, onGive, onTake, onKit, onMend, onPlayPrize, opening, onPlay, result, onEgg, onClose }: ForumTalkProps) {
   const talk = TALKS[npc.id];
   const duel = DUEL_TALK[npc.id];
   const [view, setView] = useState<View>(opening && ERRANDS[npc.id] ? { t: "questmore" } : { t: "menu" });
@@ -97,6 +108,11 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
   // The people only play spell chess with someone who has answered their question correctly.
   const answered = qs.length === 0 || owned.includes(answeredPerk(npc.id)) || beaten >= 1;
   const projects = PROJECTS[npc.id] ?? [];
+  // The egging quest (Henn's plan) and the people who only talk.
+  const talkOnly = REMARK_ONLY.has(npc.id);
+  const eggStarted = eggOn(owned);
+  const hennReady = npc.id === "henn" && owned.includes(answeredPerk("henn"));
+  const recruit = isRecruit(npc.id) ? npc.id : null;
 
   // Carry on from a game that has just ended.
   const lastKey = useRef(0);
@@ -178,6 +194,37 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
         <>
           <p className="text-sm leading-relaxed">{first ? talk.meet : talk.greet}</p>
           {qs.length === 0 && <p className="text-sm leading-relaxed text-white/80">{chatLine}</p>}
+          {EGG_EXTRA[npc.id] && <p className="text-sm leading-relaxed text-white/80">{EGG_EXTRA[npc.id]}</p>}
+          {hennReady && (
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setView(!eggStarted ? { t: "eggplan", step: 0 } : { t: "egghenn" })}
+                data-ocid="quest.forum.egg_henn"
+                className={btnGold}
+              >
+                {eggStarted ? "About the egging" : "What are you watching for?"}
+              </button>
+            </div>
+          )}
+          {recruit && eggStarted && inParty(owned, recruit) && (
+            <p className="text-sm leading-relaxed text-amber-100">I am with you, hero. Lead on.</p>
+          )}
+          {recruit && eggStarted && !inParty(owned, recruit) && beaten < 4 && (
+            <p className="text-sm leading-relaxed text-amber-100">{NEED_NIGHTMARISH[recruit]}</p>
+          )}
+          {recruit && eggStarted && !inParty(owned, recruit) && beaten >= 4 && (
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setView(owned.includes(eggOkPerk(recruit)) ? { t: "eggready" } : { t: "eggrecruit" })}
+                data-ocid="quest.forum.egg_recruit"
+                className={btnGold}
+              >
+                {owned.includes(eggOkPerk(recruit)) ? "Ready to join?" : "About Henn's plan"}
+              </button>
+            </div>
+          )}
           {qs.length > 0 && !current && <p className="text-sm leading-relaxed text-white/80">{talk.won}</p>}
           {current && (
             <>
@@ -206,7 +253,7 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
               </button>
             </div>
           )}
-          {(answered && beaten < 4) || beaten >= 1 ? (
+          {!talkOnly && ((answered && beaten < 4) || beaten >= 1) ? (
             <div className="flex flex-wrap gap-2 pt-1">
               {answered && beaten < 4 && (
                 <button type="button" onClick={() => setView({ t: "offer", tier: beaten })} data-ocid="quest.forum.chess" className={btnGold}>
@@ -241,6 +288,108 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
               </button>
             </div>
           )}
+        </>
+      )}
+
+      {view.t === "eggplan" && (
+        <>
+          <p className="text-sm leading-relaxed">{[HENN_PLAN.intro, HENN_PLAN.idea, HENN_PLAN.how, HENN_PLAN.go][view.step]}</p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            {view.step < 3 ? (
+              <button type="button" onClick={() => setView({ t: "eggplan", step: view.step + 1 })} data-ocid="quest.forum.egg_next" className={btnGold}>
+                {["Eggs?", "How do I win them over?", "I'll do it."][view.step]}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  onEgg(["fe-on"]);
+                  setView({ t: "menu" });
+                }}
+                data-ocid="quest.forum.egg_accept"
+                className={btnGold}
+              >
+                Count me in
+              </button>
+            )}
+            <button type="button" onClick={() => setView({ t: "menu" })} data-ocid="quest.forum.egg_later" className={btn}>
+              Not now
+            </button>
+          </div>
+        </>
+      )}
+
+      {view.t === "egghenn" && (
+        <>
+          <p className="text-sm leading-relaxed">{allJoined(owned) ? HENN_PLAN.ready : HENN_PLAN.waiting(missingNames(owned))}</p>
+          {allJoined(owned) && <p className="text-xs text-white/60">{HENN_PLAN.marchSoon}</p>}
+          <button type="button" onClick={() => setView({ t: "menu" })} data-ocid="quest.forum.egg_henn_back" className={btn}>
+            Back
+          </button>
+        </>
+      )}
+
+      {view.t === "eggrecruit" && recruit && (
+        <>
+          <p className="text-sm leading-relaxed">{RESPECT[recruit]}</p>
+          <div className="grid gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                onEgg([eggOkPerk(recruit)]);
+                setView({ t: "eggreply", kind: "later" });
+              }}
+              data-ocid="quest.forum.egg_later_choice"
+              className={btnGold}
+            >
+              {RESPECT_CHOICES.later}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onEgg([eggOkPerk(recruit), eggInPerk(recruit)]);
+                setView({ t: "eggreply", kind: "join" });
+              }}
+              data-ocid="quest.forum.egg_join"
+              className={btnGold}
+            >
+              {RESPECT_CHOICES.join}
+            </button>
+          </div>
+        </>
+      )}
+
+      {view.t === "eggready" && recruit && (
+        <>
+          <p className="text-sm leading-relaxed">{READY_ASK[recruit]}</p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                onEgg([eggInPerk(recruit)]);
+                setView({ t: "eggreply", kind: "join" });
+              }}
+              data-ocid="quest.forum.egg_ready_join"
+              className={btnGold}
+            >
+              Yes, come with me
+            </button>
+            <button type="button" onClick={() => setView({ t: "menu" })} data-ocid="quest.forum.egg_not_yet" className={btn}>
+              Not yet
+            </button>
+          </div>
+        </>
+      )}
+
+      {view.t === "eggreply" && recruit && (
+        <>
+          <p className="text-sm leading-relaxed">{RESPECT_REPLY[view.kind][recruit]}</p>
+          {view.kind === "join" && (
+            <p className="text-xs text-white/60">{EGG_NAMES[recruit]} joins your party{allJoined([...owned, eggInPerk(recruit)]) ? ". That is everyone! Go back to Henn." : "."}</p>
+          )}
+          <button type="button" onClick={() => setView({ t: "menu" })} data-ocid="quest.forum.egg_reply_ok" className={btn}>
+            Back
+          </button>
         </>
       )}
 

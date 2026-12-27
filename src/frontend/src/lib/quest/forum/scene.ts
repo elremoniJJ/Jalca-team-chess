@@ -102,6 +102,10 @@ export class ForumScene {
   ridden = 0;
   /** The Waifu is with the hero. */
   pal = false;
+  /** Townsfolk who have joined the hero's party (Henn's egging): they walk behind him, in this order. */
+  party: string[] = [];
+  /** Where the hero has been, newest last (tiles), for the party to follow. */
+  private trail: { x: number; y: number }[] = [];
   /** The thing the hero holds (drawn beside him; the Waifu floats). */
   held: ItemId | null = null;
   /** Things lying on the ground (put down by the player). */
@@ -222,7 +226,7 @@ export class ForumScene {
       return { id: "utregg", name: "Utregg", role: "Crier", r: Math.round(u.r), c: Math.round(u.c), face: u.face < 0 ? -1 : 1 };
     }
     if (this.jerryHome && r === JERRY_HOME.r && c === JERRY_HOME.c) return { id: "jerry", name: "Jerry Banfield", role: "Reputation seeker", r: JERRY_HOME.r, c: JERRY_HOME.c, face: -1 };
-    return NPCS.find((n) => n.r === r && n.c === c && (!n.freed || this.freed)) ?? null;
+    return NPCS.find((n) => n.r === r && n.c === c && (!n.freed || this.freed) && !this.party.includes(n.id)) ?? null;
   }
 
   /** Utregg runs about the town crying for help, until the hero has agreed to help (then he waits by the north road). */
@@ -278,6 +282,13 @@ export class ForumScene {
   update(dt: number): boolean {
     let arrived = false;
     this.updateFolk(dt);
+    {
+      const last = this.trail[this.trail.length - 1];
+      if (!last || Math.hypot(last.x - this.hx, last.y - this.hy) >= 0.25) {
+        this.trail.push({ x: this.hx, y: this.hy });
+        if (this.trail.length > 80) this.trail.shift();
+      }
+    }
     this.moving = false;
     const next = this.path[0];
     if (next) {
@@ -359,8 +370,23 @@ export class ForumScene {
       const art = this.decor[i];
       list.push({ y: (d.r + d.h) * TS - 1, draw: (gg) => gg.drawImage(art.cv, d.c * TS - art.ox, (d.r + d.h) * TS - art.oy) });
     });
+    // The party walks behind the hero, each a few steps further back.
+    this.party.forEach((id, i) => {
+      const look = LOOKS[id];
+      if (!look) return;
+      const k = this.trail.length - 1 - (i + 1) * 5;
+      const spot = k >= 0 ? this.trail[k] : { x: this.hx - this.face * (0.8 + i * 0.7), y: this.hy };
+      const nxt = k >= 0 ? this.trail[Math.min(this.trail.length - 1, k + 1)] : { x: this.hx, y: this.hy };
+      const face = nxt.x - spot.x < -0.01 ? -1 : nxt.x - spot.x > 0.01 ? 1 : this.face;
+      const stepF = this.moving ? (Math.floor((this.walkClock + i * 0.3) * 8) % 2 === 0 ? 1 : 2) : 0;
+      list.push({
+        y: spot.y * TS + 7,
+        draw: (gg) => drawPerson(gg, look, spot.x * TS, spot.y * TS + 7, face, stepF, this.moving && stepF === 1 ? -1 : 0),
+      });
+    });
     for (const n of NPCS) {
       if (n.freed && !this.freed) continue;
+      if (this.party.includes(n.id)) continue;
       const look = LOOKS[n.id];
       const bob = Math.sin(t * (n.id === "roboklop" ? 4 : 1.6) + n.r) > 0.7 ? -1 : 0;
       list.push({

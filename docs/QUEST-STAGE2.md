@@ -506,3 +506,9 @@ Nothing 50%, Subao Ve 25%, Basic 12%, Skilled 6%, Advanced 4%, Mastery 2%, OP 1%
 - Fight set-up in `QuestStage2.tsx` (`crabFight`, Tricky rhythm, balloon spells as the player's extra spells). Scenes: `crab-art.ts` (beach, tipped basket, the rival's collapsed balloon in the distance, the crab sinking into the sand when beaten) with ESL talk in `esl.ts` (`CRAB_SCENES`). Win clue: Unchained went up the dunes, towards the old tower.
 - **Spell visuals (2026-12-27):** Pincer shows one dark armoured crab per clamped piece, its claw starting high (3 turns left), then middle (2), then at the base (1) (`PincerCrabs.tsx`, `crab-fx.ts`). Tidal wave is seawater with a ragged breaking crest, drawn only as lanes over the squares each washed piece slid across (`WindFx.tsx` `TidalWave`, fed by `castSpell`'s `moves`).
 - **Crab-man death scene (2026-12-27):** when the Crab-man wins by mate or resignation, `CrabDeathScene` plays an 8 s pixel scene (`stage2/crab-death.ts`: he snips the hero's head off, the head falls on the sand, he eats the body), then the Limbo bus stop, then the fight restarts. A draw keeps the old scene.
+
+## Henn's egging quest, stage 1 (recruiting), 2026-12-27
+- Perks `fe-on` (Henn told the plan, after he is answered), `fe-ok-<id>` (respect given, "let me know"), `fe-in-<id>` (joined the party): `lib/quest/forum/egg.ts` holds all the words and helpers. `isForumPerk` now includes `fe-`.
+- `ForumTalk`: Henn's plan screens, the six recruits' respect speech (only after Nightmarish is beaten), Join / "let you know" / "Ready to join?". Henn says who is still missing until all six are in; when all are, he is excited (the march and egging are stage 2, not built yet).
+- Four new talk-only townsfolk (ICP_Georgia, charm, Agnostic, MechanisusAF) in the town centre; Henn and Roboklop get an extra remark.
+- Party members walk behind the hero (`ForumScene.party`, `trail`).

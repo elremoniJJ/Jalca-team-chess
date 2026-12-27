@@ -12,6 +12,7 @@ import { QuestZipline } from "./QuestZipline";
 import { type DistractionId, carried, goneMarker, pickupPerk } from "../lib/quest/distractions";
 import { ForumBubble, PlayerSayContext } from "./ForumBubble";
 import { ForumDuel } from "./ForumDuel";
+import { partyOf } from "../lib/quest/forum/egg";
 import { TIMES_OF_DAY, TIME_LABEL, type TimeOfDay, timeOfDayAt } from "../lib/quest/forum/scene";
 import { ForumTalk } from "./ForumTalk";
 import { type DuelResult, REWARD_COUNTS, beatenPerk, rollMany } from "../lib/quest/forum/duel";
@@ -242,6 +243,11 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       scene.bikeSlow = bikeBroken(ownedRef.current) && bagNow.includes("bike");
       if (scene.riding && (!bagNow.includes("bike") || bikeBroken(ownedRef.current))) scene.riding = false;
       scene.freed = errandStep(ownedRef.current, "dionysus") >= 4;
+      {
+        // Henn's egging: the people who have joined walk behind the hero.
+        const pt = partyOf(ownedRef.current);
+        if (pt.join() !== scene.party.join()) scene.party = pt;
+      }
       scene.held = heldRef.current;
       scene.robotOn = carriedPickup(ownedRef.current)?.id === "sloth";
       scene.robotControl = scene.robotOn && robotCtlRef.current;
@@ -945,6 +951,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
                 if (missing.includes("spikes") || spikesLeft(cur) < SPIKES_MAX) record([spikesRefillPerk(cur)]);
               }}
               onPlayPrize={(prize) => startDuel(panel.npc, 3, prize)}
+              onEgg={(p) => record(p)}
               opening={openingRef.current}
               onPlay={(tier) => startDuel(panel.npc, tier)}
               result={duelResult}
