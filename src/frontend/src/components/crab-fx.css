@@ -1,0 +1,43 @@
+/* ---- The Crab-man's spells ---- */
+
+/* Pincer: two crabs scuttle in from the sides and clamp the piece. */
+.pincer-fx { position: absolute; inset: -14%; pointer-events: none; z-index: 5; }
+.pincer-fx .crab-l { animation: crab-in-l 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+.pincer-fx .crab-r { animation: crab-in-r 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+@keyframes crab-in-l { from { transform: translateX(-60px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes crab-in-r { from { transform: translateX(60px) ; opacity: 0; } to { opacity: 1; } }
+.pincer-fx svg { animation: pincer-squeeze 1.3s ease-in-out infinite; transform-origin: 50% 50%; }
+@keyframes pincer-squeeze { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+.pincer-badge {
+  position: absolute; right: 2px; bottom: 2px; z-index: 6; border-radius: 3px;
+  background: #7a1c18; color: #ffe9c8; font: 700 10px/1 sans-serif; padding: 2px 4px;
+}
+
+/* Tidal wave: a lane of seawater over each square run a piece was washed along, with a foaming crest rolling its way. */
+.tidal-fx { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
+.tidal-lane { position: absolute; overflow: hidden; border-radius: 6px; }
+.tidal-flip { position: absolute; inset: 0; }
+.tidal-wave {
+  position: absolute; top: -8%; left: 0; width: 230%; height: 112%;
+  opacity: 0.88; filter: drop-shadow(0 0 3px rgba(210, 240, 255, 0.7));
+  /* The tail of the wave thins out instead of ending in a straight edge. */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 22%);
+  animation: tidal-sweep 2.4s cubic-bezier(0.4, 0.05, 0.5, 1) var(--ld, 0s) both;
+}
+/* The lane is a little wider than the crest needs: the crest starts at its left edge and leaves past the right. */
+@keyframes tidal-sweep { from { transform: translateX(-100%); } to { transform: translateX(43.5%); } }
+.tidal-drop {
+  position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #e9f8ff; opacity: 0;
+  left: var(--x); top: var(--y);
+  animation: tidal-spray 1s ease-out var(--d) forwards;
+}
+@keyframes tidal-spray {
+  0% { opacity: 0; transform: translate(0, 0); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pincer-fx .crab-l, .pincer-fx .crab-r, .pincer-fx svg { animation: none; }
+  .tidal-wave { animation-duration: 1s; }
+}

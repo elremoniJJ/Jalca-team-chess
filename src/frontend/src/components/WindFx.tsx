@@ -1,4 +1,6 @@
 import type { CSSProperties, ReactElement } from "react";
+import { tidalWaveSvg } from "../lib/quest/boss/crab-fx";
+import "./crab-fx.css";
 
 /**
  * Board effects for the eight Hex wind spells, drawn over the chessboard grid.
@@ -37,6 +39,8 @@ interface WindFxProps {
   casterIsBlack: boolean;
   /** True when the board is shown from Black's side. */
   flipped: boolean;
+  /** Tidal wave: each piece that was washed, as [from, to] squares. */
+  moves?: [number, number][];
 }
 
 function Gust({ top, delay, dir, strong }: { top: number; delay: number; dir: 1 | -1; strong: boolean }) {
@@ -61,7 +65,60 @@ function Gust({ top, delay, dir, strong }: { top: number; delay: number; dir: 1 
   );
 }
 
-export function WindFx({ spellName, casterIsBlack, flipped }: WindFxProps) {
+/**
+ * The Crab-man's Tidal wave: real seawater, not gusts. The water shows only on the squares the spell
+ * affects: for each piece it washed, a lane of sea along the squares it slid across, with a foaming crest
+ * rolling the same way the piece went.
+ */
+function TidalWave({ moves, flipped }: { moves?: [number, number][]; flipped: boolean }) {
+  const colOf = (sq: number) => (flipped ? 7 - (sq & 7) : sq & 7);
+  const rowOf = (sq: number) => (flipped ? sq >> 3 : 7 - (sq >> 3));
+  // With no list of moves (should not happen), fall back to the ranks the wave can reach.
+  const lanes: { from: number; to: number }[] =
+    moves && moves.length > 0
+      ? moves.map(([from, to]) => ({ from, to }))
+      : [1, 2, 3, 4, 5].map((r) => ({ from: r * 8, to: r * 8 + 7 }));
+  return (
+    <div className="tidal-fx" aria-hidden="true">
+      {lanes.map((l, i) => {
+        const c0 = colOf(l.from);
+        const c1 = colOf(l.to);
+        const left = Math.min(c0, c1);
+        const right = Math.max(c0, c1);
+        const dir = c1 >= c0 ? 1 : -1;
+        const style = {
+          left: `${left * 12.5}%`,
+          width: `${(right - left + 1) * 12.5}%`,
+          top: `${rowOf(l.to) * 12.5}%`,
+          height: "12.5%",
+          "--ld": `${(i % 4) * 0.12}s`,
+        } as CSSProperties;
+        const drops: ReactElement[] = [];
+        for (let k = 0; k < 6; k++) {
+          const dstyle = {
+            "--x": `${8 + ((k * 37 + i * 11) % 84)}%`,
+            "--y": `${20 + ((k * 29) % 50)}%`,
+            "--d": `${0.25 + k * 0.22}s`,
+            "--dx": `${(k % 2 ? 1 : -1) * (4 + (k % 3) * 3)}px`,
+            "--dy": `${-8 - (k % 3) * 5}px`,
+          } as CSSProperties;
+          drops.push(<span key={k} className="tidal-drop" style={dstyle} />);
+        }
+        return (
+          <div key={i} className="tidal-lane" style={style}>
+            <div className="tidal-flip" style={dir === -1 ? { transform: "scaleX(-1)" } : undefined}>
+              <div className="tidal-wave" dangerouslySetInnerHTML={{ __html: tidalWaveSvg() }} />
+              {drops}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function WindFx({ spellName, casterIsBlack, flipped, moves }: WindFxProps) {
+  if (spellName === "Tidal wave") return <TidalWave moves={moves} flipped={flipped} />;
   const wind = WIND_RANKS[spellName];
   if (wind) {
     // Benfy blows from the caster's right to the caster's left. For White that

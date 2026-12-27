@@ -356,6 +356,8 @@ export interface CastResult {
   diseased?: Diseased[];
   /** Moves the other side must make without moving forward (fear spells only). */
   fear?: number;
+  /** Wind and wave spells: each piece that was moved, as [from, to]. */
+  moves?: [number, number][];
   /** Pieces clamped by a Pincer: squares and the turns they stay still. */
   frozen?: { sq: number; turns: number }[];
   /** One line for the message box. */
@@ -452,6 +454,7 @@ export function castSpell(
     return {
       game: { ...g, board: r.board, ep: null },
       diseased: remapDiseased(diseased, r.moves),
+      moves: r.moves,
       text: `${who} ${verbW} ${s.name}: it ${s.says}.`,
       touched: r.moved,
       checkWin: false,

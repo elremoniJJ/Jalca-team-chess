@@ -58,6 +58,7 @@ import { DancerBadge } from "./DancerBadge";
 import { QuestBossScene, type BossSceneButton } from "./QuestBossScene";
 import { OfficerCap, QuestDiseaseMark } from "./QuestDiseaseMark";
 import { WindFx, isWindFxSpell } from "./WindFx";
+import { PincerCrabs } from "./PincerCrabs";
 import { chooseCrabMove } from "../lib/quest/boss/crab";
 import { type QuestBanner, QuestSpellBanner } from "./QuestSpellBanner";
 import { bossArtFor, type BossSceneId } from "../lib/quest/boss-art";
@@ -188,7 +189,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
   const bannerId = useRef(0);
   const [banner, setBanner] = useState<QuestBanner | null>(null);
   /** The wind effect over the board while a Hex wind spell plays out. */
-  const [windFx, setWindFx] = useState<{ id: number; name: string; black: boolean } | null>(null);
+  const [windFx, setWindFx] = useState<{ id: number; name: string; black: boolean; moves?: [number, number][] } | null>(null);
   useEffect(() => {
     if (!windFx) return;
     const t = window.setTimeout(() => setWindFx(null), 3200);
@@ -461,7 +462,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
           put(cast.game);
           playFx(g.board, cast.game.board, cast.touched);
           announce(spell.name, `${bot.name}: landed`);
-          if (isWindFxSpell(spell.name) && !reducedMotion()) setWindFx({ id: Date.now(), name: spell.name, black: true });
+          if (isWindFxSpell(spell.name) && !reducedMotion()) setWindFx({ id: Date.now(), name: spell.name, black: true, moves: cast.moves });
           setMsg(cast.frozen ? `${bot.name}'s Pincer landed! Two of your pieces are clamped and cannot move for ${cast.frozen[0].turns} turns.` : cast.fear ? `${bot.name}'s spell landed! You are afraid: your pieces cannot move forward for ${cast.fear} ${cast.fear === 1 ? "turn" : "turns"}.` : `${bot.name}'s spell landed!`);
           if (cast.checkWin) {
             spellCheckEnd("Black");
@@ -854,13 +855,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
                     {p?.dancer && p.c === "White" && <DancerBadge />}
                     {forbidden && <span className="sq-fear-forbid" aria-hidden="true" />}
                     {p?.c === "White" && frozen.some((f) => f.sq === sq) && (
-                      <span
-                        className="pointer-events-none absolute inset-[3%] flex items-end justify-end rounded-sm"
-                        style={{ background: "rgba(120,200,255,0.38)", border: "2px solid rgba(190,235,255,0.95)", boxShadow: "inset 0 0 8px rgba(255,255,255,0.7)" }}
-                        aria-hidden="true"
-                      >
-                        <span className="rounded-sm bg-[#7a1c18] px-[3px] text-[10px] font-bold leading-none text-[#ffe9c8]">{frozen.find((f) => f.sq === sq)?.turns}</span>
-                      </span>
+                      <PincerCrabs turns={frozen.find((f) => f.sq === sq)?.turns ?? 1} />
                     )}
                     {afraidTurns > 0 && <FearDrops turns={afraidTurns} />}
                     {p && p.t === "Pawn" && p.c === "Black" && fight?.pawnSkin === "officer" && (
@@ -889,7 +884,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
           </div>
           <FearFlash flash={fearFlash} />
           {windFx && (
-            <WindFx key={windFx.id} spellName={windFx.name} casterIsBlack={windFx.black} flipped={false} />
+            <WindFx key={windFx.id} spellName={windFx.name} casterIsBlack={windFx.black} flipped={false} moves={windFx.moves} />
           )}
           {last && boardPx > 0 && (
             <MoveTrail
