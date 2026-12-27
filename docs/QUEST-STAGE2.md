@@ -484,3 +484,13 @@ In Stage 1 level 4 (the mountain) a cyclops stands on a random reachable path ti
 
 ### Arena award odds (end of a game)
 Nothing 50%, Subao Ve 25%, Basic 12%, Skilled 6%, Advanced 4%, Mastery 2%, OP 1%. Inside a level the four schools (Necromancy, Conjuring, Elemental, Hex) share equally, then the spells in a school share equally. Quest spells are not random: a villager's tier is the number of questions answered correctly, capped by level.
+
+## Addendum 2026-12-27: level 4.1, the hot-air balloon (built)
+- Files: `lib/quest/stage2/balloon.ts` (rules), `balloon-art.ts` (art), `components/QuestBalloon.tsx` (screen), wired in `QuestStage2.tsx` (step 6).
+- First-person view only (from the basket, one hand on the rim). Analog stick like the mazes: up = burner (climb), down = vent (sink), left/right steer; the further it is pushed, the harder.
+- The beach is an arc of radius `COAST_R` curving towards the city. The air carries the balloon round the bay at a steady speed, so the inside (over the city) is shorter in time. The city is full of skyscrapers (up to ~90 tall, tallest deepest in), so the shortcut needs height, which burns more propane but also has faster air.
+- Always-forward drift (`windDrift`), plus small currents that grow with height; backward gusts only near the top.
+- Propane: climbing burns most, holding height burns a little (more the higher), sinking is free. Empty tank over the sea or city = death scene; over the beach = a landing wherever it comes down.
+- Hazards: seagulls with crabs (aim for the ropes with a short lag; dodge up or down), skyscrapers, jumping sharks (ripple first). Spells float in the air (5 B, 4 S, 3 A, 2 M, 1 OP; more over sea and city): ropes catch them, balloon bounces them, basket knocks them down. Caught tiers become hidden spells via `rollTierSpell`.
+- Ending: land on the striped area = skip the crab-man; land elsewhere on the beach = the crab-man fight (4.2, not built). Landing flag and caught spells are kept in `QuestStage2` (`balloonLanded`, `skySpells`) for 4.2 and 4.3.
+- A "TOO LOW" red glow warns when a roof or the water is close below the basket (you cannot see straight down). The landing area is marked by four tall striped beacons.

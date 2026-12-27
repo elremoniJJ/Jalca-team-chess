@@ -1,5 +1,5 @@
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
-import { BalloonArt, BH, BW, type View } from "../lib/quest/stage2/balloon-art";
+import { BalloonArt, BH, BW } from "../lib/quest/stage2/balloon-art";
 import { type BalloonState, type Input, TIER_LABEL, newBalloon, stepBalloon } from "../lib/quest/stage2/balloon";
 import { timeOfDayAt } from "../lib/quest/forum/scene";
 
@@ -33,8 +33,9 @@ export function QuestBalloon({ onWin, onLeave }: QuestBalloonProps) {
             <li>Use the stick. Push it up to fire the burner and climb (it burns the most propane); push it down to let air out and sink. Let go and the balloon holds its height, burning a little. The further you push, the harder it works, and the higher you are, the more propane it burns.</li>
             <li>Push it left and right to steer sideways. The city lies to the left, the sea to the right, and the beach is the safe way between.</li>
             <li>The air always drifts you forward. Higher up the winds get stronger and wilder, and near the top they can even push you back.</li>
-            <li>Toggle the view: <b>Side</b> shows height and seagulls with crabs that cut ropes. <b>Top</b> shows the winds, the beach and the landing area. <b>Front</b> shows what is coming, as you would see it from the basket.</li>
-            <li>Seagulls can be dodged by moving up or down at the last moment. Skyscrapers and jumping sharks damage the basket.</li>
+            <li>You look out from the basket. The beach curves round the bay towards the city, and the landing area is marked by tall striped beacons. The air carries you round the bay at a steady speed, so cutting over the city is a shorter way round, but the skyscrapers are tall and higher air burns more propane.</li>
+            <li>You cannot see straight down. When a roof or the water is close below, the edges of the screen glow red.</li>
+            <li>Seagulls with crabs aim for the ropes. Dodge them by moving up or down at the last moment: a gull that hits the basket or the balloon is hurt. Skyscrapers and jumping sharks damage the basket.</li>
             <li>Spells float in the air. Catch them with the ropes. The balloon bounces them away and the basket knocks them down.</li>
             <li>Miss the landing area and you must fight the crab-man on the beach. The empty tank over the sea or the city is the end.</li>
           </ul>
@@ -55,15 +56,8 @@ function Flight({ onWin, onLeave, onAgain }: QuestBalloonProps & { onAgain: () =
   const art = useMemo(() => new BalloonArt(timeOfDayAt(new Date())), []);
   const st = useRef<BalloonState>(newBalloon());
   const inp = useRef<Input>({ ...NONE });
-  const view = useRef<View>("side");
-  const [viewUi, setViewUi] = useState<View>("side");
   const [phase, setPhase] = useState<"play" | "end">("play");
   const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  const setView = (v: View) => {
-    view.current = v;
-    setViewUi(v);
-  };
 
   useEffect(() => {
     const cv = canvasRef.current;
@@ -82,7 +76,7 @@ function Flight({ onWin, onLeave, onAgain }: QuestBalloonProps & { onAgain: () =
         dt -= d;
       }
       if (st.current.phase === "end") art.drawEnd(g, st.current);
-      else art.draw(g, st.current, view.current);
+      else art.draw(g, st.current);
       if (st.current.phase !== shown && st.current.endT > 1.2) {
         shown = st.current.phase;
         setPhase(shown);
@@ -110,9 +104,7 @@ function Flight({ onWin, onLeave, onAgain }: QuestBalloonProps & { onAgain: () =
         e.preventDefault();
         held[k] = true;
         sync();
-      } else if (e.key === "1") setView("side");
-      else if (e.key === "2") setView("top");
-      else if (e.key === "3") setView("front");
+      }
     };
     const up = (e: KeyboardEvent) => {
       const k = keys[e.key];
@@ -172,18 +164,6 @@ function Flight({ onWin, onLeave, onAgain }: QuestBalloonProps & { onAgain: () =
   };
 
   const s = st.current;
-  const vbtn = (v: View, text: string) => (
-    <button
-      key={v}
-      type="button"
-      onClick={() => setView(v)}
-      data-ocid={`quest.balloon.view_${v}`}
-      className={`select-none rounded-md border px-3 py-1.5 text-xs font-semibold text-white ${viewUi === v ? "border-amber-300 bg-amber-500/60" : "border-white/50 bg-black/45"}`}
-    >
-      {text}
-    </button>
-  );
-
   return (
     <div className="min-h-screen bg-background px-3 py-4 text-foreground" data-ocid="quest.balloon">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
@@ -237,11 +217,6 @@ function Flight({ onWin, onLeave, onAgain }: QuestBalloonProps & { onAgain: () =
                 >
                   ✥
                 </div>
-              </div>
-              <div className="absolute bottom-3 right-3 flex flex-col gap-1">
-                {vbtn("side", "Side")}
-                {vbtn("top", "Top")}
-                {vbtn("front", "Front")}
               </div>
             </>
           )}

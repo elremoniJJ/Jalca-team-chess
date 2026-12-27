@@ -18,13 +18,13 @@ import {
   ZONE_B,
   ROPES,
   BASKET_HP,
+  COAST_R,
   terrainAt,
   wind,
 } from "./balloon";
 
 export const BW = 480;
 export const BH = 270;
-export type View = "side" | "top" | "front";
 type G = CanvasRenderingContext2D;
 
 interface Sky {
@@ -283,23 +283,21 @@ export class BalloonArt {
     }
   }
 
-  draw(g: G, s: BalloonState, view: View, shake = true) {
+  draw(g: G, s: BalloonState, shake = true) {
     g.save();
     g.imageSmoothingEnabled = false;
     const hit = s.flashes.find((f) => f.kind === "bite" || f.kind === "crash" || f.kind === "snip" || f.kind === "smash");
     if (shake && hit && s.t - hit.t < 0.35) g.translate((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5);
-    if (view === "side") this.side(g, s);
-    else if (view === "top") this.top(g, s);
-    else this.front(g, s);
+    this.front(g, s);
     g.restore();
     if (hit && s.t - hit.t < 0.4) {
       g.fillStyle = `rgba(255,40,30,${0.35 * (1 - (s.t - hit.t) / 0.4)})`;
       g.fillRect(0, 0, BW, BH);
     }
-    this.hud(g, s, view);
+    this.hud(g, s);
   }
 
-  // ------------------------------------------------------------ side view
+  // ------------------------------------------------------------ side view (only used for the endings)
 
   private side(g: G, s: BalloonState, withBalloon = true) {
     const sk = this.sky;
@@ -488,252 +486,137 @@ export class BalloonArt {
     g.fillRect(0, 0, BW, BH);
   }
 
-  // ------------------------------------------------------------ top view
-
-  private top(g: G, s: BalloonState) {
-    const sk = this.sky;
-    const KY = 1.6; // px per unit forward
-    const KX = 1.5; // px per unit sideways
-    const by = 205;
-    const sx = (wy: number) => 240 + (wy - s.y) * KX;
-    const sy = (wx: number) => by - (wx - s.x) * KY;
-    const xl = sx(-BEACH_HALF);
-    const xr = sx(BEACH_HALF);
-    // Ground, seen from above.
-    g.fillStyle = sk.sea;
-    g.fillRect(0, 0, BW, BH);
-    g.fillStyle = sk.seaDeep;
-    for (let i = 0; i < 70; i++) {
-      const yy = ((i * 47 + s.x * KY * 0.9) % (BH + 20)) - 10;
-      g.fillRect(xr + 14 + hash(i, 1) * (BW - xr), yy, 12, 1);
-    }
-    g.fillStyle = "#464b57";
-    g.fillRect(0, 0, Math.max(0, xl), BH);
-    g.fillStyle = sk.sand;
-    g.fillRect(xl, 0, xr - xl, BH);
-    g.fillStyle = "rgba(160,130,70,0.4)";
-    for (let i = 0; i < 30; i++) g.fillRect(xl + hash(i, 2) * (xr - xl), ((i * 41 + s.x * KY) % (BH + 20)) - 10, 5, 1);
-    // Roofs.
-    for (const b of s.buildings) {
-      const x = sx(b.y);
-      const y = sy(b.x);
-      if (x < -30 || x > xl + 20 || y < -30 || y > BH + 30) continue;
-      g.fillStyle = "rgba(0,0,0,0.25)";
-      g.fillRect(x - (b.d * KX) / 2 + 2, y - (b.w * KY) / 2 + 2, b.d * KX, b.w * KY);
-      g.fillStyle = buildingTone(b, sk, hash(b.x, b.y) * 0.3);
-      g.fillRect(x - (b.d * KX) / 2, y - (b.w * KY) / 2, b.d * KX, b.w * KY);
-      g.fillStyle = "rgba(255,255,255,0.08)";
-      g.fillRect(x - (b.d * KX) / 2 + 2, y - (b.w * KY) / 2 + 2, b.d * KX - 4, b.w * KY - 4);
-    }
-    // Sharks: faint shadows in the water.
-    for (const sh of s.sharks) {
-      const x = sx(sh.y);
-      const y = sy(sh.x);
-      if (x < xr || x > BW + 20 || y < -20 || y > BH + 20) continue;
-      if (sh.state === "warn") {
-        g.strokeStyle = "rgba(255,255,255,0.35)";
-        g.beginPath();
-        g.ellipse(x, y, 3 + sh.t * 9, 3 + sh.t * 9, 0, 0, 7);
-        g.stroke();
-      }
-      g.fillStyle = sh.state === "jump" ? "rgba(10,20,30,0.55)" : "rgba(10,30,50,0.2)";
-      g.beginPath();
-      g.ellipse(x, y, 7, 2.6, 1.57, 0, 7);
-      g.fill();
-    }
-    // The landing area.
-    {
-      const y1 = sy(ZONE_B);
-      const y2 = sy(ZONE_A);
-      if (y2 > -10 && y1 < BH + 10) {
-        g.fillStyle = "#f4f0e4";
-        g.fillRect(xl + 1, y1, xr - xl - 2, y2 - y1);
-        g.fillStyle = "#e0402a";
-        for (let yy = y1; yy < y2; yy += 14) g.fillRect(xl + 1, yy, xr - xl - 2, 7);
-        g.strokeStyle = "#e0402a";
-        g.lineWidth = 2;
-        g.strokeRect(xl + 1, y1, xr - xl - 2, y2 - y1);
-        label(g, "LAND", (xl + xr) / 2, (y1 + y2) / 2, 9, "#fff", "center");
-      }
-    }
-    // The wind at this height: streaks that flow, gold = forward, blue = backward.
-    const flow = (this.tt * 26) % 40;
-    for (let gy = -1; gy < 8; gy++) {
-      for (let gx = 0; gx < 10; gx++) {
-        const cx = gx * 50 + (gy % 2) * 24 + 12;
-        const cy = gy * 40 + flow;
-        const wy = s.y + (cx - 240) / KX;
-        const wx = s.x + (by - cy) / KY;
-        const w = wind(wx, wy, s.z, s.t);
-        const len = clamp(Math.hypot(w.u, w.v) * 0.8, 3, 26);
-        const ang = Math.atan2(-w.u * KY, w.v * KX); // screen direction of the wind
-        const dx = Math.cos(ang) * len;
-        const dyy = Math.sin(ang) * len;
-        g.strokeStyle = w.u >= 0 ? "rgba(255,214,90,0.8)" : "rgba(110,170,255,0.8)";
-        g.lineWidth = 1.6;
-        g.beginPath();
-        g.moveTo(cx - dx / 2, cy - dyy / 2);
-        g.lineTo(cx + dx / 2, cy + dyy / 2);
-        g.stroke();
-        g.beginPath();
-        g.moveTo(cx + dx / 2, cy + dyy / 2);
-        g.lineTo(cx + dx / 2 - Math.cos(ang - 0.6) * 4, cy + dyy / 2 - Math.sin(ang - 0.6) * 4);
-        g.moveTo(cx + dx / 2, cy + dyy / 2);
-        g.lineTo(cx + dx / 2 - Math.cos(ang + 0.6) * 4, cy + dyy / 2 - Math.sin(ang + 0.6) * 4);
-        g.stroke();
-      }
-    }
-    // Spells: small dots.
-    for (const o of s.orbs) {
-      if (o.state === "got" || o.state === "gone") continue;
-      const x = sx(o.y);
-      const y = sy(o.x);
-      if (x < -10 || x > BW + 10 || y < -10 || y > BH + 10) continue;
-      drawOrbDot(g, x, y, 3.4, o, this.tt, false);
-    }
-    // Gulls from above: a white bird with its wings spread, a dark shadow on the ground and the crab as a red dot.
-    for (const gl of s.gulls) {
-      const x = sx(gl.y);
-      const y = sy(gl.x);
-      if (x < -10 || x > BW + 10 || y < -10 || y > BH + 10) continue;
-      const flap = Math.sin(this.tt * 14 + gl.id) * 1.5;
-      g.fillStyle = "rgba(0,0,0,0.22)";
-      g.beginPath();
-      g.ellipse(x + 3, y + 4, 7, 2.4, 0, 0, 7);
-      g.fill();
-      g.strokeStyle = gl.state === "dead" ? "#b8b8b0" : "#f4f4f0";
-      g.lineWidth = 2.4;
-      g.beginPath();
-      g.moveTo(x - 8, y + 2 + flap);
-      g.lineTo(x, y - 1);
-      g.lineTo(x + 8, y + 2 + flap);
-      g.stroke();
-      g.fillStyle = "#f4f4f0";
-      g.beginPath();
-      g.ellipse(x, y, 2.4, 4, 0, 0, 7);
-      g.fill();
-      g.fillStyle = "#f0a020";
-      g.fillRect(x - 1, y - 6, 2, 2);
-      g.fillStyle = "#e0482a";
-      g.fillRect(x - 1.5, y + 2, 3, 3);
-    }
-    // The balloon from above: a circle.
-    const R = 12 * KX;
-    g.fillStyle = "rgba(0,0,0,0.25)";
-    g.beginPath();
-    g.ellipse(240 + 3 + s.z * 0.05, by + 3 + s.z * 0.05, R, R * 0.95, 0, 0, 7);
-    g.fill();
-    const cols = ["#d83a3a", "#f2e6c8", "#d83a3a", "#f2e6c8", "#3a6ad8", "#f2e6c8", "#d83a3a", "#f2e6c8"];
-    for (let i = 0; i < 8; i++) {
-      g.fillStyle = cols[i];
-      g.beginPath();
-      g.moveTo(240, by);
-      g.arc(240, by, R, (i * Math.PI) / 4, ((i + 1) * Math.PI) / 4);
-      g.closePath();
-      g.fill();
-    }
-    g.strokeStyle = "rgba(0,0,0,0.55)";
-    g.lineWidth = 1;
-    g.beginPath();
-    g.arc(240, by, R, 0, 7);
-    g.stroke();
-    g.fillStyle = "#3a2a18";
-    g.beginPath();
-    g.arc(240, by, 3, 0, 7);
-    g.fill();
-    // Arrow at the top: forward.
-    label(g, "FORWARD", 240, 52, 7, "rgba(255,255,255,0.85)", "center");
-    label(g, "CITY", 22, 150, 8, "#d8dce8");
-    label(g, "SEA", BW - 22, 150, 8, "#d8f0ff", "right");
-    g.fillStyle = sk.light < 0.8 ? "rgba(6,10,40,0.18)" : "rgba(0,0,0,0)";
-    g.fillRect(0, 0, BW, BH);
-  }
-
   // ------------------------------------------------------------ front view (inside the basket)
+
+  /** How far below the basket the nearest thing to hit is (a roof, or the ground). */
+  private clearance(s: BalloonState): number {
+    let top = 0;
+    if (s.y < -BEACH_HALF + 14)
+      for (const b of s.buildings) if (Math.abs(b.x - s.x) < b.w / 2 + 5 && Math.abs(b.y - s.y) < b.d / 2 + 5) top = Math.max(top, b.h);
+    return s.z - top;
+  }
 
   private front(g: G, s: BalloonState) {
     const sk = this.sky;
     const F = 250;
     const H0 = 118;
     const ez = s.z + 6;
-    const proj = (wx: number, wy: number, wz: number) => {
-      const d = wx - s.x;
-      return { x: 240 + ((wy - s.y) * F) / d, y: H0 - ((wz - ez) * F) / d, d };
+    const R = COAST_R;
+    // The beach is an arc: the view turns with it. Positions are unrolled (x along the beach, y from it); this finds where
+    // a thing is relative to the basket: dx ahead, dy to the right.
+    const ab = s.x / R;
+    const rb = R + s.y;
+    const cb = Math.cos(ab);
+    const sb = Math.sin(ab);
+    const pbx = rb * cb;
+    const pby = rb * sb;
+    const rel = (os: number, oy: number) => {
+      const ao = os / R;
+      const ro = R + oy;
+      const rx = ro * Math.cos(ao) - pbx;
+      const ry = ro * Math.sin(ao) - pby;
+      return { dx: -rx * sb + ry * cb, dy: rx * cb + ry * sb };
+    };
+    const proj = (os: number, oy: number, oz: number) => {
+      const r = rel(os, oy);
+      return { x: 240 + (r.dy * F) / r.dx, y: H0 - ((oz - ez) * F) / r.dx, d: r.dx };
     };
     sky(g, sk, H0 + 2);
     stars(g, sk, H0);
-    for (let i = 0; i < 7; i++) cloud(g, ((i * 140 + s.y * 0.8 + this.tt * 2) % 640 + 640) % 640 - 80, 30 + hash(i, 4) * 70, 1 + hash(i, 5), sk.cloud, 0.6);
+    for (let i = 0; i < 7; i++) cloud(g, ((i * 140 - ab * F * 0.9 + s.y * 0.8 + this.tt * 2) % 640 + 640) % 640 - 80, 30 + hash(i, 4) * 70, 1 + hash(i, 5), sk.cloud, 0.6);
     g.fillStyle = sk.cityFar;
     g.globalAlpha = 0.45;
     g.fillRect(0, H0 - 7, BW, 9);
     g.globalAlpha = 1;
-    // The ground, scanline by scanline.
+    // The ground, scanline by scanline. A ground point ahead at distance d (along the view) lies on the beach arc where
+    // the circle of radius R meets that distance.
     const eye = Math.max(2, ez);
     for (let row = H0 + 1; row < BH; row += 2) {
-      const d = (eye * F) / (row - H0);
-      const wx = s.x + d;
-      const fog = clamp(d / 420, 0, 0.85);
-      const colAt = (wy: number) => {
-        const t = terrainAt(wy);
+      const d = Math.min(1500, (eye * F) / (row - H0));
+      const lat = (k: number) => Math.sqrt(Math.max(0, (R + k) * (R + k) - d * d)) - rb;
+      const lc = lat(0);
+      const wx = s.x + R * Math.atan2(d, rb + lc);
+      const fog = clamp(d / 700, 0, 0.88);
+      const colAt = (t: "city" | "beach" | "sea") => {
         if (t === "beach") {
           if (wx >= ZONE_A && wx <= ZONE_B) return Math.floor(wx / 14) % 2 ? "#e0402a" : "#f4f0e4";
           return sk.sand;
         }
-        if (t === "sea") return (Math.floor(wx / 9) + Math.floor(wy / 9)) % 2 ? sk.sea : sk.seaDeep;
-        return (Math.floor(wx / 26) + Math.floor(wy / 26)) % 2 ? "#3c414c" : "#2f343e";
+        if (t === "sea") return Math.floor(wx / 9) % 2 ? sk.sea : sk.seaDeep;
+        return Math.floor(wx / 26) % 2 ? "#3c414c" : "#2f343e";
       };
-      const edges = [-BEACH_HALF, BEACH_HALF].map((wy) => 240 + ((wy - s.y) * F) / d);
-      g.fillStyle = colAt(-100);
-      g.fillRect(0, row, Math.max(0, Math.min(BW, edges[0])), 2);
-      g.fillStyle = colAt(0);
-      g.fillRect(Math.max(0, edges[0]), row, Math.max(0, Math.min(BW, edges[1]) - Math.max(0, edges[0])), 2);
-      g.fillStyle = colAt(100);
-      g.fillRect(Math.max(0, Math.min(BW, edges[1])), row, BW, 2);
+      const e0 = clamp(240 + (lat(-BEACH_HALF) * F) / d, 0, BW);
+      const e1 = clamp(240 + (lat(BEACH_HALF) * F) / d, 0, BW);
+      g.fillStyle = colAt("city");
+      g.fillRect(0, row, e0, 2);
+      g.fillStyle = colAt("beach");
+      g.fillRect(e0, row, e1 - e0, 2);
+      g.fillStyle = colAt("sea");
+      g.fillRect(e1, row, BW - e1, 2);
       g.fillStyle = sk.low;
       g.globalAlpha = fog;
       g.fillRect(0, row, BW, 2);
       g.globalAlpha = 1;
     }
     // Buildings, far to near.
-    const bl = s.buildings.filter((b) => b.x - s.x > 5 && b.x - s.x < 400 && Math.abs(b.y - s.y) < 260).sort((a, b) => b.x - a.x);
-    for (const b of bl) {
-      const d = b.x - b.w / 2 - s.x;
+    const near = s.buildings.filter((b) => b.x - s.x > -30 && b.x - s.x < 700 && b.y - s.y > -330 && b.y - s.y < 260);
+    const bl = near
+      .map((b) => ({ b, r: rel(b.x, b.y) }))
+      .filter((o) => o.r.dx > 6)
+      .sort((a, c) => c.r.dx - a.r.dx);
+    for (const { b, r } of bl) {
+      const d = r.dx - b.w / 2;
       if (d < 4) continue;
-      const base = proj(b.x - b.w / 2, b.y, 0);
-      const top = proj(b.x - b.w / 2, b.y, b.h);
+      const bx = 240 + (r.dy * F) / d;
       const w = (b.d * F) / d;
-      if (base.x + w / 2 < -5 || base.x - w / 2 > BW + 5) continue;
+      if (bx + w / 2 < -5 || bx - w / 2 > BW + 5) continue;
+      const baseY = H0 + (ez * F) / d;
+      const topY = H0 - ((b.h - ez) * F) / d;
       g.fillStyle = buildingTone(b, sk, 0);
-      g.fillRect(base.x - w / 2, top.y, w, base.y - top.y);
+      g.fillRect(bx - w / 2, topY, w, baseY - topY);
       g.fillStyle = "rgba(0,0,0,0.22)";
-      g.fillRect(base.x + w / 2 - w * 0.2, top.y, w * 0.2, base.y - top.y);
+      g.fillRect(bx + w / 2 - w * 0.2, topY, w * 0.2, baseY - topY);
       if (w > 10) {
         const lit = sk.light < 0.8;
-        for (let wy = top.y + 3; wy < base.y - 3; wy += 6)
-          for (let wx2 = base.x - w / 2 + 2; wx2 < base.x + w / 2 - 3; wx2 += 5) {
+        for (let wy = topY + 3; wy < baseY - 3; wy += 6)
+          for (let wx2 = bx - w / 2 + 2; wx2 < bx + w / 2 - 3; wx2 += 5) {
             g.fillStyle = lit && hash(wx2, wy) > 0.4 ? "#ffe08a" : "rgba(30,50,80,0.5)";
             g.fillRect(wx2, wy, 2, 3);
           }
       }
       g.fillStyle = sk.low;
-      g.globalAlpha = clamp(d / 420, 0, 0.85);
-      g.fillRect(base.x - w / 2, top.y, w, base.y - top.y);
+      g.globalAlpha = clamp(d / 700, 0, 0.88);
+      g.fillRect(bx - w / 2, topY, w, baseY - topY);
       g.globalAlpha = 1;
     }
-    // Landing area flags on the horizon.
+    // The landing area: tall striped beacons at its four corners, visible from far away.
     for (const fx of [ZONE_A, ZONE_B]) {
       for (const fy of [-BEACH_HALF, BEACH_HALF]) {
         const p0 = proj(fx, fy, 0);
-        const p1 = proj(fx, fy, 22);
-        if (p0.d < 5 || p0.d > 600) continue;
-        g.strokeStyle = "#6a4a20";
-        g.lineWidth = 1.5;
+        const p1 = proj(fx, fy, 80);
+        if (p0.d < 5 || p0.d > 2000) continue;
+        const k = F / p0.d;
+        g.strokeStyle = "#fff";
+        g.lineWidth = clamp(3 * k, 1, 6);
         g.beginPath();
         g.moveTo(p0.x, p0.y);
         g.lineTo(p1.x, p1.y);
         g.stroke();
+        g.strokeStyle = "#e0402a";
+        g.setLineDash([clamp(9 * k, 2, 30), clamp(9 * k, 2, 30)]);
+        g.beginPath();
+        g.moveTo(p0.x, p0.y);
+        g.lineTo(p1.x, p1.y);
+        g.stroke();
+        g.setLineDash([]);
         g.fillStyle = "#e0402a";
-        g.fillRect(p1.x, p1.y, (11 * F) / p0.d, (7 * F) / p0.d);
+        g.fillRect(p1.x, p1.y, clamp(14 * k, 3, 40), clamp(9 * k, 2, 26));
+        if (Math.floor(this.tt * 2) % 2 === 0) {
+          g.fillStyle = "#ffe46a";
+          g.beginPath();
+          g.arc(p1.x, p1.y - 2, clamp(3 * k, 1.5, 6), 0, 7);
+          g.fill();
+        }
       }
     }
     // Sharks that are about to jump or are jumping.
@@ -753,6 +636,13 @@ export class BalloonArt {
       g.lineTo(p.x, p.y - 9 * k);
       g.lineTo(p.x + 4 * k, p.y - 3 * k);
       g.fill();
+      if (sh.state === "warn") {
+        g.strokeStyle = "rgba(255,255,255,0.7)";
+        g.lineWidth = 1;
+        g.beginPath();
+        g.ellipse(p.x, p.y + 2 * k, (5 + sh.t * 12) * k, (2 + sh.t * 4) * k, 0, 0, 7);
+        g.stroke();
+      }
     }
     // Wind dust: little streaks that show where the air goes.
     for (const d of this.dust) {
@@ -767,12 +657,12 @@ export class BalloonArt {
       g.lineTo(p.x, p.y);
       g.stroke();
     }
-    // Spells.
+    // Spells and gulls.
     const things: { d: number; draw: () => void }[] = [];
     for (const o of s.orbs) {
       if (o.state === "got" || o.state === "gone") continue;
       const p = proj(o.x, o.y, o.z);
-      if (p.d < 3 || p.d > 260) continue;
+      if (p.d < 3 || p.d > 300) continue;
       things.push({ d: p.d, draw: () => drawOrbDot(g, p.x, p.y, clamp((7 * F) / p.d, 1.5, 40), o, this.tt) });
     }
     for (const gl of s.gulls) {
@@ -876,11 +766,22 @@ export class BalloonArt {
     g.fillRect(380, 222, 40, 4);
     g.fillStyle = sk.light < 0.8 ? "rgba(6,10,40,0.2)" : "rgba(0,0,0,0)";
     g.fillRect(0, 0, BW, 216);
+    // Too close to what lies below the basket: the edges of the picture glow red (you cannot see straight down).
+    const clear = this.clearance(s);
+    if (s.launched && clear < 16) {
+      const a = clamp((16 - clear) / 16, 0, 1) * (0.35 + 0.15 * Math.sin(this.tt * 10));
+      const gr = g.createRadialGradient(240, 135, 80, 240, 135, 280);
+      gr.addColorStop(0, "rgba(255,40,30,0)");
+      gr.addColorStop(1, `rgba(255,40,30,${a})`);
+      g.fillStyle = gr;
+      g.fillRect(0, 0, BW, BH);
+      label(g, "TOO LOW", 240, 76, 10, "#ffb0a0", "center");
+    }
   }
 
   // ------------------------------------------------------------ the HUD
 
-  private hud(g: G, s: BalloonState, view: View) {
+  private hud(g: G, s: BalloonState) {
     // Propane.
     const pf = clamp(s.propane / TANK, 0, 1);
     g.fillStyle = "rgba(0,0,0,0.55)";
@@ -905,7 +806,6 @@ export class BalloonArt {
     g.beginPath();
     g.arc(x0 + clamp(s.x / XEND, 0, 1) * w, 18, 4, 0, 7);
     g.fill();
-    label(g, view === "side" ? "SIDE VIEW" : view === "top" ? "TOP VIEW" : "FRONT VIEW", x0 + w / 2, 27, 7, "#cfe4ff", "center");
     // Ropes, basket, spells.
     g.fillStyle = "rgba(0,0,0,0.55)";
     g.fillRect(BW - 118, 6, 112, 34);
