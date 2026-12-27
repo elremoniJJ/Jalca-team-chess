@@ -838,6 +838,91 @@ export class BalloonArt {
   // ------------------------------------------------------------ Jalca Unchained's balloon
 
   /** `x, y` is where its basket is on the picture, `d` how far away it is. */
+  /** A collapsed balloon: a heap of striped cloth with folds, a tipped basket and slack ropes. */
+  private heap(g: G, x: number, y: number, k: number, settle: number) {
+    const hf = 1 - 0.3 * settle;
+    const half = 19 * k;
+    const prof = (u: number) => {
+      const body = Math.pow(Math.max(0, 1 - u * u), 0.7);
+      const folds = 0.78 + 0.16 * Math.sin(u * 8 + 1.3) + 0.1 * Math.sin(u * 15 + 0.4);
+      return 15 * k * hf * body * folds + 1.2 * k;
+    };
+    // The basket, tipped on its side, with slack ropes to the heap.
+    const bx = x - 24 * k;
+    g.strokeStyle = "#2a1a40";
+    g.lineWidth = Math.max(0.5, 0.35 * k);
+    for (const o of [-3, 0, 3]) {
+      g.beginPath();
+      g.moveTo(bx + 4 * k, y - (2 + o * 0.4) * k);
+      g.quadraticCurveTo(bx + 12 * k, y + 1 * k, x - half * 0.7 + o * k, y - prof(-0.7) * 0.8);
+      g.stroke();
+    }
+    g.save();
+    g.translate(bx, y - 3 * k);
+    g.rotate(-0.35);
+    g.fillStyle = "#15161c";
+    g.fillRect(-5 * k - 1, -3.2 * k - 1, 10 * k + 2, 6.4 * k + 2);
+    g.fillStyle = "#8a5e32";
+    g.fillRect(-5 * k, -3.2 * k, 10 * k, 6.4 * k);
+    g.fillStyle = "#6a4624";
+    for (let i = 0; i < 3; i++) g.fillRect(-5 * k, (-2.4 + i * 1.9) * k, 10 * k, 0.6 * k);
+    g.restore();
+    // The cloth lying out along the ground to the right.
+    g.fillStyle = "#3a1a6a";
+    g.fillRect(x + half * 0.7, y - 1.8 * k, 14 * k, 1.8 * k);
+    g.fillStyle = "#e8c050";
+    g.fillRect(x + half * 0.7 + 5 * k, y - 1.8 * k, 4 * k, 1.8 * k);
+    // The heap, column by column: stripes of purple and gold, shaded where the cloth turns away.
+    const step = Math.max(1, k * 0.7);
+    for (let cx = -half; cx <= half; cx += step) {
+      const u = cx / half;
+      const h = prof(u);
+      const hn = prof(u + 0.03);
+      const band = Math.floor(((u + 1) / 2) * 9 + 0.7 * Math.sin(u * 5));
+      let col = band % 2 ? "#e8c050" : "#3a1a6a";
+      // Draw it in slices of height so the stripes lean and bend over the folds.
+      const sl = 4;
+      for (let j = 0; j < sl; j++) {
+        const bb = Math.floor(((u + 1) / 2) * 9 + 0.7 * Math.sin(u * 5) + (j / sl) * 0.9 * Math.sin(u * 6 + 2));
+        col = bb % 2 ? "#e8c050" : "#3a1a6a";
+        g.fillStyle = col;
+        g.fillRect(x + cx, y - h + (h * j) / sl, step + 0.5, h / sl + 0.5);
+      }
+      const slope = hn - h;
+      if (slope < -0.5 * k * 0.1) {
+        g.fillStyle = "rgba(0,0,30,0.28)";
+        g.fillRect(x + cx, y - h, step + 0.5, h);
+      } else if (slope > 0.5 * k * 0.1) {
+        g.fillStyle = "rgba(255,255,255,0.12)";
+        g.fillRect(x + cx, y - h, step + 0.5, h);
+      }
+      // A dark crease where the fold changes direction.
+      if (Math.abs(Math.sin(u * 8 + 1.3 + 0.0)) > 0.985 || Math.abs(Math.sin(u * 15 + 0.4)) > 0.99) {
+        g.fillStyle = "rgba(10,5,30,0.55)";
+        g.fillRect(x + cx, y - h, step, h);
+      }
+    }
+    // The outline on top.
+    g.strokeStyle = "rgba(15,10,40,0.7)";
+    g.lineWidth = Math.max(0.5, 0.3 * k);
+    g.beginPath();
+    for (let cx = -half; cx <= half; cx += step) {
+      const yy = y - prof(cx / half);
+      if (cx === -half) g.moveTo(x + cx, yy);
+      else g.lineTo(x + cx, yy);
+    }
+    g.stroke();
+    // A puff of dust where it came down.
+    if (settle < 1) {
+      for (let i = 0; i < 9; i++) {
+        g.fillStyle = `rgba(190,170,130,${0.5 * (1 - settle)})`;
+        g.beginPath();
+        g.arc(x + (hash(i, 1) - 0.5) * 40 * k * (0.4 + settle), y - (hash(i, 2) * 10 + settle * 14) * k, (4 + settle * 9) * k, 0, 7);
+        g.fill();
+      }
+    }
+  }
+
   private drawRival(g: G, s: BalloonState, x: number, y: number, d: number, F: number) {
     const rv = s.rival;
     const k = F / d;
@@ -845,7 +930,12 @@ export class BalloonArt {
     const fog = clamp(d / 900, 0, 0.7);
     g.save();
     g.globalAlpha = clamp(rv.alpha * (1 - fog * 0.55), 0, 1);
-    const lying = rv.phase === "landed" ? clamp(rv.t / 3, 0, 1) : 0;
+    if (rv.phase === "landed") {
+      this.heap(g, x, y, k, clamp(rv.t / 3, 0, 1));
+      g.restore();
+      return;
+    }
+    const lying = 0;
     const R = (12 + 7 * lying) * k;
     const eh = (28 - 18 * lying) * k;
     const ey = y - 12 * k * (1 - lying) - eh / 2 - 1 * k * lying;
@@ -875,17 +965,6 @@ export class BalloonArt {
     if (rv.phase === "descend" && Math.floor(this.tt * 6) % 2 === 0) {
       g.fillStyle = "#ffb030";
       g.fillRect(x - 1 * k, y - 8 * k, 2 * k, 4 * k);
-    }
-    if (rv.phase === "landed") {
-      // A puff of dust where it came down.
-      for (let i = 0; i < 9; i++) {
-        const u = clamp(rv.t / 4, 0, 1);
-        if (u >= 1) break;
-        g.fillStyle = `rgba(190,170,130,${0.5 * (1 - u)})`;
-        g.beginPath();
-        g.arc(x + (hash(i, 1) - 0.5) * 26 * k * (0.4 + u), y - (hash(i, 2) * 14 + u * 14) * k, (4 + u * 9) * k, 0, 7);
-        g.fill();
-      }
     }
     g.restore();
     void sk;
@@ -1016,19 +1095,19 @@ export class BalloonArt {
       // Landed or missed: the beach, with someone walking up to the basket.
       this.front(g, s);
       const walk = Math.min(1, t / 3.2);
-      const sc = kind === "landed" ? 1 + walk * 5.4 : 0.8 + walk * 3.6;
+      const sc = kind === "landed" ? 1.2 + walk * 6.8 : 0.8 + walk * 2.6;
       const fy = H0 + 14 + walk * 84;
       if (kind === "landed") {
-        person(g, 262, fy, sc, "unchained", t);
+        person(g, 330, fy, sc, "unchained", t);
         for (let i = 0; i < 40; i++) {
           const u = t * 60 + i * 31;
           g.fillStyle = ["#ff5a5a", "#ffd24a", "#7aff9a", "#8fd0ff", "#ff8ad8"][i % 5];
           g.fillRect(((i * 53 + 20) % 460) + 10, ((u * (0.6 + hash(i, 1) * 0.6)) % 300) - 20, 3, 5);
         }
-        label(g, "YOU TOUCH DOWN", 240, 36, 18, "#fff7c0", "center");
+        label(g, "YOU TOUCH DOWN", 240, 22, 18, "#fff7c0", "center");
       } else {
         person(g, 236, fy, sc, "crab", t);
-        label(g, "THE CRAB-MAN WAITS", 240, 36, 16, "#ffd0c0", "center");
+        label(g, "THE CRAB-MAN WAITS", 240, 22, 16, "#ffd0c0", "center");
       }
     }
     g.restore();
