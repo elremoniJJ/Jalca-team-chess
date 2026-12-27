@@ -12,12 +12,12 @@
  */
 
 export const ZMAX = 110;
-export const XEND = 1050;
-export const ZONE_A = 890;
-export const ZONE_B = 970;
+export const XEND = 1550;
+export const ZONE_A = 1340;
+export const ZONE_B = 1430;
 export const BEACH_HALF = 22;
 export const YLIM = 170;
-export const TANK = 85;
+export const TANK = 120;
 export const ROPES = 4;
 export const BASKET_HP = 3;
 
@@ -133,13 +133,13 @@ export interface BalloonState {
 /** How strong the wind is at a height. */
 export function windPower(z: number): number {
   const h = Math.max(0, Math.min(1, z / ZMAX));
-  return 6 + 34 * h ** 1.3;
+  return 8 + 28 * h ** 1.3;
 }
 
 /** How wide each forward/backward band is, and how fast the bands drift sideways, at a height. */
 export function windBand(z: number): { wave: number; drift: number } {
   const h = Math.max(0, Math.min(1, z / ZMAX));
-  return { wave: 100 - 46 * h, drift: 0.12 + 0.5 * h ** 1.5 };
+  return { wave: 190 - 60 * h, drift: 0.05 + 0.3 * h ** 1.5 };
 }
 
 /** Forward (u) and sideways (v, positive = towards the sea) wind at a place and time. */
@@ -147,9 +147,9 @@ export function wind(x: number, y: number, z: number, t: number): { u: number; v
   const h = Math.max(0, Math.min(1, z / ZMAX));
   const A = windPower(z);
   const { wave, drift } = windBand(z);
-  const bias = 0.45 - 0.5 * h;
+  const bias = 0.55 - 0.55 * h;
   const u = A * (bias + Math.sin((2 * Math.PI * y) / wave + z * 0.09 + drift * t));
-  const v = 0.55 * A * Math.sin((2 * Math.PI * x) / 320 + 0.07 * t * (1 + 2 * h) + z * 0.05 + 1.3);
+  const v = 0.4 * A * Math.sin((2 * Math.PI * x) / 560 + 0.04 * t * (1 + 2 * h) + z * 0.04 + 1.3);
   return { u, v };
 }
 
@@ -174,7 +174,7 @@ export function newBalloon(seed = Math.floor(Math.random() * 1e9)): BalloonState
     const r = rnd() * 6.2;
     const region = r < 1 ? "beach" : r < 3.6 ? "sea" : "city";
     const y = region === "beach" ? (rnd() * 2 - 1) * BEACH_HALF * 0.85 : region === "sea" ? 32 + rnd() * 120 : -(32 + rnd() * 120);
-    const x = 80 + rnd() * 800;
+    const x = 100 + rnd() * 1200;
     let z = 12 + rnd() * 88;
     if (region === "city") {
       let top = 0;
@@ -184,7 +184,7 @@ export function newBalloon(seed = Math.floor(Math.random() * 1e9)): BalloonState
     orbs.push({ id: id++, tier, x, y, z, vx: 0, vy: 0, vz: 0, state: "air", t: 0 });
   }
   const sharks: Shark[] = [];
-  for (let i = 0; i < 26; i++) sharks.push({ id: i, x: 60 + rnd() * 880, y: 34 + rnd() * 110, state: "idle", t: 0, bit: false });
+  for (let i = 0; i < 32; i++) sharks.push({ id: i, x: 60 + rnd() * 1300, y: 34 + rnd() * 110, state: "idle", t: 0, bit: false });
   return {
     t: 0,
     phase: "play",
@@ -210,7 +210,7 @@ export function newBalloon(seed = Math.floor(Math.random() * 1e9)): BalloonState
     gulls: [],
     sharks,
     buildings,
-    gullTimer: 7,
+    gullTimer: 12,
     nextId: 1000,
     note: "Hold up to fire the burner and rise.",
     noteT: 6,
@@ -355,7 +355,7 @@ export function stepBalloon(s: BalloonState, dt: number, inp: Input): void {
   s.gullTimer -= dt;
   if (s.gullTimer <= 0) {
     if (s.launched && s.gulls.filter((g) => g.state === "fly").length < 3) {
-      s.gullTimer = 4.5 + s.rnd() * 3;
+      s.gullTimer = 8 + s.rnd() * 5;
       s.gulls.push({
         id: s.nextId++,
         x: s.x + 190,

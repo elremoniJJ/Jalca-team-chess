@@ -257,7 +257,7 @@ export class BalloonArt {
   constructor(tod: TimeOfDay) {
     this.sky = SKIES[tod];
     this.night = tod === "night";
-    for (let i = 0; i < 90; i++) this.dust.push({ x: hash(i, 1), y: hash(i, 2), z: hash(i, 3), px: 0, py: 0 });
+    for (let i = 0; i < 60; i++) this.dust.push({ x: hash(i, 1), y: hash(i, 2), z: hash(i, 3), px: 0, py: 0 });
   }
 
   update(dt: number, s: BalloonState) {
@@ -557,11 +557,11 @@ export class BalloonArt {
       }
     }
     // The wind at this height: streaks that flow, gold = forward, blue = backward.
-    const flow = (this.tt * 26) % 28;
-    for (let gy = -1; gy < 11; gy++) {
-      for (let gx = 0; gx < 16; gx++) {
-        const cx = gx * 32 + (gy % 2) * 14 + 8;
-        const cy = gy * 28 + flow;
+    const flow = (this.tt * 26) % 40;
+    for (let gy = -1; gy < 8; gy++) {
+      for (let gx = 0; gx < 10; gx++) {
+        const cx = gx * 50 + (gy % 2) * 24 + 12;
+        const cy = gy * 40 + flow;
         const wy = s.y + (cx - 240) / KX;
         const wx = s.x + (by - cy) / KY;
         const w = wind(wx, wy, s.z, s.t);
