@@ -6,6 +6,7 @@ import { READINGS } from "../lib/quest/forum/readings";
 import { CUPS_TALK } from "../lib/quest/forum/cups-talk";
 import { ERRANDS, errandStep, henryPrize } from "../lib/quest/forum/errands";
 import { ForumErrand } from "./ForumErrand";
+import { ZACK_ON, ZACK_TEXT, zackDone } from "../lib/quest/forum/zack";
 import { POOL, SCHOOLS, type Reward, answeredPerk, collectionFromPerks, ownsItem, rewardPerk, rollReward } from "../lib/quest/forum/rewards";
 import { SPELL_PRICES, coinsLeft } from "../lib/quest/powers";
 import type { Npc } from "../lib/quest/forum/world";
@@ -52,11 +53,14 @@ interface ForumTalkProps {
   onEgg: (perks: string[]) => void;
   /** Henn leads everyone to the mansion (the egging scene starts). */
   onEggMarch: () => void;
+  /** ZackDS's hook: the player jumps into the river. */
+  onZack: () => void;
   onClose: () => void;
 }
 
 type View =
   | { t: "eggplan"; step: number }
+  | { t: "zackhook"; step: number }
   | { t: "eggrecruit" }
   | { t: "eggreply"; kind: "later" | "join" }
   | { t: "eggready" }
@@ -96,7 +100,7 @@ const rewardText = (r: Reward) => (r.kind === "spell" ? `${r.name} (${r.school} 
  * Talking to one of the eight people: their greeting and question, the prize for a right answer, the
  * offer of a game of spell chess and its rematches, then the small errand and their projects.
  */
-export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, onCups, onStep, onItem, bag, onGive, onTake, onKit, onMend, onPlayPrize, opening, onPlay, result, onEgg, onEggMarch, onClose }: ForumTalkProps) {
+export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, onCups, onStep, onItem, bag, onGive, onTake, onKit, onMend, onPlayPrize, opening, onPlay, result, onEgg, onEggMarch, onZack, onClose }: ForumTalkProps) {
   const talk = TALKS[npc.id];
   const duel = DUEL_TALK[npc.id];
   const [view, setView] = useState<View>(opening && ERRANDS[npc.id] ? { t: "questmore" } : { t: "menu" });
@@ -209,6 +213,14 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
               </button>
             </div>
           )}
+          {npc.id === "zackds" && beaten >= 1 && zackDone(owned) && <p className="text-sm leading-relaxed text-amber-100">{ZACK_TEXT.after}</p>}
+          {npc.id === "zackds" && beaten >= 1 && !zackDone(owned) && (
+            <div className="pt-1">
+              <button type="button" onClick={() => setView({ t: "zackhook", step: 0 })} data-ocid="quest.forum.zack_hook" className={btnGold}>
+                About the hook
+              </button>
+            </div>
+          )}
           {recruit && eggStarted && inParty(owned, recruit) && (
             <p className="text-sm leading-relaxed text-amber-100">I am with you, hero. Lead on.</p>
           )}
@@ -316,6 +328,34 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
             )}
             <button type="button" onClick={() => setView({ t: "menu" })} data-ocid="quest.forum.egg_later" className={btn}>
               Not now
+            </button>
+          </div>
+        </>
+      )}
+
+      {view.t === "zackhook" && (
+        <>
+          <p className="text-sm leading-relaxed">{view.step === 0 ? ZACK_TEXT.ask : ZACK_TEXT.how}</p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            {view.step === 0 ? (
+              <button type="button" onClick={() => setView({ t: "zackhook", step: 1 })} data-ocid="quest.forum.zack_next" className={btnGold}>
+                I could try
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  onEgg([ZACK_ON]);
+                  onZack();
+                }}
+                data-ocid="quest.forum.zack_yes"
+                className={btnGold}
+              >
+                {ZACK_TEXT.yes}
+              </button>
+            )}
+            <button type="button" onClick={() => setView({ t: "menu" })} data-ocid="quest.forum.zack_no" className={btn}>
+              {ZACK_TEXT.no}
             </button>
           </div>
         </>

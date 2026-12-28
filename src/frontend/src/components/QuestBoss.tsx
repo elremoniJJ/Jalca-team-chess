@@ -87,6 +87,8 @@ export interface FightConfig {
   horn?: boolean;
   /** The player carries the go-go dancer (the Hex instrument): once a game she turns a random enemy piece to his side. */
   hex?: boolean;
+  /** A computer-played friend on the player's team: White's moves alternate between the ally (first) and the player. */
+  ally?: { name: string };
 }
 
 interface QuestBossProps {
@@ -158,6 +160,11 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
   const memsRef = useRef<BotMemory[]>(bots.map(() => newMemory()));
   /** Turns the bot side has played; with two bots they alternate. */
   const botTurnNo = useRef(0);
+  /** White moves played so far; with an ally, even numbers are the ally's and odd numbers the player's. */
+  const whiteNo = useRef(0);
+  const ally = fight?.ally;
+  const allyTurnRef = useRef<() => void>(() => {});
+  const isAllyTurn = () => ally !== undefined && whiteNo.current % 2 === 0;
   const diseaseRef = useRef<Diseased[]>([]);
   /** Moves the boss must still make without moving forward (fear spells). */
   const fearRef = useRef(0);
@@ -413,7 +420,8 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     }
     setCastThisTurn(false);
     setBusy(false);
-  }, [bots.length, diseaseStep, put, settle]);
+    if (ally && !step.over && gameRef.current.turn === "White" && whiteNo.current % 2 === 0) later(() => allyTurnRef.current(), 450);
+  }, [ally, bots.length, diseaseStep, later, put, settle]);
 
   const botTurn = useCallback(() => {
     setBusy(true);
@@ -481,10 +489,40 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     }, THINK_MS);
   }, [announce, bots, botMove, later, botNoSpells, playFx, put, settle, spellCheckEnd, tier]);
 
+  /** The ally's move: a plain computer move for White, then the boss answers. */
+  const allyTurn = useCallback(() => {
+    if (!ally) return;
+    setBusy(true);
+    setMsg(`${ally.name} is thinking...`);
+    later(() => {
+      const g = gameRef.current;
+      const m = chooseMove(g, Math.random, false);
+      if (!m) {
+        settle(g);
+        setBusy(false);
+        return;
+      }
+      const next = applyMove(g, m);
+      const lost = lostPieces(g.board, next.board, "Black");
+      if (lost.length > 0) setTakenByYou((l) => [...l, ...lost]);
+      whiteNo.current += 1;
+      put(next);
+      setLast((p) => ({ move: m, n: (p?.n ?? 0) + 1 }));
+      if (settle(next)) {
+        setBusy(false);
+        return;
+      }
+      setMsg(inCheck(next.board, "Black") ? `${ally.name} gives check!` : `${ally.name} moved. Now ${bossName}.`);
+      botTurn();
+    }, THINK_MS);
+  }, [ally, bossName, botTurn, later, put, settle]);
+  allyTurnRef.current = allyTurn;
+
   const clickSquare = (sq: number) => {
     if (busy || result) return;
     const g = gameRef.current;
     if (g.turn !== "White") return;
+    if (isAllyTurn()) return;
     const piece = g.board[sq];
     // Tap 1: choose a piece. Tapping it again lets it go.
     if (selected !== null && sq === selected) {
@@ -516,6 +554,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     // A pawn that reaches the far rank becomes a queen.
     const m = options.find((o) => o.promo === "Queen") ?? options[0];
     if (playerFearRef.current > 0) playerFearRef.current -= 1;
+    whiteNo.current += 1;
     const next = applyMove(g, m);
     if (frozenRef.current.length > 0) {
       setFrozen(
@@ -661,6 +700,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     timers.current = [];
     memsRef.current = bots.map(() => newMemory());
     botTurnNo.current = 0;
+    whiteNo.current = 0;
     fearRef.current = 0;
     playerFearRef.current = 0;
     setFrozen([]);
@@ -684,7 +724,8 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     setCasts([]);
     setTakenByYou([]);
     setTakenByBoss([]);
-    setMsg(`${bossName} sits across the board. You are White. Your move.`);
+    setMsg(ally ? `${ally.name} moves first, then you.` : `${bossName} sits across the board. You are White. Your move.`);
+    if (ally) later(() => allyTurnRef.current(), 600);
   };
 
   let sceneId: BossSceneId | null = null;
@@ -749,7 +790,16 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
 
   // The instruments: spells that never run out. The dancer works once, and is exhausted when her piece is gone.
   const dancerSq = game.board.findIndex((p) => p?.dancer && p.c === "White");
-  const myTurn = !busy && result === null && !intro && game.turn === "White";
+  const myTurn = !busy && result === null && !intro && game.turn === "White" && !(ally && whiteNo.current % 2 === 0);
+  /** Who is the Move-Maker now (only shown when there is an ally). */
+  const moveMaker = result !== null || intro ? null : game.turn === "Black" ? bossName : whiteNo.current % 2 === 0 && ally ? ally.name : "You";
+  const allyStarted = useRef(false);
+  useEffect(() => {
+    if (ally && !intro && !allyStarted.current) {
+      allyStarted.current = true;
+      later(() => allyTurnRef.current(), 600);
+    }
+  }, [ally, intro, later]);
   const instruments: PanelInstrument[] = [];
   if (fight?.hex) {
     const status = dancerSq >= 0 ? "working" : dancerUsed ? "exhausted" : "ready";
@@ -809,12 +859,29 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
             { who: bossName, turns: fearView.boss },
           ]}
         />
+        {ally && moveMaker && (
+          <div
+            className="flex items-center justify-center gap-2 rounded-lg border border-amber-300/60 bg-card px-4 py-2 shadow-sm"
+            data-ocid="quest.boss_fight.move_maker"
+          >
+            <span className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${game.turn === "White" ? "team-white" : "team-black"}`} aria-hidden>
+              {game.turn === "White" ? "W" : "B"}
+            </span>
+            <p className="window-heading text-sm font-semibold">{game.turn === "White" ? "White" : "Black"} to move</p>
+            <span className="flex items-center gap-1 text-base font-bold">
+              <span aria-hidden>♛</span> Move-Maker: {moveMaker}
+            </span>
+          </div>
+        )}
         <div
           ref={boardBox}
           className="relative aspect-square w-full"
           data-ocid="quest.boss_fight.board"
         >
-          <div className="grid h-full w-full grid-cols-8 overflow-hidden rounded-md border border-border">
+          <div
+            className="grid h-full w-full grid-cols-8 overflow-hidden rounded-md border border-border"
+            style={ally && moveMaker ? { border: "3px solid #f2c94c", boxShadow: "0 0 14px 4px rgba(242,201,76,.75)" } : undefined}
+          >
             {rows.flatMap((r) =>
               [0, 1, 2, 3, 4, 5, 6, 7].map((f) => {
                 const sq = r * 8 + f;

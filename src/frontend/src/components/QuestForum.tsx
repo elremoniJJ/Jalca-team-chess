@@ -12,6 +12,8 @@ import { QuestZipline } from "./QuestZipline";
 import { type DistractionId, carried, goneMarker, pickupPerk } from "../lib/quest/distractions";
 import { ForumBubble, PlayerSayContext } from "./ForumBubble";
 import { ForumDuel } from "./ForumDuel";
+import { CrocRematch, ZackQuest } from "./QuestZack";
+import { CROC_REMATCH, ZACK_DONE, crocRematch, zackDone } from "../lib/quest/forum/zack";
 import { eggNews, partyOf } from "../lib/quest/forum/egg";
 import { QuestEggScene } from "./QuestEggScene";
 import { TIMES_OF_DAY, TIME_LABEL, type TimeOfDay, timeOfDayAt } from "../lib/quest/forum/scene";
@@ -70,6 +72,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const wonRef = useRef<Set<string>>(new Set());
   const [owned, setOwned] = useState<string[]>(() => readLocalProgress().perks.filter(isForumPerk));
   const [cups, setCups] = useState(false);
+  const [zackRun, setZackRun] = useState(false);
   const [eggScene, setEggScene] = useState<{ held: string | null; test?: boolean } | null>(null);
   /** Open the town at /quest#eggtest to get a test button for the egging scene (nothing is saved). */
   const eggTest = typeof window !== "undefined" && window.location.hash === "#eggtest";
@@ -247,6 +250,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       scene.bikeSlow = bikeBroken(ownedRef.current) && bagNow.includes("bike");
       if (scene.riding && (!bagNow.includes("bike") || bikeBroken(ownedRef.current))) scene.riding = false;
       scene.freed = errandStep(ownedRef.current, "dionysus") >= 4;
+      scene.croc = zackDone(ownedRef.current);
       {
         // Henn's egging: the people who have joined walk behind the hero.
         const pt = partyOf(ownedRef.current);
@@ -920,7 +924,10 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
               onClose={() => setPanel(null)}
             />
           )}
-          {panel?.type === "npc" && panel.npc.id !== "utregg" && panel.npc.id !== "jerry" && (
+          {panel?.type === "npc" && panel.npc.id === "croc" && (
+            <CrocRematch perks={owned} won={crocRematch(owned)} onWon={() => record([CROC_REMATCH])} onClose={() => setPanel(null)} />
+          )}
+          {panel?.type === "npc" && panel.npc.id !== "utregg" && panel.npc.id !== "jerry" && panel.npc.id !== "croc" && (
             <ForumTalk
               key={panel.npc.id}
               npc={panel.npc}
@@ -957,6 +964,10 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
               }}
               onPlayPrize={(prize) => startDuel(panel.npc, 3, prize)}
               onEgg={(p) => record(p)}
+              onZack={() => {
+                setPanel(null);
+                setZackRun(true);
+              }}
               onEggMarch={() => {
                 const h = heldRef.current;
                 setPanel(null);
@@ -1285,6 +1296,28 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
         <div className="fixed inset-0 z-[60]" data-ocid="quest.forum.cups_overlay">
           <ForumCups perks={owned} onResolve={resolveCups} onClose={() => setCups(false)} />
         </div>
+      )}
+      {zackRun && (
+        <ZackQuest
+          perks={owned}
+          onDone={() => {
+            record([ZACK_DONE]);
+            setZackRun(false);
+          }}
+          onLeave={() => setZackRun(false)}
+          onDied={() => {
+            setZackRun(false);
+            const sc = sceneRef.current;
+            if (sc) {
+              sc.hx = SPAWN.c + 0.5;
+              sc.hy = SPAWN.r + 0.5;
+              sc.path = [];
+              sc.free = false;
+              sc.snapCamera();
+            }
+            setHelperNote(lastLimbo().keep ? "You wake in the ghost town. You kept everything you carried." : "You wake in the ghost town. Everything you carried is gone. Only your spells and your empty bag are left.");
+          }}
+        />
       )}
       {eggTest && !eggScene && (
         <button

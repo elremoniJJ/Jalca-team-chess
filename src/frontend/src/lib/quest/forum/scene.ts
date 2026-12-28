@@ -9,6 +9,7 @@ import { BIKE_SPEED, BIKE_WALK_BROKEN } from "./fud";
 import { drawGroundItem, drawItem } from "../inventory-art";
 import { drawCourageAura } from "./courage";
 import type { ItemId } from "../inventory";
+import { drawCrocRiver } from "./croc-art";
 import { BEACH_EXIT, JERRY_HOME, NORTH_EXIT, BUILDINGS, DECOR, EXITS, FH, FW, NPCS, SIGNS, SPAWN, TS, buildWorld, findPath, riverLeft, type Npc, type Sign, type World } from "./world";
 
 export const VIEW_W = 15 * TS;
@@ -80,6 +81,8 @@ export class ForumScene {
   news = new Set<string>();
   /** The Dionysus quest is done: cowlevel and Spoon stand in town, and the dummies are gone. */
   freed = false;
+  /** The big crocodile lives in the river (ZackDS's quest is done). */
+  croc = false;
   /** Signs whose note has been read. */
   read = new Set<string>();
   /** The lane west is open (the player has a reason to take it): it shows a pulsing arrow. */
@@ -228,7 +231,8 @@ export class ForumScene {
       return { id: "utregg", name: "Utregg", role: "Crier", r: Math.round(u.r), c: Math.round(u.c), face: u.face < 0 ? -1 : 1 };
     }
     if (this.jerryHome && r === JERRY_HOME.r && c === JERRY_HOME.c) return { id: "jerry", name: "Jerry Banfield", role: "Reputation seeker", r: JERRY_HOME.r, c: JERRY_HOME.c, face: -1 };
-    return NPCS.find((n) => n.r === r && n.c === c && (!n.freed || this.freed) && !this.party.includes(n.id)) ?? null;
+    if (this.croc && r >= 16 && r <= 18 && c >= 20 && c <= 23) return NPCS.find((n) => n.id === "croc") ?? null;
+    return NPCS.find((n) => n.r === r && n.c === c && (!n.freed || this.freed) && (!n.crocOnly || this.croc) && !this.party.includes(n.id)) ?? null;
   }
 
   /** Utregg runs about the town crying for help, until the hero has agreed to help (then he waits by the north road). */
@@ -353,7 +357,7 @@ export class ForumScene {
       const l = riverLeft(r) * TS;
       for (let k = 0; k < 3; k++) {
         const ph = (t * 0.6 + k * 0.37 + r * 0.21) % 1;
-        const x = l + 2 + Math.floor(((k * 11 + r * 7) % 24));
+        const x = l + 2 + Math.floor(((k * 11 + r * 7) % 56));
         g.fillRect(x, r * TS + Math.floor(ph * TS), 3 + (k % 2) * 2, 1);
       }
     }
@@ -388,6 +392,28 @@ export class ForumScene {
     });
     for (const n of NPCS) {
       if (n.freed && !this.freed) continue;
+      if (n.crocOnly) {
+        if (!this.croc) continue;
+        list.push({
+          y: n.r * TS + 14,
+          draw: (gg) => {
+            drawCrocRiver(gg, n.c * TS + 2, n.r * TS - 3, t);
+            if (!this.met.has(n.id)) {
+              const hop = Math.round(Math.sin(t * 4) * 1.5);
+              const mx = n.c * TS + 30, my = n.r * TS - 20 + hop;
+              gg.fillStyle = "#1a1408";
+              gg.fillRect(mx - 1, my - 1, 3, 7);
+              gg.fillRect(mx - 4, my + 4, 9, 4);
+              gg.fillStyle = "#f6d24a";
+              gg.fillRect(mx, my, 1, 6);
+              gg.fillRect(mx - 3, my + 4, 7, 1);
+              gg.fillRect(mx - 2, my + 5, 5, 1);
+              gg.fillRect(mx - 1, my + 6, 3, 1);
+            }
+          },
+        });
+        continue;
+      }
       if (this.party.includes(n.id)) continue;
       const look = LOOKS[n.id];
       const bob = Math.sin(t * (n.id === "roboklop" ? 4 : 1.6) + n.r) > 0.7 ? -1 : 0;

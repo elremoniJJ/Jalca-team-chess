@@ -49,6 +49,7 @@ export const PERSONAS: Record<string, Persona> = {
   henrysuso: persona("Henry_Suso", null, "Lazarus"),
   cow: persona("cowlevel", null, "Hipsy Titam"),
   spoon: persona("Spoon", "Chila Cao", "Lazarus"),
+  croc: persona("The Crocodile", "Bamburgh", "Lazarus"),
 };
 
 // The people's pictures for the side panel of the chess board ("forum-<id>" sprites).

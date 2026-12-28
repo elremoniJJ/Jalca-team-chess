@@ -52,9 +52,11 @@ export interface Npc {
   face: -1 | 1;
   /** Only there once the Dionysus quest is done (cowlevel and Spoon, freed from the box). */
   freed?: boolean;
+  /** Only there once ZackDS's hook is back (the big crocodile of the river). */
+  crocOnly?: boolean;
 }
 
-/** River: left water column for each row (2 columns wide). */
+/** River: left water column for each row (4 columns wide: room for the crocodile). */
 const WIGGLE = [0, 0, 1, 1, 1, 0, 0, 0, -1, -1, 0, 0, 0, 0, 1, 1, 1, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, -1, -1, 0, 0, 0, 0, 0];
 export const riverLeft = (r: number) => 20 + WIGGLE[r];
 
@@ -119,6 +121,7 @@ export const NPCS: Npc[] = [
   { id: "henrysuso", name: "Henry_Suso", role: "Woodworker", r: 30, c: 17, face: 1 },
   { id: "cow", name: "cowlevel", role: "Dionysus' friend", r: 10, c: 14, face: -1, freed: true },
   { id: "spoon", name: "Spoon", role: "Dionysus' friend", r: 10, c: 15, face: -1, freed: true },
+  { id: "croc", name: "The Crocodile", role: "Guardian of the river", r: 17, c: 20, face: -1, crocOnly: true },
   // Four more of the angry townsfolk, in the town centre (they only talk).
   ...EGG_NPCS,
 ];
@@ -224,9 +227,11 @@ export function buildTerrain(): Uint8Array {
     const l = riverLeft(r);
     t[r * FW + l] = WATER;
     t[r * FW + l + 1] = WATER;
+    t[r * FW + l + 2] = WATER;
+    t[r * FW + l + 3] = WATER;
   }
   for (const r of [11, 12, 24, 25]) {
-    for (let c = 18; c <= 23; c++) {
+    for (let c = 18; c <= 26; c++) {
       if (t[r * FW + c] === WATER) t[r * FW + c] = BRIDGE;
     }
   }

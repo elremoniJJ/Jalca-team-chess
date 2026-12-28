@@ -1,0 +1,332 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { carried } from "../lib/quest/distractions";
+import { PERSONAS, ownedPlayerSpells } from "../lib/quest/forum/duel";
+import { CROC_TEXT, ZACK_TEXT } from "../lib/quest/forum/zack";
+import { bagItems } from "../lib/quest/inventory";
+import { emitLimbo } from "../lib/quest/limbo";
+import { CHOP_SECS, RETURN_SECS, ZH, ZW, drawCrocChop, drawHookReturn } from "../lib/quest/zack/zack-art";
+import { Limbo } from "./Limbo";
+import { QuestBoss } from "./QuestBoss";
+import type { BossSceneButton } from "./QuestBossScene";
+import { QuestDive, type DiveResult } from "./QuestDive";
+import type { BossSceneId } from "../lib/quest/boss-art";
+
+const serif = '"IM Fell English","Iowan Old Style",Georgia,serif';
+const btnMain = "rounded-full bg-white px-5 py-2 text-sm font-medium text-black hover:bg-white/90";
+const btnSide = "rounded-full border border-white/40 px-5 py-2 text-sm text-white hover:bg-white/10";
+
+/** A full-screen pixel picture that plays for a while (or stays still when `secs` is 0). */
+function Picture({ draw, secs, still, onEnd, children, ocid }: { draw: (g: CanvasRenderingContext2D, t: number) => void; secs: number; still?: number; onEnd?: () => void; children?: React.ReactNode; ocid: string }) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  const endRef = useRef(onEnd);
+  endRef.current = onEnd;
+  useEffect(() => {
+    const g = ref.current?.getContext("2d");
+    if (!g) return;
+    let raf = 0;
+    let last = performance.now();
+    let clock = 0;
+    let ended = false;
+    const tick = (now: number) => {
+      clock += Math.min(0.1, (now - last) / 1000);
+      last = now;
+      draw(g, still !== undefined ? still : Math.min(secs, clock));
+      if (secs > 0 && clock >= secs + 0.3 && !ended) {
+        ended = true;
+        endRef.current?.();
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black" data-ocid={ocid}>
+      <div className="relative w-full" style={{ maxWidth: "min(100vw, calc(100vh * 16 / 9))", aspectRatio: `${ZW} / ${ZH}` }}>
+        <canvas ref={ref} width={ZW} height={ZH} className="h-full w-full" style={{ imageRendering: "pixelated" }} />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** The crocodile chops them both, then the bus stop of Limbo. */
+function ChopThenLimbo({ onDone }: { onDone: () => void }) {
+  const [limbo, setLimbo] = useState(false);
+  const doneRef = useRef(onDone);
+  doneRef.current = onDone;
+  if (limbo) {
+    return createPortal(
+      <Limbo
+        onDone={(r) => {
+          emitLimbo(r);
+          doneRef.current();
+        }}
+      />,
+      document.body,
+    );
+  }
+  return createPortal(<Picture draw={drawCrocChop} secs={CHOP_SECS} onEnd={() => setLimbo(true)} ocid="quest.zack.chop" />, document.body);
+}
+
+/** The swimmer died (breath or bite): a dark moment, then the bus stop. */
+function DrownThenLimbo({ text, onDone }: { text: string; onDone: () => void }) {
+  const [limbo, setLimbo] = useState(false);
+  const doneRef = useRef(onDone);
+  doneRef.current = onDone;
+  useEffect(() => {
+    const t = window.setTimeout(() => setLimbo(true), 2600);
+    return () => window.clearTimeout(t);
+  }, []);
+  if (limbo) {
+    return createPortal(
+      <Limbo
+        onDone={(r) => {
+          emitLimbo(r);
+          doneRef.current();
+        }}
+      />,
+      document.body,
+    );
+  }
+  return createPortal(
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black px-6 text-center text-white" data-ocid="quest.zack.drown">
+      <p className="max-w-md text-lg leading-snug" style={{ fontFamily: serif }}>
+        {text}
+      </p>
+    </div>,
+    document.body,
+  );
+}
+
+interface FightOpts {
+  perks: string[];
+  ally: boolean;
+  scene: (id: BossSceneId, buttons: BossSceneButton[]) => React.ReactNode;
+}
+
+function CrocFight({ perks, ally, scene, onWin, onLeave }: FightOpts & { onWin: () => void; onLeave: () => void }) {
+  const extraSpells = useMemo(() => ownedPlayerSpells(perks), []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fixed for the whole game
+  const fight = useMemo(
+    () => ({
+      bots: [PERSONAS.croc],
+      tier: "challenging" as const,
+      extraSpells,
+      horn: bagItems(perks).includes("horn"),
+      hex: carried(perks) === "lust",
+      sprite: "forum-croc",
+      ally: ally ? { name: "ZackDS" } : undefined,
+      scene,
+    }),
+    [],
+  );
+  return <QuestBoss level={1} held={[]} fight={fight} onWin={onWin} onLeave={onLeave} />;
+}
+
+const primary = (bs: BossSceneButton[]) => bs.find((b) => b.primary) ?? bs[0];
+
+function TextScene({ lines, buttons, id }: { lines: string[]; buttons: { label: string; onClick: () => void; primary?: boolean; ocid: string }[]; id: string }) {
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 overflow-y-auto bg-black px-4 py-6 text-white" data-ocid={`quest.zack.scene.${id}`}>
+      <Picture draw={drawCrocChop} secs={0} still={2.0} ocid={`quest.zack.still.${id}`} />
+      <div className="fixed inset-x-0 bottom-0 z-[95] flex flex-col items-center gap-3 bg-black/70 px-4 py-4">
+        {lines.map((l) => (
+          <p key={l} className="max-w-[34rem] text-center text-lg leading-snug" style={{ fontFamily: serif }}>
+            {l}
+          </p>
+        ))}
+        <div className="flex flex-wrap justify-center gap-2">
+          {buttons.map((b) => (
+            <button key={b.ocid} type="button" onClick={b.onClick} data-ocid={b.ocid} className={b.primary ? btnMain : btnSide}>
+              {b.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface ZackQuestProps {
+  perks: string[];
+  /** The hook is back and the crocodile is in the river: the quest is done. */
+  onDone: () => void;
+  /** The pair died and came back from the bus stop. */
+  onDied: () => void;
+  /** The player walked away without finishing. */
+  onLeave: () => void;
+}
+
+type Stage = "dive" | "empty" | "surfaced" | "fight" | "chop" | "drown" | "win";
+
+/** ZackDS's hook, from the jump to the end: the dive, the crocodile's challenge, the team game and the endings. */
+export function ZackQuest({ perks, onDone, onDied, onLeave }: ZackQuestProps) {
+  const [stage, setStage] = useState<Stage>("dive");
+  const [diveKey, setDiveKey] = useState(0);
+  const [drownText, setDrownText] = useState("");
+  const diedRef = useRef(onDied);
+  diedRef.current = onDied;
+
+  const scene = (id: BossSceneId, buttons: BossSceneButton[]) => {
+    if (id === "mate" || id === "resign") {
+      return <ChopThenLimbo onDone={() => diedRef.current()} />;
+    }
+    if (id === "win") {
+      return (
+        <Picture draw={drawHookReturn} secs={RETURN_SECS} ocid="quest.zack.hook_return">
+          <div className="absolute inset-x-0 bottom-3 flex flex-col items-center gap-2 px-3">
+            <p className="max-w-md rounded bg-black/70 px-3 py-1 text-center text-sm text-white" style={{ fontFamily: serif }}>
+              The crocodile pulls the hook out of its lip and drops it at ZackDS's feet. "My hook!" he cries. "You did it! You really did it!"
+            </p>
+            <button type="button" onClick={() => primary(buttons).onClick()} data-ocid="quest.zack.finish" className={btnMain}>
+              Continue
+            </button>
+          </div>
+        </Picture>
+      );
+    }
+    if (id === "draw") {
+      return (
+        <TextScene
+          id="draw"
+          lines={["The board is a stalemate. The crocodile growls, but it is a draw, and nobody is eaten yet."]}
+          buttons={[
+            { label: "Play again", onClick: () => primary(buttons).onClick(), primary: true, ocid: "quest.zack.rematch" },
+            { label: "Walk away", onClick: onLeave, ocid: "quest.zack.leave" },
+          ]}
+        />
+      );
+    }
+    return (
+      <TextScene
+        id="start"
+        lines={["ZackDS moves first, then you. Make each move your own, and win together."]}
+        buttons={[{ label: "Play", onClick: () => primary(buttons).onClick(), primary: true, ocid: "quest.zack.play" }]}
+      />
+    );
+  };
+
+  if (stage === "dive") {
+    return (
+      <QuestDive
+        key={diveKey}
+        onResult={(r: DiveResult) => {
+          if (r === "surfaced") setStage("surfaced");
+          else if (r === "empty") setStage("empty");
+          else {
+            setDrownText("The river closes over you. Everything goes dark, and quiet, and then there is a bus stop.");
+            setStage("drown");
+          }
+        }}
+      />
+    );
+  }
+  if (stage === "drown") return <DrownThenLimbo text={drownText} onDone={onDied} />;
+  if (stage === "empty") {
+    return (
+      <TextScene
+        id="empty"
+        lines={[ZACK_TEXT.again]}
+        buttons={[
+          { label: "Dive again", onClick: () => { setDiveKey((k) => k + 1); setStage("dive"); }, primary: true, ocid: "quest.zack.dive_again" },
+          { label: "Not now", onClick: onLeave, ocid: "quest.zack.not_now" },
+        ]}
+      />
+    );
+  }
+  if (stage === "surfaced") {
+    return (
+      <TextScene
+        id="surfaced"
+        lines={[`ZackDS: "${ZACK_TEXT.surfaced}"`, ZACK_TEXT.challenge]}
+        buttons={[
+          { label: "Accept the challenge", onClick: () => setStage("fight"), primary: true, ocid: "quest.zack.accept" },
+          { label: "Refuse", onClick: () => setStage("chop"), ocid: "quest.zack.refuse" },
+        ]}
+      />
+    );
+  }
+  if (stage === "chop") return <ChopThenLimbo onDone={onDied} />;
+  if (stage === "win") return null;
+  return (
+    <div className="fixed inset-0 z-[80]" data-ocid="quest.zack.fight">
+      <CrocFight perks={perks} ally scene={scene} onWin={onDone} onLeave={onLeave} />
+    </div>
+  );
+}
+
+/** The crocodile of the river, once the quest is done: a rematch (on your own), for a ride on its back (coming later). */
+export function CrocRematch({ perks, won, onWon, onClose }: { perks: string[]; won: boolean; onWon: () => void; onClose: () => void }) {
+  const [fighting, setFighting] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  if (fighting) {
+    const scene = (id: BossSceneId, buttons: BossSceneButton[]) => {
+      if (id === "win") {
+        return (
+          <TextScene id="rwin" lines={[CROC_TEXT.won]} buttons={[{ label: "Walk away proudly", onClick: () => primary(buttons).onClick(), primary: true, ocid: "quest.zack.rematch_win" }]} />
+        );
+      }
+      if (id === "mate" || id === "resign") {
+        return (
+          <TextScene
+            id="rlose"
+            lines={[CROC_TEXT.lost]}
+            buttons={[
+              { label: "Try again", onClick: () => primary(buttons).onClick(), primary: true, ocid: "quest.zack.rematch_again" },
+              { label: "Walk away", onClick: onClose, ocid: "quest.zack.rematch_leave" },
+            ]}
+          />
+        );
+      }
+      if (id === "draw") {
+        return (
+          <TextScene
+            id="rdraw"
+            lines={["A draw. The crocodile narrows its eyes."]}
+            buttons={[
+              { label: "Play again", onClick: () => primary(buttons).onClick(), primary: true, ocid: "quest.zack.rematch_draw" },
+              { label: "Walk away", onClick: onClose, ocid: "quest.zack.rematch_leave2" },
+            ]}
+          />
+        );
+      }
+      return <TextScene id="rstart" lines={["Just you and the crocodile. Win, and it owes you a ride."]} buttons={[{ label: "Play", onClick: () => primary(buttons).onClick(), primary: true, ocid: "quest.zack.rematch_play" }]} />;
+    };
+    return (
+      <div className="fixed inset-0 z-[80]" data-ocid="quest.zack.rematch_fight">
+        <CrocFight
+          perks={perks}
+          ally={false}
+          scene={scene}
+          onWin={() => {
+            onWon();
+            setFighting(false);
+            setNote(CROC_TEXT.won);
+          }}
+          onLeave={() => setFighting(false)}
+        />
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-2" data-ocid="quest.zack.croc_talk">
+      <p className="text-sm font-medium text-amber-100">The Crocodile</p>
+      <p className="text-sm leading-relaxed">{note ?? (won ? CROC_TEXT.won : CROC_TEXT.meet)}</p>
+      {!won && <p className="text-sm leading-relaxed text-white/80">{CROC_TEXT.rematch}</p>}
+      <div className="flex flex-wrap gap-2 pt-1">
+        {!won && (
+          <button type="button" onClick={() => setFighting(true)} data-ocid="quest.zack.croc_play" className="rounded-lg border border-amber-200/70 bg-black/40 px-3 py-1.5 text-sm text-amber-100 hover:bg-white/10">
+            Spell chess rematch
+          </button>
+        )}
+        <button type="button" onClick={onClose} data-ocid="quest.zack.croc_close" className="rounded-lg border border-white/40 px-3 py-1.5 text-sm hover:bg-white/10">
+          Walk on
+        </button>
+      </div>
+    </div>
+  );
+}
