@@ -196,7 +196,7 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
         <>
           <p className="text-sm leading-relaxed">{first ? talk.meet : talk.greet}</p>
           {qs.length === 0 && <p className="text-sm leading-relaxed text-white/80">{chatLine}</p>}
-          {EGG_EXTRA[npc.id] && <p className="text-sm leading-relaxed text-white/80">{EGG_EXTRA[npc.id]}</p>}
+          {EGG_EXTRA[npc.id] && (npc.id === "henn" ? !hennReady : !talkOnly || eggStarted) && <p className="text-sm leading-relaxed text-white/80">{EGG_EXTRA[npc.id]}</p>}
           {hennReady && (
             <div className="pt-1">
               <button
@@ -295,11 +295,11 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
 
       {view.t === "eggplan" && (
         <>
-          <p className="text-sm leading-relaxed">{[HENN_PLAN.intro, HENN_PLAN.idea, HENN_PLAN.how, HENN_PLAN.go][view.step]}</p>
+          <p className="text-sm leading-relaxed">{[HENN_PLAN.intro, HENN_PLAN.idea, HENN_PLAN.how][view.step]}</p>
           <div className="flex flex-wrap gap-2 pt-1">
-            {view.step < 3 ? (
+            {view.step < 2 ? (
               <button type="button" onClick={() => setView({ t: "eggplan", step: view.step + 1 })} data-ocid="quest.forum.egg_next" className={btnGold}>
-                {["Eggs?", "How do I win them over?", "I'll do it."][view.step]}
+                {["What idea?", "Will the others help?"][view.step]}
               </button>
             ) : (
               <button

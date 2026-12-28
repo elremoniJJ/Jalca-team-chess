@@ -48,33 +48,32 @@ export const REMARK_ONLY = new Set(EGG_NPCS.map((n) => n.id));
 /** What Henn says, step by step, when he lets the player in on the plan. */
 export const HENN_PLAN = {
   intro:
-    "...You answered true. Then I will trust you with this. The man in that mansion, Mayor DOM, took the town's good name and its gold, and he has not once come down the road to look at what is left. Words have not moved him. So I have another idea.",
+    "I am watching the mansion. The man in it, Mayor DOM, took the town's good name and its gold, and he has not once come down the road to look at what is left. Words have not moved him. So I have another idea.",
   idea: "Eggs. A great many eggs, thrown at his fine white walls, by everyone in this town who has had enough. Not just me. All of us, together.",
-  how: "The others will not follow a stranger. But I hear you have become quite good at spell chess. Beat each of them at their very hardest game, the Nightmarish one, and they will respect you enough to join us. Dionysus, WebTree, Lorimer, ZackDS, cowlevel and Spoon. All six.",
-  go: "Go on, then. Win them over, and come back to me.",
+  how: "The others will not follow a stranger. But I hear you have become quite good at spell chess. Beat each of them at their very hardest game, the Nightmarish one, and they will respect you enough to join us. Dionysus, WebTree, Lorimer, ZackDS, cowlevel and Spoon. All six. Then come back to me.",
   waiting: (names: string[]) => `Not yet. We need everyone for this egging. Still missing: ${names.join(", ")}.`,
   ready:
-    "All six! You did it! Ha! Now we have a crowd, and now it is a day to remember. Wait here a moment. I will call the others from the town centre, and then we march on the mansion!",
+    "All six! You did it! Ha! Now we have a crowd, and it is a day to remember. The others are waiting in the town centre and will follow us. Shall we march on the mansion?",
   after: "Ah, the day we egged the mansion. Best day this town ever had. Don't tell the agents I said so.",
 };
 
 /** What each of the six says when the player has beaten them at Nightmarish, and the answers the player can give. */
 export const RESPECT: Record<EggRecruit, string> = {
   dionysus:
-    "Shh. Spoon says you play like a storm. cowlevel says it was luck. Spoon is right, as he usually is. You have my respect, hero, and my hand. Whatever you wish to do, I will help.",
+    "Shh. Spoon says you play like a storm. cowlevel says it was luck. Spoon is right, as he usually is. You have my respect, hero. And Henn's eggs? Spoon wants in, and so do I.",
   webtree:
-    "Hm. I have not lost a game like that in many years. Very well. You have earned my respect, and my help in whatever you mean to do.",
+    "Hm. I have not lost a game like that in many years. Very well. You have earned my respect, and my help with Henn's eggs. That mansion has had it coming.",
   lorimer:
-    "Ha! That was a hammer on a hot blade, friend! You have my respect, and my arm besides. Whatever you wish to do, I will stand with you.",
+    "Ha! That was a hammer on a hot blade, friend! You have my respect, and my arm besides. I will throw eggs at that mansion with you.",
   zackds:
-    "Well, I'll be. I cast my line for a quiet evening and caught a champion instead. You have my respect. Whatever you wish to do, I'm with you.",
-  cow: "Moo. That is a word of great respect where I come from. Whatever you want to do, hero, I will help. As long as there is cake at the end.",
+    "Well, I'll be. I cast my line for a quiet evening and caught a champion instead. You have my respect. Henn's egging? Count me in. Quietly.",
+  cow: "Moo. That is a word of great respect where I come from. I will help throw the eggs, hero. As long as there is cake at the end.",
   spoon:
-    "Splendid! Quite splendid, dear hero. You have my respect, and cowlevel's too, though cowlevel will not say so. Whatever you wish to do, we will help, politely.",
+    "Splendid! Quite splendid, dear hero. You have my respect, and cowlevel's too, though cowlevel will not say so. We shall help with Henn's eggs, politely.",
 };
 export const RESPECT_CHOICES = {
-  later: "Thanks, I'll let you know when I need your help.",
-  join: "Great, come join me!",
+  later: "Thanks, I'll come back for you when we march.",
+  join: "Great, come with me to the mansion!",
 };
 export const RESPECT_REPLY: Record<"later" | "join", Record<EggRecruit, string>> = {
   later: {
@@ -152,6 +151,10 @@ export const EGG_TALKS: Record<string, { meet: string; greet: string; chat: stri
 /** An extra word from the two who are already in town (shown with their other talk). */
 export const EGG_EXTRA: Record<string, string> = {
   henn: "When the carts leave the mansion by night, I do not ask where they go. I only count how few come back.",
+  georgia: "Henn is rounding people up for something. If it is about the mansion, I will be there, tally in hand.",
+  charm: "Henn talks of eggs. I only ask: does the mansion deserve them?",
+  agnostic: "Henn's egging plan? I only want to know whether it will fill a single barn.",
+  mechanisus: "Eggs, says Henn. After what the Harvest did to my savings, I would throw the whole henhouse.",
   roboklop: "Count the lamps lit in the town. Then count the lamps lit in the mansion. Tell me the difference.",
 };
 

@@ -47,7 +47,7 @@ export const QUESTIONS: ForumQuestion[] = [
   },
   {
     id: "q7", npc: "henn", sign: "mansion",
-    prompt: "See that mansion at the end of the road? At the founding, the great house, the team that built the town and its advisors took the land between them. How much of all the land was that?",
+    prompt: "See that mansion at the end of the road? When the town was founded, the great house, the team that built it, and its advisors took the land between them. How much of all the land was that?",
     options: ["About 10%", "About 25%", "About 44%", "About 70%"], answer: 2,
   },
   {
@@ -171,7 +171,7 @@ export const TALKS: Record<string, NpcTalk> = {
     greet: "You again. I told you what I saw.",
     right: "As I thought. You see things clearly. Take it.",
     wrong: "No. Look again, and look closer. Things are rarely as grand as they seem.",
-    won: "That is all I have for now. I will be here, watching.",
+    won: "You read the founding book and you read it right. I will be here, watching.",
     hints: { q7: "The mansion stands at the end of the east road, beyond the bank. The founding book is at its gatepost." },
   },
   tmin: {
