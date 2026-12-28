@@ -10,11 +10,13 @@ export const CH = 540;
 export type ChallengeTime = "dawn" | "midday" | "dusk" | "night";
 
 /** When things happen (seconds). */
-export const T_ZACK = 0.9;
-export const T_ZACK_OFF = 3.7;
-export const T_RISE = 4.0;
-export const T_ROAR = 5.7;
-export const T_CROC_TALK = 6.1;
+export const T_HAND = 0.5;
+export const T_ZACK = 1.9;
+export const T_ZACK_OFF = 4.4;
+export const T_TURN = 4.45;
+export const T_RISE = 4.8;
+export const T_ROAR = 6.5;
+export const T_CROC_TALK = 6.9;
 export const ZACK_LINE = "Oh, my hook. You found it!";
 export const CROC_LINE = "Spell chess. You and the fisherman, against me. Play, or I eat you both.";
 export const ZACK_CPS = 26;
@@ -401,6 +403,128 @@ function bank(g: G, pal: Pal) {
   }
 }
 
+/** A silver fish hook hanging from a point, with a short snapped line and a glint. */
+function drawHook(g: G, x: number, y: number, sc: number, t: number) {
+  g.save();
+  g.translate(x, y);
+  g.scale(sc, sc);
+  g.strokeStyle = "rgba(235,235,220,.8)";
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.lineTo(3, 14 + Math.sin(t * 2) * 2);
+  g.stroke();
+  g.strokeStyle = "#f4f8fc";
+  g.lineWidth = 4.5;
+  g.lineJoin = "miter";
+  g.beginPath();
+  g.moveTo(3, 14);
+  g.lineTo(3, 42);
+  g.lineTo(-8, 54);
+  g.lineTo(-17, 42);
+  g.stroke();
+  g.globalCompositeOperation = "lighter";
+  g.strokeStyle = `rgba(255,255,255,${0.5 + 0.4 * Math.sin(t * 5)})`;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(3, 18); g.lineTo(3, 42);
+  g.moveTo(-9, 30); g.lineTo(15, 30);
+  g.stroke();
+  g.restore();
+}
+
+interface SideOpts {
+  x: number;
+  foot: number;
+  h: number;
+  kind: "hero" | "zack";
+  female: boolean;
+  /** +1 faces right, -1 faces left. */
+  face: number;
+  /** How far the near hand reaches towards the other person (0..1). */
+  reach: number;
+  t: number;
+  /** Squash for the turn. */
+  sx: number;
+}
+
+/** A person in profile, for the moment the hook is handed over. */
+function personSide(g: G, pal: Pal, o: SideOpts) {
+  const look = o.kind === "zack" ? LOOKS.zackds : LOOKS.hero;
+  const s = o.h / 170;
+  const k = Math.max(0.5, pal.lum);
+  const col = (hex: string, m = 1) => shade(rgb(hex), k * m, pal);
+  const f = o.face;
+  const female = o.kind === "hero" && o.female;
+  g.save();
+  g.translate(o.x, o.foot);
+  g.scale(o.sx * s, s);
+  poly(g, jag(g, 0, 0, 44, 9, 10, 0.12, 3), "rgba(0,0,0,.45)");
+  // Legs: one a little forward.
+  if (female) {
+    poly(g, [[-8 * f, -62], [8 * f, -62], [9 * f, -6], [-6 * f, -6]], col(look.skin, 0.9));
+    poly(g, [[2 * f, -62], [16 * f, -62], [20 * f, -6], [6 * f, -6]], col(look.skin, 0.8));
+    poly(g, [[-8 * f, -8], [12 * f, -8], [16 * f, 0], [-10 * f, 0]], col("#3a2a22"));
+  } else {
+    poly(g, [[-10 * f, -70], [8 * f, -70], [8 * f, -8], [-8 * f, -8]], col(look.legs));
+    poly(g, [[0, -70], [16 * f, -70], [20 * f, -8], [4 * f, -8]], col(look.legs, 0.8));
+    poly(g, [[-10 * f, -10], [16 * f, -10], [24 * f, 0], [-10 * f, 0]], col("#241a14"));
+  }
+  // Torso.
+  const bg = lin(g, -24, 0, 24, 0, [[0, col(look.accent)], [1, col(look.body, 1.1)]]);
+  if (female) poly(g, [[-18, -150], [20, -150], [38 * 1, -58], [-38, -58]], bg, "#000", 1);
+  else poly(g, [[-22, -156], [22, -156], [26, -64], [-26, -64]], bg, "#000", 1);
+  // Neck and head in profile.
+  poly(g, [[-6, -168], [8, -168], [8, -150], [-6, -150]], col(look.skin, 0.85));
+  g.save();
+  g.translate(0, -186);
+  poly(g, jag(g, 0, 0, 24, 27, 9, 0.04, 14), col(look.skin));
+  // Nose, eye, brow: angular.
+  poly(g, [[22 * f, -2], [34 * f, 8], [22 * f, 10]], col(look.skin, 0.95));
+  poly(g, [[10 * f, -6], [17 * f, -7], [17 * f, -2], [10 * f, -2]], "#120c0a");
+  poly(g, [[8 * f, -12], [20 * f, -11], [20 * f, -9], [8 * f, -9]], col(look.hair, 0.8));
+  // Hair on the back and top of the head.
+  poly(g, [[-26 * f, 6], [-22 * f, -22], [0, -30], [18 * f, -22], [22 * f, -14], [0, -12], [-10 * f, 4]], col(look.hair, 0.9));
+  if (female) {
+    poly(g, [[-26 * f, 0], [-8 * f, -4], [-10 * f, 64], [-30 * f, 70], [-34 * f, 30]], col(look.hair, 0.9));
+    poly(g, [[-14 * f, -26], [-28 * f, -38], [-30 * f, -20]], col("#e0608a"));
+    poly(g, [[-14 * f, -26], [0, -38], [2 * f, -18]], col("#e0608a"));
+  }
+  if (o.kind === "zack") {
+    poly(g, [[-50, -12], [-26, -24], [26, -24], [50, -12], [42, -6], [-42, -6]], col("#c9a24e", 1.05), col("#8a6a2a"), 2);
+    poly(g, [[-22, -24], [-18, -44], [18, -44], [22, -24]], col("#d8b868", 1.05), col("#8a6a2a"), 1.5);
+    g.fillStyle = col("#5a3a22");
+    g.fillRect(-22, -32, 44, 6);
+  }
+  g.restore();
+  // The far arm hangs; ZackDS's far hand holds the snapped rod behind him.
+  if (o.kind === "zack") {
+    g.strokeStyle = col("#6a4a2a");
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(-6 * f, -90);
+    g.lineTo(-44 * f, -196);
+    g.stroke();
+    g.strokeStyle = "rgba(235,235,220,.7)";
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(-44 * f, -196);
+    g.lineTo(-38 * f, -170 + Math.sin(o.t * 3) * 3);
+    g.stroke();
+  }
+  // The near arm reaches out, hand open; the hook hangs from the hero's fist.
+  const r = o.reach;
+  const hx = f * (18 + 40 * r);
+  const hy = -140 + 22 * (1 - r) + (o.kind === "zack" ? 8 : 0);
+  const sxp = 2 * f, syp = -146;
+  const dx = hx - sxp, dy = hy - syp;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = (-dy / len) * 7, ny = (dx / len) * 7;
+  poly(g, [[sxp + nx, syp + ny], [sxp - nx, syp - ny], [hx - nx, hy - ny], [hx + nx, hy + ny]], col(look.body, 0.95), "#000", 1);
+  poly(g, [[hx - 6, hy - 6], [hx + 8, hy - 6], [hx + 8, hy + 8], [hx - 6, hy + 8]], col(look.skin));
+  g.restore();
+}
+
 interface PersonOpts {
   x: number;
   foot: number;
@@ -481,46 +605,14 @@ function person(g: G, pal: Pal, o: PersonOpts) {
       g.lineTo(-3, -28);
       g.stroke();
       g.restore();
-    } else if (o.kind === "hero" && sx === 1) {
-      // The right arm raised, the hook dangling from the fist.
-      g.save();
-      g.translate(36, -148);
-      g.rotate(-1.05);
-      poly(g, [[-7, 0], [7, 0], [6, 60], [-6, 60]], g.fillStyle);
-      poly(g, [[-8, 58], [8, 58], [9, 74], [-9, 74]], col(look.skin));
-      g.restore();
-      // The hook, hanging below the fist.
-      const hx = 36 + Math.sin(-1.05) * -70, hy = -148 - Math.cos(1.05) * 70;
-      g.strokeStyle = "rgba(235,235,220,.8)";
-      g.lineWidth = 1.2;
-      g.beginPath();
-      g.moveTo(hx, hy);
-      g.lineTo(hx + 3, hy + 14 + Math.sin(o.t * 2) * 2);
-      g.stroke();
-      g.strokeStyle = "#f4f8fc";
-      g.lineWidth = 5;
-      g.lineJoin = "miter";
-      g.beginPath();
-      g.moveTo(hx + 3, hy + 14);
-      g.lineTo(hx + 3, hy + 44);
-      g.lineTo(hx - 9, hy + 56);
-      g.lineTo(hx - 18, hy + 44);
-      g.stroke();
-      g.save();
-      g.globalCompositeOperation = "lighter";
-      g.strokeStyle = `rgba(255,255,255,${0.5 + 0.4 * Math.sin(o.t * 5)})`;
-      g.lineWidth = 1.5;
-      g.beginPath();
-      g.moveTo(hx + 3, hy + 30 - 12); g.lineTo(hx + 3, hy + 30 + 12);
-      g.moveTo(hx - 9, hy + 30); g.lineTo(hx + 15, hy + 30);
-      g.stroke();
-      g.restore();
     } else {
       g.save();
       g.translate(sx * 38, -148);
       g.rotate(sx * 0.1);
       poly(g, [[-7, 0], [7, 0], [6, 60], [-6, 60]], g.fillStyle);
       poly(g, [[-7, 58], [7, 58], [8, 72], [-8, 72]], col(look.skin));
+      // ZackDS keeps the hook in his left hand.
+      if (o.kind === "zack") drawHook(g, 0, 72, 0.7, o.t);
       g.restore();
     }
   }
@@ -589,8 +681,36 @@ export function drawChallenge(g: G, sec: number, tod: ChallengeTime, female: boo
   waterFront(g, pal, sec, rise);
   bank(g, pal);
   const flinch = ease(seg(sec, T_RISE + 0.6, T_RISE + 1.6)) * (1 + 0.15 * Math.sin(sec * 9));
-  person(g, pal, { x: 410, foot: 520, h: 190, kind: "zack", female: false, flinch, t: sec });
-  person(g, pal, { x: 560, foot: 526, h: 182, kind: "hero", female, flinch, t: sec });
+  // Before the crocodile: the two face each other and the hook is handed over; then they spin round.
+  const turn = seg(sec, T_TURN, T_TURN + 0.32);
+  if (turn < 0.5) {
+    const sq = 1 - turn * 2;
+    const reach = ease(seg(sec, T_HAND, T_HAND + 0.6));
+    const hand = ease(seg(sec, T_HAND + 0.8, T_HAND + 1.3));
+    const heroH = { x: 556, foot: 524, h: 184 };
+    const zackH = { x: 420, foot: 520, h: 190 };
+    personSide(g, pal, { ...zackH, kind: "zack", female: false, face: 1, reach: reach * 0.9, t: sec, sx: sq });
+    personSide(g, pal, { ...heroH, kind: "hero", female, face: -1, reach, t: sec, sx: sq });
+    // The hook travels from the hero's hand to ZackDS's.
+    if (sec < T_HAND + 1.5 || sq > 0) {
+      const hxH = heroH.x - (18 + 40 * reach) * (heroH.h / 170) * sq;
+      const hyH = heroH.foot + (-140 + 22 * (1 - reach)) * (heroH.h / 170);
+      const hxZ = zackH.x + (18 + 40 * reach * 0.9) * (zackH.h / 170) * sq;
+      const hyZ = zackH.foot + (-132 + 22 * (1 - reach * 0.9)) * (zackH.h / 170);
+      const px = hxH + (hxZ - hxH) * hand, py = hyH + (hyZ - hyH) * hand;
+      drawHook(g, px, py + 6, 0.8, sec);
+    }
+  } else {
+    const sq = (turn - 0.5) * 2;
+    for (const p of [{ x: 420, foot: 520, h: 190, kind: "zack" as const }, { x: 556, foot: 524, h: 184, kind: "hero" as const }]) {
+      g.save();
+      g.translate(p.x, 0);
+      g.scale(sq, 1);
+      g.translate(-p.x, 0);
+      person(g, pal, { ...p, female: p.kind === "hero" && female, flinch, t: sec });
+      g.restore();
+    }
+  }
   // The tint of the hour over everything.
   g.save();
   g.globalCompositeOperation = "multiply";
@@ -628,6 +748,59 @@ export function drawChallenge(g: G, sec: number, tod: ChallengeTime, female: boo
   const fade = 1 - seg(sec, 0, 0.7);
   if (fade > 0) {
     g.fillStyle = `rgba(0,0,0,${fade})`;
+    g.fillRect(0, 0, CW, CH);
+  }
+}
+
+/** How long the end lasts when the crocodile has them. */
+export const EAT_SECS = 5.2;
+
+/** The crocodile lunges at the screen and its jaws close on the picture: the end for the swimmer and ZackDS. */
+export function drawChallengeEat(g: G, sec: number, tod: ChallengeTime, female: boolean): void {
+  const pal = PAL[tod];
+  g.fillStyle = "#000";
+  g.fillRect(0, 0, CW, CH);
+  const lunge = ease(seg(sec, 0, 2.4));
+  const z = 1 + lunge * 1.5;
+  const shake = (1 + lunge * 3) * (Math.sin(sec * 53) + Math.sin(sec * 31));
+  g.save();
+  g.translate(480 + shake, 150 + shake * 0.6);
+  g.scale(z, z);
+  g.translate(-480, -150);
+  drawChallenge(g, 9 + Math.min(sec, 0.5), tod, female);
+  g.restore();
+  // The jaws close from above and below.
+  const c = ease(seg(sec, 2.2, 3.0));
+  if (c > 0) {
+    const topY = -330 + c * 600;
+    const botY = 870 - c * 600;
+    const dk = shade([16, 40, 20], pal.lum + 0.2, pal);
+    const rim = shade([120, 30, 24], 1, pal);
+    poly(g, [[-20, -400], [CW + 20, -400], [CW + 20, topY], [-20, topY]], dk);
+    poly(g, [[-20, botY], [CW + 20, botY], [CW + 20, CH + 400], [-20, CH + 400]], dk);
+    g.fillStyle = rim;
+    g.fillRect(-20, topY - 6, CW + 40, 8);
+    g.fillRect(-20, botY - 2, CW + 40, 8);
+    for (let i = 0; i < 15; i++) {
+      const x = 20 + i * 66 + (hash(i, 5) - 0.5) * 20;
+      const h = 70 + hash(i, 6) * 70;
+      poly(g, [[x - 20, topY], [x + 20, topY], [x + (hash(i, 7) - 0.5) * 14, topY + h]], "#e6dcbc", "#4a3a1e", 2);
+      const x2 = x + 33;
+      poly(g, [[x2 - 20, botY], [x2 + 20, botY], [x2 + (hash(i, 8) - 0.5) * 14, botY - (60 + hash(i, 9) * 70)]], "#e6dcbc", "#4a3a1e", 2);
+    }
+  }
+  // The snap: a flash, then black.
+  if (sec > 2.95 && sec < 3.1) {
+    g.fillStyle = "rgba(255,240,230,.85)";
+    g.fillRect(0, 0, CW, CH);
+  } else if (sec >= 3.1) {
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, CW, CH);
+    const k = clamp(1 - (sec - 3.1) * 0.5) * 0.35;
+    const rg = g.createRadialGradient(CW / 2, CH / 2, 10, CW / 2, CH / 2, 420);
+    rg.addColorStop(0, `rgba(120,0,0,${k})`);
+    rg.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = rg;
     g.fillRect(0, 0, CW, CH);
   }
 }

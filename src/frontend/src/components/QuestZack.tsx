@@ -5,8 +5,8 @@ import { PERSONAS, ownedPlayerSpells } from "../lib/quest/forum/duel";
 import { CROC_TEXT, ZACK_TEXT } from "../lib/quest/forum/zack";
 import { bagItems } from "../lib/quest/inventory";
 import { emitLimbo } from "../lib/quest/limbo";
-import { CHOP_SECS, RETURN_SECS, ZH, ZW, drawCrocChop, drawHookReturn } from "../lib/quest/zack/zack-art";
-import { CH, CROC_CPS, CROC_LINE, CW, T_BUTTONS, T_CROC_TALK, T_ZACK, T_ZACK_OFF, ZACK_CPS, ZACK_LINE, drawChallenge } from "../lib/quest/zack/challenge-art";
+import { RETURN_SECS, ZH, ZW, drawHookReturn } from "../lib/quest/zack/zack-art";
+import { CH, CROC_CPS, CROC_LINE, CW, T_BUTTONS, T_CROC_TALK, T_ZACK, T_ZACK_OFF, ZACK_CPS, ZACK_LINE, EAT_SECS, drawChallenge, drawChallengeEat, type ChallengeTime } from "../lib/quest/zack/challenge-art";
 import { heroIsFemale } from "../lib/quest/hero-gender";
 import { Limbo } from "./Limbo";
 import { QuestBoss } from "./QuestBoss";
@@ -14,12 +14,14 @@ import type { BossSceneButton } from "./QuestBossScene";
 import { QuestDive, type DiveResult } from "./QuestDive";
 import type { BossSceneId } from "../lib/quest/boss-art";
 
+/** The time of day for the still pictures behind the text scenes. */
+let sceneTod: ChallengeTime = "midday";
 const serif = '"IM Fell English","Iowan Old Style",Georgia,serif';
 const btnMain = "rounded-full bg-white px-5 py-2 text-sm font-medium text-black hover:bg-white/90";
 const btnSide = "rounded-full border border-white/40 px-5 py-2 text-sm text-white hover:bg-white/10";
 
 /** A full-screen pixel picture that plays for a while (or stays still when `secs` is 0). */
-function Picture({ draw, secs, still, onEnd, children, ocid }: { draw: (g: CanvasRenderingContext2D, t: number) => void; secs: number; still?: number; onEnd?: () => void; children?: React.ReactNode; ocid: string }) {
+function Picture({ draw, secs, still, onEnd, children, ocid, w = ZW, h = ZH }: { draw: (g: CanvasRenderingContext2D, t: number) => void; secs: number; still?: number; onEnd?: () => void; children?: React.ReactNode; ocid: string; w?: number; h?: number }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   const endRef = useRef(onEnd);
   endRef.current = onEnd;
@@ -47,8 +49,8 @@ function Picture({ draw, secs, still, onEnd, children, ocid }: { draw: (g: Canva
   }, []);
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black" data-ocid={ocid}>
-      <div className="relative w-full" style={{ maxWidth: "min(100vw, calc(100dvh * 16 / 9))", aspectRatio: `${ZW} / ${ZH}` }}>
-        <canvas ref={ref} width={ZW} height={ZH} className="h-full w-full" style={{ imageRendering: "pixelated" }} />
+      <div className="relative w-full" style={{ maxWidth: "min(100vw, calc(100dvh * 16 / 9))", aspectRatio: `${w} / ${h}` }}>
+        <canvas ref={ref} width={w} height={h} className="h-full w-full" style={{ imageRendering: "pixelated" }} />
         {children}
       </div>
     </div>
@@ -56,7 +58,8 @@ function Picture({ draw, secs, still, onEnd, children, ocid }: { draw: (g: Canva
 }
 
 /** The crocodile chops them both, then the bus stop of Limbo. */
-function ChopThenLimbo({ onDone, test }: { onDone: () => void; test?: boolean }) {
+function ChopThenLimbo({ onDone, test, tod }: { onDone: () => void; test?: boolean; tod: ChallengeTime }) {
+  const female = useMemo(() => heroIsFemale(), []);
   const [limbo, setLimbo] = useState(false);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
@@ -71,7 +74,7 @@ function ChopThenLimbo({ onDone, test }: { onDone: () => void; test?: boolean })
       document.body,
     );
   }
-  return createPortal(<Picture draw={drawCrocChop} secs={CHOP_SECS} onEnd={() => (test ? doneRef.current() : setLimbo(true))} ocid="quest.zack.chop" />, document.body);
+  return createPortal(<Picture w={CW} h={CH} draw={(g, t) => drawChallengeEat(g, t, tod, female)} secs={EAT_SECS} onEnd={() => (test ? doneRef.current() : setLimbo(true))} ocid="quest.zack.chop" />, document.body);
 }
 
 /** The swimmer died (breath or bite): a dark moment, then the bus stop. */
@@ -134,7 +137,7 @@ const primary = (bs: BossSceneButton[]) => bs.find((b) => b.primary) ?? bs[0];
 function TextScene({ lines, buttons, id }: { lines: string[]; buttons: { label: string; onClick: () => void; primary?: boolean; ocid: string }[]; id: string }) {
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 overflow-y-auto bg-black px-4 py-6 text-white" data-ocid={`quest.zack.scene.${id}`}>
-      <Picture draw={drawCrocChop} secs={0} still={2.0} ocid={`quest.zack.still.${id}`} />
+      <Picture w={CW} h={CH} draw={(g) => drawChallenge(g, 9, sceneTod, heroIsFemale())} secs={0} still={0} ocid={`quest.zack.still.${id}`} />
       <div className="fixed inset-x-0 bottom-0 z-[95] flex flex-col items-center gap-3 bg-black/70 px-4 py-4">
         {lines.map((l) => (
           <p key={l} className="max-w-[34rem] text-center text-lg leading-snug" style={{ fontFamily: serif }}>
@@ -190,7 +193,7 @@ export function CrocChallenge({ tod, onAccept, onRefuse }: { tod: "dawn" | "midd
       <div className="relative w-full" style={{ maxWidth: "min(100vw, calc(100dvh * 16 / 9))", aspectRatio: `${CW} / ${CH}` }}>
         <canvas ref={ref} width={CW} height={CH} className="h-full w-full" style={{ imageRendering: "auto" }} />
         {zackShown && (
-          <div className="absolute" style={{ left: "3%", top: "44%", width: "30%" }} data-ocid="quest.zack.challenge_zack">
+          <div className="absolute" style={{ left: "3%", top: "34%", width: "30%" }} data-ocid="quest.zack.challenge_zack">
             <div className="relative rounded-2xl border-[3px] border-stone-900 bg-amber-50 px-3 py-2 text-stone-900 shadow-lg" style={{ fontFamily: serif, fontSize: "clamp(13px, 2.1vw, 26px)" }}>
               <span className="font-semibold">ZackDS: </span>
               {ZACK_LINE.slice(0, zackChars)}
@@ -252,6 +255,7 @@ type Stage = "dive" | "empty" | "surfaced" | "fight" | "chop" | "drown" | "win";
 
 /** ZackDS's hook, from the jump to the end: the dive, the crocodile's challenge, the team game and the endings. */
 export function ZackQuest({ perks, onDone, onDied, onLeave, tod, test }: ZackQuestProps) {
+  sceneTod = tod ?? "midday";
   const [stage, setStage] = useState<Stage>("dive");
   const [diveKey, setDiveKey] = useState(0);
   const [drownText, setDrownText] = useState("");
@@ -260,7 +264,7 @@ export function ZackQuest({ perks, onDone, onDied, onLeave, tod, test }: ZackQue
 
   const scene = (id: BossSceneId, buttons: BossSceneButton[]) => {
     if (id === "mate" || id === "resign") {
-      return <ChopThenLimbo test={test} onDone={() => diedRef.current()} />;
+      return <ChopThenLimbo test={test} tod={tod ?? "midday"} onDone={() => diedRef.current()} />;
     }
     if (id === "win") {
       return (
@@ -329,7 +333,7 @@ export function ZackQuest({ perks, onDone, onDied, onLeave, tod, test }: ZackQue
   if (stage === "surfaced") {
     return <CrocChallenge tod={tod ?? "midday"} onAccept={() => setStage("fight")} onRefuse={() => setStage("chop")} />;
   }
-  if (stage === "chop") return <ChopThenLimbo test={test} onDone={onDied} />;
+  if (stage === "chop") return <ChopThenLimbo test={test} tod={tod ?? "midday"} onDone={onDied} />;
   if (stage === "win") return null;
   return (
     <div className="fixed inset-0 z-[80]" data-ocid="quest.zack.fight">
