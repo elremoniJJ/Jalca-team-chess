@@ -5,8 +5,8 @@ import { PERSONAS, ownedPlayerSpells } from "../lib/quest/forum/duel";
 import { CROC_TEXT, ZACK_TEXT } from "../lib/quest/forum/zack";
 import { bagItems } from "../lib/quest/inventory";
 import { emitLimbo } from "../lib/quest/limbo";
-import { RETURN_SECS, ZH, ZW, drawHookReturn } from "../lib/quest/zack/zack-art";
-import { CH, CROC_CPS, CROC_LINE, CW, T_BUTTONS, T_CROC_TALK, T_ZACK, T_ZACK_OFF, ZACK_CPS, ZACK_LINE, EAT_SECS, drawChallenge, drawChallengeEat, type ChallengeTime } from "../lib/quest/zack/challenge-art";
+import { ZH, ZW } from "../lib/quest/zack/zack-art";
+import { CH, CROC_CPS, CROC_LINE, CW, T_BUTTONS, T_CROC_TALK, T_ZACK, T_ZACK_OFF, ZACK_CPS, ZACK_LINE, EAT_SECS, WIN_BUTTON_AT, WIN_CPS, WIN_CROC_1, WIN_CROC_1_AT, WIN_CROC_2, WIN_CROC_2_AT, WIN_ZACK_AT, WIN_ZACK_LINE, drawChallenge, drawChallengeEat, drawChallengeWin, type ChallengeTime } from "../lib/quest/zack/challenge-art";
 import { heroIsFemale } from "../lib/quest/hero-gender";
 import { Limbo } from "./Limbo";
 import { QuestBoss } from "./QuestBoss";
@@ -237,6 +237,75 @@ export function CrocChallenge({ tod, onAccept, onRefuse }: { tod: "dawn" | "midd
   );
 }
 
+/** The win: the great crocodile calms, and tells the swimmer about the ride on its back. */
+function CrocWin({ tod, onContinue }: { tod: ChallengeTime; onContinue: () => void }) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  const clock = useRef(0);
+  const [sec, setSec] = useState(0);
+  const female = useMemo(() => heroIsFemale(), []);
+  useEffect(() => {
+    const g = ref.current?.getContext("2d");
+    if (!g) return;
+    let raf = 0;
+    let last = performance.now();
+    let n = 0;
+    const tick = (now: number) => {
+      clock.current += Math.min(0.1, (now - last) / 1000);
+      last = now;
+      drawChallengeWin(g, clock.current, tod, female);
+      if (++n % 3 === 0) setSec(clock.current);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [tod, female]);
+  const skip = () => {
+    if (clock.current < WIN_BUTTON_AT) clock.current = WIN_BUTTON_AT + 0.1;
+  };
+  const second = sec >= WIN_CROC_2_AT;
+  const crocText = second
+    ? WIN_CROC_2.slice(0, Math.floor((sec - WIN_CROC_2_AT) * WIN_CPS))
+    : sec >= WIN_CROC_1_AT
+      ? WIN_CROC_1.slice(0, Math.floor((sec - WIN_CROC_1_AT) * WIN_CPS))
+      : "";
+  const zackChars = Math.max(0, Math.floor((sec - WIN_ZACK_AT) * ZACK_CPS));
+  const zackShown = sec >= WIN_ZACK_AT && sec < WIN_CROC_2_AT - 0.4;
+  return createPortal(
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black" data-ocid="quest.zack.win" onClick={skip}>
+      <div className="relative w-full" style={{ maxWidth: "min(100vw, calc(100dvh * 16 / 9))", aspectRatio: `${CW} / ${CH}` }}>
+        <canvas ref={ref} width={CW} height={CH} className="h-full w-full" />
+        {zackShown && (
+          <div className="absolute" style={{ left: "3%", top: "34%", width: "28%" }}>
+            <div className="relative rounded-2xl border-[3px] border-stone-900 bg-amber-50 px-3 py-2 text-stone-900 shadow-lg" style={{ fontFamily: serif, fontSize: "clamp(13px, 2.1vw, 26px)" }}>
+              <span className="font-semibold">ZackDS: </span>
+              {WIN_ZACK_LINE.slice(0, zackChars)}
+              <span className="absolute -bottom-[11px] right-[18%] size-4 rotate-45 border-b-[3px] border-r-[3px] border-stone-900 bg-amber-50" />
+            </div>
+          </div>
+        )}
+        {crocText && (
+          <div className="absolute" style={{ right: "2%", top: "6%", width: "31%" }} data-ocid="quest.zack.win_croc">
+            <div className="relative rounded-xl border-[3px] border-teal-950 bg-black/80 px-4 py-3 shadow-[0_0_22px_rgba(20,80,70,0.5)]">
+              <p className="font-semibold italic leading-snug text-stone-100" style={{ fontFamily: serif, fontSize: "clamp(14px, 2.3vw, 28px)", textShadow: "0 2px 4px #000" }}>
+                {crocText}
+              </p>
+              <span className="absolute -left-[13px] top-[62%] size-4 rotate-45 border-b-[3px] border-l-[3px] border-teal-950 bg-black" />
+            </div>
+          </div>
+        )}
+        {sec >= WIN_BUTTON_AT && (
+          <div className="absolute inset-x-0 bottom-[3%] flex justify-center" onClick={(e) => e.stopPropagation()}>
+            <button type="button" onClick={onContinue} data-ocid="quest.zack.finish" className={btnMain}>
+              Continue
+            </button>
+          </div>
+        )}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 interface ZackQuestProps {
   perks: string[];
   /** The hook is back and the crocodile is in the river: the quest is done. */
@@ -267,18 +336,7 @@ export function ZackQuest({ perks, onDone, onDied, onLeave, tod, test }: ZackQue
       return <ChopThenLimbo test={test} tod={tod ?? "midday"} onDone={() => diedRef.current()} />;
     }
     if (id === "win") {
-      return (
-        <Picture draw={drawHookReturn} secs={RETURN_SECS} ocid="quest.zack.hook_return">
-          <div className="absolute inset-x-0 bottom-3 flex flex-col items-center gap-2 px-3">
-            <p className="max-w-md rounded bg-black/70 px-3 py-1 text-center text-sm text-white" style={{ fontFamily: serif }}>
-              The crocodile pulls the hook out of its lip and drops it at ZackDS's feet. "My hook!" he cries. "You did it! You really did it!"
-            </p>
-            <button type="button" onClick={() => primary(buttons).onClick()} data-ocid="quest.zack.finish" className={btnMain}>
-              Continue
-            </button>
-          </div>
-        </Picture>
-      );
+      return <CrocWin tod={tod ?? "midday"} onContinue={() => primary(buttons).onClick()} />;
     }
     if (id === "draw") {
       return (

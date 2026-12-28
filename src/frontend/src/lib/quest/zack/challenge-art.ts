@@ -163,13 +163,13 @@ function sky(g: G, pal: Pal, tod: ChallengeTime, t: number, dark: number) {
 }
 
 /** The crocodile, standing in the river, head tilted down to look at whoever is on the bank. */
-function croc(g: G, pal: Pal, t: number, rise: number, open: number, roar: number) {
+function croc(g: G, pal: Pal, t: number, rise: number, open: number, roar: number, calm = 0) {
   const k = pal.lum;
   const dark: [number, number, number] = [30, 78, 40];
   const mid: [number, number, number] = [56, 112, 52];
   const lite: [number, number, number] = [104, 158, 72];
   const belly: [number, number, number] = [206, 196, 128];
-  const oy = (1 - ease(rise)) * 440 + Math.sin(t * 1.3) * 3;
+  const oy = (1 - ease(rise)) * 440 + Math.sin(t * 1.3) * 3 + calm * 34;
   const shake = roar > 0 ? (Math.sin(t * 60) * 2.2 + Math.sin(t * 37) * 1.5) * roar : 0;
   g.save();
   g.translate(shake, oy);
@@ -268,6 +268,8 @@ function croc(g: G, pal: Pal, t: number, rise: number, open: number, roar: numbe
     poly(g, eye, eg, shade([6, 18, 8], k, pal), 3);
     g.restore();
     poly(g, [[ex - 2, 98], [ex + 4, 114], [ex - 1, 130], [ex - 6, 114]], "#030303");
+    // Calm: heavy lids half close over the eyes.
+    if (calm > 0) poly(g, [[ex - 46, 86], [ex + 46, 86], [ex + 46, 100 + calm * 22], [ex - 46, 106 + calm * 24]], shade(mid, k * 0.85, pal), shade([6, 18, 8], k, pal), 2.5);
   }
   // --- The mouth: the upper jaw's edge and teeth, the dark inside, the lower jaw.
   const mo = open * 112;
@@ -669,20 +671,23 @@ function person(g: G, pal: Pal, o: PersonOpts) {
 }
 
 /** One frame of the challenge. `sec` runs from the start of the scene. */
-export function drawChallenge(g: G, sec: number, tod: ChallengeTime, female: boolean): void {
+export function drawChallenge(g: G, sec: number, tod: ChallengeTime, female: boolean, win?: number): void {
   const pal = PAL[tod];
-  const rise = seg(sec, T_RISE, T_RISE + 1.7);
-  const open = ease(seg(sec, T_ROAR, T_ROAR + 0.5)) * (sec > T_CROC_TALK ? 0.82 + 0.1 * Math.sin(sec * 2.2) : 1);
-  const roarK = sec < T_ROAR ? 0 : clamp(1.2 - (sec - T_ROAR) * 0.25) * (sec < T_ROAR + 1.4 ? 1 : 0.35);
-  const dark = ease(seg(sec, T_RISE, T_RISE + 1.2)) * 0.16;
+  const w = win !== undefined;
+  const calm = w ? ease(seg(win, WIN_CALM_FROM, WIN_CALM_TO)) : 0;
+  const rise = w ? 1 : seg(sec, T_RISE, T_RISE + 1.7);
+  const open = w ? (1 - calm) * 0.92 + 0.03 : ease(seg(sec, T_ROAR, T_ROAR + 0.5)) * (sec > T_CROC_TALK ? 0.82 + 0.1 * Math.sin(sec * 2.2) : 1);
+  const roarK = w ? (1 - calm) * 0.9 : sec < T_ROAR ? 0 : clamp(1.2 - (sec - T_ROAR) * 0.25) * (sec < T_ROAR + 1.4 ? 1 : 0.35);
+  const dark = w ? (1 - calm) * 0.16 : ease(seg(sec, T_RISE, T_RISE + 1.2)) * 0.16;
   g.clearRect(0, 0, CW, CH);
   sky(g, pal, tod, sec, dark);
-  if (rise > 0) croc(g, pal, sec, rise, open, roarK);
+  if (rise > 0) croc(g, pal, sec, rise, open, roarK, calm);
   waterFront(g, pal, sec, rise);
   bank(g, pal);
-  const flinch = ease(seg(sec, T_RISE + 0.6, T_RISE + 1.6)) * (1 + 0.15 * Math.sin(sec * 9));
+  const flinch = w ? (1 - calm) * (1 + 0.15 * Math.sin(sec * 9)) : ease(seg(sec, T_RISE + 0.6, T_RISE + 1.6)) * (1 + 0.15 * Math.sin(sec * 9));
+  const bob = w && win > WIN_CHEER ? Math.abs(Math.sin((win - WIN_CHEER) * 5)) * 9 * calm : 0;
   // Before the crocodile: the two face each other and the hook is handed over; then they spin round.
-  const turn = seg(sec, T_TURN, T_TURN + 0.32);
+  const turn = w ? 1 : seg(sec, T_TURN, T_TURN + 0.32);
   if (turn < 0.5) {
     const sq = 1 - turn * 2;
     const reach = ease(seg(sec, T_HAND, T_HAND + 0.6));
@@ -702,7 +707,7 @@ export function drawChallenge(g: G, sec: number, tod: ChallengeTime, female: boo
     }
   } else {
     const sq = (turn - 0.5) * 2;
-    for (const p of [{ x: 420, foot: 520, h: 190, kind: "zack" as const }, { x: 556, foot: 524, h: 184, kind: "hero" as const }]) {
+    for (const p of [{ x: 420, foot: 520 - bob, h: 190, kind: "zack" as const }, { x: 556, foot: 524, h: 184, kind: "hero" as const }]) {
       g.save();
       g.translate(p.x, 0);
       g.scale(sq, 1);
@@ -741,15 +746,32 @@ export function drawChallenge(g: G, sec: number, tod: ChallengeTime, female: boo
     g.fillStyle = v > 0.5 ? "rgba(255,255,255,.07)" : "rgba(0,0,0,.14)";
     g.fillRect(hash(i, gseed + 1000) * CW, hash(i, gseed + 2000) * CH, 2, 2);
   }
-  if (sec > T_RISE && hash(Math.floor(sec * 12), 9) > 0.93) {
+  if (sec > T_RISE && (!w || calm < 0.5) && hash(Math.floor(sec * 12), 9) > 0.93) {
     g.fillStyle = "rgba(0,0,0,.28)";
     g.fillRect(0, 0, CW, CH);
   }
-  const fade = 1 - seg(sec, 0, 0.7);
+  const fade = w ? 1 - seg(win, 0, 0.5) : 1 - seg(sec, 0, 0.7);
   if (fade > 0) {
     g.fillStyle = `rgba(0,0,0,${fade})`;
     g.fillRect(0, 0, CW, CH);
   }
+}
+
+export const WIN_CALM_FROM = 0.8;
+export const WIN_CALM_TO = 3.4;
+export const WIN_CHEER = 3.8;
+export const WIN_ZACK_AT = 4.2;
+export const WIN_ZACK_LINE = "We did it! Thank you!";
+export const WIN_CROC_1_AT = 3.6;
+export const WIN_CROC_1 = "You fought well, little swimmer. Both of you.";
+export const WIN_CROC_2_AT = 7.6;
+export const WIN_CROC_2 = "Beat me again, on your own, and I will carry you on my back, up the river or down it.";
+export const WIN_CPS = 22;
+export const WIN_BUTTON_AT = WIN_CROC_2_AT + WIN_CROC_2.length / WIN_CPS + 0.8;
+
+/** The win: the crocodile, still terrifying, settles, its eyes grow heavy, and it speaks with respect. */
+export function drawChallengeWin(g: G, sec: number, tod: ChallengeTime, female: boolean): void {
+  drawChallenge(g, 9 + sec, tod, female, sec);
 }
 
 /** How long the end lasts when the crocodile has them. */

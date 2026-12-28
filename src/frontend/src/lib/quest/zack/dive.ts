@@ -50,6 +50,11 @@ export interface Dive {
   holds: number;
   /** The hook just jerked (the screen shakes for a moment). */
   shake: number;
+  /** The swimmer's hand on the hook: 0 (let go) to 1 (gripping), and whether the TUG button is down. */
+  grip: number;
+  pulling: boolean;
+  /** A quick jerk of the arm, fading. */
+  jerk: number;
   /** The crocodile once it is chasing. */
   cx: number;
   cy: number;
@@ -71,7 +76,7 @@ export interface DiveInput {
 
 export const newDive = (): Dive => ({
   t: 0, x: -10, y: FLOAT_Y, z: 0, yaw: -Math.PI / 2, pitch: 0, vx: 0, vy: 0, vz: 0, breath: BREATH,
-  woke: 0, tugged: false, bursts: 0, holds: 0, shake: 0, cx: 0, cy: 0, cz: 0, aboveT: 0, end: null,
+  woke: 0, tugged: false, bursts: 0, holds: 0, shake: 0, grip: 0, pulling: false, jerk: 0, cx: 0, cy: 0, cz: 0, aboveT: 0, end: null,
 });
 
 /** The hook's world position (in the left lip of the sleeping crocodile). */
@@ -116,6 +121,7 @@ function afterTug(d: Dive): void {
 export function tugBurst(d: Dive): void {
   if (d.end || d.tugged || dist3(d, HOOK) > REACH) return;
   d.bursts++;
+  d.jerk = 1;
   afterTug(d);
 }
 
@@ -132,6 +138,8 @@ export function stepDive(d: Dive, inp: DiveInput, dt: number): void {
   if (d.end) return;
   d.t += dt;
   d.shake = Math.max(0, d.shake - dt);
+  d.jerk = Math.max(0, d.jerk - dt * 3.5);
+  d.grip += ((d.pulling && !d.tugged && !d.end ? 1 : 0) - d.grip) * Math.min(1, dt * (d.pulling ? 10 : 5));
   const above = isAbove(d);
   d.breath = above ? Math.min(BREATH, d.breath + dt * 14) : d.breath - dt;
   // Looking and spinning.

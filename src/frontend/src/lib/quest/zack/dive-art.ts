@@ -277,6 +277,52 @@ export class DiveArt {
     }
   }
 
+  /** The swimmer's hand on the hook: the fist closes on the line and pulls, trembling with the effort. */
+  private drawHand(g: G, d: Dive, proj: (p: V3) => [number, number, number] | null) {
+    const hq = proj([HOOK.x, HOOK.y, HOOK.z]);
+    if (!hq) return;
+    const look = LOOKS.hero;
+    const pull = d.grip;
+    const strain = d.pulling ? 1 : 0;
+    const tremble = (Math.sin(this.tt * 55) * 0.9 + Math.sin(this.tt * 33) * 0.6) * strain * pull;
+    const sc = Math.max(0.8, Math.min(2.2, 9 / hq[2])) * (1 + pull * 0.12);
+    // The hand is drawn slightly towards the swimmer as the tug builds, jerking on a quick tug.
+    const hx = hq[0] + tremble * 1.2 + d.jerk * 2;
+    const hy = hq[1] + 3 * sc * pull + d.jerk * 4 * sc;
+    g.save();
+    g.globalAlpha = Math.min(1, pull * 1.6);
+    // Sleeve and forearm from the lower right corner.
+    const sx0 = DW + 10, sy0 = DH + 12;
+    const dxs = hx - sx0, dys = hy - sy0;
+    const L = Math.hypot(dxs, dys);
+    const nx = (-dys / L) * 5.5 * sc, ny = (dxs / L) * 5.5 * sc;
+    g.fillStyle = look.body;
+    g.beginPath();
+    g.moveTo(sx0 + nx * 1.7, sy0 + ny * 1.7);
+    g.lineTo(sx0 - nx * 1.7, sy0 - ny * 1.7);
+    g.lineTo(hx - nx * 0.8, hy - ny * 0.8);
+    g.lineTo(hx + nx * 0.8, hy + ny * 0.8);
+    g.closePath();
+    g.fill();
+    // The fist: a block with knuckles, closed round the line.
+    const fw = Math.round(7 * sc), fh = Math.round(6 * sc);
+    const fx = Math.round(hx - fw / 2), fy = Math.round(hy - fh / 2);
+    g.fillStyle = look.skin;
+    g.fillRect(fx, fy, fw, fh);
+    g.fillStyle = "rgba(60,30,20,.55)";
+    for (let i = 1; i < 4; i++) g.fillRect(fx + Math.round((fw / 4) * i), fy, 1, Math.round(fh * 0.55));
+    g.fillStyle = "rgba(255,255,255,.25)";
+    g.fillRect(fx, fy, fw, 1);
+    // The line pulled taut between the fist and the lip, and the hook with it.
+    g.strokeStyle = `rgba(235,240,235,${0.5 + 0.4 * pull})`;
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(fx + fw / 2, fy + fh / 2);
+    g.lineTo(hq[0], hq[1]);
+    g.stroke();
+    g.restore();
+  }
+
   /** ZackDS on the west bank with his fishing pole, as a standing picture in the scene. */
   private drawZack(g: G, proj: (p: V3) => [number, number, number] | null) {
     if (!this.zackCv) {
@@ -560,6 +606,7 @@ export class DiveArt {
     }
 
     // --- Bubbles, the dark edges of a murky dive, a red flush when the breath runs low.
+    if (!above && d.grip > 0.03) this.drawHand(g, d, proj);
     if (above) {
       this.drawZack(g, proj);
       this.drawLadder(g, proj, T);

@@ -27,6 +27,8 @@ export interface QuestDef {
   items: ItemId[];
   /** Other perks the quest writes (like the dusks won in a row), by pattern. */
   extra?: RegExp;
+  /** For quests that are not a plain errand: when the quest counts as finished. */
+  done?: (perks: string[]) => boolean;
 }
 
 export const QUESTS: QuestDef[] = [
@@ -78,12 +80,35 @@ export const QUESTS: QuestDef[] = [
     needs: [],
     items: [],
   },
+  {
+    id: "henn-eggs",
+    name: "Egg the Mayor's mansion",
+    giver: "Henn91",
+    npc: "henn",
+    lastStep: 0,
+    needs: [],
+    items: [],
+    extra: /^fe-(on|done|ok-.+|in-.+)$/,
+    done: (perks) => perks.includes("fe-done"),
+  },
+  {
+    id: "zackds-hook",
+    name: "ZackDS's lost hook",
+    giver: "ZackDS",
+    npc: "zackds",
+    lastStep: 0,
+    needs: [],
+    items: [],
+    extra: /^(fe-zack-(on|done|rematch)|fz-(on|done|rematch))$/,
+    done: (perks) => perks.includes("fe-zack-done") || perks.includes("fz-done"),
+  },
 ];
 
 export const questById = (id: string, list: QuestDef[] = QUESTS) => list.find((q) => q.id === id);
 
 /** Whether the quest is finished (its box is ticked). */
 export function questDone(q: QuestDef, perks: string[]): boolean {
+  if (q.done) return q.done(perks);
   return errandStep(perks, q.npc) >= q.lastStep;
 }
 
@@ -94,7 +119,7 @@ export function questTouched(q: QuestDef, perks: string[]): boolean {
 
 /** True for the perks that belong to the quest (its steps and the markers of its items). */
 function ownsPerk(q: QuestDef, p: string): boolean {
-  if (new RegExp(`^fq-${q.npc}-\\d+$`).test(p)) return true;
+  if (q.lastStep > 0 && new RegExp(`^fq-${q.npc}-\\d+$`).test(p)) return true;
   if (q.extra?.test(p)) return true;
   for (const it of q.items) {
     if (new RegExp(`^i[bdxeu]-${it}-\\d+(-.*)?$`).test(p)) return true;

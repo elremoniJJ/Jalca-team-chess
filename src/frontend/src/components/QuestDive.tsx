@@ -387,6 +387,7 @@ export function QuestDive({ onResult, tod = "midday" }: Props) {
             {hud.tug && !edit && (
               <TugButton
                 onDown={() => {
+                  dive.current.pulling = true;
                   if (holdTimer.current) window.clearTimeout(holdTimer.current);
                   holdTimer.current = window.setTimeout(() => {
                     holdTimer.current = 0;
@@ -394,6 +395,7 @@ export function QuestDive({ onResult, tod = "midday" }: Props) {
                   }, 500);
                 }}
                 onUp={() => {
+                  dive.current.pulling = false;
                   // Let go before the hold counted: a quick tug.
                   if (holdTimer.current) {
                     window.clearTimeout(holdTimer.current);
@@ -402,6 +404,7 @@ export function QuestDive({ onResult, tod = "midday" }: Props) {
                   }
                 }}
                 onCancel={() => {
+                  dive.current.pulling = false;
                   if (holdTimer.current) window.clearTimeout(holdTimer.current);
                   holdTimer.current = 0;
                 }}
