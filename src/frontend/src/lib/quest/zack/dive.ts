@@ -6,10 +6,8 @@
  */
 export const DEPTH = 30;
 export const BREATH = 40;
-/** Swimming straight down takes DEPTH / SPEED_DOWN = 15 seconds. */
-export const SPEED_DOWN = 2;
-export const SPEED_UP = 2.6;
-export const SPEED_FWD = 2.4;
+/** Swimming straight down takes DEPTH / SPEED_FWD, about 14 seconds. */
+export const SPEED_FWD = 2.1;
 export const SPEED_BACK = 1.5;
 /** The swimming area: a stretch of river with earth banks all round. */
 export const XMIN = -24;
@@ -24,6 +22,8 @@ export const HEAD_OUT = 0.05;
 export const FLOAT_Y = 0.45;
 /** Where ZackDS stands on the west bank. */
 export const ZACK_SPOT = { x: XMIN, z: 0 };
+/** Where the ladder up the west bank is, a few steps from ZackDS. */
+export const CLIMB_SPOT = { x: XMIN, z: 4 };
 /** Where the sleeping crocodile's head is (its snout points to the west, x decreasing). */
 export const CROC_HEAD = { x: 13, z: 14 };
 export const REACH = 3.4;
@@ -59,8 +59,6 @@ export interface DiveInput {
   /** Analog stick: x turns (spin), y looks up (positive) or down. */
   lookX: number;
   lookY: number;
-  /** -1 down, 0, 1 up. */
-  vert: number;
   /** -1 back, 0, 1 forwards. */
   fwd: number;
 }
@@ -112,15 +110,16 @@ export function stepDive(d: Dive, inp: DiveInput, dt: number): void {
   d.yaw += inp.lookX * 2.3 * dt;
   d.pitch = Math.max(-1.45, Math.min(1.45, d.pitch + inp.lookY * 1.6 * dt));
   // Swimming: the water makes the speed ease in and out.
-  const wantY = inp.vert > 0 ? SPEED_UP : inp.vert < 0 ? -SPEED_DOWN : 0;
+  // Forward and back swim the way the eyes look, up or down included.
   const wantF = inp.fwd > 0 ? SPEED_FWD : inp.fwd < 0 ? -SPEED_BACK : 0;
-  d.vx = approach(d.vx, Math.sin(d.yaw) * wantF, dt * 4);
-  d.vz = approach(d.vz, Math.cos(d.yaw) * wantF, dt * 4);
-  d.vy = approach(d.vy, wantY, dt * 4);
+  const lk = lookDir(d);
+  d.vx = approach(d.vx, lk.x * wantF, dt * 4);
+  d.vz = approach(d.vz, lk.z * wantF, dt * 4);
+  d.vy = approach(d.vy, lk.y * wantF, dt * 4);
   d.x = Math.max(XMIN + 0.7, Math.min(XMAX - 0.7, d.x + d.vx * dt));
   d.z = Math.max(ZMIN + 0.7, Math.min(ZMAX - 0.7, d.z + d.vz * dt));
   // Floating: with the head out of the water and no push, the swimmer bobs at the top.
-  if (above && inp.vert === 0) d.vy = approach(d.vy, (FLOAT_Y - d.y) * 2, dt * 6);
+  if (above && !(inp.fwd > 0 && lk.y < -0.3)) d.vy = approach(d.vy, (FLOAT_Y - d.y) * 2, dt * 6);
   d.y = Math.min(FLOAT_Y, Math.max(-DEPTH + 0.8, d.y + d.vy * dt));
   // The crocodile wakes, then lunges, then chases.
   if (d.woke > 0) {
@@ -151,6 +150,8 @@ export function stepDive(d: Dive, inp: DiveInput, dt: number): void {
 }
 
 /** Leave the river by the bank (only from the surface, without the hook). */
+export const nearLadder = (d: Dive) => isAbove(d) && Math.hypot(d.x - CLIMB_SPOT.x, d.z - CLIMB_SPOT.z) < 4.5;
+
 export function climbOut(d: Dive): void {
-  if (!d.end && isAbove(d) && !d.tugged) d.end = "surfacedEmpty";
+  if (!d.end && nearLadder(d) && !d.tugged) d.end = "surfacedEmpty";
 }

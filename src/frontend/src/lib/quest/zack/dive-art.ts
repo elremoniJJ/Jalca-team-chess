@@ -4,7 +4,7 @@
  * dark, lit only by a few drifting spells.
  */
 import { LOOKS, drawPerson } from "../forum/art";
-import { BANK, CROC_HEAD, DEPTH, HEAD_OUT, HOOK, WAKE_SECS, XMAX, XMIN, ZACK_SPOT, ZMAX, ZMIN, type Dive } from "./dive";
+import { BANK, CLIMB_SPOT, CROC_HEAD, DEPTH, HEAD_OUT, HOOK, WAKE_SECS, XMAX, XMIN, ZACK_SPOT, ZMAX, ZMIN, type Dive } from "./dive";
 
 export type DiveTime = "dawn" | "midday" | "dusk" | "night";
 interface SkyPal { top: V3; hor: V3; tree: V3; tint: V3; sun: V3; sunDir: V3 }
@@ -280,6 +280,43 @@ export class DiveArt {
     g.imageSmoothingEnabled = was;
   }
 
+  /** A ladder up the west bank near ZackDS, with a bobbing sign: the way out of the river. */
+  private drawLadder(g: G, proj: (p: V3) => [number, number, number] | null, T: number) {
+    const lx = CLIMB_SPOT.x + 0.08, lz = CLIMB_SPOT.z;
+    const rails = [lz - 0.35, lz + 0.35];
+    g.lineWidth = 1.5;
+    g.strokeStyle = "#c9a15a";
+    for (const rz of rails) {
+      const a = proj([lx, -0.4, rz]), b = proj([lx, BANK + 0.4, rz]);
+      if (!a || !b) return;
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    }
+    g.lineWidth = 1;
+    for (let y = -0.2; y < BANK + 0.3; y += 0.45) {
+      const a = proj([lx, y, rails[0]]), b = proj([lx, y, rails[1]]);
+      if (a && b) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+    }
+    const m = proj([lx, BANK + 1.5 + Math.sin(T * 4) * 0.12, lz]);
+    if (!m) return;
+    const sz = Math.max(7, Math.min(26, (FOV_F * 0.9) / m[2]));
+    g.fillStyle = "#1a1408";
+    g.fillRect(m[0] - sz / 2 - 1, m[1] - sz / 2 - 1, sz + 2, sz + 2);
+    g.fillStyle = "#f6d24a";
+    g.fillRect(m[0] - sz / 2, m[1] - sz / 2, sz, sz);
+    g.fillStyle = "#3a2a08";
+    const h = sz * 0.3;
+    g.beginPath();
+    g.moveTo(m[0], m[1] - h);
+    g.lineTo(m[0] + h, m[1] + h * 0.2);
+    g.lineTo(m[0] + h * 0.35, m[1] + h * 0.2);
+    g.lineTo(m[0] + h * 0.35, m[1] + h);
+    g.lineTo(m[0] - h * 0.35, m[1] + h);
+    g.lineTo(m[0] - h * 0.35, m[1] + h * 0.2);
+    g.lineTo(m[0] - h, m[1] + h * 0.2);
+    g.closePath();
+    g.fill();
+  }
+
   draw(g: G, d: Dive) {
     const T = this.tt;
     if (!this.img) {
@@ -505,7 +542,10 @@ export class DiveArt {
     }
 
     // --- Bubbles, the dark edges of a murky dive, a red flush when the breath runs low.
-    if (above) this.drawZack(g, proj);
+    if (above) {
+      this.drawZack(g, proj);
+      this.drawLadder(g, proj, T);
+    }
     g.fillStyle = "rgba(220,245,250,.5)";
     if (!above) for (const b of this.bubbles) g.fillRect(Math.round(b.x), Math.round(b.y), b.s, b.s);
     const vg = g.createRadialGradient(DW / 2, DH / 2, DH * 0.3, DW / 2, DH / 2, DW * 0.62);

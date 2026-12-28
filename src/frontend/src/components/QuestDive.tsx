@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as RPointerEvent } from "react";
 import { DiveArt, DH, DW, type DiveTime } from "../lib/quest/zack/dive-art";
-import { BREATH, type Dive, type DiveInput, canTug, climbOut, isAbove, newDive, stepDive, tug } from "../lib/quest/zack/dive";
+import { BREATH, type Dive, type DiveInput, canTug, climbOut, isAbove, nearLadder, newDive, stepDive, tug } from "../lib/quest/zack/dive";
 
 export type DiveResult = "surfaced" | "empty" | "dead";
 
@@ -200,12 +200,12 @@ export function QuestDive({ onResult, tod = "midday" }: Props) {
   resultRef.current = onResult;
   const art = useRef<DiveArt | null>(null);
   const dive = useRef<Dive>(newDive());
-  const inp = useRef<DiveInput>({ lookX: 0, lookY: 0, vert: 0, fwd: 0 });
+  const inp = useRef<DiveInput>({ lookX: 0, lookY: 0, fwd: 0 });
   const keys = useRef<Record<string, boolean>>({});
   const [phase, setPhase] = useState<"intro" | "play" | "over">("play");
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
-  const [hud, setHud] = useState({ breath: BREATH, depth: 0, tug: false, above: true, tugged: false, end: null as Dive["end"] });
+  const [hud, setHud] = useState({ breath: BREATH, depth: 0, tug: false, above: true, ladder: false, tugged: false, end: null as Dive["end"] });
   const [offs, setOffs] = useState<Offs>(loadOffs);
   const [edit, setEdit] = useState(false);
   const editRef = useRef(false);
@@ -237,7 +237,7 @@ export function QuestDive({ onResult, tod = "midday" }: Props) {
     stick.current = { x: 0, y: 0 };
     setKnob({ x: 0, y: 0 });
   };
-  const pads = useRef({ vert: 0, fwd: 0 });
+  const pads = useRef({ fwd: 0 });
 
   useEffect(() => {
     const kd = (e: KeyboardEvent) => {
@@ -278,22 +278,21 @@ export function QuestDive({ onResult, tod = "midday" }: Props) {
         inp.current = {
           lookX: Math.abs(stick.current.x) > 0.08 ? stick.current.x : kx,
           lookY: Math.abs(stick.current.y) > 0.08 ? stick.current.y : ky,
-          vert: pads.current.vert || ((k.e || k[" "] ? 1 : 0) - (k.q ? 1 : 0)),
-          fwd: pads.current.fwd || ((k.w ? 1 : 0) - (k.s ? 1 : 0)),
+                    fwd: pads.current.fwd || ((k.w ? 1 : 0) - (k.s ? 1 : 0)),
         };
         stepDive(d, inp.current, dt);
         if (d.end && !finished.current) {
           finished.current = true;
           overAt = now;
           setPhase("over");
-          setHud({ breath: Math.max(0, d.breath), depth: -d.y, tug: false, above: isAbove(d), tugged: d.tugged, end: d.end });
+          setHud({ breath: Math.max(0, d.breath), depth: -d.y, tug: false, above: isAbove(d), ladder: nearLadder(d), tugged: d.tugged, end: d.end });
         }
       }
       a.update(dt);
       a.draw(g, d);
       if (phaseRef.current === "play" && now - hudAt > 100) {
         hudAt = now;
-        setHud({ breath: Math.max(0, d.breath), depth: Math.max(0, -d.y), tug: canTug(d), above: isAbove(d), tugged: d.tugged, end: null });
+        setHud({ breath: Math.max(0, d.breath), depth: Math.max(0, -d.y), tug: canTug(d), above: isAbove(d), ladder: nearLadder(d), tugged: d.tugged, end: null });
       }
       if (finished.current && now - overAt > (d.end === "surfaced" || d.end === "surfacedEmpty" ? 600 : 2600)) {
         finished.current = false;
@@ -356,11 +355,8 @@ export function QuestDive({ onResult, tod = "midday" }: Props) {
               <p className="pointer-events-none absolute -bottom-4 inset-x-0 text-center text-[10px] uppercase tracking-wide text-white/70">Look · spin</p>
             </div>
             </Movable>
-            <Movable id="padA" edit={edit} offs={offs} setOffs={setOffs} className="absolute bottom-3 right-[6.5rem] z-30">
-              <Pad2 label="Depth" upText="Up" downText="Down" upLabel="Swim up" downLabel="Swim down" ocid="quest.dive.pad_vertical" onChange={(v) => (pads.current.vert = v)} />
-            </Movable>
             <Movable id="padB" edit={edit} offs={offs} setOffs={setOffs} className="absolute bottom-3 right-3 z-30">
-              <Pad2 label="Move" upText="Forward" downText="Back" upLabel="Swim forwards" downLabel="Swim backwards" ocid="quest.dive.pad_forward" onChange={(v) => (pads.current.fwd = v)} />
+              <Pad2 label="Swim" upText="Forward" downText="Back" upLabel="Swim forwards" downLabel="Swim backwards" ocid="quest.dive.pad_forward" onChange={(v) => (pads.current.fwd = v)} />
             </Movable>
             <button
               type="button"
@@ -368,9 +364,9 @@ export function QuestDive({ onResult, tod = "midday" }: Props) {
               data-ocid="quest.dive.move_toggle"
               className="absolute left-2 top-2 z-50 rounded-lg border border-white/50 bg-black/55 px-2.5 py-1 text-xs text-white hover:bg-black/70"
             >
-              {edit ? "Done moving" : "Move controls"}
+              {edit ? "✔ Done moving" : "✥ Move controls"}
             </button>
-            {hud.above && !hud.tugged && !edit && (
+            {hud.ladder && !hud.tugged && !edit && (
               <button
                 type="button"
                 onClick={() => climbOut(dive.current)}
