@@ -981,7 +981,6 @@ function QuestRoute() {
     <>
       <QuestRouteInner />
       <SpeedRunBadge />
-      <QuestStatsWindow />
     </>
   );
 }
@@ -999,16 +998,20 @@ function QuestRouteInner() {
   const savedVersion = useQuestProgressSync();
   if (realm === null) {
     return (
-      <QuestGate
-        key={savedVersion}
-        signedIn={isAuthenticated}
-        onEnter={(r) => {
-          setFell(false);
-          setRealm(r);
-        }}
-        onBack={() => navigate({ to: "/" })}
-        startInLog={fell}
-      />
+      <>
+        <QuestGate
+          key={savedVersion}
+          signedIn={isAuthenticated}
+          onEnter={(r) => {
+            setFell(false);
+            setRealm(r);
+          }}
+          onBack={() => navigate({ to: "/" })}
+          startInLog={fell}
+        />
+        {/* The owner's player counts show on this menu screen only, never while a quest is being played. */}
+        <QuestStatsWindow />
+      </>
     );
   }
   if (realm === 3) {

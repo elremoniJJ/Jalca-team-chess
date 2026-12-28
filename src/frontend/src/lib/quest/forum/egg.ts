@@ -38,10 +38,10 @@ export const EGG_NAMES: Record<EggRecruit, string> = {
 
 /** Four more angry townsfolk, standing in the town centre. They only talk. */
 export const EGG_NPCS: Npc[] = [
-  { id: "georgia", name: "ICP_Georgia", role: "Gold counter", r: 11, c: 12, face: 1 },
-  { id: "charm", name: "charm", role: "Doubter", r: 12, c: 12, face: -1 },
-  { id: "agnostic", name: "Agnostic", role: "Bystander", r: 13, c: 12, face: 1 },
-  { id: "mechanisus", name: "MechanisusAF", role: "Ruined investor", r: 12, c: 13, face: -1 },
+  { id: "georgia", name: "ICP_Georgia", role: "Gold counter", r: 11, c: 9, face: -1 },
+  { id: "charm", name: "charm", role: "Doubter", r: 12, c: 9, face: -1 },
+  { id: "agnostic", name: "Agnostic", role: "Bystander", r: 13, c: 9, face: -1 },
+  { id: "mechanisus", name: "MechanisusAF", role: "Ruined investor", r: 12, c: 10, face: -1 },
 ];
 export const REMARK_ONLY = new Set(EGG_NPCS.map((n) => n.id));
 
