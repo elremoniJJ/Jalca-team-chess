@@ -70,7 +70,9 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const wonRef = useRef<Set<string>>(new Set());
   const [owned, setOwned] = useState<string[]>(() => readLocalProgress().perks.filter(isForumPerk));
   const [cups, setCups] = useState(false);
-  const [eggScene, setEggScene] = useState<{ held: string | null } | null>(null);
+  const [eggScene, setEggScene] = useState<{ held: string | null; test?: boolean } | null>(null);
+  /** Open the town at /quest#eggtest to get a test button for the egging scene (nothing is saved). */
+  const eggTest = typeof window !== "undefined" && window.location.hash === "#eggtest";
   // The canyon road (another map) is open, and the lane west was tried without a reason to take it.
   const [road, setRoad] = useState(false);
   // Where the road begins: the town's end of it, or (when the Waifu brings the hero) at the signpost.
@@ -1284,13 +1286,23 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
           <ForumCups perks={owned} onResolve={resolveCups} onClose={() => setCups(false)} />
         </div>
       )}
+      {eggTest && !eggScene && (
+        <button
+          type="button"
+          className="fixed bottom-3 left-3 z-[55] rounded-lg border border-amber-200/70 bg-black/70 px-3 py-1.5 text-sm text-amber-100"
+          onClick={() => setEggScene({ held: heldRef.current ? ITEM_INFO[heldRef.current].name : null, test: true })}
+          data-ocid="quest.forum.egg_test"
+        >
+          Test the egging (nothing is saved)
+        </button>
+      )}
       {eggScene && (
         <QuestEggScene
-          party={partyOf(owned)}
+          party={eggScene.test ? ["dionysus", "webtree", "lorimer", "zackds", "cow", "spoon"] : partyOf(owned)}
           heldName={eggScene.held}
           onStash={() => hold(null)}
           onDone={(done) => {
-            if (done) record(["fe-done"]);
+            if (done && !eggScene.test) record(["fe-done"]);
             setEggScene(null);
           }}
         />
