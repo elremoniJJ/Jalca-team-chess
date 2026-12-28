@@ -47,6 +47,14 @@ export function QuestLog({ signedIn, onEnter, onBack, message }: QuestLogProps) 
       <p className="max-w-xs text-center text-sm text-white/60">
         Quests. A ticked box is a finished quest. Tap it to do that quest again.
       </p>
+      <button
+        type="button"
+        onClick={onEnter}
+        data-ocid="quest.log.enter"
+        className="w-full max-w-xs rounded-lg border border-amber-200/70 bg-amber-200/10 px-4 py-3 text-lg font-medium hover:bg-amber-200/20 focus:outline-none focus:ring-2 focus:ring-amber-200"
+      >
+        Enter the ghost town
+      </button>
       <div className="flex w-full max-w-xs flex-col gap-2.5">
         {QUESTS.map((q, i) => {
           const done = questDone(q, perks);
@@ -98,14 +106,6 @@ export function QuestLog({ signedIn, onEnter, onBack, message }: QuestLogProps) 
           {note}
         </p>
       )}
-      <button
-        type="button"
-        onClick={onEnter}
-        data-ocid="quest.log.enter"
-        className="w-full max-w-xs rounded-lg border border-amber-200/70 bg-amber-200/10 px-4 py-3 text-lg font-medium hover:bg-amber-200/20 focus:outline-none focus:ring-2 focus:ring-amber-200"
-      >
-        Enter the ghost town
-      </button>
       <button
         type="button"
         onClick={onBack}
