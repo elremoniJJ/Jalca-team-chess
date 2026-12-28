@@ -13,7 +13,7 @@ import { type DistractionId, carried, goneMarker, pickupPerk } from "../lib/ques
 import { ForumBubble, PlayerSayContext } from "./ForumBubble";
 import { ForumDuel } from "./ForumDuel";
 import { CrocRematch, ZackQuest } from "./QuestZack";
-import { CROC_REMATCH, ZACK_DONE, crocRematch, zackDone } from "../lib/quest/forum/zack";
+import { CROC_REMATCH, ZACK_DONE, crocRematch, zackDone, zackOn } from "../lib/quest/forum/zack";
 import { eggNews, partyOf } from "../lib/quest/forum/egg";
 import { QuestEggScene } from "./QuestEggScene";
 import { TIMES_OF_DAY, TIME_LABEL, type TimeOfDay, timeOfDayAt } from "../lib/quest/forum/scene";
@@ -34,7 +34,7 @@ import { errandStep, itemPerk, questPerk } from "../lib/quest/forum/errands";
 import { type Reward, answeredPerk, collectionFromPerks, gainMarker, grantMarkers, isForumPerk, loseMarker, rewardPerk } from "../lib/quest/forum/rewards";
 import { READINGS } from "../lib/quest/forum/readings";
 import { ForumScene, VIEW_H, VIEW_W } from "../lib/quest/forum/scene";
-import { BEACH_EXIT, NORTH_EXIT, SPAWN, EXITS, FH, FW, NPCS, SIGNS, TS, type Npc, type Sign } from "../lib/quest/forum/world";
+import { BEACH_EXIT, NORTH_EXIT, SPAWN, EXITS, riverLeft, FH, FW, NPCS, SIGNS, TS, type Npc, type Sign } from "../lib/quest/forum/world";
 import { BIKE_RANGE, bikeBreakPerk, bikeBroken, bikeMendPerk, duskLostPerk, duskWonPerk, streakOf } from "../lib/quest/forum/fud";
 
 /** Where the hero stands, beside Henry, when the Waifu brings them home. */
@@ -73,6 +73,21 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const [owned, setOwned] = useState<string[]>(() => readLocalProgress().perks.filter(isForumPerk));
   const [cups, setCups] = useState(false);
   const [zackRun, setZackRun] = useState(false);
+  const zackRunRef = useRef(false);
+  /** Back out of the river onto the bank, a step away from the arrow. */
+  const leaveRiver = () => {
+    setZackRun(false);
+    const sc = sceneRef.current;
+    if (sc) {
+      sc.jump = -1;
+      sc.jumpDone = false;
+      sc.hx = riverLeft(15) - 2.5;
+      sc.hy = 15.5;
+      sc.path = [];
+      sc.snapCamera();
+    }
+  };
+  zackRunRef.current = zackRun;
   const [eggScene, setEggScene] = useState<{ held: string | null; test?: boolean } | null>(null);
   /** Open the town at /quest#eggtest to get a test button for the egging scene (nothing is saved). */
   const eggTest = typeof window !== "undefined" && window.location.hash === "#eggtest";
@@ -251,6 +266,12 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       if (scene.riding && (!bagNow.includes("bike") || bikeBroken(ownedRef.current))) scene.riding = false;
       scene.freed = errandStep(ownedRef.current, "dionysus") >= 4;
       scene.croc = zackDone(ownedRef.current);
+      scene.diveSpot = zackOn(ownedRef.current) && !zackDone(ownedRef.current) ? { r: 15, c: riverLeft(15) - 1 } : null;
+      if (scene.jumpDone && !zackRunRef.current) {
+        scene.jumpDone = false;
+        scene.jump = -1;
+        setZackRun(true);
+      }
       {
         // Henn's egging: the people who have joined walk behind the hero.
         const pt = partyOf(ownedRef.current);
@@ -284,6 +305,10 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
           scene.riding = false;
         }
         const here = scene.tile();
+        if (scene.diveSpot && scene.jump < 0 && !zackRunRef.current && here.r === scene.diveSpot.r && here.c === scene.diveSpot.c) {
+          pendingRef.current = null;
+          scene.startJump();
+        }
         if (here.r === BEACH_EXIT.r && here.c === BEACH_EXIT.c) {
           scene.path = [];
           pendingRef.current = null;
@@ -964,10 +989,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
               }}
               onPlayPrize={(prize) => startDuel(panel.npc, 3, prize)}
               onEgg={(p) => record(p)}
-              onZack={() => {
-                setPanel(null);
-                setZackRun(true);
-              }}
+              onZack={() => setPanel(null)}
               onEggMarch={() => {
                 const h = heldRef.current;
                 setPanel(null);
@@ -1302,9 +1324,9 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
           perks={owned}
           onDone={() => {
             record([ZACK_DONE]);
-            setZackRun(false);
+            leaveRiver();
           }}
-          onLeave={() => setZackRun(false)}
+          onLeave={leaveRiver}
           onDied={() => {
             setZackRun(false);
             const sc = sceneRef.current;

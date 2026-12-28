@@ -79,7 +79,7 @@ function TugButton({ onTug }: { onTug: () => void }) {
 }
 
 /** A two-way pad: hold the top half or the bottom half. */
-function Pad2({ label, upLabel, downLabel, onChange, ocid }: { label: string; upLabel: string; downLabel: string; onChange: (v: -1 | 0 | 1) => void; ocid: string }) {
+function Pad2({ label, upLabel, downLabel, upText, downText, onChange, ocid }: { label: string; upLabel: string; downLabel: string; upText: string; downText: string; onChange: (v: -1 | 0 | 1) => void; ocid: string }) {
   const [v, setV] = useState<-1 | 0 | 1>(0);
   const set = (n: -1 | 0 | 1) => {
     setV(n);
@@ -96,7 +96,7 @@ function Pad2({ label, upLabel, downLabel, onChange, ocid }: { label: string; up
       onPointerUp={() => set(0)}
       onPointerCancel={() => set(0)}
       onContextMenu={(e) => e.preventDefault()}
-      className={`flex h-14 w-14 touch-none select-none items-center justify-center text-xl text-white ${v === dir ? "bg-emerald-400/70" : "bg-black/45"} ${dir === 1 ? "rounded-t-full border-b border-white/30" : "rounded-b-full"} border-2 border-white/50`}
+      className={`flex h-14 w-[4.5rem] touch-none select-none flex-col items-center justify-center text-sm font-semibold leading-tight text-white ${v === dir ? "bg-emerald-400/70" : "bg-black/45"} ${dir === 1 ? "rounded-t-full border-b border-white/30" : "rounded-b-full"} border-2 border-white/50`}
       data-ocid={`${ocid}.${dir === 1 ? "up" : "down"}`}
     >
       {glyph}
@@ -104,8 +104,8 @@ function Pad2({ label, upLabel, downLabel, onChange, ocid }: { label: string; up
   );
   return (
     <div className="flex flex-col items-center gap-0.5" data-ocid={ocid}>
-      {half(1, upLabel, "▲")}
-      {half(-1, downLabel, "▼")}
+      {half(1, upLabel, `▲ ${upText}`)}
+      {half(-1, downLabel, `▼ ${downText}`)}
       <span className="pointer-events-none text-[10px] uppercase tracking-wide text-white/70">{label}</span>
     </div>
   );
@@ -263,8 +263,8 @@ export function QuestDive({ onResult }: Props) {
               <p className="pointer-events-none absolute -bottom-4 inset-x-0 text-center text-[10px] uppercase tracking-wide text-white/70">Look · spin</p>
             </div>
             <div className="absolute bottom-3 right-3 z-30 flex items-end gap-3">
-              <Pad2 label="Swim" upLabel="Swim up" downLabel="Swim down" ocid="quest.dive.pad_vertical" onChange={(v) => (pads.current.vert = v)} />
-              <Pad2 label="Go" upLabel="Swim forwards" downLabel="Swim backwards" ocid="quest.dive.pad_forward" onChange={(v) => (pads.current.fwd = v)} />
+              <Pad2 label="Depth" upText="Up" downText="Down" upLabel="Swim up" downLabel="Swim down" ocid="quest.dive.pad_vertical" onChange={(v) => (pads.current.vert = v)} />
+              <Pad2 label="Move" upText="Forward" downText="Back" upLabel="Swim forwards" downLabel="Swim backwards" ocid="quest.dive.pad_forward" onChange={(v) => (pads.current.fwd = v)} />
             </div>
             {hud.tug && <TugButton onTug={() => tug(dive.current)} />}
           </>

@@ -216,7 +216,7 @@ export function ZackQuest({ perks, onDone, onDied, onLeave }: ZackQuestProps) {
         key={diveKey}
         onResult={(r: DiveResult) => {
           if (r === "surfaced") setStage("surfaced");
-          else if (r === "empty") setStage("empty");
+          else if (r === "empty") onLeave();
           else {
             setDrownText("The river closes over you. Everything goes dark, and quiet, and then there is a bus stop.");
             setStage("drown");

@@ -6,7 +6,7 @@ import { READINGS } from "../lib/quest/forum/readings";
 import { CUPS_TALK } from "../lib/quest/forum/cups-talk";
 import { ERRANDS, errandStep, henryPrize } from "../lib/quest/forum/errands";
 import { ForumErrand } from "./ForumErrand";
-import { ZACK_ON, ZACK_TEXT, zackDone } from "../lib/quest/forum/zack";
+import { ZACK_ON, ZACK_TEXT, zackDone, zackOn } from "../lib/quest/forum/zack";
 import { POOL, SCHOOLS, type Reward, answeredPerk, collectionFromPerks, ownsItem, rewardPerk, rollReward } from "../lib/quest/forum/rewards";
 import { SPELL_PRICES, coinsLeft } from "../lib/quest/powers";
 import type { Npc } from "../lib/quest/forum/world";
@@ -216,7 +216,7 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
           {npc.id === "zackds" && beaten >= 1 && zackDone(owned) && <p className="text-sm leading-relaxed text-amber-100">{ZACK_TEXT.after}</p>}
           {npc.id === "zackds" && beaten >= 1 && !zackDone(owned) && (
             <div className="pt-1">
-              <button type="button" onClick={() => setView({ t: "zackhook", step: 0 })} data-ocid="quest.forum.zack_hook" className={btnGold}>
+              <button type="button" onClick={() => setView({ t: "zackhook", step: zackOn(owned) ? 3 : 0 })} data-ocid="quest.forum.zack_hook" className={btnGold}>
                 Anything I can do for you?
               </button>
             </div>
@@ -335,7 +335,7 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
 
       {view.t === "zackhook" && (
         <>
-          <p className="text-sm leading-relaxed">{view.step === 0 ? ZACK_TEXT.swim : view.step === 1 ? ZACK_TEXT.never : ZACK_TEXT.ask}</p>
+          <p className="text-sm leading-relaxed">{view.step === 0 ? ZACK_TEXT.swim : view.step === 1 ? ZACK_TEXT.never : view.step === 3 ? ZACK_TEXT.waiting : ZACK_TEXT.ask}</p>
           <div className="flex flex-wrap gap-2 pt-1">
             {view.step === 0 && (
               <>
@@ -365,7 +365,7 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
                 </button>
               </>
             )}
-            {view.step === 1 && (
+            {(view.step === 1 || view.step === 3) && (
               <button type="button" onClick={() => setView({ t: "menu" })} data-ocid="quest.forum.zack_back" className={btn}>
                 Back
               </button>

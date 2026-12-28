@@ -11,6 +11,7 @@ export const ZACK_TEXT = {
   swim: "Tell me... can you swim?",
   swimYes: "I can swim",
   swimNo: "No, I can't",
+  waiting: "Any luck with the hook? It is down there somewhere.",
   never: "Ah. Never mind, then. Come back and tell me if you ever learn.",
   ask: "Good. Something took my hook down in the river, and the string snapped. I cannot swim, you see. Would you fetch it for me?",
   again: "Back already? No hook? That is alright. Catch your breath, and go again when you are ready.",

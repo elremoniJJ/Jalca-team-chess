@@ -79,6 +79,19 @@ export class ForumScene {
   met = new Set<string>();
   /** People with something new to say (a golden arrow shows above them even after they have been met). */
   news = new Set<string>();
+  /** ZackDS's errand: the bank tile where an arrow points; stepping on it makes the hero jump in. */
+  diveSpot: { r: number; c: number } | null = null;
+  /** Seconds into the jump (negative: not jumping). */
+  jump = -1;
+  private jumpX0 = 0;
+  jumpDone = false;
+  startJump() {
+    this.jump = 0;
+    this.jumpDone = false;
+    this.jumpX0 = this.hx;
+    this.face = 1;
+    this.path = [];
+  }
   /** The Dionysus quest is done: cowlevel and Spoon stand in town, and the dummies are gone. */
   freed = false;
   /** The big crocodile lives in the river (ZackDS's quest is done). */
@@ -296,6 +309,12 @@ export class ForumScene {
       }
     }
     this.moving = false;
+    if (this.jump >= 0) {
+      this.jump += dt;
+      this.hx = this.jumpX0 + Math.min(1, this.jump / 0.8) * 1.4;
+      if (this.jump >= 1.1) this.jumpDone = true;
+      return false;
+    }
     const next = this.path[0];
     if (next) {
       const tx = next.c + 0.5, ty = next.r + 0.5;
@@ -362,6 +381,28 @@ export class ForumScene {
       }
     }
     const list: Drawable[] = [];
+    if (this.diveSpot) {
+      const ds = this.diveSpot;
+      list.push({
+        y: ds.r * TS + 20,
+        draw: (gg) => {
+          const hop = Math.round(Math.sin(t * 4) * 1.5);
+          const mx = ds.c * TS + 8, my = ds.r * TS - 2 + hop;
+          gg.fillStyle = "#1a1408";
+          gg.fillRect(mx - 1, my - 1, 3, 7);
+          gg.fillRect(mx - 4, my + 4, 9, 2);
+          gg.fillRect(mx - 3, my + 5, 7, 2);
+          gg.fillRect(mx - 2, my + 6, 5, 2);
+          gg.fillRect(mx - 1, my + 7, 3, 2);
+          gg.fillStyle = "#f6d24a";
+          gg.fillRect(mx, my, 1, 6);
+          gg.fillRect(mx - 3, my + 4, 7, 1);
+          gg.fillRect(mx - 2, my + 5, 5, 1);
+          gg.fillRect(mx - 1, my + 6, 3, 1);
+          gg.fillRect(mx, my + 7, 1, 1);
+        },
+      });
+    }
     for (const tr of this.world.trees) {
       const art = this.trees[tr.variant];
       const sway = Math.round(Math.sin(t * 0.8 + tr.r * 3 + tr.c) * 0.4);
@@ -546,7 +587,22 @@ export class ForumScene {
     list.push({
       y: this.hy * TS + 7,
       draw: (gg) => {
-        const hx = this.hx * TS, hy = this.hy * TS + 7;
+        const hx = this.hx * TS;
+        let hy = this.hy * TS + 7;
+        if (this.jump >= 0) {
+          const p = Math.min(1, this.jump / 0.8);
+          hy -= Math.sin(Math.PI * p) * 16;
+          if (this.jump > 0.7) {
+            // Splash where the hero went in.
+            const k = this.jump - 0.7;
+            gg.fillStyle = "rgba(220,240,255,0.85)";
+            for (let i = 0; i < 6; i++) {
+              const a = (i / 6) * Math.PI;
+              gg.fillRect(Math.round(hx + Math.cos(a) * k * 24 - 1), Math.round(this.hy * TS + 8 - Math.sin(a) * k * 26), 2, 2);
+            }
+          }
+          if (this.jump > 0.78) return;
+        }
         drawCourageAura(gg, hx, hy, t);
         if (this.sitting) drawSeatedHero(gg, LOOKS.hero, hx, hy + 1, this.face);
         else if (this.riding) {
