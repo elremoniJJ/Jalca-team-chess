@@ -216,6 +216,8 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
   const [selected, setSelected] = useState<number | null>(null);
   /** The square the player has chosen to move to; a second tap confirms. */
   const [dest, setDest] = useState<number | null>(null);
+  /** The pawn moves waiting for the player to say what the pawn becomes. */
+  const [promo, setPromo] = useState<Move[] | null>(null);
   const [result, setResult] = useState<Result>(null);
   const [busy, setBusy] = useState(false);
   // Fights with their own boss or scenes (Stage 2) bring their own pictures;
@@ -550,9 +552,17 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
       setMsg("Confirm with double-tap.");
       return;
     }
-    // Tap 3: the same square again confirms the move.
-    // A pawn that reaches the far rank becomes a queen.
-    const m = options.find((o) => o.promo === "Queen") ?? options[0];
+    // Tap 3: the same square again confirms the move. A pawn on the far rank asks what it becomes.
+    if (options.length > 1 && options.some((o) => o.promo)) {
+      setPromo(options);
+      return;
+    }
+    commitMove(options[0]);
+  };
+
+  const commitMove = (m: Move) => {
+    setPromo(null);
+    const g = gameRef.current;
     if (playerFearRef.current > 0) playerFearRef.current -= 1;
     whiteNo.current += 1;
     const next = applyMove(g, m);
@@ -878,6 +888,29 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
           className="relative aspect-square w-full"
           data-ocid="quest.boss_fight.board"
         >
+          {promo && (
+            <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/60" data-ocid="quest.boss_fight.promotion">
+              <div className="flex flex-col items-center gap-2 rounded-lg border border-amber-300/70 bg-card p-3 shadow-lg">
+                <p className="text-sm font-semibold">Your pawn is promoted. Choose a piece.</p>
+                <div className="flex gap-2">
+                  {promo.map((o) => (
+                    <button
+                      key={o.promo}
+                      type="button"
+                      onClick={() => commitMove(o)}
+                      data-ocid={`quest.boss_fight.promote.${o.promo?.toLowerCase()}`}
+                      className="flex size-16 flex-col items-center justify-center rounded-md border border-border bg-muted/60 hover:bg-muted focus:outline-none focus:ring-2 focus:ring-amber-300"
+                    >
+                      <span className="size-10">
+                        <MedievalPiece pieceType={PieceType[o.promo as PT]} color={Team.White} />
+                      </span>
+                      <span className="text-[10px]">{o.promo}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
           <div
             className="grid h-full w-full grid-cols-8 overflow-hidden rounded-md border border-border"
             style={ally && moveMaker ? { border: "3px solid #f2c94c", boxShadow: "0 0 14px 4px rgba(242,201,76,.75)" } : undefined}
@@ -1042,6 +1075,9 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
           finished={result !== null}
           takenByYou={takenByYou}
           takenByBoss={takenByBoss}
+          allyName={ally?.name}
+          allySprite={ally ? "quest-zack" : undefined}
+          moveMaker={ally ? moveMaker : undefined}
         />
         {result === null && (
           <div className="flex gap-2">

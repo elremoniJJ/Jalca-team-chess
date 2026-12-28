@@ -1,5 +1,7 @@
 import { Check, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { heroIsFemale } from "../lib/quest/hero-gender";
+import type { SpriteReaction } from "./Sprite";
 import { PieceType, Team } from "../backend";
 import { PIECE_VALUE, type Pc } from "../lib/quest/boss/chess";
 import { MedievalPiece } from "./MedievalPieces";
@@ -60,6 +62,11 @@ interface QuestBossPanelProps {
   takenByYou: Pc[];
   /** The player's pieces the boss took. */
   takenByBoss: Pc[];
+  /** A computer friend on the player's team (ZackDS), and whether it is their move. */
+  allyName?: string;
+  allySprite?: string;
+  /** Whose move it is, when there is an ally. */
+  moveMaker?: string | null;
 }
 
 type Tab = "spells" | "players" | "captured";
@@ -263,45 +270,77 @@ function SpellsTab({ bossName, casts, shield, spells, instruments, onCast }: Que
   );
 }
 
-function PlayersTab({ bossName, bossSprite, turn, thinking, finished }: QuestBossPanelProps) {
-  const status = (mine: boolean): string => {
-    if (finished) return "";
-    if (mine) return turn === "White" && !thinking ? "Your move" : "";
-    return turn === "Black" || thinking ? "Thinking..." : "";
-  };
+type Reaction = { type: SpriteReaction; nonce: number } | null;
+
+/** Which side just captured, or cast, so that the sprites can play the arena's moves. */
+function useReactions(takenByYou: number, takenByBoss: number, casts: CastEntry[]): { White: Reaction; Black: Reaction } {
+  const seen = useRef<{ y: number; b: number; c: number } | null>(null);
+  const [r, setR] = useState<{ White: Reaction; Black: Reaction }>({ White: null, Black: null });
+  useEffect(() => {
+    if (seen.current === null) {
+      seen.current = { y: takenByYou, b: takenByBoss, c: casts.length };
+      return;
+    }
+    const was = seen.current;
+    seen.current = { y: takenByYou, b: takenByBoss, c: casts.length };
+    const nonce = Date.now();
+    if (takenByYou > was.y) setR({ White: { type: "kill", nonce }, Black: { type: "lose", nonce } });
+    else if (takenByBoss > was.b) setR({ White: { type: "lose", nonce }, Black: { type: "kill", nonce } });
+    else if (casts.length > was.c) {
+      const who = casts[casts.length - 1].who;
+      setR((x) => ({ ...x, [who]: { type: "cast", nonce } }));
+    }
+    // A fresh game starts the counts again; the next change is news again.
+    if (takenByYou < was.y || takenByBoss < was.b) setR({ White: null, Black: null });
+  }, [takenByYou, takenByBoss, casts]);
+  return r;
+}
+
+function PlayerCell({ name, sprite, tag, toMove, reaction, you, finished }: { name: string; sprite: string; tag?: string; toMove: boolean; reaction: Reaction; you?: boolean; finished: boolean }) {
   return (
-    <ul className="flex flex-col gap-2 p-3" data-ocid="quest.boss_panel.players">
-      <li
-        data-ocid="quest.boss_panel.player.you"
-        className="flex items-center gap-3 rounded-lg border border-border px-3 py-2"
-      >
-        <span
-          className="flex size-11 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
-          style={{ backgroundColor: "#2b6cc4" }}
-          aria-hidden="true"
-        >
-          You
+    <li className="flex min-w-0 list-none flex-col items-center gap-1" data-ocid={`quest.boss_panel.player.${you ? "you" : name}`}>
+      <span className={`flex w-full min-w-0 flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-center text-sm ${toMove && !finished ? "bg-accent/20 ring-1 ring-accent/50" : ""}`}>
+        <span className="flex w-full justify-center" title={toMove ? "Move maker" : undefined}>
+          <Sprite id={sprite} scale={4} mover={toMove && !finished} reaction={reaction} stale={finished} />
         </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-semibold">You</span>
-          <span className="text-xs text-muted-foreground">Playing White</span>
+        <span className="flex min-w-0 max-w-full flex-wrap items-center justify-center gap-1">
+          <span className="max-w-full truncate font-medium">{name}</span>
+          {tag && <span className="shrink-0 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent-foreground">{tag}</span>}
+          {toMove && !finished && <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-accent-foreground/80">to move</span>}
+          {you && <span className="text-[10px] font-semibold uppercase tracking-wide text-accent">you</span>}
         </span>
-        <span className="text-xs font-semibold text-accent">{status(true)}</span>
-      </li>
-      <li
-        data-ocid="quest.boss_panel.player.boss"
-        className="flex items-center gap-3 rounded-lg border border-border px-3 py-2"
-      >
-        <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
-          <Sprite id={bossSprite} scale={1} className="size-9" />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-semibold">{bossName}</span>
-          <span className="text-xs text-muted-foreground">Jalca bot (Easy), playing Black</span>
-        </span>
-        <span className="text-xs font-semibold text-accent">{status(false)}</span>
-      </li>
-    </ul>
+      </span>
+    </li>
+  );
+}
+
+function PlayersTab({ bossName, bossSprite, turn, thinking, finished, allyName, allySprite, moveMaker, takenByYou, takenByBoss, casts }: QuestBossPanelProps) {
+  const react = useReactions(takenByYou.length, takenByBoss.length, casts);
+  const heroSprite = heroIsFemale() ? "quest-heroine" : "quest-hero";
+  const youMove = allyName ? moveMaker === "You" : turn === "White" && !thinking;
+  const allyMove = !!allyName && moveMaker === allyName;
+  const bossMove = turn === "Black" || thinking;
+  const section = (team: "White" | "Black", count: number, cells: React.ReactNode) => (
+    <section className="min-w-0 flex-1 space-y-1">
+      <div className={`flex w-full items-center justify-between rounded-md px-2 py-1 text-xs font-semibold uppercase tracking-wide ${team === "White" ? "team-white" : "team-black"}`}>
+        <span>{team}</span>
+        <span className="font-mono">{count}</span>
+      </div>
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-x-1 gap-y-2">{cells}</ul>
+    </section>
+  );
+  return (
+    <div className="flex gap-2 p-3" data-ocid="quest.boss_panel.players">
+      {section(
+        "White",
+        allyName ? 2 : 1,
+        <>
+          {allyName && <PlayerCell name={allyName} sprite={allySprite ?? "quest-zack"} tag="bot" toMove={allyMove} reaction={react.White} finished={finished} />}
+          <PlayerCell name="You" sprite={heroSprite} toMove={youMove} reaction={react.White} you finished={finished} />
+        </>,
+      )}
+      {section("Black", 1, <PlayerCell name={bossName} sprite={bossSprite} tag="bot" toMove={bossMove} reaction={react.Black} finished={finished} />)}
+    </div>
   );
 }
 
