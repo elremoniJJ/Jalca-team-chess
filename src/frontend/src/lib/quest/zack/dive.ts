@@ -11,8 +11,19 @@ export const SPEED_DOWN = 2;
 export const SPEED_UP = 2.6;
 export const SPEED_FWD = 2.4;
 export const SPEED_BACK = 1.5;
-/** The water is this wide and long (a box around the start). */
-export const BOX = 46;
+/** The swimming area: a stretch of river with earth banks all round. */
+export const XMIN = -24;
+export const XMAX = 36;
+export const ZMIN = -22;
+export const ZMAX = 34;
+/** How far the banks stand above the water. */
+export const BANK = 2.2;
+/** The head is out of the water above this height. */
+export const HEAD_OUT = 0.05;
+/** Highest the head rises when floating. */
+export const FLOAT_Y = 0.45;
+/** Where ZackDS stands on the west bank. */
+export const ZACK_SPOT = { x: XMIN, z: 0 };
 /** Where the sleeping crocodile's head is (its snout points to the west, x decreasing). */
 export const CROC_HEAD = { x: 13, z: 14 };
 export const REACH = 3.4;
@@ -37,8 +48,12 @@ export interface Dive {
   cx: number;
   cy: number;
   cz: number;
+  /** Seconds the head has been out of the water (with the hook, the dive ends after a moment). */
+  aboveT: number;
   end: null | "surfaced" | "surfacedEmpty" | "drowned" | "bitten";
 }
+
+export const isAbove = (d: { y: number }) => d.y > HEAD_OUT;
 
 export interface DiveInput {
   /** Analog stick: x turns (spin), y looks up (positive) or down. */
@@ -51,8 +66,8 @@ export interface DiveInput {
 }
 
 export const newDive = (): Dive => ({
-  t: 0, x: 0, y: -0.6, z: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, vz: 0, breath: BREATH,
-  woke: 0, tugged: false, cx: 0, cy: 0, cz: 0, end: null,
+  t: 0, x: -10, y: FLOAT_Y, z: 0, yaw: -Math.PI / 2, pitch: 0, vx: 0, vy: 0, vz: 0, breath: BREATH,
+  woke: 0, tugged: false, cx: 0, cy: 0, cz: 0, aboveT: 0, end: null,
 });
 
 /** The hook's world position (in the left lip of the sleeping crocodile). */
@@ -91,7 +106,8 @@ const approach = (v: number, to: number, k: number) => v + (to - v) * Math.min(1
 export function stepDive(d: Dive, inp: DiveInput, dt: number): void {
   if (d.end) return;
   d.t += dt;
-  d.breath -= dt;
+  const above = isAbove(d);
+  d.breath = above ? Math.min(BREATH, d.breath + dt * 14) : d.breath - dt;
   // Looking and spinning.
   d.yaw += inp.lookX * 2.3 * dt;
   d.pitch = Math.max(-1.45, Math.min(1.45, d.pitch + inp.lookY * 1.6 * dt));
@@ -101,9 +117,11 @@ export function stepDive(d: Dive, inp: DiveInput, dt: number): void {
   d.vx = approach(d.vx, Math.sin(d.yaw) * wantF, dt * 4);
   d.vz = approach(d.vz, Math.cos(d.yaw) * wantF, dt * 4);
   d.vy = approach(d.vy, wantY, dt * 4);
-  d.x = Math.max(-BOX, Math.min(BOX, d.x + d.vx * dt));
-  d.z = Math.max(-BOX, Math.min(BOX, d.z + d.vz * dt));
-  d.y = Math.min(0, Math.max(-DEPTH + 0.8, d.y + d.vy * dt));
+  d.x = Math.max(XMIN + 0.7, Math.min(XMAX - 0.7, d.x + d.vx * dt));
+  d.z = Math.max(ZMIN + 0.7, Math.min(ZMAX - 0.7, d.z + d.vz * dt));
+  // Floating: with the head out of the water and no push, the swimmer bobs at the top.
+  if (above && inp.vert === 0) d.vy = approach(d.vy, (FLOAT_Y - d.y) * 2, dt * 6);
+  d.y = Math.min(FLOAT_Y, Math.max(-DEPTH + 0.8, d.y + d.vy * dt));
   // The crocodile wakes, then lunges, then chases.
   if (d.woke > 0) {
     d.woke += dt;
@@ -115,7 +133,7 @@ export function stepDive(d: Dive, inp: DiveInput, dt: number): void {
       d.cx += (dx / len) * sp * dt;
       d.cy += (dy / len) * sp * dt;
       d.cz += (dz / len) * sp * dt;
-      if (dist3(d, { x: d.cx, y: d.cy, z: d.cz }) < BITE_DIST) {
+      if (dist3(d, { x: d.cx, y: d.cy, z: d.cz }) < BITE_DIST && !isAbove(d)) {
         d.end = "bitten";
         return;
       }
@@ -125,6 +143,14 @@ export function stepDive(d: Dive, inp: DiveInput, dt: number): void {
     d.end = "drowned";
     return;
   }
-  // The surface: out of the water.
-  if (d.y >= -0.05 && inp.vert > 0 && d.t > 2) d.end = d.tugged ? "surfaced" : "surfacedEmpty";
+  // With the hook in hand, a moment in the air ends the dive. Without it the swimmer may float and breathe as long as they like.
+  if (isAbove(d)) {
+    d.aboveT += dt;
+    if (d.tugged && d.aboveT > 0.9) d.end = "surfaced";
+  } else d.aboveT = 0;
+}
+
+/** Leave the river by the bank (only from the surface, without the hook). */
+export function climbOut(d: Dive): void {
+  if (!d.end && isAbove(d) && !d.tugged) d.end = "surfacedEmpty";
 }

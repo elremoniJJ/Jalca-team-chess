@@ -1321,6 +1321,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       )}
       {zackRun && (
         <ZackQuest
+          tod={tod}
           perks={owned}
           onDone={() => {
             record([ZACK_DONE]);

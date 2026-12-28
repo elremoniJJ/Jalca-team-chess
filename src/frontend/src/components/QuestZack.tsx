@@ -159,12 +159,14 @@ interface ZackQuestProps {
   onDied: () => void;
   /** The player walked away without finishing. */
   onLeave: () => void;
+  /** The town's time of day, for the sky above the river. */
+  tod?: "dawn" | "midday" | "dusk" | "night";
 }
 
 type Stage = "dive" | "empty" | "surfaced" | "fight" | "chop" | "drown" | "win";
 
 /** ZackDS's hook, from the jump to the end: the dive, the crocodile's challenge, the team game and the endings. */
-export function ZackQuest({ perks, onDone, onDied, onLeave }: ZackQuestProps) {
+export function ZackQuest({ perks, onDone, onDied, onLeave, tod }: ZackQuestProps) {
   const [stage, setStage] = useState<Stage>("dive");
   const [diveKey, setDiveKey] = useState(0);
   const [drownText, setDrownText] = useState("");
@@ -214,6 +216,7 @@ export function ZackQuest({ perks, onDone, onDied, onLeave }: ZackQuestProps) {
     return (
       <QuestDive
         key={diveKey}
+        tod={tod}
         onResult={(r: DiveResult) => {
           if (r === "surfaced") setStage("surfaced");
           else if (r === "empty") onLeave();

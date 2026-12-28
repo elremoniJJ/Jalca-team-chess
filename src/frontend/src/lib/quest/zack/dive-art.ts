@@ -3,7 +3,18 @@
  * surface are ray-cast per little cell; rocks and the crocodile are flat-shaded polygons, sorted far to near. Murky,
  * dark, lit only by a few drifting spells.
  */
-import { CROC_HEAD, DEPTH, HOOK, WAKE_SECS, type Dive } from "./dive";
+import { LOOKS, drawPerson } from "../forum/art";
+import { BANK, CROC_HEAD, DEPTH, HEAD_OUT, HOOK, WAKE_SECS, XMAX, XMIN, ZACK_SPOT, ZMAX, ZMIN, type Dive } from "./dive";
+
+export type DiveTime = "dawn" | "midday" | "dusk" | "night";
+interface SkyPal { top: V3; hor: V3; tree: V3; tint: V3; sun: V3; sunDir: V3 }
+const norm3 = (v: V3): V3 => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
+const SKY: Record<DiveTime, SkyPal> = {
+  dawn: { top: [90, 110, 190], hor: [250, 170, 130], tree: [40, 50, 50], tint: [1, 0.88, 0.82], sun: [255, 225, 170], sunDir: norm3([0.9, 0.12, 0.4]) },
+  midday: { top: [64, 130, 226], hor: [186, 222, 246], tree: [32, 74, 40], tint: [1, 1, 1], sun: [255, 250, 220], sunDir: norm3([0.3, 0.8, 0.5]) },
+  dusk: { top: [52, 52, 108], hor: [236, 128, 86], tree: [26, 28, 36], tint: [0.9, 0.7, 0.66], sun: [255, 170, 100], sunDir: norm3([-0.9, 0.1, 0.4]) },
+  night: { top: [6, 8, 28], hor: [26, 36, 72], tree: [8, 12, 16], tint: [0.32, 0.38, 0.6], sun: [225, 230, 245], sunDir: norm3([0.4, 0.55, -0.7]) },
+};
 
 type G = CanvasRenderingContext2D;
 type V3 = [number, number, number];
@@ -84,13 +95,16 @@ export class DiveArt {
   private orbs: Orb[] = [];
   private bubbles: { x: number; y: number; v: number; s: number }[] = [];
   private tt = 0;
+  /** The time of day shown above the water. */
+  tod: DiveTime = "midday";
+  private zackCv: HTMLCanvasElement | null = null;
   private img: ImageData | null = null;
   private px: Uint8ClampedArray | null = null;
 
   constructor() {
-    for (let i = 0; i < 170; i++) {
-      const x = (hash2(i, 1) - 0.5) * 100;
-      const z = (hash2(i, 2) - 0.5) * 100;
+    for (let i = 0; i < 420; i++) {
+      const x = XMIN + 1 + hash2(i, 1) * (XMAX - XMIN - 2);
+      const z = ZMIN + 1 + hash2(i, 2) * (ZMAX - ZMIN - 2);
       // Keep the crocodile's own patch clear.
       if (Math.hypot(x - CROC_HEAD.x + 8, z - CROC_HEAD.z) < 9) continue;
       const f: Face[] = [];
@@ -100,7 +114,7 @@ export class DiveArt {
     }
     for (let i = 0; i < 22; i++) {
       this.orbs.push({
-        x: (hash2(i, 11) - 0.5) * 80, y: -DEPTH + 1 + hash2(i, 12) * 5, z: (hash2(i, 13) - 0.5) * 80,
+        x: XMIN + 2 + hash2(i, 11) * (XMAX - XMIN - 4), y: -DEPTH + 1 + hash2(i, 12) * 5, z: ZMIN + 2 + hash2(i, 13) * (ZMAX - ZMIN - 4),
         col: ORB_COLS[i % ORB_COLS.length], ph: hash2(i, 14) * 6.28, r: 5 + hash2(i, 15) * 3,
       });
     }
@@ -245,6 +259,27 @@ export class DiveArt {
     }
   }
 
+  /** ZackDS on the west bank with his fishing pole, as a standing picture in the scene. */
+  private drawZack(g: G, proj: (p: V3) => [number, number, number] | null) {
+    if (!this.zackCv) {
+      const c = document.createElement("canvas");
+      c.width = 44;
+      c.height = 40;
+      const cg = c.getContext("2d");
+      if (cg) drawPerson(cg, LOOKS.zackds, 18, 36, 1, 0, 0);
+      this.zackCv = c;
+    }
+    const q = proj([ZACK_SPOT.x + 0.2, BANK, ZACK_SPOT.z]);
+    if (!q) return;
+    const s = (FOV_F * 1.9) / q[2] / 28;
+    if (s < 0.1) return;
+    const w = 44 * s, h = 40 * s;
+    const was = g.imageSmoothingEnabled;
+    g.imageSmoothingEnabled = false;
+    g.drawImage(this.zackCv, q[0] - 18 * s, q[1] - 36 * s, w, h);
+    g.imageSmoothingEnabled = was;
+  }
+
   draw(g: G, d: Dive) {
     const T = this.tt;
     if (!this.img) {
@@ -257,10 +292,26 @@ export class DiveArt {
     const fwd: V3 = [sy * cp, sp, cy * cp];
     const right: V3 = [cy, 0, -sy];
     const up: V3 = [-sy * sp, cp, -cy * sp];
-    const fogC = water(d.y);
+    const above = d.y > HEAD_OUT;
+    const pal = SKY[this.tod];
+    const fogC = above ? ([pal.hor[0] * pal.tint[0], pal.hor[1] * pal.tint[1], pal.hor[2] * pal.tint[2]] as V3) : water(d.y);
     const bed = -DEPTH;
     const tmp: V3 = [0, 0, 0];
-    // --- The water, the river bed and the surface, per cell.
+    const wallCol = (u: number, y: number, out: V3) => {
+      const n = hash2(Math.floor(u * 2.2), Math.floor(y * 2.6));
+      if (y > BANK - 0.55) {
+        out[0] = 58 + 34 * n; out[1] = 112 + 44 * n; out[2] = 40 + 10 * n;
+      } else if (y > -0.2 && y < 0.2) {
+        out[0] = 52; out[1] = 42; out[2] = 32;
+      } else {
+        const band = hash2(Math.floor(y * 0.9), 3);
+        const k = 0.78 + 0.45 * n;
+        out[0] = (112 + band * 36) * k; out[1] = (82 + band * 26) * k; out[2] = (54 + band * 14) * k;
+        if (hash2(Math.floor(u * 1.3), Math.floor(y * 1.5)) > 0.9) { out[0] = 112 * k; out[1] = 112 * k; out[2] = 106 * k; }
+      }
+    };
+    const wc: V3 = [0, 0, 0];
+    // --- The water, the river bed, the surface, the banks and the sky, per cell.
     for (let sy2 = 0; sy2 < DH; sy2 += CELL) {
       for (let sx2 = 0; sx2 < DW; sx2 += CELL) {
         const a = (sx2 + CELL / 2 - DW / 2) / FOV_F;
@@ -271,8 +322,36 @@ export class DiveArt {
         const len = Math.hypot(dx, dy, dz);
         dx /= len; dy /= len; dz /= len;
         let r = fogC[0], gg = fogC[1], bb = fogC[2];
-        if (dy < -0.002) {
-          const t = (cam[1] - bed) / -dy;
+        const INF = 1e9;
+        let tFloor = INF, tSurf = INF;
+        if (!above) {
+          if (dy < -0.002) tFloor = (cam[1] - bed) / -dy;
+          else if (dy > 0.002) tSurf = -cam[1] / dy;
+        } else if (dy < -0.002) tSurf = cam[1] / -dy;
+        // The banks: four walls round the swimming area.
+        let tWall = INF, axisX = false;
+        if (dx > 1e-4) { const t = (XMAX - cam[0]) / dx; if (t < tWall) { tWall = t; axisX = true; } }
+        else if (dx < -1e-4) { const t = (XMIN - cam[0]) / dx; if (t < tWall) { tWall = t; axisX = true; } }
+        if (dz > 1e-4) { const t = (ZMAX - cam[2]) / dz; if (t < tWall) { tWall = t; axisX = false; } }
+        else if (dz < -1e-4) { const t = (ZMIN - cam[2]) / dz; if (t < tWall) { tWall = t; axisX = false; } }
+        const wy = cam[1] + dy * tWall;
+        const tNear = Math.min(tFloor, tSurf);
+        if (tWall < tNear && wy >= bed && wy <= BANK) {
+          const u = axisX ? cam[2] + dz * tWall : cam[0] + dx * tWall;
+          wallCol(u, wy, wc);
+          if (above) {
+            const sh = (axisX ? 0.92 : 0.78) * (wy < 0 ? 0.6 : 1);
+            const f = 1 - Math.exp(-tWall / 60);
+            r = mix(wc[0] * sh * pal.tint[0], fogC[0], f); gg = mix(wc[1] * sh * pal.tint[1], fogC[1], f); bb = mix(wc[2] * sh * pal.tint[2], fogC[2], f);
+          } else {
+            const dep = clamp(-wy / DEPTH);
+            const sh = (axisX ? 0.8 : 0.66) * (1 - dep * 0.35);
+            this.lightAt(cam[0] + dx * tWall, wy, cam[2] + dz * tWall, cam, tmp);
+            const f = 1 - Math.exp(-tWall / 26);
+            r = mix(wc[0] * (sh + tmp[0] * 0.7), fogC[0], f); gg = mix(wc[1] * (sh + tmp[1] * 0.7), fogC[1], f); bb = mix(wc[2] * (sh + tmp[2] * 0.7), fogC[2], f);
+          }
+        } else if (tFloor < INF) {
+          const t = tFloor;
           const f = 1 - Math.exp(-t / 13);
           if (f < 0.985) {
             const hx = cam[0] + dx * t, hz = cam[2] + dz * t;
@@ -289,13 +368,40 @@ export class DiveArt {
             const sr = 255 * br * lr, sg = 255 * bg * lg, sb = 255 * bbl * lb;
             r = mix(sr, fogC[0], f); gg = mix(sg, fogC[1], f); bb = mix(sb, fogC[2], f);
           }
-        } else if (dy > 0.002) {
-          const t = -cam[1] / dy;
+        } else if (tSurf < INF) {
+          const t = tSurf;
           const hx = cam[0] + dx * t, hz = cam[2] + dz * t;
           const w = 0.5 + 0.25 * Math.sin(hx * 0.9 + T * 0.9) + 0.25 * Math.sin(hz * 1.2 - T * 0.7 + hx * 0.3);
-          const f = 1 - Math.exp(-t / 14);
-          const sr = 120 + 110 * w, sg = 205 + 40 * w, sb = 200 + 40 * w;
-          r = mix(sr, fogC[0], f * 0.8); gg = mix(sg, fogC[1], f * 0.8); bb = mix(sb, fogC[2], f * 0.8);
+          if (!above) {
+            const f = 1 - Math.exp(-t / 14);
+            const sr = 120 + 110 * w, sg = 205 + 40 * w, sb = 200 + 40 * w;
+            r = mix(sr, fogC[0], f * 0.8); gg = mix(sg, fogC[1], f * 0.8); bb = mix(sb, fogC[2], f * 0.8);
+          } else {
+            // The river seen from above: murky green, with the sky on it.
+            const refl = clamp(0.1 + 0.5 * (1 - -dy), 0, 0.7);
+            const sp = Math.max(0, Math.sin(hx * 3.1 + T * 2.2) * Math.sin(hz * 2.7 - T * 1.7)) ** 6;
+            const wr = 26 + 20 * w, wg = 96 + 36 * w, wb = 96 + 30 * w;
+            const sr = (mix(wr, pal.hor[0], refl) + sp * 90) * pal.tint[0];
+            const sg = (mix(wg, pal.hor[1], refl) + sp * 90) * pal.tint[1];
+            const sb = (mix(wb, pal.hor[2], refl) + sp * 90) * pal.tint[2];
+            const f = 1 - Math.exp(-t / 70);
+            r = mix(sr, fogC[0], f); gg = mix(sg, fogC[1], f); bb = mix(sb, fogC[2], f);
+          }
+        } else if (above) {
+          // The sky, a line of trees beyond the banks, and the sun or moon.
+          const az = Math.atan2(dx, dz);
+          const th = 0.05 + 0.09 * hash2(Math.floor(az * 26), 7) + 0.04 * Math.sin(az * 5);
+          if (dy < th) {
+            const k = 0.8 + 0.4 * hash2(Math.floor(az * 70), Math.floor(dy * 60));
+            r = pal.tree[0] * k; gg = pal.tree[1] * k; bb = pal.tree[2] * k;
+          } else {
+            const k = clamp(dy * 2.4);
+            r = mix(pal.hor[0], pal.top[0], k); gg = mix(pal.hor[1], pal.top[1], k); bb = mix(pal.hor[2], pal.top[2], k);
+            const sd = dx * pal.sunDir[0] + dy * pal.sunDir[1] + dz * pal.sunDir[2];
+            if (sd > 0.9975) { r = pal.sun[0]; gg = pal.sun[1]; bb = pal.sun[2]; }
+            else if (sd > 0.985) { const q = (sd - 0.985) / 0.0125; r = mix(r, pal.sun[0], q * 0.5); gg = mix(gg, pal.sun[1], q * 0.5); bb = mix(bb, pal.sun[2], q * 0.5); }
+            if (this.tod === "night" && hash2(Math.floor(az * 90), Math.floor(dy * 90)) > 0.994) { r = 235; gg = 235; bb = 255; }
+          }
         }
         const R = clamp(r, 0, 255), Gc = clamp(gg, 0, 255), B = clamp(bb, 0, 255);
         for (let yy = 0; yy < CELL; yy++) {
@@ -308,9 +414,6 @@ export class DiveArt {
     }
     g.putImageData(this.img as ImageData, 0, 0);
 
-    // --- Glows of the drifting spells.
-    g.save();
-    g.globalCompositeOperation = "lighter";
     const proj = (p: V3): [number, number, number] | null => {
       const rx = p[0] - cam[0], ry = p[1] - cam[1], rz = p[2] - cam[2];
       const zc = rx * fwd[0] + ry * fwd[1] + rz * fwd[2];
@@ -319,7 +422,10 @@ export class DiveArt {
       const yc = rx * up[0] + ry * up[1] + rz * up[2];
       return [DW / 2 + (FOV_F * xc) / zc, DH / 2 - (FOV_F * yc) / zc, zc];
     };
-    for (const o of this.orbs) {
+    // --- Glows of the drifting spells.
+    g.save();
+    g.globalCompositeOperation = "lighter";
+    if (!above) for (const o of this.orbs) {
       const q = proj([o.x, o.y, o.z]);
       if (!q || q[2] > 26) continue;
       const rad = Math.max(2, (FOV_F * 0.55) / q[2]);
@@ -334,12 +440,12 @@ export class DiveArt {
 
     // --- Rocks and the crocodile, far to near.
     const faces: Face[] = [];
-    for (let i = 0; i < this.rocks.length; i++) {
+    if (!above) for (let i = 0; i < this.rocks.length; i++) {
       const rp = this.rockPos[i];
       if (Math.abs(rp.x - cam[0]) > 24 || Math.abs(rp.z - cam[2]) > 24) continue;
       for (const f of this.rocks[i]) faces.push(f);
     }
-    for (const f of this.croc(d)) faces.push(f);
+    if (!above) for (const f of this.croc(d)) faces.push(f);
     type Item = { pts: [number, number][]; z: number; col: string };
     const items: Item[] = [];
     const ltmp: V3 = [0, 0, 0];
@@ -384,7 +490,7 @@ export class DiveArt {
     // --- A glint on the hook when it is near enough to catch the light.
     const hk = this.hookAt(d);
     const hq = proj(hk);
-    if (hq && hq[2] < 9) {
+    if (!above && hq && hq[2] < 9) {
       const al = (1 - hq[2] / 9) * (0.55 + 0.45 * Math.sin(T * 6));
       g.save();
       g.globalCompositeOperation = "lighter";
@@ -399,14 +505,15 @@ export class DiveArt {
     }
 
     // --- Bubbles, the dark edges of a murky dive, a red flush when the breath runs low.
+    if (above) this.drawZack(g, proj);
     g.fillStyle = "rgba(220,245,250,.5)";
-    for (const b of this.bubbles) g.fillRect(Math.round(b.x), Math.round(b.y), b.s, b.s);
+    if (!above) for (const b of this.bubbles) g.fillRect(Math.round(b.x), Math.round(b.y), b.s, b.s);
     const vg = g.createRadialGradient(DW / 2, DH / 2, DH * 0.3, DW / 2, DH / 2, DW * 0.62);
     vg.addColorStop(0, "rgba(0,0,0,0)");
-    vg.addColorStop(1, "rgba(0,8,10,.6)");
+    vg.addColorStop(1, above ? "rgba(0,12,20,.22)" : "rgba(0,8,10,.6)");
     g.fillStyle = vg;
     g.fillRect(0, 0, DW, DH);
-    if (d.breath < 10) {
+    if (!above && d.breath < 10) {
       g.fillStyle = `rgba(200,20,20,${(1 - d.breath / 10) * (0.25 + 0.12 * Math.sin(T * 8))})`;
       g.fillRect(0, 0, DW, DH);
     }

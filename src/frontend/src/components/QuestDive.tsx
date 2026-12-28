@@ -1,12 +1,94 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as RPointerEvent } from "react";
-import { DiveArt, DH, DW } from "../lib/quest/zack/dive-art";
-import { BREATH, DEPTH, type Dive, type DiveInput, canTug, newDive, stepDive, tug } from "../lib/quest/zack/dive";
+import { DiveArt, DH, DW, type DiveTime } from "../lib/quest/zack/dive-art";
+import { BREATH, type Dive, type DiveInput, canTug, climbOut, isAbove, newDive, stepDive, tug } from "../lib/quest/zack/dive";
 
 export type DiveResult = "surfaced" | "empty" | "dead";
 
 interface Props {
   onResult: (r: DiveResult) => void;
+  /** The time of day in the town, shown in the sky above the water. */
+  tod?: DiveTime;
+}
+
+type Offs = Record<string, { x: number; y: number }>;
+const LAYOUT_KEY = "jalca.dive.layout";
+const loadOffs = (): Offs => {
+  try {
+    return JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? "{}") as Offs;
+  } catch {
+    return {};
+  }
+};
+
+/** A control that can be dragged elsewhere while "Move controls" is on. */
+function Movable({ id, edit, offs, setOffs, className, children }: { id: string; edit: boolean; offs: Offs; setOffs: (f: (o: Offs) => Offs) => void; className: string; children: React.ReactNode }) {
+  const o = offs[id] ?? { x: 0, y: 0 };
+  const drag = useRef<{ px: number; py: number; ox: number; oy: number } | null>(null);
+  return (
+    <div className={className} style={{ transform: `translate(${o.x}px, ${o.y}px)` }}>
+      {children}
+      {edit && (
+        <div
+          className="absolute -inset-2 z-40 cursor-move touch-none rounded-xl border-2 border-dashed border-amber-300 bg-amber-200/15"
+          data-ocid={`quest.dive.move_${id}`}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            drag.current = { px: e.clientX, py: e.clientY, ox: o.x, oy: o.y };
+          }}
+          onPointerMove={(e) => {
+            const dr = drag.current;
+            if (!dr) return;
+            setOffs((all) => ({ ...all, [id]: { x: dr.ox + e.clientX - dr.px, y: dr.oy + e.clientY - dr.py } }));
+          }}
+          onPointerUp={() => {
+            drag.current = null;
+            setOffs((all) => {
+              try {
+                localStorage.setItem(LAYOUT_KEY, JSON.stringify(all));
+              } catch {
+                /* storage may be unavailable */
+              }
+              return all;
+            });
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The seconds left, flashing slowly in the middle of the screen, in letters that ripple like water. */
+function WaterNote({ text, urgent }: { text: string; urgent: boolean }) {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-4" data-ocid="quest.dive.note">
+      <style>{"@keyframes diveFlash{0%,100%{opacity:0}50%{opacity:1}}"}</style>
+      <svg width="0" height="0" className="absolute" aria-hidden="true">
+        <filter id="dive-water" x="-10%" y="-30%" width="120%" height="160%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.012 0.05" numOctaves={2} seed={3} result="n">
+            <animate attributeName="baseFrequency" dur="5s" values="0.012 0.05;0.02 0.075;0.012 0.05" repeatCount="indefinite" />
+          </feTurbulence>
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="9" />
+        </filter>
+      </svg>
+      <p
+        className="text-center font-extrabold italic leading-tight"
+        style={{
+          fontFamily: 'Georgia, "Times New Roman", serif',
+          fontSize: "clamp(26px, 7vw, 60px)",
+          backgroundImage: urgent ? "linear-gradient(180deg,#fff0e8 0%,#ffa58a 50%,#e0503a 100%)" : "linear-gradient(180deg,#f0fdff 0%,#86e6f4 48%,#2ba6c6 100%)",
+          WebkitBackgroundClip: "text",
+          backgroundClip: "text",
+          color: "transparent",
+          WebkitTextStroke: "1.5px rgba(0,36,50,0.85)",
+          filter: "url(#dive-water) drop-shadow(0 0 6px rgba(0,20,30,0.9))",
+          animation: "diveFlash 2s ease-in-out infinite",
+        }}
+      >
+        {text}
+      </p>
+    </div>
+  );
 }
 
 /** The jagged TUG lettering: every stroke is a zigzag, so the letters look like rows of teeth. */
@@ -112,7 +194,7 @@ function Pad2({ label, upLabel, downLabel, upText, downText, onChange, ocid }: {
 }
 
 /** ZackDS's hook, part 1: the dive. First person, an analog pad to look and spin, one pad for up and down, one for forwards and backwards. */
-export function QuestDive({ onResult }: Props) {
+export function QuestDive({ onResult, tod = "midday" }: Props) {
   const cvRef = useRef<HTMLCanvasElement | null>(null);
   const resultRef = useRef(onResult);
   resultRef.current = onResult;
@@ -123,7 +205,11 @@ export function QuestDive({ onResult }: Props) {
   const [phase, setPhase] = useState<"intro" | "play" | "over">("play");
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
-  const [hud, setHud] = useState({ breath: BREATH, depth: 0, tug: false, end: null as Dive["end"] });
+  const [hud, setHud] = useState({ breath: BREATH, depth: 0, tug: false, above: true, tugged: false, end: null as Dive["end"] });
+  const [offs, setOffs] = useState<Offs>(loadOffs);
+  const [edit, setEdit] = useState(false);
+  const editRef = useRef(false);
+  editRef.current = edit;
   const finished = useRef(false);
 
   // The analog pad.
@@ -176,6 +262,7 @@ export function QuestDive({ onResult }: Props) {
     g.imageSmoothingEnabled = false;
     if (!art.current) art.current = new DiveArt();
     const a = art.current;
+    a.tod = tod;
     let raf = 0;
     let last = performance.now();
     let hudAt = 0;
@@ -185,7 +272,7 @@ export function QuestDive({ onResult }: Props) {
       last = now;
       const d = dive.current;
       const k = keys.current;
-      if (phaseRef.current === "play") {
+      if (phaseRef.current === "play" && !editRef.current) {
         const kx = (k.arrowright || k.d ? 1 : 0) - (k.arrowleft || k.a ? 1 : 0);
         const ky = (k.arrowup ? 1 : 0) - (k.arrowdown ? 1 : 0);
         inp.current = {
@@ -199,14 +286,14 @@ export function QuestDive({ onResult }: Props) {
           finished.current = true;
           overAt = now;
           setPhase("over");
-          setHud({ breath: Math.max(0, d.breath), depth: -d.y, tug: false, end: d.end });
+          setHud({ breath: Math.max(0, d.breath), depth: -d.y, tug: false, above: isAbove(d), tugged: d.tugged, end: d.end });
         }
       }
       a.update(dt);
       a.draw(g, d);
       if (phaseRef.current === "play" && now - hudAt > 100) {
         hudAt = now;
-        setHud({ breath: Math.max(0, d.breath), depth: -d.y, tug: canTug(d), end: null });
+        setHud({ breath: Math.max(0, d.breath), depth: Math.max(0, -d.y), tug: canTug(d), above: isAbove(d), tugged: d.tugged, end: null });
       }
       if (finished.current && now - overAt > (d.end === "surfaced" || d.end === "surfacedEmpty" ? 600 : 2600)) {
         finished.current = false;
@@ -226,17 +313,23 @@ export function QuestDive({ onResult }: Props) {
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black" data-ocid="quest.dive">
       <div className="relative w-full" style={{ maxWidth: "min(100vw, calc(100vh * 16 / 9))", aspectRatio: `${DW} / ${DH}` }}>
         <canvas ref={cvRef} width={DW} height={DH} className="h-full w-full touch-none" style={{ imageRendering: "pixelated" }} data-ocid="quest.dive.canvas" />
-        {phase !== "intro" && (
-          <div className="pointer-events-none absolute left-1/2 top-2 w-[46%] -translate-x-1/2 text-center" data-ocid="quest.dive.breath">
-            <div className="h-2.5 overflow-hidden rounded-full border border-white/60 bg-black/50">
-              <div className="h-full" style={{ width: `${pct}%`, background: pct > 30 ? "#6fd8ff" : "#ff5a4a" }} />
-            </div>
-            <p className="mt-0.5 text-[11px] text-white/80">Breath · depth {hud.depth.toFixed(0)} m</p>
+        <div className="pointer-events-none absolute left-1/2 top-2 w-[46%] -translate-x-1/2 text-center" data-ocid="quest.dive.breath">
+          <div className="h-2.5 overflow-hidden rounded-full border border-white/60 bg-black/50">
+            <div className="h-full" style={{ width: `${pct}%`, background: hud.above ? "#7be58a" : pct > 30 ? "#6fd8ff" : "#ff5a4a" }} />
           </div>
-        )}
+          <p
+            className="mt-1 inline-block rounded-full px-3 py-0.5 text-[11px] font-semibold tracking-wide text-white"
+            style={{ background: hud.above ? "rgba(40,140,70,0.85)" : "rgba(10,70,120,0.85)" }}
+            data-ocid="quest.dive.where"
+          >
+            {hud.above ? "▲ ABOVE WATER · breathing freely" : `▼ UNDERWATER · ${hud.depth.toFixed(0)} m deep`}
+          </p>
+        </div>
+        {phase === "play" && !edit && <WaterNote text={hud.above ? "Floating. Breathe." : `${Math.ceil(hud.breath)} seconds of breath`} urgent={!hud.above && hud.breath < 12} />}
         {phase === "play" && (
           <>
-            <div className="absolute bottom-3 left-3 z-30" style={{ width: "min(24vw, 150px)", aspectRatio: "1 / 1" }}>
+            <Movable id="stick" edit={edit} offs={offs} setOffs={setOffs} className="absolute bottom-3 left-3 z-30" >
+              <div className="relative" style={{ width: "min(24vw, 150px)", aspectRatio: "1 / 1" }}>
               <div
                 ref={baseRef}
                 onPointerDown={(e) => {
@@ -262,23 +355,33 @@ export function QuestDive({ onResult }: Props) {
               </div>
               <p className="pointer-events-none absolute -bottom-4 inset-x-0 text-center text-[10px] uppercase tracking-wide text-white/70">Look · spin</p>
             </div>
-            <div className="absolute bottom-3 right-3 z-30 flex items-end gap-3">
+            </Movable>
+            <Movable id="padA" edit={edit} offs={offs} setOffs={setOffs} className="absolute bottom-3 right-[6.5rem] z-30">
               <Pad2 label="Depth" upText="Up" downText="Down" upLabel="Swim up" downLabel="Swim down" ocid="quest.dive.pad_vertical" onChange={(v) => (pads.current.vert = v)} />
+            </Movable>
+            <Movable id="padB" edit={edit} offs={offs} setOffs={setOffs} className="absolute bottom-3 right-3 z-30">
               <Pad2 label="Move" upText="Forward" downText="Back" upLabel="Swim forwards" downLabel="Swim backwards" ocid="quest.dive.pad_forward" onChange={(v) => (pads.current.fwd = v)} />
-            </div>
-            {hud.tug && <TugButton onTug={() => tug(dive.current)} />}
-          </>
-        )}
-        {phase === "intro" && (
-          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-black/70 px-4 text-center text-white">
-            <p className="text-lg font-semibold">Hold your breath</p>
-            <p className="max-w-md text-sm leading-relaxed text-white/85">
-              You can hold it for {BREATH} seconds. Find the hook within about 25 of them, so you have time to swim back up. The river is {DEPTH} metres deep. Left pad: look and spin. Right pads: up and down, forwards and backwards.
-            </p>
-            <button type="button" onClick={() => setPhase("play")} data-ocid="quest.dive.go" className="rounded-lg border border-white/70 bg-sky-700/70 px-5 py-2 text-base hover:bg-sky-600/80">
-              Dive!
+            </Movable>
+            <button
+              type="button"
+              onClick={() => setEdit((v) => !v)}
+              data-ocid="quest.dive.move_toggle"
+              className="absolute left-2 top-2 z-50 rounded-lg border border-white/50 bg-black/55 px-2.5 py-1 text-xs text-white hover:bg-black/70"
+            >
+              {edit ? "Done moving" : "Move controls"}
             </button>
-          </div>
+            {hud.above && !hud.tugged && !edit && (
+              <button
+                type="button"
+                onClick={() => climbOut(dive.current)}
+                data-ocid="quest.dive.climb_out"
+                className="absolute bottom-3 left-1/2 z-30 -translate-x-1/2 rounded-full border border-white/60 bg-black/55 px-5 py-2 text-sm text-white hover:bg-black/70"
+              >
+                Climb out
+              </button>
+            )}
+            {hud.tug && !edit && <TugButton onTug={() => tug(dive.current)} />}
+          </>
         )}
         {phase === "over" && hud.end && (
           <div className="pointer-events-none absolute inset-x-0 bottom-6 z-30 px-4 text-center">
