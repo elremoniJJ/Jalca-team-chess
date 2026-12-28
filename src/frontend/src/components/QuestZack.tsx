@@ -6,6 +6,8 @@ import { CROC_TEXT, ZACK_TEXT } from "../lib/quest/forum/zack";
 import { bagItems } from "../lib/quest/inventory";
 import { emitLimbo } from "../lib/quest/limbo";
 import { CHOP_SECS, RETURN_SECS, ZH, ZW, drawCrocChop, drawHookReturn } from "../lib/quest/zack/zack-art";
+import { CH, CROC_CPS, CROC_LINE, CW, T_BUTTONS, T_CROC_TALK, T_ZACK, T_ZACK_OFF, ZACK_CPS, ZACK_LINE, drawChallenge } from "../lib/quest/zack/challenge-art";
+import { heroIsFemale } from "../lib/quest/hero-gender";
 import { Limbo } from "./Limbo";
 import { QuestBoss } from "./QuestBoss";
 import type { BossSceneButton } from "./QuestBossScene";
@@ -151,6 +153,87 @@ function TextScene({ lines, buttons, id }: { lines: string[]; buttons: { label: 
   );
 }
 
+/** The moment the dive is won: ZackDS speaks, then the crocodile rises out of the river and sets its challenge. */
+export function CrocChallenge({ tod, onAccept, onRefuse }: { tod: "dawn" | "midday" | "dusk" | "night"; onAccept: () => void; onRefuse: () => void }) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  const clock = useRef(0);
+  const [sec, setSec] = useState(0);
+  const female = useMemo(() => heroIsFemale(), []);
+  useEffect(() => {
+    const g = ref.current?.getContext("2d");
+    if (!g) return;
+    let raf = 0;
+    let last = performance.now();
+    let n = 0;
+    const tick = (now: number) => {
+      clock.current += Math.min(0.1, (now - last) / 1000);
+      last = now;
+      drawChallenge(g, clock.current, tod, female);
+      if (++n % 3 === 0) setSec(clock.current);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [tod, female]);
+  const skip = () => {
+    if (clock.current < T_ZACK_OFF) clock.current = T_ZACK_OFF + 0.2;
+    else if (clock.current < T_BUTTONS) clock.current = T_BUTTONS + 0.1;
+  };
+  const zackChars = Math.max(0, Math.floor((sec - T_ZACK) * ZACK_CPS));
+  const crocChars = Math.max(0, Math.floor((sec - T_CROC_TALK) * CROC_CPS));
+  const zackShown = sec >= T_ZACK && sec < T_ZACK_OFF;
+  const crocShown = sec >= T_CROC_TALK;
+  const done = sec >= T_BUTTONS;
+  return createPortal(
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black" data-ocid="quest.zack.challenge" onClick={skip}>
+      <style>{"@keyframes crocFlicker{0%,100%{opacity:1}46%{opacity:1}48%{opacity:.55}50%{opacity:1}78%{opacity:.8}80%{opacity:1}}@keyframes crocShake{0%,100%{transform:translate(0,0)}25%{transform:translate(1px,-1px)}50%{transform:translate(-1px,1px)}75%{transform:translate(1px,1px)}}"}</style>
+      <div className="relative w-full" style={{ maxWidth: "min(100vw, calc(100dvh * 16 / 9))", aspectRatio: `${CW} / ${CH}` }}>
+        <canvas ref={ref} width={CW} height={CH} className="h-full w-full" style={{ imageRendering: "auto" }} />
+        {zackShown && (
+          <div className="absolute" style={{ left: "3%", top: "44%", width: "30%" }} data-ocid="quest.zack.challenge_zack">
+            <div className="relative rounded-2xl border-[3px] border-stone-900 bg-amber-50 px-3 py-2 text-stone-900 shadow-lg" style={{ fontFamily: serif, fontSize: "clamp(13px, 2.1vw, 26px)" }}>
+              <span className="font-semibold">ZackDS: </span>
+              {ZACK_LINE.slice(0, zackChars)}
+              <span className="absolute -bottom-[11px] right-[18%] size-4 rotate-45 border-b-[3px] border-r-[3px] border-stone-900 bg-amber-50" />
+            </div>
+          </div>
+        )}
+        {crocShown && (
+          <div className="absolute" style={{ right: "2%", top: "6%", width: "31%", animation: "crocShake 0.12s linear infinite" }} data-ocid="quest.zack.challenge_croc">
+            <div className="relative rounded-xl border-[3px] border-red-950 bg-black/85 px-4 py-3 shadow-[0_0_28px_rgba(190,0,0,0.55)]">
+              <p
+                className="font-bold leading-snug"
+                style={{
+                  fontFamily: '"Creepster","Nosifer","Chiller","Papyrus",Impact,fantasy',
+                  fontSize: "clamp(14px, 2.5vw, 30px)",
+                  letterSpacing: "0.07em",
+                  color: "#e8e0d0",
+                  textShadow: "0 0 6px #c00000, 0 2px 0 #5a0000, 0 5px 8px #000, 1px 6px 3px rgba(160,0,0,.8)",
+                  animation: "crocFlicker 2.4s linear infinite",
+                }}
+              >
+                {CROC_LINE.slice(0, crocChars)}
+              </p>
+              <span className="absolute -left-[13px] top-[62%] size-4 rotate-45 border-b-[3px] border-l-[3px] border-red-950 bg-black" />
+            </div>
+          </div>
+        )}
+        {done && (
+          <div className="absolute inset-x-0 bottom-[3%] flex justify-center gap-3" onClick={(e) => e.stopPropagation()}>
+            <button type="button" onClick={onAccept} data-ocid="quest.zack.accept" className={btnMain}>
+              Accept the challenge
+            </button>
+            <button type="button" onClick={onRefuse} data-ocid="quest.zack.refuse" className="rounded-full border border-red-300/60 bg-black/60 px-5 py-2 text-sm text-white hover:bg-white/10">
+              Refuse
+            </button>
+          </div>
+        )}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 interface ZackQuestProps {
   perks: string[];
   /** The hook is back and the crocodile is in the river: the quest is done. */
@@ -244,16 +327,7 @@ export function ZackQuest({ perks, onDone, onDied, onLeave, tod, test }: ZackQue
     );
   }
   if (stage === "surfaced") {
-    return (
-      <TextScene
-        id="surfaced"
-        lines={[`ZackDS: "${ZACK_TEXT.surfaced}"`, ZACK_TEXT.challenge]}
-        buttons={[
-          { label: "Accept the challenge", onClick: () => setStage("fight"), primary: true, ocid: "quest.zack.accept" },
-          { label: "Refuse", onClick: () => setStage("chop"), ocid: "quest.zack.refuse" },
-        ]}
-      />
-    );
+    return <CrocChallenge tod={tod ?? "midday"} onAccept={() => setStage("fight")} onRefuse={() => setStage("chop")} />;
   }
   if (stage === "chop") return <ChopThenLimbo test={test} onDone={onDied} />;
   if (stage === "win") return null;
