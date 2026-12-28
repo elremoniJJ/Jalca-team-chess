@@ -12,11 +12,11 @@ import { QuestZipline } from "./QuestZipline";
 import { type DistractionId, carried, goneMarker, pickupPerk } from "../lib/quest/distractions";
 import { ForumBubble, PlayerSayContext } from "./ForumBubble";
 import { ForumDuel } from "./ForumDuel";
-import { partyOf } from "../lib/quest/forum/egg";
+import { eggNews, partyOf } from "../lib/quest/forum/egg";
 import { QuestEggScene } from "./QuestEggScene";
 import { TIMES_OF_DAY, TIME_LABEL, type TimeOfDay, timeOfDayAt } from "../lib/quest/forum/scene";
 import { ForumTalk } from "./ForumTalk";
-import { type DuelResult, REWARD_COUNTS, beatenPerk, rollMany } from "../lib/quest/forum/duel";
+import { type DuelResult, REWARD_COUNTS, beatenPerk, rollMany, tiersBeaten } from "../lib/quest/forum/duel";
 import { ForumCups } from "./ForumCups";
 import { CanyonRoad } from "./CanyonRoad";
 import { FudBeach, type DuskResult } from "./FudBeach";
@@ -249,6 +249,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
         // Henn's egging: the people who have joined walk behind the hero.
         const pt = partyOf(ownedRef.current);
         if (pt.join() !== scene.party.join()) scene.party = pt;
+        scene.news = new Set(eggNews(ownedRef.current, tiersBeaten));
       }
       scene.held = heldRef.current;
       scene.robotOn = carriedPickup(ownedRef.current)?.id === "sloth";

@@ -76,6 +76,8 @@ export class ForumScene {
   free = false;
   /** NPCs that have been talked to: no "!" above them. */
   met = new Set<string>();
+  /** People with something new to say (a golden arrow shows above them even after they have been met). */
+  news = new Set<string>();
   /** The Dionysus quest is done: cowlevel and Spoon stand in town, and the dummies are gone. */
   freed = false;
   /** Signs whose note has been read. */
@@ -393,17 +395,24 @@ export class ForumScene {
         y: n.r * TS + 14,
         draw: (gg) => {
           drawPerson(gg, look, n.c * TS + 8, n.r * TS + 14, n.face, 0, bob);
-          if (!this.met.has(n.id)) {
-            const hop = Math.round(Math.sin(t * 5 + n.c) * 1.5);
-            // A bold "!" with a dark outline, easy to see from a distance.
-            const mx = n.c * TS + 5, my = n.r * TS - 19 + hop;
+          if (!this.met.has(n.id) || this.news.has(n.id)) {
+            // A thin golden arrow, pointing down at the person, bobbing a little.
+            const hop = Math.round(Math.sin(t * 4 + n.c) * 1.5);
+            const mx = n.c * TS + 8, my = n.r * TS - 17 + hop;
             gg.fillStyle = "#1a1408";
-            gg.fillRect(mx, my, 7, 14);
+            gg.fillRect(mx - 1, my - 1, 3, 7);
+            gg.fillRect(mx - 4, my + 4, 9, 2);
+            gg.fillRect(mx - 3, my + 5, 7, 2);
+            gg.fillRect(mx - 2, my + 6, 5, 2);
+            gg.fillRect(mx - 1, my + 7, 3, 2);
             gg.fillStyle = "#f6d24a";
-            gg.fillRect(mx + 1, my + 1, 5, 7);
-            gg.fillRect(mx + 1, my + 10, 5, 3);
+            gg.fillRect(mx, my, 1, 6);
+            gg.fillRect(mx - 3, my + 4, 7, 1);
+            gg.fillRect(mx - 2, my + 5, 5, 1);
+            gg.fillRect(mx - 1, my + 6, 3, 1);
+            gg.fillRect(mx, my + 7, 1, 1);
             gg.fillStyle = "#fff2a8";
-            gg.fillRect(mx + 1, my + 1, 2, 5);
+            gg.fillRect(mx - 2, my + 4, 2, 1);
           }
         },
       });

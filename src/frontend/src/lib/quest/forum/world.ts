@@ -137,7 +137,7 @@ export const DECOR: Decor[] = [
   { kind: "barrel", r: 8, c: 3, h: 1, w: 1, variant: 1, solid: true },
   { kind: "barrel", r: 19, c: 16, h: 1, w: 1, variant: 0, solid: true },
   { kind: "post", r: 12, c: 8, h: 1, w: 1, variant: 0, solid: true },
-  { kind: "post", r: 11, c: 15, h: 1, w: 1, variant: 0, solid: true },
+  { kind: "post", r: 11, c: 16, h: 1, w: 1, variant: 0, solid: true },
   { kind: "post", r: 17, c: 10, h: 1, w: 1, variant: 0, solid: true },
   { kind: "post", r: 8, c: 12, h: 1, w: 1, variant: 0, solid: true },
   // Tmin's cups-and-ball table, out in the open on the plaza.
@@ -288,7 +288,7 @@ export function buildTrees(t: Uint8Array, blocked: Set<number>, clear: Set<numbe
     if (rnd() < 0.8) add(r, 0);
     if (rnd() < 0.5) add(r, FW - 1);
   }
-  for (const [r, c] of [[8, 1], [14, 1], [20, 1], [21, 3], [22, 7], [22, 13], [22, 14], [13, 17], [16, 19], [9, 21 + 1], [15, 22], [18, 23], [20, 14], [17, 7], [14, 5], [9, 7]]) add(r, c);
+  for (const [r, c] of [[8, 1], [14, 1], [20, 1], [21, 3], [22, 7], [22, 13], [22, 14], [13, 17], [16, 19], [9, 21 + 1], [15, 22], [18, 23], [17, 7], [14, 5], [9, 7]]) add(r, c);
   // Dead trees scattered over the new land (the old village keeps its own layout).
   const rnd2 = rng(1727);
   for (let r = 0; r < FH; r++) {
