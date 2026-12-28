@@ -180,7 +180,7 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
             : duel.quest}
       </p>
       <div className="flex flex-wrap gap-2 pt-1">
-        <button type="button" onClick={() => setView({ t: "questmore" })} data-ocid="quest.forum.quest_more" className={btnGold}>
+        <button type="button" onClick={() => setView(npc.id === "zackds" && !zackDone(owned) ? { t: "zackhook", step: zackOn(owned) ? 3 : 0 } : { t: "questmore" })} data-ocid="quest.forum.quest_more" className={btnGold}>
           Tell me about it
         </button>
         <button type="button" onClick={() => setView({ t: "projoffer" })} data-ocid="quest.forum.quest_no" className={btn}>
