@@ -608,7 +608,7 @@ export interface Look {
   body: string;
   accent: string;
   legs: string;
-  extra?: "tophat" | "cap" | "hood" | "straw" | "beret" | "apron" | "glasses" | "hat" | "wifhat" | "warlock" | "cowhead" | "spoonhead" | "longhair" | "none";
+  extra?: "tophat" | "cap" | "hood" | "straw" | "beret" | "fedora" | "apron" | "glasses" | "hat" | "wifhat" | "warlock" | "cowhead" | "spoonhead" | "longhair" | "none";
   big?: boolean;
   hasRod?: boolean;
   hasBrush?: boolean;
@@ -636,7 +636,7 @@ export const LOOKS: Record<string, Look> = {
   cow: { skin: "#efe9dc", hair: "#2a2a2a", body: "#f4f0e6", accent: "#2a2a2a", legs: "#3a3a3a", extra: "cowhead" },
   georgia: { skin: "#e6bd98", hair: "#6a3a22", body: "#7a5a2a", accent: "#4a3418", legs: "#2e2a24", extra: "glasses" },
   charm: { skin: "#d9b08a", hair: "#1e1e24", body: "#3a5a6a", accent: "#22343e", legs: "#2a2a30", extra: "cap" },
-  agnostic: { skin: "#e0b898", hair: "#8a8a8a", body: "#5a5a5e", accent: "#3a3a3e", legs: "#2c2c30", extra: "hat" },
+  agnostic: { skin: "#e0b898", hair: "#8a8a8a", body: "#5a5a5e", accent: "#3a3a3e", legs: "#2c2c30", extra: "fedora" },
   mechanisus: { skin: "#cfae94", hair: "#2a2018", body: "#5a2a2a", accent: "#3a1a1a", legs: "#26222a", extra: "hood" },
   spoon: { skin: "#cfd3d8", hair: "#8a8f96", body: "#b9bec6", accent: "#7a8088", legs: "#5a5f66", extra: "spoonhead" },
 };
@@ -735,6 +735,7 @@ export function drawPersonRaw(g: Ctx, look: Look, x: number, y: number, face: nu
       px(2, 3, 1, 2, "#e4e4f0"); px(7, 3, 1, 2, "#e4e4f0"); px(3, 4, 4, 2, "#e4e4f0");
       break;
     case "straw": px(0, 1, 10, 1, "#c8a85a"); px(2, -1, 6, 2, "#d9bb6a"); break;
+    case "fedora": px(1, 0, 8, 1, "#4a2e1a"); px(2, -3, 6, 3, "#7a5230"); px(2, -1, 6, 1, "#d9c08a"); break;
     case "beret": px(1, 0, 8, 2, "#7a2a3a"); px(4, -1, 1, 1, "#7a2a3a"); break;
     case "apron": px(3, 7, 4, 6, "#4a3422"); break;
     case "glasses": px(3, 3, 4, 1, "#c8c8d0"); break;
