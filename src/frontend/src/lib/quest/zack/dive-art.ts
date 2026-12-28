@@ -129,16 +129,18 @@ export class DiveArt {
     const out: Face[] = [];
     const L: Face[] = [];
     const awake = d.woke > 0;
-    const w = awake ? clamp(d.woke / 0.8) : 0;
-    const chase = d.woke > WAKE_SECS;
-    const open = awake ? (chase ? 0.75 + Math.sin(this.tt * 9) * 0.12 : w * 0.55) : 0;
+    const wt = d.woke;
+    const chase = wt > WAKE_SECS;
+    // Confused (2 s), turning to look at the swimmer (2 s), angry (2 s), then the chase.
+    const angry = awake && wt >= 4;
+    const open = !awake ? 0 : chase ? 0.75 + Math.sin(this.tt * 9) * 0.12 : wt < 2 ? 0.07 + 0.05 * Math.sin(wt * 5) : wt < 4 ? 0.12 : 0.7 + 0.1 * Math.sin(wt * 14);
     const skin: V3 = [52, 98, 40], skinD: V3 = [34, 70, 28], belly: V3 = [150, 150, 96], tooth: V3 = [236, 232, 214];
     // Head: upper jaw, snout, brow, eyes, nostrils.
     box(L, -0.6, 1.8, 0.6, 1.3, -1.0, 1.0, skin);
     box(L, 1.8, 3.1, 0.62, 1.12, -0.62, 0.62, skin);
     box(L, 0.2, 1.0, 1.3, 1.6, -0.9, -0.4, skinD);
     box(L, 0.2, 1.0, 1.3, 1.6, 0.4, 0.9, skinD);
-    const eye: V3 = awake ? [250, 200, 40] : [18, 30, 14];
+    const eye: V3 = angry ? [235, 40, 30] : awake ? [250, 200, 40] : [18, 30, 14];
     box(L, 0.4, 0.8, 1.35, 1.55, -0.88, -0.55, eye, awake ? 0.8 : 0);
     box(L, 0.4, 0.8, 1.35, 1.55, 0.55, 0.88, eye, awake ? 0.8 : 0);
     box(L, 2.85, 3.05, 1.1, 1.2, -0.3, -0.1, [10, 16, 10]);
@@ -198,10 +200,26 @@ export class DiveArt {
     let a = Math.PI, p = 0;
     let ox = CROC_HEAD.x, oy = -DEPTH, oz = CROC_HEAD.z;
     if (awake) {
-      oy += Math.min(1, w) * 0.5;
+      oy += clamp(wt / 1.5) * 0.5 + (angry ? 0.35 : 0);
       if (!chase) {
-        ox += (Math.random() - 0.5) * 0.1;
-        oz += (Math.random() - 0.5) * 0.1;
+        const sh = angry ? 0.14 : 0.04;
+        ox += (Math.random() - 0.5) * sh;
+        oz += (Math.random() - 0.5) * sh;
+        // Head movements before the chase.
+        const toA = Math.atan2(d.z - oz, d.x - ox);
+        let diff = toA - Math.PI;
+        diff = ((((diff + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
+        if (wt < 2) {
+          a = Math.PI + Math.sin(wt * 3.2) * 0.4;
+          p = 0.12 * Math.sin(wt * 2.1);
+        } else if (wt < 4) {
+          const k = clamp((wt - 2) / 2);
+          a = Math.PI + diff * (k * k * (3 - 2 * k));
+          p = 0.1;
+        } else {
+          a = Math.PI + diff;
+          p = clamp(Math.atan2(d.y - (oy - 0.6), Math.hypot(d.x - ox, d.z - oz)), -0.4, 0.4);
+        }
       }
     }
     if (chase) {

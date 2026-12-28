@@ -1,11 +1,12 @@
 /** ZackDS's hook quest: the perks and the words. */
-export const ZACK_ON = "fz-on";
-export const ZACK_DONE = "fz-done";
+// (Not "fz-": that prefix marks a lost spell.)
+export const ZACK_ON = "fe-zack-on";
+export const ZACK_DONE = "fe-zack-done";
 /** The player has beaten the crocodile again, for the ride (the ride itself comes later). */
-export const CROC_REMATCH = "fz-rematch";
-export const zackOn = (o: string[]) => o.includes(ZACK_ON);
-export const zackDone = (o: string[]) => o.includes(ZACK_DONE);
-export const crocRematch = (o: string[]) => o.includes(CROC_REMATCH);
+export const CROC_REMATCH = "fe-zack-rematch";
+export const zackOn = (o: string[]) => o.includes(ZACK_ON) || o.includes("fz-on");
+export const zackDone = (o: string[]) => o.includes(ZACK_DONE) || o.includes("fz-done");
+export const crocRematch = (o: string[]) => o.includes(CROC_REMATCH) || o.includes("fz-rematch");
 
 export const ZACK_TEXT = {
   swim: "Tell me... can you swim?",

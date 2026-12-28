@@ -31,7 +31,7 @@ import { BAG_MAX, ITEM_INFO, SPIKES_MAX, bagItems, dumpPerk, gearMissing, ground
 import { giveCourage } from "../lib/quest/forum/courage";
 import { COURAGE_TIME } from "../lib/quest/forum/plain";
 import { errandStep, itemPerk, questPerk } from "../lib/quest/forum/errands";
-import { type Reward, answeredPerk, collectionFromPerks, gainMarker, grantMarkers, isForumPerk, loseMarker, rewardPerk } from "../lib/quest/forum/rewards";
+import { type Reward, answeredPerk, collectionFromPerks, gainMarker, grantMarkers, isForumPerk, loseMarker, POOL, rewardPerk } from "../lib/quest/forum/rewards";
 import { READINGS } from "../lib/quest/forum/readings";
 import { ForumScene, VIEW_H, VIEW_W } from "../lib/quest/forum/scene";
 import { BEACH_EXIT, NORTH_EXIT, SPAWN, EXITS, riverLeft, FH, FW, NPCS, SIGNS, TS, type Npc, type Sign } from "../lib/quest/forum/world";
@@ -73,10 +73,12 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const [owned, setOwned] = useState<string[]>(() => readLocalProgress().perks.filter(isForumPerk));
   const [cups, setCups] = useState(false);
   const [zackRun, setZackRun] = useState(false);
+  const [zackTest, setZackTest] = useState(false);
   const zackRunRef = useRef(false);
   /** Back out of the river onto the bank, a step away from the arrow. */
   const leaveRiver = () => {
     setZackRun(false);
+    setZackTest(false);
     const sc = sceneRef.current;
     if (sc) {
       sc.jump = -1;
@@ -90,6 +92,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   zackRunRef.current = zackRun;
   const [eggScene, setEggScene] = useState<{ held: string | null; test?: boolean } | null>(null);
   /** Open the town at /quest#eggtest to get a test button for the egging scene (nothing is saved). */
+  const zackTestMode = typeof window !== "undefined" && window.location.hash === "#zacktest";
   const eggTest = typeof window !== "undefined" && window.location.hash === "#eggtest";
   // The canyon road (another map) is open, and the lane west was tried without a reason to take it.
   const [road, setRoad] = useState(false);
@@ -1322,9 +1325,10 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       {zackRun && (
         <ZackQuest
           tod={tod}
-          perks={owned}
+          test={zackTest}
+          perks={zackTest ? [...owned, ...POOL.map((sp) => rewardPerk({ kind: "spell", ...sp }))] : owned}
           onDone={() => {
-            record([ZACK_DONE]);
+            if (!zackTest) record([ZACK_DONE]);
             leaveRiver();
           }}
           onLeave={leaveRiver}
@@ -1341,6 +1345,19 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
             setHelperNote(lastLimbo().keep ? "You wake in the ghost town. You kept everything you carried." : "You wake in the ghost town. Everything you carried is gone. Only your spells and your empty bag are left.");
           }}
         />
+      )}
+      {zackTestMode && !zackRun && (
+        <button
+          type="button"
+          className="fixed bottom-3 left-3 z-[55] rounded-lg border border-emerald-200/70 bg-black/70 px-3 py-1.5 text-sm text-emerald-100"
+          onClick={() => {
+            setZackTest(true);
+            setZackRun(true);
+          }}
+          data-ocid="quest.forum.zack_test"
+        >
+          Test the dive and the crocodile (every spell, nothing saved)
+        </button>
       )}
       {eggTest && !eggScene && (
         <button

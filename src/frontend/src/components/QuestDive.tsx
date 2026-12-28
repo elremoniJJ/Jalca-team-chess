@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as RPointerEvent } from "react";
 import { DiveArt, DH, DW, type DiveTime } from "../lib/quest/zack/dive-art";
-import { BREATH, type Dive, type DiveInput, canTug, climbOut, isAbove, nearLadder, newDive, stepDive, tug } from "../lib/quest/zack/dive";
+import { BREATH, type Dive, type DiveInput, canTug, climbOut, isAbove, nearLadder, newDive, stepDive, tugBurst, tugHold } from "../lib/quest/zack/dive";
 
 export type DiveResult = "surfaced" | "empty" | "dead";
 
@@ -115,7 +115,7 @@ const LETTERS: [number, number][][][] = [
   [[[26, 8], [18, 3], [8, 4], [2, 14], [2, 28], [8, 37], [20, 38], [26, 30], [26, 22], [15, 22]]],
 ];
 
-function TugButton({ onTug }: { onTug: () => void }) {
+function TugButton({ onDown, onUp, onCancel }: { onDown: () => void; onUp: () => void; onCancel: () => void }) {
   const teeth = useMemo(() => Array.from({ length: 14 }, (_, i) => i), []);
   const letterPaths = useMemo(() => {
     const out: string[] = [];
@@ -134,10 +134,16 @@ function TugButton({ onTug }: { onTug: () => void }) {
   return (
     <button
       type="button"
-      onClick={onTug}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        onDown();
+      }}
+      onPointerUp={onUp}
+      onPointerCancel={onCancel}
+      onContextMenu={(e) => e.preventDefault()}
       aria-label="Tug the hook"
       data-ocid="quest.dive.tug"
-      className="absolute left-1/2 top-[58%] z-30 -translate-x-1/2 -translate-y-1/2 animate-pulse select-none drop-shadow-[0_0_14px_rgba(60,220,90,0.8)] active:scale-95"
+      className="absolute left-1/2 top-[58%] z-30 touch-none -translate-x-1/2 -translate-y-1/2 animate-pulse select-none drop-shadow-[0_0_14px_rgba(60,220,90,0.8)] active:scale-95"
     >
       <svg viewBox="0 0 200 70" width="min(46vw, 260px)" role="img" aria-hidden>
         <rect x="2" y="2" width="196" height="66" rx="10" fill="#050805" stroke="#3ddc5a" strokeWidth="3" />
@@ -211,6 +217,7 @@ export function QuestDive({ onResult, tod = "midday" }: Props) {
   const editRef = useRef(false);
   editRef.current = edit;
   const finished = useRef(false);
+  const holdTimer = useRef(0);
 
   // The analog pad.
   const baseRef = useRef<HTMLDivElement | null>(null);
@@ -290,6 +297,7 @@ export function QuestDive({ onResult, tod = "midday" }: Props) {
       }
       a.update(dt);
       a.draw(g, d);
+      if (cv) cv.style.transform = d.shake > 0 ? `translate(${((Math.random() - 0.5) * 8 * d.shake) / 0.35}px, ${((Math.random() - 0.5) * 6 * d.shake) / 0.35}px)` : "";
       if (phaseRef.current === "play" && now - hudAt > 100) {
         hudAt = now;
         setHud({ breath: Math.max(0, d.breath), depth: Math.max(0, -d.y), tug: canTug(d), above: isAbove(d), ladder: nearLadder(d), tugged: d.tugged, end: null });
@@ -310,7 +318,7 @@ export function QuestDive({ onResult, tod = "midday" }: Props) {
   const pct = Math.round((hud.breath / BREATH) * 100);
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black" data-ocid="quest.dive">
-      <div className="relative w-full" style={{ maxWidth: "min(100vw, calc(100vh * 16 / 9))", aspectRatio: `${DW} / ${DH}` }}>
+      <div className="relative w-full" style={{ maxWidth: "min(100vw, calc(100dvh * 16 / 9))", aspectRatio: `${DW} / ${DH}` }}>
         <canvas ref={cvRef} width={DW} height={DH} className="h-full w-full touch-none" style={{ imageRendering: "pixelated" }} data-ocid="quest.dive.canvas" />
         <div className="pointer-events-none absolute left-1/2 top-2 w-[46%] -translate-x-1/2 text-center" data-ocid="quest.dive.breath">
           <div className="h-2.5 overflow-hidden rounded-full border border-white/60 bg-black/50">
@@ -376,11 +384,33 @@ export function QuestDive({ onResult, tod = "midday" }: Props) {
                 Climb out
               </button>
             )}
-            {hud.tug && !edit && <TugButton onTug={() => tug(dive.current)} />}
+            {hud.tug && !edit && (
+              <TugButton
+                onDown={() => {
+                  if (holdTimer.current) window.clearTimeout(holdTimer.current);
+                  holdTimer.current = window.setTimeout(() => {
+                    holdTimer.current = 0;
+                    tugHold(dive.current);
+                  }, 500);
+                }}
+                onUp={() => {
+                  // Let go before the hold counted: a quick tug.
+                  if (holdTimer.current) {
+                    window.clearTimeout(holdTimer.current);
+                    holdTimer.current = 0;
+                    tugBurst(dive.current);
+                  }
+                }}
+                onCancel={() => {
+                  if (holdTimer.current) window.clearTimeout(holdTimer.current);
+                  holdTimer.current = 0;
+                }}
+              />
+            )}
           </>
         )}
         {phase === "over" && hud.end && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-6 z-30 px-4 text-center">
+          <div className="pointer-events-none absolute inset-x-0 top-[40%] z-30 px-4 text-center">
             <p className="inline-block rounded bg-black/70 px-4 py-2 text-sm text-white" data-ocid="quest.dive.end_note">
               {hud.end === "bitten" ? "The crocodile's jaws snap shut." : hud.end === "drowned" ? "Your breath runs out. The water closes over you." : "You burst through the surface."}
             </p>

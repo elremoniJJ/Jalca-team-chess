@@ -5,7 +5,7 @@
  * surface facing north (yaw 0). The crocodile sleeps half buried in the sand, with ZackDS's hook through its left lip.
  */
 export const DEPTH = 30;
-export const BREATH = 40;
+export const BREATH = 60;
 /** Swimming straight down takes DEPTH / SPEED_FWD, about 14 seconds. */
 export const SPEED_FWD = 2.1;
 export const SPEED_BACK = 1.5;
@@ -27,7 +27,8 @@ export const CLIMB_SPOT = { x: XMIN, z: 4 };
 /** Where the sleeping crocodile's head is (its snout points to the west, x decreasing). */
 export const CROC_HEAD = { x: 13, z: 14 };
 export const REACH = 3.4;
-export const WAKE_SECS = 1.6;
+/** Seconds from waking to the first lunge: confused 2, turning to look 2, angry 2. */
+export const WAKE_SECS = 6;
 export const BITE_DIST = 1.9;
 
 export interface Dive {
@@ -44,6 +45,11 @@ export interface Dive {
   /** 0 asleep; otherwise seconds since the tug. */
   woke: number;
   tugged: boolean;
+  /** Quick taps on the hook, and long holds. */
+  bursts: number;
+  holds: number;
+  /** The hook just jerked (the screen shakes for a moment). */
+  shake: number;
   /** The crocodile once it is chasing. */
   cx: number;
   cy: number;
@@ -65,7 +71,7 @@ export interface DiveInput {
 
 export const newDive = (): Dive => ({
   t: 0, x: -10, y: FLOAT_Y, z: 0, yaw: -Math.PI / 2, pitch: 0, vx: 0, vy: 0, vz: 0, breath: BREATH,
-  woke: 0, tugged: false, cx: 0, cy: 0, cz: 0, aboveT: 0, end: null,
+  woke: 0, tugged: false, bursts: 0, holds: 0, shake: 0, cx: 0, cy: 0, cz: 0, aboveT: 0, end: null,
 });
 
 /** The hook's world position (in the left lip of the sleeping crocodile). */
@@ -90,13 +96,34 @@ export function canTug(d: Dive): boolean {
   return (f.x * to.x + f.y * to.y + f.z * to.z) / len > 0.55;
 }
 
-export function tug(d: Dive): void {
-  if (!canTug(d)) return;
-  d.tugged = true;
-  d.woke = 0.001;
-  d.cx = CROC_HEAD.x;
-  d.cy = -DEPTH + 1.2;
-  d.cz = CROC_HEAD.z;
+/** Does the pattern of tugs wake the crocodile? Many quick tugs and a few long ones, or the other way about. */
+function tugsEnough(b: number, h: number): boolean {
+  return (b >= 5 && h >= 5) || (b >= 2 && h >= 8) || (b >= 6 && h >= 4);
+}
+
+function afterTug(d: Dive): void {
+  d.shake = 0.35;
+  if (!d.tugged && tugsEnough(d.bursts, d.holds)) {
+    d.tugged = true;
+    d.woke = 0.001;
+    d.cx = CROC_HEAD.x;
+    d.cy = -DEPTH + 1.2;
+    d.cz = CROC_HEAD.z;
+  }
+}
+
+/** A quick tap on the hook. */
+export function tugBurst(d: Dive): void {
+  if (d.end || d.tugged || dist3(d, HOOK) > REACH) return;
+  d.bursts++;
+  afterTug(d);
+}
+
+/** A long pull on the hook (counted when the hold is long enough). */
+export function tugHold(d: Dive): void {
+  if (d.end || d.tugged || dist3(d, HOOK) > REACH) return;
+  d.holds++;
+  afterTug(d);
 }
 
 const approach = (v: number, to: number, k: number) => v + (to - v) * Math.min(1, k);
@@ -104,6 +131,7 @@ const approach = (v: number, to: number, k: number) => v + (to - v) * Math.min(1
 export function stepDive(d: Dive, inp: DiveInput, dt: number): void {
   if (d.end) return;
   d.t += dt;
+  d.shake = Math.max(0, d.shake - dt);
   const above = isAbove(d);
   d.breath = above ? Math.min(BREATH, d.breath + dt * 14) : d.breath - dt;
   // Looking and spinning.

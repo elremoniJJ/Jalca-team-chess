@@ -45,7 +45,7 @@ function Picture({ draw, secs, still, onEnd, children, ocid }: { draw: (g: Canva
   }, []);
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black" data-ocid={ocid}>
-      <div className="relative w-full" style={{ maxWidth: "min(100vw, calc(100vh * 16 / 9))", aspectRatio: `${ZW} / ${ZH}` }}>
+      <div className="relative w-full" style={{ maxWidth: "min(100vw, calc(100dvh * 16 / 9))", aspectRatio: `${ZW} / ${ZH}` }}>
         <canvas ref={ref} width={ZW} height={ZH} className="h-full w-full" style={{ imageRendering: "pixelated" }} />
         {children}
       </div>
@@ -54,7 +54,7 @@ function Picture({ draw, secs, still, onEnd, children, ocid }: { draw: (g: Canva
 }
 
 /** The crocodile chops them both, then the bus stop of Limbo. */
-function ChopThenLimbo({ onDone }: { onDone: () => void }) {
+function ChopThenLimbo({ onDone, test }: { onDone: () => void; test?: boolean }) {
   const [limbo, setLimbo] = useState(false);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
@@ -69,16 +69,16 @@ function ChopThenLimbo({ onDone }: { onDone: () => void }) {
       document.body,
     );
   }
-  return createPortal(<Picture draw={drawCrocChop} secs={CHOP_SECS} onEnd={() => setLimbo(true)} ocid="quest.zack.chop" />, document.body);
+  return createPortal(<Picture draw={drawCrocChop} secs={CHOP_SECS} onEnd={() => (test ? doneRef.current() : setLimbo(true))} ocid="quest.zack.chop" />, document.body);
 }
 
 /** The swimmer died (breath or bite): a dark moment, then the bus stop. */
-function DrownThenLimbo({ text, onDone }: { text: string; onDone: () => void }) {
+function DrownThenLimbo({ text, onDone, test }: { text: string; onDone: () => void; test?: boolean }) {
   const [limbo, setLimbo] = useState(false);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
   useEffect(() => {
-    const t = window.setTimeout(() => setLimbo(true), 2600);
+    const t = window.setTimeout(() => (test ? doneRef.current() : setLimbo(true)), 2600);
     return () => window.clearTimeout(t);
   }, []);
   if (limbo) {
@@ -161,12 +161,14 @@ interface ZackQuestProps {
   onLeave: () => void;
   /** The town's time of day, for the sky above the river. */
   tod?: "dawn" | "midday" | "dusk" | "night";
+  /** A test run: dying goes straight back to the town, with nothing lost. */
+  test?: boolean;
 }
 
 type Stage = "dive" | "empty" | "surfaced" | "fight" | "chop" | "drown" | "win";
 
 /** ZackDS's hook, from the jump to the end: the dive, the crocodile's challenge, the team game and the endings. */
-export function ZackQuest({ perks, onDone, onDied, onLeave, tod }: ZackQuestProps) {
+export function ZackQuest({ perks, onDone, onDied, onLeave, tod, test }: ZackQuestProps) {
   const [stage, setStage] = useState<Stage>("dive");
   const [diveKey, setDiveKey] = useState(0);
   const [drownText, setDrownText] = useState("");
@@ -175,7 +177,7 @@ export function ZackQuest({ perks, onDone, onDied, onLeave, tod }: ZackQuestProp
 
   const scene = (id: BossSceneId, buttons: BossSceneButton[]) => {
     if (id === "mate" || id === "resign") {
-      return <ChopThenLimbo onDone={() => diedRef.current()} />;
+      return <ChopThenLimbo test={test} onDone={() => diedRef.current()} />;
     }
     if (id === "win") {
       return (
@@ -228,7 +230,7 @@ export function ZackQuest({ perks, onDone, onDied, onLeave, tod }: ZackQuestProp
       />
     );
   }
-  if (stage === "drown") return <DrownThenLimbo text={drownText} onDone={onDied} />;
+  if (stage === "drown") return <DrownThenLimbo test={test} text={drownText} onDone={onDied} />;
   if (stage === "empty") {
     return (
       <TextScene
@@ -253,7 +255,7 @@ export function ZackQuest({ perks, onDone, onDied, onLeave, tod }: ZackQuestProp
       />
     );
   }
-  if (stage === "chop") return <ChopThenLimbo onDone={onDied} />;
+  if (stage === "chop") return <ChopThenLimbo test={test} onDone={onDied} />;
   if (stage === "win") return null;
   return (
     <div className="fixed inset-0 z-[80]" data-ocid="quest.zack.fight">
