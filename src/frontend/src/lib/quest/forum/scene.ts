@@ -386,20 +386,18 @@ export class ForumScene {
       list.push({
         y: ds.r * TS + 20,
         draw: (gg) => {
-          const hop = Math.round(Math.sin(t * 4) * 1.5);
-          const mx = ds.c * TS + 8, my = ds.r * TS - 2 + hop;
+          // A square sign with a right-pointing arrow, nudging towards the river.
+          const nudge = Math.round(Math.sin(t * 4) * 1.5);
+          const x = ds.c * TS + 2, y = ds.r * TS + 2;
           gg.fillStyle = "#1a1408";
-          gg.fillRect(mx - 1, my - 1, 3, 7);
-          gg.fillRect(mx - 4, my + 4, 9, 2);
-          gg.fillRect(mx - 3, my + 5, 7, 2);
-          gg.fillRect(mx - 2, my + 6, 5, 2);
-          gg.fillRect(mx - 1, my + 7, 3, 2);
+          gg.fillRect(x, y, 12, 12);
           gg.fillStyle = "#f6d24a";
-          gg.fillRect(mx, my, 1, 6);
-          gg.fillRect(mx - 3, my + 4, 7, 1);
-          gg.fillRect(mx - 2, my + 5, 5, 1);
-          gg.fillRect(mx - 1, my + 6, 3, 1);
-          gg.fillRect(mx, my + 7, 1, 1);
+          gg.fillRect(x + 1, y + 1, 10, 10);
+          gg.fillStyle = "#3a2a08";
+          gg.fillRect(x + 2 + nudge, y + 5, 5, 2);
+          gg.fillRect(x + 6 + nudge, y + 3, 1, 6);
+          gg.fillRect(x + 7 + nudge, y + 4, 1, 4);
+          gg.fillRect(x + 8 + nudge, y + 5, 1, 2);
         },
       });
     }
