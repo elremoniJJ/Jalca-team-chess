@@ -8,10 +8,11 @@ export const zackDone = (o: string[]) => o.includes(ZACK_DONE);
 export const crocRematch = (o: string[]) => o.includes(CROC_REMATCH);
 
 export const ZACK_TEXT = {
-  ask:
-    "Say... could I ask you a favour? I was fishing right here, and something big took my hook. I pulled too hard, the string snapped, and now it is lying somewhere on the bottom of the river. I would go myself, but I cannot swim. Could you fetch it for me?",
-  how:
-    "Take a deep breath and go down. You can hold it about forty seconds, so do not spend more than twenty-five finding it, or you will not have the time to come back up. Straight down is fifteen seconds. It is murky, but the river is clear enough to see the stones.",
+  swim: "Tell me... can you swim?",
+  swimYes: "I can swim",
+  swimNo: "No, I can't",
+  never: "Ah. Never mind, then. Come back and tell me if you ever learn.",
+  ask: "Good. Something took my hook down in the river, and the string snapped. I cannot swim, you see. Would you fetch it for me?",
   again: "Back already? No hook? That is alright. Catch your breath, and go again when you are ready.",
   after: "I have my hook back, and I owe it all to you. Old Snappy gave it up, and I still do not quite believe it. Come and fish with me any time.",
   surfaced: "Oh, my hook. You found it.",

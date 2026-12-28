@@ -217,7 +217,7 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
           {npc.id === "zackds" && beaten >= 1 && !zackDone(owned) && (
             <div className="pt-1">
               <button type="button" onClick={() => setView({ t: "zackhook", step: 0 })} data-ocid="quest.forum.zack_hook" className={btnGold}>
-                About the hook
+                Anything I can do for you?
               </button>
             </div>
           )}
@@ -335,28 +335,41 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
 
       {view.t === "zackhook" && (
         <>
-          <p className="text-sm leading-relaxed">{view.step === 0 ? ZACK_TEXT.ask : ZACK_TEXT.how}</p>
+          <p className="text-sm leading-relaxed">{view.step === 0 ? ZACK_TEXT.swim : view.step === 1 ? ZACK_TEXT.never : ZACK_TEXT.ask}</p>
           <div className="flex flex-wrap gap-2 pt-1">
-            {view.step === 0 ? (
-              <button type="button" onClick={() => setView({ t: "zackhook", step: 1 })} data-ocid="quest.forum.zack_next" className={btnGold}>
-                I could try
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  onEgg([ZACK_ON]);
-                  onZack();
-                }}
-                data-ocid="quest.forum.zack_yes"
-                className={btnGold}
-              >
-                {ZACK_TEXT.yes}
+            {view.step === 0 && (
+              <>
+                <button type="button" onClick={() => setView({ t: "zackhook", step: 2 })} data-ocid="quest.forum.zack_swim_yes" className={btnGold}>
+                  {ZACK_TEXT.swimYes}
+                </button>
+                <button type="button" onClick={() => setView({ t: "zackhook", step: 1 })} data-ocid="quest.forum.zack_swim_no" className={btn}>
+                  {ZACK_TEXT.swimNo}
+                </button>
+              </>
+            )}
+            {view.step === 2 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onEgg([ZACK_ON]);
+                    onZack();
+                  }}
+                  data-ocid="quest.forum.zack_yes"
+                  className={btnGold}
+                >
+                  {ZACK_TEXT.yes}
+                </button>
+                <button type="button" onClick={() => setView({ t: "menu" })} data-ocid="quest.forum.zack_no" className={btn}>
+                  {ZACK_TEXT.no}
+                </button>
+              </>
+            )}
+            {view.step === 1 && (
+              <button type="button" onClick={() => setView({ t: "menu" })} data-ocid="quest.forum.zack_back" className={btn}>
+                Back
               </button>
             )}
-            <button type="button" onClick={() => setView({ t: "menu" })} data-ocid="quest.forum.zack_no" className={btn}>
-              {ZACK_TEXT.no}
-            </button>
           </div>
         </>
       )}

@@ -19,7 +19,7 @@ const NONE: Input = { x: 0, y: 0 };
 
 /** Level 4.1: fly the hot-air balloon to the landing area on the beach. */
 export function QuestBalloon({ onWin, onLeave }: QuestBalloonProps) {
-  const [intro, setIntro] = useState(true);
+  const [intro, setIntro] = useState(false);
   const [run, setRun] = useState(0);
   if (intro) {
     return (

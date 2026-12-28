@@ -120,7 +120,7 @@ export function QuestDive({ onResult }: Props) {
   const dive = useRef<Dive>(newDive());
   const inp = useRef<DiveInput>({ lookX: 0, lookY: 0, vert: 0, fwd: 0 });
   const keys = useRef<Record<string, boolean>>({});
-  const [phase, setPhase] = useState<"intro" | "play" | "over">("intro");
+  const [phase, setPhase] = useState<"intro" | "play" | "over">("play");
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
   const [hud, setHud] = useState({ breath: BREATH, depth: 0, tug: false, end: null as Dive["end"] });
