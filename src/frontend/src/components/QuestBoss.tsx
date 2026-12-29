@@ -94,6 +94,8 @@ export interface FightConfig {
   botMove?: (g: Game) => Move | null;
   /** The only spells the boss has, each cast once (a shield entry adds to his Subao Ve). */
   botSpells?: PlayerSpell[];
+  /** One game only: no rematch buttons when it is over (the caller closes the fight). */
+  single?: boolean;
   /** Called once when the game ends, with the player's spells that were never cast. */
   onEnd?: (result: "won" | "lost" | "draw", unused: PlayerSpell[]) => void;
 }
@@ -219,6 +221,19 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
   /** The old man's spells that are still to be cast, and the one picked for this turn. */
   const botList = useRef<PlayerSpell[] | null>(fight?.botSpells ? [...fight.botSpells] : null);
   const botPending = useRef<SpellDef | null>(null);
+  /** Every step of the game (moves and spells), so the game can be looked through when it is over. */
+  const histRef = useRef<{ game: Game; label: string; kind: "start" | "move" | "spell" }[]>([{ game: newGame(), label: "The start", kind: "start" }]);
+  const [reviewAt, setReviewAt] = useState<number | null>(null);
+  const logStep = (g: Game, label: string, kind: "move" | "spell") => {
+    histRef.current = [...histRef.current, { game: g, label, kind }];
+  };
+  const moveText = (m: Move) => `${squareName(m.from)} to ${squareName(m.to)}${m.promo ? `, becoming a ${m.promo.toLowerCase()}` : ""}`;
+  /** A turn with a tornado or the red spot may not end in checkmate: the move that follows must be something else. */
+  const shuffleTurn = useRef(false);
+  const matesNow = (g: Game, m: Move) => {
+    const n = applyMove(g, m);
+    return inCheck(n.board, n.turn) && legalMoves(n).length === 0;
+  };
   const timers = useRef<number[]>([]);
   const alive = useRef(true);
   const boardBox = useRef<HTMLDivElement | null>(null);
@@ -417,11 +432,18 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     const g = gameRef.current;
     const frightened = fearRef.current > 0;
     const crab = bots[botTurnNo.current % bots.length].crab === true;
-    const m = crab
+    let m = crab
       ? chooseCrabMove(g, Math.random, frightened, memsRef.current[0].turns)
       : fight?.botMove
         ? fight.botMove(g)
         : chooseMove(g, Math.random, frightened);
+    if (shuffleTurn.current) {
+      shuffleTurn.current = false;
+      if (m && matesNow(g, m)) {
+        const calm = legalMoves(g).filter((x) => !matesNow(g, x));
+        if (calm.length > 0) m = calm[Math.floor(Math.random() * calm.length)];
+      }
+    }
     if (frightened && m) fearRef.current -= 1;
     const bi = botTurnNo.current % bots.length;
     if (!m) {
@@ -436,6 +458,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     botTurnNo.current += 1;
     const step = diseaseStep(g, m, next, "Black");
     put(step.game);
+    logStep(step.game, `${bossName} moved ${moveText(m)}`, "move");
     setLast((p) => ({ move: m, n: (p?.n ?? 0) + 1 }));
     if (!step.over && !settle(step.game)) {
       if (diseaseRef.current.length === 0 || step.game === next) {
@@ -513,6 +536,8 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
             setDiseased(cast.diseased);
           }
           put(cast.game);
+          logStep(cast.game, `${bot.name} cast ${spell.name}`, "spell");
+          if (spell.name === "Luc Swhy" || spell.name === "Vet Dolin Sao Moc") shuffleTurn.current = true;
           playFx(g.board, cast.game.board, cast.touched);
           announce(spell.name, `${bot.name}: landed`);
           if (isWindFxSpell(spell.name) && !reducedMotion()) setWindFx({ id: Date.now(), name: spell.name, black: true, moves: cast.moves });
@@ -552,6 +577,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
       if (lost.length > 0) setTakenByYou((l) => [...l, ...lost]);
       whiteNo.current += 1;
       put(next);
+      logStep(next, `${ally.name} moved ${moveText(m)}`, "move");
       setLast((p) => ({ move: m, n: (p?.n ?? 0) + 1 }));
       if (settle(next)) {
         setBusy(false);
@@ -606,6 +632,14 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
   const commitMove = (m: Move) => {
     setPromo(null);
     const g = gameRef.current;
+    if (shuffleTurn.current && matesNow(g, m)) {
+      // A tornado turn may not end in checkmate.
+      setMsg("After a tornado, this turn cannot end in checkmate. Choose another move.");
+      setSelected(null);
+      setDest(null);
+      return;
+    }
+    shuffleTurn.current = false;
     if (playerFearRef.current > 0) playerFearRef.current -= 1;
     whiteNo.current += 1;
     const next = applyMove(g, m);
@@ -620,6 +654,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     if (lost.length > 0) setTakenByYou((l) => [...l, ...lost]);
     const step = diseaseStep(g, m, next, "White");
     put(step.game);
+    logStep(step.game, `You moved ${moveText(m)}`, "move");
     setLast((p) => ({ move: m, n: (p?.n ?? 0) + 1 }));
     setSelected(null);
     setDest(null);
@@ -675,6 +710,8 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
       setDiseased(cast.diseased);
     }
     put(cast.game);
+    logStep(cast.game, `You cast ${sp.name}`, "spell");
+    if (sp.def.name === "Luc Swhy" || sp.def.name === "Vet Dolin Sao Moc") shuffleTurn.current = true;
     playFx(g.board, cast.game.board, cast.touched);
     announce(sp.def.name, "You: landed");
     if (isWindFxSpell(sp.def.name) && !reducedMotion()) setWindFx({ id: Date.now(), name: sp.def.name, black: false });
@@ -741,6 +778,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     setSelected(null);
     setDest(null);
     put({ ...g, board, ep: null });
+    logStep({ ...g, board, ep: null }, "You used the go-go dancer", "spell");
     setMsg(`The go-go dancer sways up to ${bossName}'s ${p.t.toLowerCase()}, and it turns to your side! Make your move.`);
   };
 
@@ -765,6 +803,9 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     botShieldDone.current = false;
     setShield(0);
     put(newGame());
+    histRef.current = [{ game: newGame(), label: "The start", kind: "start" }];
+    setReviewAt(null);
+    shuffleTurn.current = false;
     setSelected(null);
     setDest(null);
     setResult(null);
@@ -842,6 +883,8 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
   });
 
   // The instruments: spells that never run out. The dancer works once, and is exhausted when her piece is gone.
+  const hist = histRef.current;
+  const shown = reviewAt !== null && hist[reviewAt] ? hist[reviewAt].game : game;
   const dancerSq = game.board.findIndex((p) => p?.dancer && p.c === "White");
   const myTurn = !busy && result === null && !intro && game.turn === "White" && !(ally && whiteNo.current % 2 === 0);
   /** Who is the Move-Maker now (only shown when there is an ally). */
@@ -961,7 +1004,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
             {rows.flatMap((r) =>
               [0, 1, 2, 3, 4, 5, 6, 7].map((f) => {
                 const sq = r * 8 + f;
-                const p = game.board[sq];
+                const p = shown.board[sq];
                 const dark = (r + f) % 2 === 0;
                 const isSel = selected === sq;
                 const isTarget = targets.includes(sq);
@@ -969,7 +1012,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
                 const forbidden =
                   fearView.player > 0 &&
                   selected !== null &&
-                  game.board[selected]?.c === "White" &&
+                  shown.board[selected]?.c === "White" &&
                   !isTarget &&
                   r > selected >> 3;
                 let bg = dark ? "#b58863" : "#f0d9b5";
@@ -1029,7 +1072,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
           {windFx && (
             <WindFx key={windFx.id} spellName={windFx.name} casterIsBlack={windFx.black} flipped={false} moves={windFx.moves} />
           )}
-          {last && boardPx > 0 && (
+          {last && boardPx > 0 && reviewAt === null && (
             <MoveTrail
               key={`trail-${last.n}`}
               from={last.move.from}
@@ -1105,6 +1148,28 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
             ))}
           <QuestSpellBanner banner={banner} />
         </div>
+        {result !== null && hist.length > 1 && (
+          <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-card px-3 py-2" data-ocid="quest.boss_fight.review">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Look through the game</p>
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => setReviewAt((a) => Math.max(0, (a ?? hist.length - 1) - 1))} disabled={(reviewAt ?? hist.length - 1) <= 0} data-ocid="quest.boss_fight.review_back" className="rounded-md border border-border px-3 py-1.5 text-sm disabled:opacity-40">
+                ◀ Back
+              </button>
+              <button type="button" onClick={() => setReviewAt((a) => Math.min(hist.length - 1, (a ?? hist.length - 1) + 1))} disabled={(reviewAt ?? hist.length - 1) >= hist.length - 1} data-ocid="quest.boss_fight.review_forward" className="rounded-md border border-border px-3 py-1.5 text-sm disabled:opacity-40">
+                Forward ▶
+              </button>
+              <span className="ml-auto text-xs text-muted-foreground">
+                {(reviewAt ?? hist.length - 1)} / {hist.length - 1}
+              </span>
+            </div>
+            <p className="text-sm" data-ocid="quest.boss_fight.review_label">
+              <span className={`mr-2 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${hist[reviewAt ?? hist.length - 1].kind === "spell" ? "bg-amber-300 text-black" : "bg-muted text-foreground"}`}>
+                {hist[reviewAt ?? hist.length - 1].kind === "spell" ? "Spell" : hist[reviewAt ?? hist.length - 1].kind === "move" ? "Move" : "Start"}
+              </span>
+              {hist[reviewAt ?? hist.length - 1].label}
+            </p>
+          </div>
+        )}
         <QuestBossPanel
           bossName={bossName}
           bossSprite={fight?.sprite ?? `bot-${art ?? "peon"}`}
@@ -1145,7 +1210,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
             </button>
           </div>
         )}
-        {result === "won" && (
+        {result === "won" && !fight?.single && (
           <button
             type="button"
             onClick={onWin}
@@ -1155,7 +1220,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
             Continue
           </button>
         )}
-        {(result === "lost" || result === "draw") && (
+        {(result === "lost" || result === "draw") && !fight?.single && (
           <div className="flex gap-2">
             <button
               type="button"

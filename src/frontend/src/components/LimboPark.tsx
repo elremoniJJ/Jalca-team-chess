@@ -114,12 +114,32 @@ function AutoPlay({ buttons }: { buttons: BossSceneButton[] }) {
 
 function EndPanel({ id, onFinish }: { id: BossSceneId; onFinish: () => void }) {
   const text = id === "win" ? "Checkmate. Well played, young one." : id === "draw" ? "A draw. Not bad at all." : "Checkmate. Better luck next time.";
+  const [peek, setPeek] = useState(false);
+  if (peek) {
+    // The result is put aside so the game can be looked through with the Back and Forward buttons under the board.
+    return createPortal(
+      <div className="fixed inset-x-0 top-0 z-[110] flex items-center justify-between gap-2 bg-black/85 px-3 py-2 text-stone-100" data-ocid="quest.limbo.fight_peek">
+        <span className="text-sm">Looking through the game</span>
+        <button type="button" onClick={onFinish} data-ocid="quest.limbo.fight_continue" className="rounded-lg bg-primary px-4 py-1.5 text-primary-foreground">
+          Continue
+        </button>
+      </div>,
+      document.body,
+    );
+  }
   return createPortal(
     <div className="fixed inset-0 z-[110] flex flex-col items-center justify-center gap-4 bg-black/85 p-6 text-center text-stone-100" data-ocid="quest.limbo.fight_end">
       <p className="text-xl font-semibold">{id === "resign" ? "You resign. The old man nods kindly." : text}</p>
-      <button type="button" onClick={onFinish} data-ocid="quest.limbo.fight_continue" className="rounded-lg bg-primary px-5 py-2 text-primary-foreground">
-        Continue
-      </button>
+      <div className="flex gap-3">
+        {id !== "resign" && (
+          <button type="button" onClick={() => setPeek(true)} data-ocid="quest.limbo.fight_review" className="rounded-lg border border-stone-400 px-5 py-2">
+            Look through the game
+          </button>
+        )}
+        <button type="button" onClick={onFinish} data-ocid="quest.limbo.fight_continue" className="rounded-lg bg-primary px-5 py-2 text-primary-foreground">
+          Continue
+        </button>
+      </div>
     </div>,
     document.body,
   );
@@ -136,6 +156,7 @@ export function ParkFight({ spells, onFinish }: { spells: PlayerSpell[]; onFinis
       tier: "easy",
       extraSpells: spells,
       botSpells: spells.map((s) => ({ ...s })),
+      single: true,
       botMove: (g) => chooseOldManMove(g, Math.random),
       sprite: "quest-oldman",
       onEnd: (r, unused) => {

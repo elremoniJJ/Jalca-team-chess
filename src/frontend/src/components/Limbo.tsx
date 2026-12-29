@@ -1,7 +1,7 @@
 import { blockHeroFx } from "../lib/quest/forum/art";
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as RPointerEvent } from "react";
-import { BENCH_RECT, BUS_START_X, BUS_STOP_X, DOOR_WORLD, HERO_SEAT, LIMBO_H, LIMBO_W, P, MAN_TALK, PARK_BLOCKS, PARK_ENTRY_Y, PARK_WALK, SEAT, WALK, drawLimbo, drawPark, drawSky, flipEdgeOn, flipMatrix, unproject, type LimboFrame } from "../lib/quest/forum/limbo-art";
+import { BENCH_RECT, BUS_START_X, BUS_STOP_X, DOOR_WORLD, HERO_SEAT, LIMBO_H, LIMBO_W, P, MAN_TALK, PARK_BLOCKS, PLAYER_STOOL, PARK_ENTRY_Y, PARK_WALK, SEAT, WALK, drawLimbo, drawPark, drawSky, flipEdgeOn, flipMatrix, unproject, type LimboFrame } from "../lib/quest/forum/limbo-art";
 import { type TimeOfDay, timeOfDayAt } from "../lib/quest/forum/scene";
 import { type LimboResult, knowsLonely, limboGain, markLonely, markPracticeDone, practiceDone } from "../lib/quest/limbo";
 import type { PlayerSpell } from "../lib/quest/boss/player-spells";
@@ -85,6 +85,8 @@ export function Limbo({ onDone }: LimboProps) {
   const flipRef = useRef<{ t0: number; to: Scene; swapped: boolean; heroX: number } | null>(null);
   const flipCanvas = useRef<HTMLCanvasElement>(Object.assign(document.createElement("canvas"), { width: LIMBO_W, height: LIMBO_H }));
   const talkAfterMan = useRef(false);
+  /** The hero sits on his stool in the park while he talks with the old man. */
+  const parkSeat = useRef(false);
   /** Where the hero left the bus stop, so that he returns to the same square. */
   const exitY = useRef(2.75);
   const talkMan = useRef<() => void>(() => {});
@@ -267,7 +269,7 @@ export function Limbo({ onDone }: LimboProps) {
         raf = requestAnimationFrame(loop);
         return;
       }
-      if (sceneRef.current === "park") drawPark(g, { t, tod, hero: { x: h.x, y: h.y, face: h.face, moving: h.moving }, fade: 0 });
+      if (sceneRef.current === "park") drawPark(g, { t, tod, hero: { x: h.x, y: h.y, face: h.face, moving: h.moving, seated: parkSeat.current }, fade: 0 });
       else drawLimbo(g, { t, tod, bus, door, hero: heroF, calling: L.calling, fade });
       raf = requestAnimationFrame(loop);
     };
@@ -384,10 +386,18 @@ export function Limbo({ onDone }: LimboProps) {
     setStep("man");
   };
   talkMan.current = () => {
+    parkSeat.current = true;
+    hero.current.x = hero.current.tx = PLAYER_STOOL.x;
+    hero.current.y = hero.current.ty = PLAYER_STOOL.y;
     if (practiceDone()) say("again", 'Remember: tell her "idontdie", and you\'ll go back to the area where you died. Nothing lost. Now, back to the station with you.');
     else say("hello", "Hello, young one. I'm Gertie's husband. You'll have met her at the bus stop.");
   };
   const closeMan = () => {
+    if (parkSeat.current) {
+      parkSeat.current = false;
+      hero.current.x = hero.current.tx = MAN_TALK.x;
+      hero.current.y = hero.current.ty = MAN_TALK.y;
+    }
     setManStep(null);
     setLine("");
     setStep("wait");

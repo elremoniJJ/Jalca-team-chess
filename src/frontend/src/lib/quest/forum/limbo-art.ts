@@ -422,11 +422,13 @@ export const PLAZA = { cx: 4.9, cy: 3.4, rIn: 1.55, rOut: 2.3 };
 export const PARK_ENTRY_Y = 3.4;
 /** Where the old man sits, and where the player stands to speak to him. */
 export const MAN_SEAT = { x: 4.9, y: 2.5 };
-export const MAN_TALK = { x: 4.9, y: 4.5 };
+/** The stool the player sits on, facing the old man across the podium, and where he stands to walk up to it. */
+export const PLAYER_STOOL = { x: 4.9, y: 4.3 };
+export const MAN_TALK = { x: 4.9, y: 5.0 };
 /** Where the hero may walk in the park (it is wider than the bus stop's pavement). */
 export const PARK_WALK = { x0: 0.5, x1: 8.5, y0: 0.8, y1: 6.6 };
 /** The solid things in the park: the podium with the old man behind it. */
-export const PARK_BLOCKS = [{ x0: 4.25, x1: 5.55, y0: 2.1, y1: 3.85 }];
+export const PARK_BLOCKS = [{ x0: 4.25, x1: 5.55, y0: 2.1, y1: 3.85 }, { x0: 4.55, x1: 5.25, y0: 4.0, y1: 4.6 }];
 
 function ring(g: G, col: string, r0: number, r1: number, a0: number, a1: number) {
   const n = Math.max(3, Math.round(((a1 - a0) / (Math.PI * 2)) * 56));
@@ -537,7 +539,7 @@ function parkLamp(g: G, tod: TimeOfDay, t: number, x: number, y: number) {
 export interface ParkFrame {
   t: number;
   tod: TimeOfDay;
-  hero: { x: number; y: number; face: 1 | -1; moving: boolean } | null;
+  hero: { x: number; y: number; face: 1 | -1; moving: boolean; seated?: boolean } | null;
   fade: number;
   noSky?: boolean;
 }
@@ -560,7 +562,13 @@ export function drawPark(g: G, f: ParkFrame) {
   const [mx, my] = P(MAN_SEAT.x, MAN_SEAT.y, SEAT_Z);
   seated(g, "oldman", mx, my, f.t, "man");
   podium(g, f.tod);
-  if (f.hero && !heroBehind) walker(g, f.t, f.hero.x, f.hero.y, f.hero.face, f.hero.moving);
+  stool(g, f.tod, PLAYER_STOOL.x, PLAYER_STOOL.y);
+  if (f.hero && !heroBehind) {
+    if (f.hero.seated) {
+      const [sx, sy] = P(PLAYER_STOOL.x, PLAYER_STOOL.y, SEAT_Z);
+      seated(g, "hero", sx, sy, f.t, "hero");
+    } else walker(g, f.t, f.hero.x, f.hero.y, f.hero.face, f.hero.moving);
+  }
   for (const [lx, ly] of lamps) if (f.hero && ly > hy) parkLamp(g, f.tod, f.t, lx, ly);
   g.globalAlpha = 0.16;
   for (let i = 0; i < 5; i++) px(g, "#e8ecff", ((f.t * 5 + i * 70) % (LIMBO_W + 90)) - 70, 128 + i * 6, 80, 5);
