@@ -11,7 +11,7 @@ import { CanyonFrame, FrameBottom, frameGold, personBox } from "./CanyonFrame";
 
 type Step = "wait" | "q" | "sure" | "follow" | "end" | "bus" | "husband" | "man";
 type Scene = "stop" | "park";
-type ManStep = "hello" | "offer" | "result" | "secret" | "advice" | "lonely" | "lonely2" | "again";
+type ManStep = "hello" | "offer" | "result" | "secret" | "advice" | "again" | "day" | "gertie" | "gertie2" | "what" | "sorry";
 
 interface LimboProps {
   /** The player has got on the bus: here is what was decided. */
@@ -92,6 +92,8 @@ export function Limbo({ onDone }: LimboProps) {
   const talkMan = useRef<() => void>(() => {});
   const [manStep, setManStep] = useState<ManStep | null>(null);
   const [picking, setPicking] = useState(false);
+  /** What the player has asked the old man in this talk (so each question is offered once). */
+  const [asked, setAsked] = useState({ what: false, sorry: false });
   const [practice, setPractice] = useState<PlayerSpell[] | null>(null);
   const outcome = useRef<{ result: "won" | "lost" | "draw"; kept: number }>({ result: "lost", kept: 0 });
 
@@ -386,6 +388,7 @@ export function Limbo({ onDone }: LimboProps) {
     setStep("man");
   };
   talkMan.current = () => {
+    setAsked({ what: false, sorry: false });
     parkSeat.current = true;
     hero.current.x = hero.current.tx = PLAYER_STOOL.x;
     hero.current.y = hero.current.ty = PLAYER_STOOL.y;
@@ -551,7 +554,7 @@ export function Limbo({ onDone }: LimboProps) {
 
       {step === "man" && manStep !== null && !picking && !practice && (
         <>
-          {manStep === "hello" || manStep === "result" || manStep === "secret" || manStep === "advice" || manStep === "lonely" || manStep === "lonely2" || manStep === "offer" || manStep === "again" ? (
+          {manStep !== null ? (
             <ComicBubble
               speaker={man}
               avoid={[heroBox]}
@@ -564,14 +567,12 @@ export function Limbo({ onDone }: LimboProps) {
                     ? () => say("secret", SECRET)
                     : manStep === "secret"
                       ? () => say("advice", "Now go back to the station, young one: off the edge of the park, the way you came. It's good to have had some company.")
-                      : manStep === "lonely"
-                        ? () => say("lonely2", "I'd rather not say more.")
-                        : manStep === "lonely2"
-                          ? () => {
-                              markLonely();
-                              closeMan();
-                            }
-                          : undefined
+                      : manStep === "gertie"
+                        ? () => {
+                            markLonely();
+                            say("gertie2", "But she's angry with me now.");
+                          }
+                        : undefined
               }
               nextLabel="Next"
             >
@@ -595,7 +596,30 @@ export function Limbo({ onDone }: LimboProps) {
               avoid={[man]}
               ocid="quest.limbo.man_say"
               options={[
-                { label: "Why are you lonely?", onPick: () => say("lonely", "Gertie is angry with me."), ocid: "quest.limbo.man_lonely" },
+                { label: "What do you do here all day?", onPick: () => say("day", "Sit. Play. Wait for somebody to sit across from me. Not many do."), ocid: "quest.limbo.man_day" },
+                { label: "Goodbye.", onPick: closeMan, ocid: "quest.limbo.man_bye" },
+              ]}
+            />
+          )}
+          {manStep === "day" && ready && (
+            <ComicChoices
+              hero={heroBox}
+              avoid={[man]}
+              ocid="quest.limbo.man_say"
+              options={[
+                { label: "Doesn't Gertie play with you?", onPick: () => say("gertie", "She taught me everything I know. We played right here, every evening, for years."), ocid: "quest.limbo.man_gertie" },
+                { label: "Goodbye.", onPick: closeMan, ocid: "quest.limbo.man_bye" },
+              ]}
+            />
+          )}
+          {(manStep === "gertie2" || manStep === "what" || manStep === "sorry") && ready && (
+            <ComicChoices
+              hero={heroBox}
+              avoid={[man]}
+              ocid="quest.limbo.man_say"
+              options={[
+                ...(manStep !== "what" && !asked.what ? [{ label: "What happened?", onPick: () => { setAsked((a) => ({ ...a, what: true })); say("what", "I'd rather not say more."); }, ocid: "quest.limbo.man_what" }] : []),
+                ...(manStep !== "sorry" && !asked.sorry ? [{ label: "I'm sorry to hear that.", onPick: () => { setAsked((a) => ({ ...a, sorry: true })); say("sorry", "Thank you, young one. That's kind of you."); }, ocid: "quest.limbo.man_sorry" }] : []),
                 { label: "Goodbye.", onPick: closeMan, ocid: "quest.limbo.man_bye" },
               ]}
             />
