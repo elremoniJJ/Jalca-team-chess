@@ -1,7 +1,7 @@
 import { blockHeroFx } from "../lib/quest/forum/art";
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as RPointerEvent } from "react";
-import { BENCH_RECT, BUS_START_X, BUS_STOP_X, DOOR_WORLD, HERO_SEAT, LIMBO_H, LIMBO_W, P, MAN_TALK, PARK_BLOCKS, PARK_ENTRY_Y, PARK_WALK, SEAT, WALK, drawLimbo, drawPark, unproject, type LimboFrame } from "../lib/quest/forum/limbo-art";
+import { BENCH_RECT, BUS_START_X, BUS_STOP_X, DOOR_WORLD, HERO_SEAT, LIMBO_H, LIMBO_W, P, MAN_TALK, PARK_BLOCKS, PARK_ENTRY_Y, PARK_WALK, SEAT, WALK, drawLimbo, drawPark, drawSky, flipEdgeOn, flipMatrix, unproject, type LimboFrame } from "../lib/quest/forum/limbo-art";
 import { type TimeOfDay, timeOfDayAt } from "../lib/quest/forum/scene";
 import { type LimboResult, knowsLonely, limboGain, markLonely, markPracticeDone, practiceDone } from "../lib/quest/limbo";
 import type { PlayerSpell } from "../lib/quest/boss/player-spells";
@@ -82,7 +82,8 @@ export function Limbo({ onDone }: LimboProps) {
   // The other side of the platform: a park with an old man who plays spell chess.
   const sceneRef = useRef<Scene>("stop");
   const [scene, setScene] = useState<Scene>("stop");
-  const flipRef = useRef<{ t0: number; to: Scene; swapped: boolean } | null>(null);
+  const flipRef = useRef<{ t0: number; to: Scene; swapped: boolean; heroX: number } | null>(null);
+  const flipCanvas = useRef<HTMLCanvasElement>(Object.assign(document.createElement("canvas"), { width: LIMBO_W, height: LIMBO_H }));
   const talkAfterMan = useRef(false);
   /** Where the hero left the bus stop, so that he returns to the same square. */
   const exitY = useRef(2.75);
@@ -179,8 +180,8 @@ export function Limbo({ onDone }: LimboProps) {
       if (!L.boarding && !flip && stepRef.current === "wait") {
         if (sceneRef.current === "stop" && !L.busComing && !h.seated && h.x > WALK.x1 + 0.35) {
           exitY.current = h.y;
-          flipRef.current = { t0: t, to: "park", swapped: false };
-        } else if (sceneRef.current === "park" && h.x < WALK.x0 - 0.35) flipRef.current = { t0: t, to: "stop", swapped: false };
+          flipRef.current = { t0: t, to: "park", swapped: false, heroX: 9 - h.x };
+        } else if (sceneRef.current === "park" && h.x < WALK.x0 - 0.35) flipRef.current = { t0: t, to: "stop", swapped: false, heroX: h.x };
       }
       slow += dt;
       if (slow > 0.08) {
@@ -227,34 +228,47 @@ export function Limbo({ onDone }: LimboProps) {
         }
       }
       const fl = flipRef.current;
-      let sx = 1;
       if (fl) {
-        const p = (t - fl.t0) / 0.9;
-        if (p >= 0.5 && !fl.swapped) {
+        // The platform turns over: the hero stands on it as it swings up and round the right-hand edge.
+        const forward = fl.to === "park";
+        const p = Math.min(1, (t - fl.t0) / 2);
+        const e = p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2;
+        const th = e * Math.PI;
+        const second = th > flipEdgeOn(forward);
+        if (second && !fl.swapped) {
           fl.swapped = true;
           sceneRef.current = fl.to;
           setScene(fl.to);
-          if (fl.to === "park") {
-            h.x = WALK.x0 + 0.1;
-            h.tx = WALK.x0 + 1.4;
-          } else {
-            h.x = WALK.x1 - 0.1;
-            h.tx = WALK.x1 - 1.4;
-          }
-          h.ty = h.y = fl.to === "park" ? PARK_ENTRY_Y : exitY.current;
           h.seated = false;
           h.moving = false;
         }
-        if (p >= 1) flipRef.current = null;
-        sx = Math.max(0.02, Math.abs(Math.cos(p * Math.PI)));
+        const edgeX = fl.heroX;
+        const stopHero = { seated: false as const, x: 9 - edgeX, y: PARK_ENTRY_Y, face: 1 as const, moving: false };
+        const parkHero = { x: edgeX, y: PARK_ENTRY_Y, face: 1 as const, moving: false };
+        const face: Scene = second ? fl.to : forward ? "stop" : "park";
+        const og = flipCanvas.current.getContext("2d");
+        if (og) {
+          og.clearRect(0, 0, LIMBO_W, LIMBO_H);
+          if (face === "park") drawPark(og, { t, tod, hero: parkHero, fade: 0, noSky: true });
+          else drawLimbo(og, { t, tod, bus: null, door: 0, hero: stopHero, calling: false, fade: 0, noSky: true });
+          drawSky(g, tod, t);
+          g.save();
+          const m = flipMatrix(face, forward, th);
+          g.setTransform(...m);
+          g.drawImage(flipCanvas.current, 0, 0);
+          g.restore();
+        }
+        if (p >= 1) {
+          flipRef.current = null;
+          h.y = h.ty = PARK_ENTRY_Y;
+          h.x = forward ? 0.2 : 8.8;
+          h.tx = forward ? WALK.x0 + 1.4 : WALK.x1 - 1.4;
+        }
+        raf = requestAnimationFrame(loop);
+        return;
       }
-      g.save();
-      g.translate(LIMBO_W / 2, 0);
-      g.scale(sx, 1);
-      g.translate(-LIMBO_W / 2, 0);
       if (sceneRef.current === "park") drawPark(g, { t, tod, hero: { x: h.x, y: h.y, face: h.face, moving: h.moving }, fade: 0 });
       else drawLimbo(g, { t, tod, bus, door, hero: heroF, calling: L.calling, fade });
-      g.restore();
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -338,7 +352,7 @@ export function Limbo({ onDone }: LimboProps) {
       }
       h.sitAfter = false;
       h.tx = WALK.x1 + 1.2;
-      h.ty = Math.max(WALK.y0, Math.min(WALK.y1, wy));
+      h.ty = PARK_ENTRY_Y;
       return;
     }
     // He may walk up to the door once the bus is open, and not before.

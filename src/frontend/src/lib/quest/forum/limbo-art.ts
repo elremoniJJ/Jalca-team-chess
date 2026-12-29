@@ -74,6 +74,10 @@ const SKY: Record<TimeOfDay, [string, string, string, string]> = {
   night: ["#05070f", "#0a0e20", "#121830", "#1a2240"],
 };
 
+export function drawSky(g: G, tod: TimeOfDay, t: number) {
+  sky(g, tod, t);
+}
+
 function sky(g: G, tod: TimeOfDay, t: number) {
   const [a, b, c, d] = SKY[tod];
   px(g, a, 0, 0, LIMBO_W, 40);
@@ -289,11 +293,13 @@ export interface LimboFrame {
   /** The old lady holds up her stick to call the bus. */
   calling: boolean;
   fade: number;
+  /** Leave out the sky (the picture is being turned over on a clear background). */
+  noSky?: boolean;
 }
 
 export function drawLimbo(g: G, f: LimboFrame) {
   g.imageSmoothingEnabled = false;
-  sky(g, f.tod, f.t);
+  if (!f.noSky) sky(g, f.tod, f.t);
   slab(g, f.tod);
   shelterBack(g, f.tod);
   // Whoever stands nearer the viewer is drawn later: the hero walks in front of or behind the poles, the roof's edge, the lamp and the sign.
@@ -533,11 +539,12 @@ export interface ParkFrame {
   tod: TimeOfDay;
   hero: { x: number; y: number; face: 1 | -1; moving: boolean } | null;
   fade: number;
+  noSky?: boolean;
 }
 
 export function drawPark(g: G, f: ParkFrame) {
   g.imageSmoothingEnabled = false;
-  sky(g, f.tod, f.t);
+  if (!f.noSky) sky(g, f.tod, f.t);
   parkSlab(g, f.tod);
   // Things behind the old man first, then he, the podium, and whatever stands nearer the viewer.
   tree(g, f.tod, 1.0, 0.25, 1.1);
@@ -563,4 +570,68 @@ export function drawPark(g: G, f: ParkFrame) {
     px(g, "#000", 0, 0, LIMBO_W, LIMBO_H);
     g.globalAlpha = 1;
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Turning the platform over. The bus stop and the park are the two faces of one square slab: it pivots about its
+// right-hand edge (the road side) and swings up and over, and the park comes round on its other face.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Pixels per tile when the slab swings up. */
+const FLIP_K = 14;
+
+/**
+ * The canvas transform that draws the bus stop ("stop") or the park ("park") when the slab has turned through
+ * `theta` (0 to PI). Going to the park (`forward`), the slab swings about its right edge; coming back it swings
+ * about the park's left edge. The picture is treated as lying on its ground plane.
+ */
+export function flipMatrix(face: "stop" | "park", forward: boolean, theta: number): [number, number, number, number, number, number] {
+  const c = Math.cos(theta);
+  const s = Math.sin(theta);
+  const x0 = forward ? 9 : 0;
+  const sg = forward ? 1 : -1;
+  const t = theta / Math.PI;
+  const dest = (x: number, y: number): [number, number] => {
+    const xi = face === "stop" ? 9 - x : x;
+    const [px0, py0] = P(x0 - sg * xi * c, y, 0);
+    const pan = -sg * 9 * t;
+    return [px0 + pan * 13, py0 - xi * s * FLIP_K + pan * 6.5];
+  };
+  const S0 = P(0, 0, 0);
+  const S1 = P(1, 0, 0);
+  const S2 = P(0, 1, 0);
+  const D0 = dest(0, 0);
+  const D1 = dest(1, 0);
+  const D2 = dest(0, 1);
+  const sx1 = S1[0] - S0[0];
+  const sy1 = S1[1] - S0[1];
+  const sx2 = S2[0] - S0[0];
+  const sy2 = S2[1] - S0[1];
+  const det = sx1 * sy2 - sx2 * sy1;
+  const dx1 = D1[0] - D0[0];
+  const dy1 = D1[1] - D0[1];
+  const dx2 = D2[0] - D0[0];
+  const dy2 = D2[1] - D0[1];
+  // M * [sx1 sx2; sy1 sy2] = [dx1 dx2; dy1 dy2]
+  const a = (dx1 * sy2 - dx2 * sy1) / det;
+  const cc = (dx2 * sx1 - dx1 * sx2) / det;
+  const b = (dy1 * sy2 - dy2 * sy1) / det;
+  const d = (dy2 * sx1 - dy1 * sx2) / det;
+  const e = D0[0] - a * S0[0] - cc * S0[1];
+  const f = D0[1] - b * S0[0] - d * S0[1];
+  return [a, b, cc, d, e, f];
+}
+
+/** The angle at which the slab is edge-on to the viewer: the near face is replaced by the far one. */
+export function flipEdgeOn(forward: boolean): number {
+  const face = forward ? "stop" : "park";
+  let prev = 0;
+  for (let i = 1; i <= 400; i++) {
+    const th = (i / 400) * Math.PI;
+    const m = flipMatrix(face, forward, th);
+    const det = m[0] * m[3] - m[1] * m[2];
+    if (i > 1 && Math.sign(det) !== Math.sign(prev)) return th;
+    prev = det;
+  }
+  return Math.PI / 2;
 }
