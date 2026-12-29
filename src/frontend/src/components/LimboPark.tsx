@@ -4,7 +4,7 @@ import { chooseOldManMove } from "../lib/quest/boss/old-man";
 import type { Persona } from "../lib/quest/boss/jalca";
 import { SPELLS } from "../lib/quest/boss/jalca";
 import { type PlayerSpell, spellFromDef, subaoVeSpell } from "../lib/quest/boss/player-spells";
-import { LEVELS, POOL, type School, rewardPerk } from "../lib/quest/forum/rewards";
+import { LEVELS, POOL, type School } from "../lib/quest/forum/rewards";
 import { QuestBoss, type FightConfig } from "./QuestBoss";
 import type { BossSceneButton } from "./QuestBossScene";
 import type { BossSceneId } from "../lib/quest/boss-art";
@@ -35,12 +35,6 @@ function allChoices(): Choice[] {
   return out;
 }
 
-/** The perk-style item for a spell the player keeps ("fs-..."), the same names the ghost town rewards use. */
-export function keepItem(sp: PlayerSpell): string | null {
-  if (sp.shield !== undefined) return rewardPerk({ kind: "shield", power: sp.shield });
-  const p = POOL.find((x) => x.name === sp.name);
-  return p ? rewardPerk({ kind: "spell", name: p.name, school: p.school, level: p.level }) : null;
-}
 const slug = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 /** The player picks the seven spells that both of them will play with. */

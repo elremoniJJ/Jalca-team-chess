@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as RPointerEvent } from "react";
 import { BENCH_RECT, BUS_START_X, BUS_STOP_X, DOOR_WORLD, HERO_SEAT, LIMBO_H, LIMBO_W, P, MAN_TALK, PARK_BLOCKS, PLAYER_STOOL, PARK_ENTRY_Y, PARK_WALK, SEAT, WALK, drawLimbo, drawPark, drawSky, flipEdgeOn, flipMatrix, unproject, type LimboFrame } from "../lib/quest/forum/limbo-art";
 import { type TimeOfDay, timeOfDayAt } from "../lib/quest/forum/scene";
-import { type LimboResult, knowsLonely, limboGain, markLonely, markPracticeDone, practiceDone } from "../lib/quest/limbo";
+import { type LimboResult, knowsLonely, markLonely, markPracticeDone, practiceDone } from "../lib/quest/limbo";
 import type { PlayerSpell } from "../lib/quest/boss/player-spells";
-import { ParkFight, SpellPicker, keepItem } from "./LimboPark";
+import { ParkFight, SpellPicker } from "./LimboPark";
 import { ComicBubble, ComicChoices } from "./ComicBubble";
 import { CanyonFrame, FrameBottom, frameGold, personBox } from "./CanyonFrame";
 
@@ -405,23 +405,15 @@ export function Limbo({ onDone }: LimboProps) {
     setLine("");
     setStep("wait");
   };
-  /** The practice game is over: whatever the result, he shares his secret. */
-  const finishPractice = (result: "won" | "lost" | "draw", unused: PlayerSpell[]) => {
+  /** The practice game is over: nothing is won or lost but what was learnt. The first time, he shares his secret. */
+  const firstGame = useRef(true);
+  const finishPractice = (result: "won" | "lost" | "draw") => {
     setPractice(null);
+    firstGame.current = !practiceDone();
     markPracticeDone();
-    const items = result === "won" ? unused.map(keepItem).filter((x): x is string => x !== null) : [];
-    limboGain(items);
-    outcome.current = { result, kept: items.length };
-    const n = items.length;
     say(
       "result",
-      result === "won"
-        ? n > 0
-          ? `Well played! You keep the ${n === 1 ? "spell" : `${n} spells`} you didn't use.`
-          : "Well played! You used every one of them."
-        : result === "draw"
-          ? "A draw! Good game, young one."
-          : "Good game. Better luck next time.",
+      result === "won" ? "Well played, young one! That was a good test of those spells." : result === "draw" ? "A draw! Good game, young one." : "Good game. Those spells have some bite, haven't they?",
     );
   };
   const askQuestion = () => {
@@ -564,7 +556,7 @@ export function Limbo({ onDone }: LimboProps) {
                 manStep === "hello"
                   ? () => say("offer", "I can help you practise. We each take seven spells, the same seven, so it's a fair game. Shall we play?")
                   : manStep === "result"
-                    ? () => say("secret", SECRET)
+                    ? () => (firstGame.current ? say("secret", SECRET) : say("again", "Another game whenever you like. I always have time for company."))
                     : manStep === "secret"
                       ? () => say("advice", "Now go back to the station, young one: off the edge of the park, the way you came. It's good to have had some company.")
                       : manStep === "gertie"
@@ -596,6 +588,7 @@ export function Limbo({ onDone }: LimboProps) {
               avoid={[man]}
               ocid="quest.limbo.man_say"
               options={[
+                { label: "Let's play again.", onPick: () => setPicking(true), ocid: "quest.limbo.man_again" },
                 { label: "What do you do here all day?", onPick: () => say("day", "Sit. Play. Wait for somebody to sit across from me. Not many do."), ocid: "quest.limbo.man_day" },
                 { label: "Goodbye.", onPick: closeMan, ocid: "quest.limbo.man_bye" },
               ]}
