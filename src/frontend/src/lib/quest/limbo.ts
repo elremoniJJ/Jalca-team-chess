@@ -69,3 +69,21 @@ export const practiceDone = () => flag(PRACTICE);
 export const markPracticeDone = () => setFlag(PRACTICE);
 export const knowsLonely = () => flag(LONELY);
 export const markLonely = () => setFlag(LONELY);
+
+/** How the last practice game with the old man ended (kept on this device). */
+const LAST = "jalca.limbo.last";
+export const lastGame = (): "won" | "lost" | "draw" => {
+  try {
+    const v = localStorage.getItem(LAST);
+    return v === "won" || v === "draw" ? v : "lost";
+  } catch {
+    return "lost";
+  }
+};
+export const setLastGame = (r: "won" | "lost" | "draw") => {
+  try {
+    localStorage.setItem(LAST, r);
+  } catch {
+    // Not saved; this visit still remembers.
+  }
+};

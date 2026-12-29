@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as RPointerEvent } from "react";
 import { BENCH_RECT, BUS_START_X, BUS_STOP_X, DOOR_WORLD, HERO_SEAT, LIMBO_H, LIMBO_W, P, MAN_TALK, PARK_BLOCKS, PLAYER_STOOL, PARK_ENTRY_Y, PARK_WALK, SEAT, WALK, drawLimbo, drawPark, drawSky, flipEdgeOn, flipMatrix, unproject, type LimboFrame } from "../lib/quest/forum/limbo-art";
 import { type TimeOfDay, timeOfDayAt } from "../lib/quest/forum/scene";
-import { type LimboResult, knowsLonely, markLonely, markPracticeDone, practiceDone } from "../lib/quest/limbo";
+import { type LimboResult, knowsLonely, lastGame, setLastGame, markLonely, markPracticeDone, practiceDone } from "../lib/quest/limbo";
 import type { PlayerSpell } from "../lib/quest/boss/player-spells";
 import { ParkFight, SpellPicker } from "./LimboPark";
 import { ComicBubble, ComicChoices } from "./ComicBubble";
@@ -11,7 +11,7 @@ import { CanyonFrame, FrameBottom, frameGold, personBox } from "./CanyonFrame";
 
 type Step = "wait" | "q" | "sure" | "follow" | "end" | "bus" | "husband" | "man";
 type Scene = "stop" | "park";
-type ManStep = "hello" | "offer" | "result" | "secret" | "advice" | "again" | "day" | "gertie" | "gertie2" | "what" | "sorry";
+type ManStep = "hello" | "offer" | "result" | "secret" | "advice" | "again" | "day" | "gertie" | "gertie2" | "what" | "sorry" | "greet" | "bus" | "go" | "bye";
 
 interface LimboProps {
   /** The player has got on the bus: here is what was decided. */
@@ -392,7 +392,7 @@ export function Limbo({ onDone }: LimboProps) {
     parkSeat.current = true;
     hero.current.x = hero.current.tx = PLAYER_STOOL.x;
     hero.current.y = hero.current.ty = PLAYER_STOOL.y;
-    if (practiceDone()) say("again", 'Remember: tell her "idontdie", and you\'ll go back to the area where you died. Nothing lost. Now, back to the station with you.');
+    if (practiceDone()) say("greet", "Ah, you've come back. Please, sit. The board is set.");
     else say("hello", "Hello, young one. I'm Gertie's husband. You'll have met her at the bus stop.");
   };
   const closeMan = () => {
@@ -411,6 +411,7 @@ export function Limbo({ onDone }: LimboProps) {
     setPractice(null);
     firstGame.current = !practiceDone();
     markPracticeDone();
+    setLastGame(result);
     say(
       "result",
       result === "won" ? "Well played, young one! That was a good test of those spells." : result === "draw" ? "A draw! Good game, young one." : "Good game. Those spells have some bite, haven't they?",
@@ -553,7 +554,25 @@ export function Limbo({ onDone }: LimboProps) {
               name="Old man"
               ocid="quest.limbo.man"
               onNext={
-                manStep === "hello"
+                manStep === "greet"
+                  ? () => {
+                      const r = lastGame();
+                      say(
+                        "again",
+                        r === "won"
+                          ? "You beat me last time, you know. I've been thinking about it since."
+                          : r === "draw"
+                            ? "We left it level, you and I. I don't care for loose ends."
+                            : "I had the better of you last time, but those spells of yours gave me a fright.",
+                      );
+                    }
+                  : manStep === "bus"
+                    ? () => say("again", "Now then. What shall it be?")
+                    : manStep === "go"
+                      ? () => setPicking(true)
+                      : manStep === "bye"
+                        ? closeMan
+                        : manStep === "hello"
                   ? () => say("offer", "I can help you practise. We each take seven spells, the same seven, so it's a fair game. Shall we play?")
                   : manStep === "result"
                     ? () => (firstGame.current ? say("secret", SECRET) : say("again", "Another game whenever you like. I always have time for company."))
@@ -588,9 +607,10 @@ export function Limbo({ onDone }: LimboProps) {
               avoid={[man]}
               ocid="quest.limbo.man_say"
               options={[
-                { label: "Let's play again.", onPick: () => setPicking(true), ocid: "quest.limbo.man_again" },
+                { label: "Let's play.", onPick: () => say("go", "Splendid. Choose your seven."), ocid: "quest.limbo.man_again" },
+                { label: "What was that about the bus?", onPick: () => say("bus", 'Tell her "idontdie", and you\'ll go back to the area where you died. Nothing lost. Then back to the station with you: off the edge of the park, the way you came.'), ocid: "quest.limbo.man_bus" },
                 { label: "What do you do here all day?", onPick: () => say("day", "Sit. Play. Wait for somebody to sit across from me. Not many do."), ocid: "quest.limbo.man_day" },
-                { label: "Goodbye.", onPick: closeMan, ocid: "quest.limbo.man_bye" },
+                { label: "Goodbye.", onPick: () => say("bye", "Of course, young one. Don't be a stranger... it gets quiet out here."), ocid: "quest.limbo.man_bye" },
               ]}
             />
           )}
@@ -601,7 +621,7 @@ export function Limbo({ onDone }: LimboProps) {
               ocid="quest.limbo.man_say"
               options={[
                 { label: "Doesn't Gertie play with you?", onPick: () => say("gertie", "She taught me everything I know. We played right here, every evening, for years."), ocid: "quest.limbo.man_gertie" },
-                { label: "Goodbye.", onPick: closeMan, ocid: "quest.limbo.man_bye" },
+                { label: "Goodbye.", onPick: () => say("bye", "Of course, young one. Don't be a stranger... it gets quiet out here."), ocid: "quest.limbo.man_bye" },
               ]}
             />
           )}
@@ -611,9 +631,10 @@ export function Limbo({ onDone }: LimboProps) {
               avoid={[man]}
               ocid="quest.limbo.man_say"
               options={[
+                { label: "Let's play.", onPick: () => say("go", "Splendid. Choose your seven."), ocid: "quest.limbo.man_again" },
                 ...(manStep !== "what" && !asked.what ? [{ label: "What happened?", onPick: () => { setAsked((a) => ({ ...a, what: true })); say("what", "I'd rather not say more."); }, ocid: "quest.limbo.man_what" }] : []),
                 ...(manStep !== "sorry" && !asked.sorry ? [{ label: "I'm sorry to hear that.", onPick: () => { setAsked((a) => ({ ...a, sorry: true })); say("sorry", "Thank you, young one. That's kind of you."); }, ocid: "quest.limbo.man_sorry" }] : []),
-                { label: "Goodbye.", onPick: closeMan, ocid: "quest.limbo.man_bye" },
+                { label: "Goodbye.", onPick: () => say("bye", "Of course, young one. Don't be a stranger... it gets quiet out here."), ocid: "quest.limbo.man_bye" },
               ]}
             />
           )}
