@@ -30,6 +30,7 @@ import {
   hasEffect,
   meetShield,
   type Persona,
+  type SpellDef,
   TIERS,
   type TierKey,
   newMemory,
@@ -89,6 +90,12 @@ export interface FightConfig {
   hex?: boolean;
   /** A computer-played friend on the player's team: White's moves alternate between the ally (first) and the player. */
   ally?: { name: string };
+  /** Plays the boss's moves instead of the Jalca bot (the old man in Limbo). */
+  botMove?: (g: Game) => Move | null;
+  /** The only spells the boss has, each cast once (a shield entry adds to his Subao Ve). */
+  botSpells?: PlayerSpell[];
+  /** Called once when the game ends, with the player's spells that were never cast. */
+  onEnd?: (result: "won" | "lost" | "draw", unused: PlayerSpell[]) => void;
 }
 
 interface QuestBossProps {
@@ -209,6 +216,9 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
   /** The boss's own Subao Ve (Nightmarish): its power, and whether it has been cast. */
   const botShieldRef = useRef(0);
   const botShieldDone = useRef(false);
+  /** The old man's spells that are still to be cast, and the one picked for this turn. */
+  const botList = useRef<PlayerSpell[] | null>(fight?.botSpells ? [...fight.botSpells] : null);
+  const botPending = useRef<SpellDef | null>(null);
   const timers = useRef<number[]>([]);
   const alive = useRef(true);
   const boardBox = useRef<HTMLDivElement | null>(null);
@@ -231,6 +241,16 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
   const [shield, setShield] = useState(0);
   const [used, setUsed] = useState<boolean[]>(() => spells.map(() => false));
   const [castThisTurn, setCastThisTurn] = useState(false);
+  const endedRef = useRef(false);
+  const usedRef = useRef(used);
+  usedRef.current = used;
+  const onEndRef = useRef(fight?.onEnd);
+  onEndRef.current = fight?.onEnd;
+  useEffect(() => {
+    if (result === null || endedRef.current) return;
+    endedRef.current = true;
+    onEndRef.current?.(result, spells.filter((_, i) => !usedRef.current[i]));
+  }, [result, spells]);
   /** The go-go dancer has been used in this game (she can be used once). */
   const [dancerUsed, setDancerUsed] = useState(false);
   const [casts, setCasts] = useState<CastEntry[]>([]);
@@ -399,7 +419,9 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     const crab = bots[botTurnNo.current % bots.length].crab === true;
     const m = crab
       ? chooseCrabMove(g, Math.random, frightened, memsRef.current[0].turns)
-      : chooseMove(g, Math.random, frightened);
+      : fight?.botMove
+        ? fight.botMove(g)
+        : chooseMove(g, Math.random, frightened);
     if (frightened && m) fearRef.current -= 1;
     const bi = botTurnNo.current % bots.length;
     if (!m) {
@@ -423,7 +445,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     setCastThisTurn(false);
     setBusy(false);
     if (ally && !step.over && gameRef.current.turn === "White" && whiteNo.current % 2 === 0) later(() => allyTurnRef.current(), 450);
-  }, [ally, bots.length, diseaseStep, later, put, settle]);
+  }, [ally, bots.length, diseaseStep, fight, later, put, settle]);
 
   const botTurn = useCallback(() => {
     setBusy(true);
@@ -443,8 +465,29 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
         later(botMove, FX_MS);
         return;
       }
-      if (!botNoSpells && spellDue(mem, g.board, "Black", tier)) {
-        const spell = pickSpell(g.board, "Black", bot, mem, Math.random, tier, diseaseRef.current);
+      if (!botNoSpells && botList.current) {
+        // His own list: a spell every other turn, each only once.
+        if (mem.turns >= 1 && mem.turns % 2 === 1) {
+          const left = botList.current;
+          const ok = left.filter((x) => x.shield !== undefined || (x.def !== undefined && hasEffect(g.board, "Black", x.def, diseaseRef.current)));
+          if (ok.length > 0) {
+            const chosen = ok[Math.floor(Math.random() * ok.length) % ok.length];
+            botList.current = left.filter((x) => x !== chosen);
+            if (chosen.shield !== undefined) {
+              botShieldRef.current += chosen.shield;
+              setCasts((l) => [...l, { who: "Black", name: "Subao Ve", landed: true }]);
+              announce("Subao Ve", `${bot.name}: shield power ${botShieldRef.current}`);
+              setMsg(`${bot.name} casts Subao Ve: a shield of power ${botShieldRef.current}.`);
+              later(botMove, FX_MS);
+              return;
+            }
+            botPending.current = chosen.def ?? null;
+          }
+        }
+      }
+      if (!botNoSpells && (botPending.current !== null || (!botList.current && spellDue(mem, g.board, "Black", tier)))) {
+        const spell = botPending.current ?? pickSpell(g.board, "Black", bot, mem, Math.random, tier, diseaseRef.current);
+        botPending.current = null;
         if (spell) {
           if (spell.kind === "summon") mem.summonsCast += 1;
           else mem.killsCast += 1;

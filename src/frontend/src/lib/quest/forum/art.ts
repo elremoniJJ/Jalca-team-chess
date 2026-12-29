@@ -633,6 +633,7 @@ export const LOOKS: Record<string, Look> = {
   henrysuso: { skin: "#e0b898", hair: "#5a3a22", body: "#2e2a38", accent: "#e8e2d0", legs: "#26222e", extra: "wifhat" },
   snassy: { skin: "#d8c4b0", hair: "#d6d6ee", body: "#4a2a6a", accent: "#2a1440", legs: "#1a1226", extra: "warlock" },
   oldlady: { skin: "#e6c4a8", hair: "#d8d8de", body: "#7a4a7e", accent: "#4a2a52", legs: "#3a2a3e", extra: "glasses" },
+  oldman: { skin: "#e0bc9e", hair: "#d8d8de", body: "#8a6a4a", accent: "#5a4430", legs: "#4a4a56", extra: "none" },
   cow: { skin: "#efe9dc", hair: "#2a2a2a", body: "#f4f0e6", accent: "#2a2a2a", legs: "#3a3a3a", extra: "cowhead" },
   georgia: { skin: "#e6bd98", hair: "#6a3a22", body: "#7a5a2a", accent: "#4a3418", legs: "#2e2a24", extra: "glasses" },
   charm: { skin: "#d9b08a", hair: "#1e1e24", body: "#3a5a6a", accent: "#22343e", legs: "#2a2a30", extra: "cap" },

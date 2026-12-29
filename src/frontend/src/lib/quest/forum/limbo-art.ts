@@ -55,6 +55,8 @@ const seatPx = (x: number) => P(x, SY, SEAT_Z);
 export const SEAT = {
   hero: { x: seatPx(HX)[0], feet: seatPx(HX)[1] + 16 },
   lady: { x: seatPx(LX)[0], feet: seatPx(LX)[1] + 16 },
+  /** The old man in the park sits where the old lady sits at the bus stop. */
+  man: { x: seatPx(LX)[0], feet: seatPx(LX)[1] + 16 },
 };
 /** The bus's front, in tiles along x, when it has stopped (its door is then in front of the hero), and where it comes from. */
 export const BUS_STOP_X = 5.5;
@@ -207,7 +209,7 @@ function youngHead(g: G, L: LookT, sx: number, hy: number, female: boolean) {
   px(g, "#1a1a1a", sx + 1, hy + 2, 1, 1);
   void female;
 }
-function seated(g: G, look: keyof typeof LOOKS, ox: number, oy: number, t: number, who: "hero" | "lady", calling = false) {
+function seated(g: G, look: keyof typeof LOOKS, ox: number, oy: number, t: number, who: "hero" | "lady" | "man", calling = false) {
   g.save();
   g.translate(ox, oy);
   g.scale(FIG, FIG);
@@ -247,6 +249,15 @@ function seated(g: G, look: keyof typeof LOOKS, ox: number, oy: number, t: numbe
     px(g, L.hair, sx - 4, hy, 1, 8);
     px(g, L.hair, sx + 3, hy, 1, 8);
     px(g, "#e8708f", sx + 2, hy - 1, 2, 2);
+  }
+  if (who === "man") {
+    px(g, L.hair, sx - 4, hy + 1, 1, 3); // white hair at the sides, bald on top
+    px(g, L.hair, sx + 3, hy + 1, 1, 3);
+    px(g, "#f2f2f2", sx - 2, hy + 4, 4, 2); // a white moustache
+    px(g, "#c8c8d0", sx - 3, hy + 2, 6, 1); // spectacles
+    px(g, "#5a4430", sx - 4, sy - 9, 8, 2); // cardigan collar
+    px(g, "#6a4a2a", sx + 5, sy - 10, 1, 12); // a cane against the knee
+    px(g, "#6a4a2a", sx + 4, sy - 10, 3, 1);
   }
   if (who === "lady") {
     px(g, "#d8d8de", sx - 2, hy - 3, 4, 3); // a bun
@@ -391,4 +402,117 @@ function drawBus(g: G, front: number, door: number, tod: TimeOfDay) {
   poly(g, "#ffb030", [fp(30, BUS_Y + 0.5), fp(30, BUS_Y + 1.0), fp(31, BUS_Y + 1.0), fp(31, BUS_Y + 0.5)]);
   poly(g, "#fff0a0", [fp(8, BUS_Y + 0.2), fp(8, BUS_Y + 0.5), fp(11, BUS_Y + 0.5), fp(11, BUS_Y + 0.2)]);
   poly(g, "#fff0a0", [fp(8, BUS_Y + BUS_W - 0.5), fp(8, BUS_Y + BUS_W - 0.2), fp(11, BUS_Y + BUS_W - 0.2), fp(11, BUS_Y + BUS_W - 0.5)]);
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------
+// The park on the other side of the platform: grass, trees, a bench with an old man and a stone chess table.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Where the park's solid things are (the hero walks round them): the bench and the chess table. */
+export const PARK_BLOCKS = [BENCH_RECT, { x0: 6.6, x1: 8.0, y0: 2.4, y1: 3.7 }];
+
+function parkSlab(g: G, tod: TimeOfDay) {
+  const dim = tod === "night" ? 0.62 : tod === "dusk" ? 0.85 : 1;
+  const sh = (c: [number, number, number]) => `rgb(${Math.round(c[0] * dim)},${Math.round(c[1] * dim)},${Math.round(c[2] * dim)})`;
+  const T = 12;
+  poly(g, sh([70, 56, 44]), [P(0, 8, -T), P(9, 8, -T), P(7.5, 8, -T - 22), P(5.5, 8, -T - 14), P(4, 8, -T - 30), P(2.4, 8, -T - 12), P(1, 8, -T - 22)]);
+  poly(g, sh([54, 42, 34]), [P(9, 0, -T), P(9, 8, -T), P(9, 6.5, -T - 16), P(9, 4.5, -T - 26), P(9, 2.5, -T - 12), P(9, 1, -T - 18)]);
+  poly(g, sh([110, 82, 56]), [P(0, 8, 0), P(9, 8, 0), P(9, 8, -T), P(0, 8, -T)]);
+  poly(g, sh([84, 62, 42]), [P(9, 0, 0), P(9, 8, 0), P(9, 8, -T), P(9, 0, -T)]);
+  for (let i = 0; i < 9; i++)
+    for (let j = 0; j < 5.5; j++) {
+      const hy = Math.min(1, 5.5 - j);
+      poly(g, (i + j) % 2 ? sh([88, 150, 72]) : sh([78, 138, 64]), [P(i, j, 0), P(i + 1, j, 0), P(i + 1, j + hy, 0), P(i, j + hy, 0)]);
+    }
+  // A gravel path along the front, where the road would be.
+  poly(g, sh([190, 176, 140]), [P(0, 4.2, 0), P(9, 4.2, 0), P(9, 5.5, 0), P(0, 5.5, 0)]);
+  for (let i = 0; i < 40; i++) {
+    const x = (i * 37) % 90 / 10;
+    const y = 4.3 + ((i * 53) % 11) / 10;
+    const [qx, qy] = P(x, y, 0);
+    px(g, sh([160, 146, 112]), qx, qy, 2, 1);
+  }
+  // Flower patches.
+  for (let i = 0; i < 14; i++) {
+    const [qx, qy] = P(0.4 + ((i * 61) % 80) / 10, 0.4 + ((i * 29) % 36) / 10, 0);
+    px(g, ["#f08aa0", "#f4e070", "#ffffff", "#c8a0f0"][i % 4], qx, qy - 1, 2, 2);
+  }
+  poly(g, "rgba(0,0,0,0.18)", [P(0, 5.5, 0), P(9, 5.5, 0), P(9, 5.7, 0), P(0, 5.7, 0)]);
+}
+
+function tree(g: G, tod: TimeOfDay, x: number, y: number, big: number) {
+  const leaf = tod === "night" ? ["#1e3a26", "#2a4a30"] : tod === "dusk" ? ["#3a6a3a", "#4a7a40"] : ["#3f8a3a", "#58a548"];
+  box(g, x, y, 0, 0.35, 0.35, 22 * big, "#6a4a2c", "#4a3220", "#3a281a");
+  const [cx, cy] = P(x + 0.17, y + 0.17, 22 * big);
+  for (const [dx, dy, r, c] of [[-10, 2, 12, leaf[0]], [10, 2, 12, leaf[0]], [0, -8, 15, leaf[1]], [-4, 6, 10, leaf[1]]] as [number, number, number, string][]) {
+    g.fillStyle = c;
+    g.beginPath();
+    g.arc(cx + dx * big, cy + dy * big, r * big, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
+function chessTable(g: G, tod: TimeOfDay) {
+  const stone = tod === "night" ? ["#6a6a72", "#52525a", "#44444c"] : ["#b8b8c0", "#8e8e98", "#74747e"];
+  box(g, 6.95, 2.95, 0, 0.5, 0.5, 8, stone[0], stone[1], stone[2]);
+  box(g, 6.65, 2.65, 8, 1.1, 1.1, 2, stone[0], stone[1], stone[2]);
+  // The chessboard set into the table top: 6 x 6 squares.
+  const z = 10;
+  for (let i = 0; i < 6; i++)
+    for (let j = 0; j < 6; j++) {
+      const a = 6.7 + i * (1 / 6) * 1.0;
+      const b = 2.7 + j * (1 / 6) * 1.0;
+      poly(g, (i + j) % 2 ? (tod === "night" ? "#4a3a2a" : "#6a4a2c") : tod === "night" ? "#a89878" : "#e8d8b0", [P(a, b, z), P(a + 1 / 6, b, z), P(a + 1 / 6, b + 1 / 6, z), P(a, b + 1 / 6, z)]);
+    }
+  // A few pieces left standing.
+  for (const [i, j, c] of [[1, 1, "#f2f2f2"], [3, 2, "#f2f2f2"], [4, 4, "#222222"], [2, 4, "#222222"], [0, 3, "#222222"]] as [number, number, string][]) {
+    const [qx, qy] = P(6.7 + (i + 0.5) / 6, 2.7 + (j + 0.5) / 6, z);
+    px(g, c, qx - 1, qy - 4, 2, 4);
+    px(g, c, qx - 1, qy - 5, 2, 1);
+  }
+}
+
+function parkLamp(g: G, tod: TimeOfDay, t: number) {
+  box(g, 0.5, 3.6, 0, 0.14, 0.14, 46, "#2e3a34", "#1e2622", "#161c1a");
+  const [lx, ly] = P(0.57, 3.67, 48);
+  px(g, "#2e3a34", lx - 4, ly, 9, 2);
+  if (tod === "night" || tod === "dusk") {
+    const flick = 0.6 + Math.sin(t * 7) * 0.04;
+    g.globalAlpha = (tod === "night" ? 0.3 : 0.16) * flick;
+    px(g, "#ffd88a", lx - 18, ly - 4, 36, 44);
+    g.globalAlpha = 1;
+    px(g, "#ffe8a8", lx - 3, ly + 2, 6, 2);
+  } else px(g, "#c8c0a8", lx - 3, ly + 2, 6, 2);
+}
+
+export interface ParkFrame {
+  t: number;
+  tod: TimeOfDay;
+  hero: { x: number; y: number; face: 1 | -1; moving: boolean } | null;
+  fade: number;
+}
+
+export function drawPark(g: G, f: ParkFrame) {
+  g.imageSmoothingEnabled = false;
+  sky(g, f.tod, f.t);
+  parkSlab(g, f.tod);
+  tree(g, f.tod, 0.9, 0.2, 1.1);
+  tree(g, f.tod, 3.2, 0.1, 0.9);
+  tree(g, f.tod, 7.6, 0.2, 1.2);
+  parkLamp(g, f.tod, f.t);
+  bench(g, f.tod);
+  const [mx, my] = seatPx(LX);
+  seated(g, "oldman", mx, my, f.t, "man");
+  chessTable(g, f.tod);
+  if (f.hero) walker(g, f.t, f.hero.x, f.hero.y, f.hero.face, f.hero.moving);
+  // The tree's canopies in front are not needed; a little mist as at the bus stop.
+  g.globalAlpha = 0.16;
+  for (let i = 0; i < 5; i++) px(g, "#e8ecff", ((f.t * 5 + i * 70) % (LIMBO_W + 90)) - 70, 128 + i * 6, 80, 5);
+  g.globalAlpha = 1;
+  if (f.fade > 0) {
+    g.globalAlpha = f.fade;
+    px(g, "#000", 0, 0, LIMBO_W, LIMBO_H);
+    g.globalAlpha = 1;
+  }
 }

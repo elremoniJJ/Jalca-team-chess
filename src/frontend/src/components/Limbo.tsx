@@ -1,13 +1,17 @@
 import { blockHeroFx } from "../lib/quest/forum/art";
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as RPointerEvent } from "react";
-import { BENCH_RECT, BUS_START_X, BUS_STOP_X, DOOR_WORLD, HERO_SEAT, LIMBO_H, LIMBO_W, P, SEAT, WALK, drawLimbo, unproject, type LimboFrame } from "../lib/quest/forum/limbo-art";
+import { BENCH_RECT, BUS_START_X, BUS_STOP_X, DOOR_WORLD, HERO_SEAT, LIMBO_H, LIMBO_W, P, PARK_BLOCKS, SEAT, WALK, drawLimbo, drawPark, unproject, type LimboFrame } from "../lib/quest/forum/limbo-art";
 import { type TimeOfDay, timeOfDayAt } from "../lib/quest/forum/scene";
-import type { LimboResult } from "../lib/quest/limbo";
+import { type LimboResult, knowsLonely, limboGain, markLonely, markPracticeDone, practiceDone } from "../lib/quest/limbo";
+import type { PlayerSpell } from "../lib/quest/boss/player-spells";
+import { ParkFight, SpellPicker, keepItem } from "./LimboPark";
 import { ComicBubble, ComicChoices } from "./ComicBubble";
 import { CanyonFrame, FrameBottom, frameGold, personBox } from "./CanyonFrame";
 
-type Step = "wait" | "q" | "sure" | "follow" | "end" | "bus";
+type Step = "wait" | "q" | "sure" | "follow" | "end" | "bus" | "husband" | "man";
+type Scene = "stop" | "park";
+type ManStep = "hello" | "offer" | "result" | "secret" | "advice" | "lonely" | "lonely2" | "again";
 
 interface LimboProps {
   /** The player has got on the bus: here is what was decided. */
@@ -28,18 +32,23 @@ interface Walker {
   moving: boolean;
 }
 
-const inBench = (x: number, y: number) => x > BENCH_RECT.x0 && x < BENCH_RECT.x1 && y > BENCH_RECT.y0 && y < BENCH_RECT.y1;
-const clampWalk = (x: number, y: number): [number, number] => {
+const inBox = (r: { x0: number; x1: number; y0: number; y1: number }, x: number, y: number) => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1;
+const inBench = (x: number, y: number) => inBox(BENCH_RECT, x, y);
+/** Whether a spot is taken by the bench (at the bus stop), or by the bench and the chess table (in the park). */
+const blocked = (scene: Scene, x: number, y: number) => (scene === "stop" ? inBench(x, y) : PARK_BLOCKS.some((r) => inBox(r, x, y)));
+const clampWalk = (x: number, y: number, scene: Scene = "stop"): [number, number] => {
   let cx = Math.max(WALK.x0, Math.min(WALK.x1, x));
   let cy = Math.max(WALK.y0, Math.min(WALK.y1, y));
-  if (inBench(cx, cy)) {
-    // Pushed out of the bench by the nearest side.
-    const d = [cx - BENCH_RECT.x0, BENCH_RECT.x1 - cx, cy - BENCH_RECT.y0, BENCH_RECT.y1 - cy];
-    const m = Math.min(...d);
-    if (m === d[0]) cx = BENCH_RECT.x0;
-    else if (m === d[1]) cx = BENCH_RECT.x1;
-    else if (m === d[2]) cy = BENCH_RECT.y0;
-    else cy = BENCH_RECT.y1;
+  for (const r of scene === "stop" ? [BENCH_RECT] : PARK_BLOCKS) {
+    if (inBox(r, cx, cy)) {
+      // Pushed out of the block by the nearest side.
+      const d = [cx - r.x0, r.x1 - cx, cy - r.y0, r.y1 - cy];
+      const m = Math.min(...d);
+      if (m === d[0]) cx = r.x0;
+      else if (m === d[1]) cx = r.x1;
+      else if (m === d[2]) cy = r.y0;
+      else cy = r.y1;
+    }
   }
   return [cx, cy];
 };
@@ -69,6 +78,16 @@ export function Limbo({ onDone }: LimboProps) {
   const hero = useRef<Walker>({ seated: true, x: HERO_SEAT.x, y: HERO_SEAT.y, tx: HERO_SEAT.x, ty: HERO_SEAT.y, sitAfter: false, face: 1, moving: false });
   const [pos, setPos] = useState({ seated: true, x: HERO_SEAT.x, y: HERO_SEAT.y });
   const [calling, setCalling] = useState(false);
+  // The other side of the platform: a park with an old man who plays spell chess.
+  const sceneRef = useRef<Scene>("stop");
+  const [scene, setScene] = useState<Scene>("stop");
+  const flipRef = useRef<{ t0: number; to: Scene; swapped: boolean } | null>(null);
+  const talkAfterMan = useRef(false);
+  const talkMan = useRef<() => void>(() => {});
+  const [manStep, setManStep] = useState<ManStep | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [practice, setPractice] = useState<PlayerSpell[] | null>(null);
+  const outcome = useRef<{ result: "won" | "lost" | "draw"; kept: number }>({ result: "lost", kept: 0 });
 
   useEffect(() => {
     live.current.calling = calling;
@@ -107,7 +126,8 @@ export function Limbo({ onDone }: LimboProps) {
       const L = live.current;
       const h = hero.current;
       // Walking.
-      if (!L.boarding && !h.seated) {
+      const flip = flipRef.current;
+      if (!L.boarding && !h.seated && !flip) {
         const dx = h.tx - h.x;
         const dy = h.ty - h.y;
         const d = Math.hypot(dx, dy);
@@ -115,10 +135,10 @@ export function Limbo({ onDone }: LimboProps) {
           const s = Math.min(d, SPEED * dt);
           let nx = h.x + (dx / d) * s;
           let ny = h.y + (dy / d) * s;
-          if (inBench(nx, ny) && !h.sitAfter) {
+          if (blocked(sceneRef.current, nx, ny) && !h.sitAfter) {
             // Slide round the bench instead of through it.
-            if (!inBench(nx, h.y)) ny = h.y;
-            else if (!inBench(h.x, ny)) nx = h.x;
+            if (!blocked(sceneRef.current, nx, h.y)) ny = h.y;
+            else if (!blocked(sceneRef.current, h.x, ny)) nx = h.x;
             else {
               nx = h.x;
               ny = h.y;
@@ -140,6 +160,10 @@ export function Limbo({ onDone }: LimboProps) {
             setLine("What do you think happens when you die?");
             setStep("q");
           }
+          if (talkAfterMan.current) {
+            talkAfterMan.current = false;
+            talkMan.current();
+          }
           if (h.sitAfter) {
             h.seated = true;
             h.sitAfter = false;
@@ -147,6 +171,11 @@ export function Limbo({ onDone }: LimboProps) {
             h.y = HERO_SEAT.y;
           }
         }
+      }
+      // Walking off the right-hand edge of the platform turns it over: the other side is a park. Off its left edge leads back.
+      if (!L.boarding && !flip && stepRef.current === "wait") {
+        if (sceneRef.current === "stop" && !L.busComing && !h.seated && h.x > WALK.x1 + 0.35) flipRef.current = { t0: t, to: "park", swapped: false };
+        else if (sceneRef.current === "park" && h.x < WALK.x0 - 0.35) flipRef.current = { t0: t, to: "stop", swapped: false };
       }
       slow += dt;
       if (slow > 0.08) {
@@ -192,7 +221,35 @@ export function Limbo({ onDone }: LimboProps) {
           return;
         }
       }
-      drawLimbo(g, { t, tod, bus, door, hero: heroF, calling: L.calling, fade });
+      const fl = flipRef.current;
+      let sx = 1;
+      if (fl) {
+        const p = (t - fl.t0) / 0.9;
+        if (p >= 0.5 && !fl.swapped) {
+          fl.swapped = true;
+          sceneRef.current = fl.to;
+          setScene(fl.to);
+          if (fl.to === "park") {
+            h.x = WALK.x0 + 0.1;
+            h.tx = WALK.x0 + 1.4;
+          } else {
+            h.x = WALK.x1 - 0.1;
+            h.tx = WALK.x1 - 1.4;
+          }
+          h.ty = h.y = Math.max(WALK.y0, Math.min(WALK.y1, h.y));
+          h.seated = false;
+          h.moving = false;
+        }
+        if (p >= 1) flipRef.current = null;
+        sx = Math.max(0.02, Math.abs(Math.cos(p * Math.PI)));
+      }
+      g.save();
+      g.translate(LIMBO_W / 2, 0);
+      g.scale(sx, 1);
+      g.translate(-LIMBO_W / 2, 0);
+      if (sceneRef.current === "park") drawPark(g, { t, tod, hero: { x: h.x, y: h.y, face: h.face, moving: h.moving }, fade: 0 });
+      else drawLimbo(g, { t, tod, bus, door, hero: heroF, calling: L.calling, fade });
+      g.restore();
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -206,8 +263,39 @@ export function Limbo({ onDone }: LimboProps) {
     const r = cv.getBoundingClientRect();
     const [wx, wy] = unproject(((e.clientX - r.left) / r.width) * LIMBO_W, ((e.clientY - r.top) / r.height) * LIMBO_H);
     const h = hero.current;
+    if (flipRef.current) return;
     // Nothing else while they are talking.
     if (stepRef.current !== "wait" && stepRef.current !== "bus") return;
+    if (sceneRef.current === "park") {
+      if (stepRef.current !== "wait") return;
+      const mx = ((e.clientX - r.left) / r.width) * LIMBO_W;
+      const my = ((e.clientY - r.top) / r.height) * LIMBO_H;
+      // Tap the old man to talk to him; walk over first if he is not close.
+      if (Math.abs(mx - SEAT.man.x) < 12 && my < SEAT.man.feet + 4 && my > SEAT.man.feet - 40) {
+        if (Math.hypot(h.x - 5.0, h.y - (BENCH_RECT.y1 + 0.5)) < 2.4) {
+          h.tx = h.x;
+          h.ty = h.y;
+          talkMan.current();
+        } else {
+          h.sitAfter = false;
+          h.tx = 5.0;
+          h.ty = BENCH_RECT.y1 + 0.5;
+          talkAfterMan.current = true;
+        }
+        return;
+      }
+      talkAfterMan.current = false;
+      h.sitAfter = false;
+      if (wx < WALK.x0 - 0.3) {
+        h.tx = WALK.x0 - 1.2;
+        h.ty = Math.max(WALK.y0, Math.min(WALK.y1, wy));
+      } else {
+        const [cx, cy] = clampWalk(wx, wy, "park");
+        h.tx = cx;
+        h.ty = cy;
+      }
+      return;
+    }
     // Tap the old lady to talk to her (once, before the bus is called).
     const px = ((e.clientX - r.left) / r.width) * LIMBO_W;
     const py = ((e.clientY - r.top) / r.height) * LIMBO_H;
@@ -236,6 +324,18 @@ export function Limbo({ onDone }: LimboProps) {
       h.sitAfter = true;
       return;
     }
+    // Walking off the right-hand edge of the platform leads to its other side.
+    if (wx > WALK.x1 + 0.3 && !live.current.busComing && stepRef.current === "wait") {
+      if (h.seated) {
+        h.seated = false;
+        h.x = HERO_SEAT.x;
+        h.y = BENCH_RECT.y1 + 0.2;
+      }
+      h.sitAfter = false;
+      h.tx = WALK.x1 + 1.2;
+      h.ty = Math.max(WALK.y0, Math.min(WALK.y1, wy));
+      return;
+    }
     // He may walk up to the door once the bus is open, and not before.
     const yMax = live.current.stopped ? 5.4 : WALK.y1;
     let [cx, cy] = clampWalk(wx, wy);
@@ -257,6 +357,41 @@ export function Limbo({ onDone }: LimboProps) {
   const heroBox = personBox((heroScreen.x / LIMBO_W) * 100, (heroScreen.feet / LIMBO_H) * 100, 20, 38, LIMBO_W, LIMBO_H);
   const lady = personBox((SEAT.lady.x / LIMBO_W) * 100, (SEAT.lady.feet / LIMBO_H) * 100, 20, 38, LIMBO_W, LIMBO_H);
 
+  const man = personBox((SEAT.man.x / LIMBO_W) * 100, (SEAT.man.feet / LIMBO_H) * 100, 20, 38, LIMBO_W, LIMBO_H);
+  const SECRET = 'Here is a secret about the bus. Tell her "idontdie", and you\'ll go back to the area where you died. Nothing lost.';
+  const say = (m: ManStep, l: string) => {
+    setLine(l);
+    setManStep(m);
+    setStep("man");
+  };
+  talkMan.current = () => {
+    if (practiceDone()) say("again", 'Remember: tell her "idontdie", and you\'ll go back to the area where you died. Nothing lost. Now, back to the station with you.');
+    else say("hello", "Hello, young one. I'm Gertie's husband. You'll have met her at the bus stop.");
+  };
+  const closeMan = () => {
+    setManStep(null);
+    setLine("");
+    setStep("wait");
+  };
+  /** The practice game is over: whatever the result, he shares his secret. */
+  const finishPractice = (result: "won" | "lost" | "draw", unused: PlayerSpell[]) => {
+    setPractice(null);
+    markPracticeDone();
+    const items = result === "won" ? unused.map(keepItem).filter((x): x is string => x !== null) : [];
+    limboGain(items);
+    outcome.current = { result, kept: items.length };
+    const n = items.length;
+    say(
+      "result",
+      result === "won"
+        ? n > 0
+          ? `Well played! You keep the ${n === 1 ? "spell" : `${n} spells`} you didn't use.`
+          : "Well played! You used every one of them."
+        : result === "draw"
+          ? "A draw! Good game, young one."
+          : "Good game. Better luck next time.",
+    );
+  };
   const askQuestion = () => {
     setLine("What do you think happens when you die?");
     setStep("q");
@@ -325,6 +460,7 @@ export function Limbo({ onDone }: LimboProps) {
                 { label: "Reincarnation.", onPick: () => answerQ(2), ocid: "quest.limbo.reincarnation" },
                 { label: "It's personal.", onPick: () => answerQ(3), ocid: "quest.limbo.personal" },
                 { label: "I don't know.", onPick: () => answerQ(4), ocid: "quest.limbo.dontknow" },
+                ...(knowsLonely() ? [{ label: "Is your husband the old man in the park?", onPick: () => { setLine("I don't want to talk about it."); setStep("husband"); }, ocid: "quest.limbo.husband" }] : []),
               ]}
               extra={
                 <form
@@ -378,6 +514,79 @@ export function Limbo({ onDone }: LimboProps) {
         </>
       )}
 
+      {step === "husband" && (
+        <ComicBubble speaker={lady} avoid={[heroBox]} name="Old lady" onNext={askQuestion} nextLabel="Next" ocid="quest.limbo.lady_husband">
+          {line}
+        </ComicBubble>
+      )}
+
+      {step === "man" && manStep !== null && !picking && !practice && (
+        <>
+          {manStep === "hello" || manStep === "result" || manStep === "secret" || manStep === "advice" || manStep === "lonely" || manStep === "lonely2" || manStep === "offer" || manStep === "again" ? (
+            <ComicBubble
+              speaker={man}
+              avoid={[heroBox]}
+              name="Old man"
+              ocid="quest.limbo.man"
+              onNext={
+                manStep === "hello"
+                  ? () => say("offer", "I can help you practise. We each take seven spells, the same seven, so it's a fair game. Shall we play?")
+                  : manStep === "result"
+                    ? () => say("secret", SECRET)
+                    : manStep === "secret"
+                      ? () => say("advice", "Now go back to the station, young one: off the edge of the park, the way you came. It's good to have had some company.")
+                      : manStep === "lonely"
+                        ? () => say("lonely2", "I'd rather not say more.")
+                        : manStep === "lonely2"
+                          ? () => {
+                              markLonely();
+                              closeMan();
+                            }
+                          : undefined
+              }
+              nextLabel="Next"
+            >
+              {line}
+            </ComicBubble>
+          ) : null}
+          {manStep === "offer" && ready && (
+            <ComicChoices
+              hero={heroBox}
+              avoid={[man]}
+              ocid="quest.limbo.man_say"
+              options={[
+                { label: "Yes, let's play.", onPick: () => setPicking(true), ocid: "quest.limbo.man_play" },
+                { label: "Not now.", onPick: closeMan, ocid: "quest.limbo.man_notnow" },
+              ]}
+            />
+          )}
+          {(manStep === "advice" || manStep === "again") && ready && (
+            <ComicChoices
+              hero={heroBox}
+              avoid={[man]}
+              ocid="quest.limbo.man_say"
+              options={[
+                { label: "Why are you lonely?", onPick: () => say("lonely", "Gertie is angry with me."), ocid: "quest.limbo.man_lonely" },
+                { label: "Goodbye.", onPick: closeMan, ocid: "quest.limbo.man_bye" },
+              ]}
+            />
+          )}
+        </>
+      )}
+      {picking && (
+        <SpellPicker
+          onStart={(sp) => {
+            setPicking(false);
+            setPractice(sp);
+          }}
+          onCancel={() => {
+            setPicking(false);
+            closeMan();
+          }}
+        />
+      )}
+      {practice && <ParkFight spells={practice} onFinish={finishPractice} />}
+
       {step === "end" && (
         <ComicBubble speaker={lady} avoid={[heroBox]} name="Old lady" onNext={callBus} nextLabel="Next" ocid="quest.limbo.lady_end">
           {line}
@@ -387,7 +596,7 @@ export function Limbo({ onDone }: LimboProps) {
       {step === "wait" && (
         <FrameBottom>
           <div className="flex justify-center">
-            <p className="pointer-events-none rounded-full border border-amber-200/50 bg-black/60 px-3 py-1 text-xs text-amber-100">Tap the ground to walk. Tap the old lady to talk to her.</p>
+            <p className="pointer-events-none rounded-full border border-amber-200/50 bg-black/60 px-3 py-1 text-xs text-amber-100">{scene === "park" ? "Tap the old man to talk to him. Walk off the left edge to go back." : "Tap the ground to walk. Tap the old lady to talk to her."}</p>
           </div>
         </FrameBottom>
       )}

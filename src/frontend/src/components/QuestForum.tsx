@@ -3,7 +3,7 @@ import { carriedPickup } from "../lib/quest/distractions";
 import { bagSize, spendPerk, coinsLeft, drinkShot, resetPowers, shotPerk, shotsLeft, startSpin, tickPowers } from "../lib/quest/powers";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readLocalProgress, recordQuestProgress, removeQuestPerks } from "../lib/quest/account-progress";
-import { type LimboResult, lastLimbo, onLimbo } from "../lib/quest/limbo";
+import { type LimboResult, lastLimbo, onLimbo, setLimboGainSink } from "../lib/quest/limbo";
 import { HostContext, type PicBox } from "./CanyonFrame";
 import { MAZE_ORDER } from "../lib/quest/forum/maze";
 import { QuestMaze } from "./QuestMaze";
@@ -118,6 +118,10 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const [helperNote, setHelperNote] = useState("");
   const limboRef = useRef<(r: LimboResult) => void>(() => {});
   useEffect(() => onLimbo((r) => limboRef.current(r)), []);
+  useEffect(() => {
+    setLimboGainSink((items) => recordRef.current(grantMarkers(ownedRef.current, items)));
+    return () => setLimboGainSink(null);
+  }, []);
   // The powers' clocks run only while the Quest is shown and the bag is shut.
   const bagOpenRef = useRef(false);
   useEffect(() => {
