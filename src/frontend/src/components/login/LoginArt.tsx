@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef } from "react";
-import { type Tod, drawBalloon, drawBattleCast, loginClock, drawBattleScene, drawCrow, drawQuestCast, drawMist, drawQuestScene, drawWall, frameColor, torchesLit } from "../../lib/login-scene";
+import { readHeroGender } from "../../lib/quest/hero-gender";
+import { type Tod, drawBalloon, drawHeroSwap, drawBattleCast, loginClock, drawBattleScene, drawCrow, drawQuestCast, drawMist, drawQuestScene, drawWall, frameColor, torchesLit } from "../../lib/login-scene";
 
 const dprOf = () => Math.min(2, typeof window === "undefined" ? 1 : window.devicePixelRatio || 1);
 const reducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -38,7 +39,10 @@ export function LoginWall({ tod }: { tod: Tod }) {
 export type ArchMood = "plain" | "faded" | "glow";
 
 /** A stone archway looking onto one of the two worlds. The Quest world has a crow with a knife flying across it. */
-export function Arch({ side, tod, mood = "plain", className = "" }: { side: "quest" | "battle"; tod: Tod; mood?: ArchMood; className?: string }) {
+export function Arch({ side, tod, mood = "plain", className = "", female }: { side: "quest" | "battle"; tod: Tod; mood?: ArchMood; className?: string; female?: boolean }) {
+  const isFemale = female ?? readHeroGender() === "female";
+  const femaleRef = useRef(isFemale);
+  femaleRef.current = isFemale;
   const box = useRef<HTMLDivElement | null>(null);
   const cv = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
@@ -49,6 +53,8 @@ export function Arch({ side, tod, mood = "plain", className = "" }: { side: "que
     let layer: HTMLCanvasElement | null = null;
     let last = 0;
     const still = reducedMotion();
+    let shownFemale = femaleRef.current;
+    let swapAt = -10;
     const build = () => {
       const dpr = dprOf();
       const w = Math.max(1, Math.round(el.clientWidth * dpr));
@@ -73,7 +79,12 @@ export function Arch({ side, tod, mood = "plain", className = "" }: { side: "que
         g.drawImage(layer, 0, 0);
         if (side === "quest") {
           drawBalloon(g, c.width, c.height, t, tod);
-          drawQuestCast(g, c.width, c.height, t);
+          if (femaleRef.current !== shownFemale) {
+            shownFemale = femaleRef.current;
+            swapAt = t;
+          }
+          drawQuestCast(g, c.width, c.height, t, shownFemale);
+          drawHeroSwap(g, c.width, c.height, (t - swapAt) / 0.5);
           drawCrow(g, c.width, c.height, t + 4);
         } else drawBattleCast(g, c.width, c.height, t);
         if (mood === "faded") drawMist(g, c.width, c.height);
@@ -133,8 +144,9 @@ export function Door({
   mood = "plain",
   icon,
   className = "h-[260px] w-[290px]",
+  female,
   children,
-}: { side: "quest" | "battle"; tod: Tod; mood?: ArchMood; icon: string; className?: string; children?: ReactNode }) {
+}: { side: "quest" | "battle"; tod: Tod; mood?: ArchMood; icon: string; className?: string; female?: boolean; children?: ReactNode }) {
   const lit = torchesLit(tod);
   const stone = frameColor(tod);
   return (
@@ -153,7 +165,7 @@ export function Door({
             <Torch lit={lit} tod={tod} />
             <div className="h-36 w-4 rounded-sm" style={{ background: stone, boxShadow: "inset 3px 0 0 rgba(255,255,255,.25), inset -3px 0 0 rgba(0,0,0,.3)" }} />
           </div>
-          <Arch side={side} tod={tod} mood={mood} className={className} />
+          <Arch side={side} tod={tod} mood={mood} className={className} female={female} />
           <div className="hidden flex-col items-center sm:flex">
             <Torch lit={lit} tod={tod} />
             <div className="h-36 w-4 rounded-sm" style={{ background: stone, boxShadow: "inset 3px 0 0 rgba(255,255,255,.25), inset -3px 0 0 rgba(0,0,0,.3)" }} />

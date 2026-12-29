@@ -680,7 +680,7 @@ const DANCER_AWAY: [number, number] = [20.8, 28.0];
 
 /** The cast, spread along the meadow, each idling in its own rhythm; `t` is seconds. The dancer dances,
  *  unless the Battle arena has called her away. The crocodile now and then opens its jaws. */
-export function drawQuestCast(g: G, w: number, h: number, t: number) {
+export function drawQuestCast(g: G, w: number, h: number, t: number, female = false) {
   const k = h / 260;
   const fy = h * 0.9;
   const tc = t % CYCLE;
@@ -689,7 +689,7 @@ export function drawQuestCast(g: G, w: number, h: number, t: number) {
   const cp = t % 5;
   const pose = cp < 2.3 ? (cp > 0.7 && cp < 1.7 ? "croc-LO" : "croc-L") : cp < 2.5 || (cp >= 4.8) ? "croc-C" : cp > 3.2 && cp < 4.2 ? "croc-RO" : "croc-R";
   sprite(g, pose, w * 0.2, fy + 4, 2.7 * k);
-  sprite(g, "quest-hero", w * 0.42, fy + 4 - hop(2), 3.4 * k);
+  sprite(g, female ? "quest-heroine" : "quest-hero", w * 0.42, fy + 4 - hop(2), 3.4 * k);
   sprite(g, "rat-king", w * 0.59, fy - hop(3), 4 * k, true);
   sprite(g, "bot-unchained", w * 0.76, fy + 2 - hop(4), 3.3 * k, true, "#ff4d4d");
   const dx = w * 0.915;
@@ -715,6 +715,17 @@ export function drawQuestCast(g: G, w: number, h: number, t: number) {
     g.restore();
     flash(g, dx, dy - 14 * k, 18 * k * (1 - p * 0.5), 0.7 * (1 - p));
   }
+}
+
+/** A quick golden shimmer where the Quest hero stands, as the hero changes between male and female (p goes 0..1). */
+export function drawHeroSwap(g: G, w: number, h: number, p: number) {
+  if (p <= 0 || p >= 1) return;
+  const k = h / 260;
+  const x = w * 0.42;
+  const y = h * 0.9 + 4 - 14 * k;
+  flash(g, x, y, 22 * k * (0.4 + p), 0.8 * (1 - p));
+  g.fillStyle = "#ffe9a0";
+  for (let i = 0; i < 8; i++) g.fillRect(Math.round(x + Math.cos(i * 0.8) * 20 * k * p), Math.round(y + Math.sin(i * 0.8) * 24 * k * p - p * 6 * k), Math.max(2, Math.round(2 * k)), Math.max(2, Math.round(2 * k)));
 }
 
 function flash(g: G, x: number, y: number, r: number, a: number) {

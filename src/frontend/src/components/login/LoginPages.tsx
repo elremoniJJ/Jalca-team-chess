@@ -195,7 +195,7 @@ export function BattleSetupPage(p: {
 export function QuestHeroPage(p: { tod: Tod; heroGender: HeroGender; setHeroGender: (g: HeroGender) => void; onContinue: () => void; onBack: () => void; showGuide: boolean; onToggleGuide: () => void }) {
   return (
     <div className="flex w-full flex-col items-center gap-5 md:flex-row md:items-start md:justify-center md:gap-10">
-      <Door side="quest" tod={p.tod} icon="♛" className={DOOR} />
+      <Door side="quest" tod={p.tod} icon="♛" className={DOOR} female={p.heroGender === "female"} />
       <div className={`${PANEL} md:mt-6`}>
         <div className={`${SMALL} mb-3`}>Who walks the road?</div>
         <div className="flex gap-3" role="group" aria-label="Quest hero" data-ocid="login.quest_hero">
