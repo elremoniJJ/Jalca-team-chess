@@ -194,18 +194,22 @@ const sprite = (g: G, name: string, x: number, y: number, s: number, flip = fals
   blit(g, spriteCanvas(name).c, x, y, Math.max(1, Math.round(s)), flip, glow);
 };
 
-let dancerCv: HTMLCanvasElement | null = null;
-function dancer(g: G, x: number, y: number, s: number) {
-  if (!dancerCv) {
-    dancerCv = document.createElement("canvas");
-    dancerCv.width = 40;
-    dancerCv.height = 56;
-    const x2 = dancerCv.getContext("2d") as G;
-    x2.imageSmoothingEnabled = false;
-    x2.translate(20, 52);
-    drawPickup(x2, "lust", 0, 0, 0.3);
+const dancerFrames: HTMLCanvasElement[] = [];
+function dancer(g: G, x: number, y: number, s: number, t: number) {
+  if (!dancerFrames.length) {
+    for (let i = 0; i < 8; i++) {
+      const c = document.createElement("canvas");
+      c.width = 40;
+      c.height = 56;
+      const x2 = c.getContext("2d") as G;
+      x2.imageSmoothingEnabled = false;
+      x2.translate(20, 52);
+      drawPickup(x2, "lust", 0, 0, i * 0.19);
+      dancerFrames.push(c);
+    }
   }
-  blit(g, dancerCv, x, y, Math.max(1, Math.round(s)), false, "#ff3da8");
+  const f = dancerFrames[Math.floor(t / 0.19) % 8];
+  blit(g, f, x, y, Math.max(1, Math.round(s)), false, "#ff3da8");
 }
 
 let jerryCv: HTMLCanvasElement | null = null;
@@ -264,7 +268,7 @@ function drawSky(g: G, w: number, h: number, tod: Tod, side: "quest" | "battle")
 }
 
 /** The Quest landscape (everything that stays still). The crow is drawn on top, flying, by drawCrow. */
-export function drawQuestScene(g: G, w: number, h: number, tod: Tod) {
+export function drawQuestScene(g: G, w: number, h: number, tod: Tod, withCast = true) {
   const k = h / 260;
   const dim = dimOf(tod);
   const C = (r: number, gg: number, b: number, a = 1) => `rgba(${(r * dim) | 0},${(gg * dim) | 0},${(b * dim) | 0},${a})`;
@@ -412,18 +416,24 @@ export function drawQuestScene(g: G, w: number, h: number, tod: Tod) {
   };
   house(w * 0.08, hz + h * 0.03, 0.95 * k, [196, 170, 130], [150, 70, 56]);
   house(w * 0.3, hz + h * 0.07, 0.6 * k, [210, 200, 175], [110, 80, 70]);
-  // The cast, spread along the meadow.
+  if (withCast) drawQuestCast(g, w, h, 0);
+}
+
+/** The cast, spread along the meadow, each idling in its own rhythm; `t` is seconds. The dancer dances. */
+export function drawQuestCast(g: G, w: number, h: number, t: number) {
+  const k = h / 260;
   const fy = h * 0.9;
-  jerry(g, w * 0.1, fy, 3 * k);
-  sprite(g, "forum-croc", w * 0.285, fy, 4.6 * k, true);
-  sprite(g, "quest-hero", w * 0.45, fy + 4, 3.4 * k);
-  sprite(g, "rat-king", w * 0.6, fy, 4 * k, true);
-  sprite(g, "bot-unchained", w * 0.74, fy + 2, 3.3 * k, true, "#ff4d4d");
-  dancer(g, w * 0.9, fy + 2, 2.2 * k);
+  const hop = (i: number, amp = 1.5) => Math.round(Math.max(0, Math.sin(t * 3 + i * 1.7)) * amp * k);
+  jerry(g, w * 0.1, fy - hop(0), 3 * k);
+  sprite(g, "forum-croc", w * 0.285, fy - hop(1), 4.6 * k, true);
+  sprite(g, "quest-hero", w * 0.45, fy + 4 - hop(2), 3.4 * k);
+  sprite(g, "rat-king", w * 0.6, fy - hop(3), 4 * k, true);
+  sprite(g, "bot-unchained", w * 0.74, fy + 2 - hop(4), 3.3 * k, true, "#ff4d4d");
+  dancer(g, w * 0.9, fy + 2, 2.2 * k, t);
 }
 
 /** The Battle arena: a curved chessboard under the sky, with five sprites and flying sparks. */
-export function drawBattleScene(g: G, w: number, h: number, tod: Tod) {
+export function drawBattleScene(g: G, w: number, h: number, tod: Tod, withCast = true) {
   const k = h / 260;
   const dim = dimOf(tod);
   drawSky(g, w, h, tod, "battle");
@@ -448,14 +458,21 @@ export function drawBattleScene(g: G, w: number, h: number, tod: Tod) {
       g.fill();
     }
   }
-  sprite(g, "wizard", w * 0.3, h * 0.78, 5.4 * k, false, "#7aa2ff");
-  sprite(g, "necromancer", w * 0.7, h * 0.76, 5 * k, true, "#b06cff");
-  sprite(g, "dragon", w * 0.5, h * 0.88, 3.6 * k);
-  sprite(g, "skeleton", w * 0.9, h * 0.9, 3 * k, true);
-  sprite(g, "witch", w * 0.1, h * 0.9, 3.2 * k);
+  if (withCast) drawBattleCast(g, w, h, 0);
+}
+
+/** The five champions on the board, idling; `t` is seconds. */
+export function drawBattleCast(g: G, w: number, h: number, t: number) {
+  const k = h / 260;
+  const hop = (i: number) => Math.round(Math.max(0, Math.sin(t * 3 + i * 1.3)) * 2 * k);
+  sprite(g, "wizard", w * 0.3, h * 0.78 - hop(0), 5.4 * k, false, "#7aa2ff");
+  sprite(g, "necromancer", w * 0.7, h * 0.76 - hop(1), 5 * k, true, "#b06cff");
+  sprite(g, "dragon", w * 0.5, h * 0.88 - hop(2), 3.6 * k);
+  sprite(g, "skeleton", w * 0.9, h * 0.9 - hop(3), 3 * k, true);
+  sprite(g, "witch", w * 0.1, h * 0.9 - hop(4), 3.2 * k);
   for (let i = 0; i < 16; i++) {
     g.fillStyle = i % 2 ? "#ffe066" : "#ff7ac8";
-    const a = i * 2.4;
+    const a = i * 2.4 + t * 0.6;
     const r = 10 + i * 6;
     g.fillRect(w * 0.5 + Math.cos(a) * r * 1.6, h * 0.5 + Math.sin(a) * r * 0.6, 3, 3);
   }
@@ -478,7 +495,7 @@ export function drawCrow(g: G, w: number, h: number, t: number) {
   const k = h / 260;
   const cell = Math.max(2, Math.round(3 * k));
   const phase = (t % 22) / 22;
-  const cx = w * (-0.12 + phase * 1.24);
+  const cx = w * (1.12 - phase * 1.24);
   const cy = h * 0.2 + Math.sin(t * 1.3) * h * 0.04;
   const flap = Math.floor(t * 6) % 2 === 0;
   const body = ["....bb....", "..bbbbbb..", ".bbwbbbbbb", ".byybbbbbb", "..bbbbbb..", "...bbb...."];

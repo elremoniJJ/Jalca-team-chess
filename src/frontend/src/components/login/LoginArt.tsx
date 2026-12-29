@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef } from "react";
-import { type Tod, drawBattleScene, drawCrow, drawMist, drawQuestScene, drawWall, frameColor, torchesLit } from "../../lib/login-scene";
+import { type Tod, drawBattleCast, drawBattleScene, drawCrow, drawQuestCast, drawMist, drawQuestScene, drawWall, frameColor, torchesLit } from "../../lib/login-scene";
 
 const dprOf = () => Math.min(2, typeof window === "undefined" ? 1 : window.devicePixelRatio || 1);
 const reducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -48,6 +48,7 @@ export function Arch({ side, tod, mood = "plain", className = "" }: { side: "que
     let raf = 0;
     let layer: HTMLCanvasElement | null = null;
     let last = 0;
+    const still = reducedMotion();
     const start = performance.now();
     const build = () => {
       const dpr = dprOf();
@@ -60,21 +61,24 @@ export function Arch({ side, tod, mood = "plain", className = "" }: { side: "que
       layer.height = h;
       const g = layer.getContext("2d");
       if (!g) return;
-      if (side === "quest") drawQuestScene(g, w, h, tod);
-      else drawBattleScene(g, w, h, tod);
-      if (mood === "faded") drawMist(g, w, h);
+      if (side === "quest") drawQuestScene(g, w, h, tod, false);
+      else drawBattleScene(g, w, h, tod, false);
+      last = 0;
       frame(performance.now());
     };
     const frame = (now: number) => {
       const g = c.getContext("2d");
-      if (!g || !layer) return;
-      if (now - last > 80 || last === 0) {
+      if (g && layer && (last === 0 || now - last > 70)) {
         last = now;
+        const t = still ? 0 : (now - start) / 1000;
         g.drawImage(layer, 0, 0);
-        if (side === "quest" && !reducedMotion()) drawCrow(g, c.width, c.height, (now - start) / 1000 + 4);
-        else if (side === "quest") drawCrow(g, c.width, c.height, 4);
+        if (side === "quest") {
+          drawQuestCast(g, c.width, c.height, t);
+          drawCrow(g, c.width, c.height, t + 4);
+        } else drawBattleCast(g, c.width, c.height, t);
+        if (mood === "faded") drawMist(g, c.width, c.height);
       }
-      if (side === "quest" && !reducedMotion()) raf = requestAnimationFrame(frame);
+      if (!still) raf = requestAnimationFrame(frame);
     };
     build();
     const ro =

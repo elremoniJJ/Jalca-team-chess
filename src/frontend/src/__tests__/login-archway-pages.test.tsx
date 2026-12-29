@@ -20,7 +20,7 @@ describe("archway login pages (written, not executed)", () => {
 
   it("battle setup page has the name box and the champion picker, and Continue calls back", () => {
     const onContinue = vi.fn();
-    render(<BattleSetupPage tod="night" username="" setUsername={noop} sprite="wizard" setSprite={noop} spriteSet="fantasy" setSpriteSet={noop} onContinue={onContinue} onBack={noop} error={null} />);
+    render(<BattleSetupPage tod="night" username="" setUsername={noop} sprite="wizard" setSprite={noop} spriteSet="fantasy" setSpriteSet={noop} onContinue={onContinue} onBack={noop} error={null} showGuide onToggleGuide={noop} />);
     expect(screen.getByTestId("login.input")).toBeInTheDocument();
     expect(screen.getByTestId("login.sprite_picker")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("login.continue_button"));
@@ -29,7 +29,7 @@ describe("archway login pages (written, not executed)", () => {
 
   it("quest hero page lets the player pick male or female", () => {
     const set = vi.fn();
-    render(<QuestHeroPage tod="dawn" heroGender="male" setHeroGender={set} onContinue={noop} onBack={noop} />);
+    render(<QuestHeroPage tod="dawn" heroGender="male" setHeroGender={set} onContinue={noop} onBack={noop} showGuide onToggleGuide={noop} />);
     fireEvent.click(screen.getByTestId("login.quest_hero.female"));
     expect(set).toHaveBeenCalledWith("female");
   });

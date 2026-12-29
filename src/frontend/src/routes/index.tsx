@@ -453,7 +453,7 @@ function LoginRoute() {
             <OpenChatIcon data-ocid="login.openchat_link" />
             <Wordmark
               as="h1"
-              className="login-wordmark min-w-0 max-w-full text-3xl !text-[#f3d98a] [text-shadow:0_2px_0_#3a2a08,0_0_3px_#000,0_0_14px_rgba(0,0,0,.7)]"
+              className="login-wordmark min-w-0 max-w-full text-4xl !uppercase !tracking-[0.18em] ![font-family:Cinzel,Palatino,Georgia,serif] !font-bold !text-[#f3d98a] [text-shadow:0_2px_0_#3a2a08,0_0_3px_#000,0_0_14px_rgba(0,0,0,.7)]"
               data-theme={theme}
               data-ocid="login.wordmark"
             />
@@ -496,6 +496,8 @@ function LoginRoute() {
             onContinue={continueBattle}
             onBack={() => backPage("front")}
             error={error}
+            showGuide={showGuide}
+            onToggleGuide={handleToggleGuide}
           />
         )}
         {page === "quest-hero" && (
@@ -505,6 +507,8 @@ function LoginRoute() {
             setHeroGender={setHeroGender}
             onContinue={() => goPage("quest-id")}
             onBack={() => backPage("front")}
+            showGuide={showGuide}
+            onToggleGuide={handleToggleGuide}
           />
         )}
         {page === "battle-id" && (
