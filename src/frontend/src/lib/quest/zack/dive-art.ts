@@ -191,10 +191,12 @@ export class DiveArt {
     }
     // The hook: silver, in the left lip, with a broken line trailing back.
     const silver: V3 = [215, 225, 235];
+    if (!awake) {
     box(L, 2.82, 2.94, 0.5, 1.05, 0.62, 0.7, silver, 1);
     box(L, 2.74, 2.94, 0.5, 0.58, 0.62, 0.7, silver, 1);
     box(L, 2.74, 2.82, 0.5, 0.78, 0.62, 0.7, silver, 1);
     box(L, 2.86, 2.9, 1.05, 2.0, 0.64, 0.68, [235, 235, 220]);
+    }
     // World placement.
     const sleeping = !awake || !chase;
     let a = Math.PI, p = 0;
@@ -279,11 +281,16 @@ export class DiveArt {
 
   /** The swimmer's hand on the hook: the fist closes on the line and pulls, trembling with the effort. */
   private drawHand(g: G, d: Dive, proj: (p: V3) => [number, number, number] | null) {
-    const hq = proj([HOOK.x, HOOK.y, HOOK.z]);
-    if (!hq) return;
+    const lip = proj([HOOK.x, HOOK.y, HOOK.z]);
+    // Once the hook is free it is in the swimmer's fist: the hand draws it out of the lip and holds it low in front.
+    const heldAt: [number, number, number] = [DW * 0.7, DH * 0.5, 1];
+    const out = d.tugged ? Math.min(1, d.woke / 0.5) : 0;
+    const e = out * out * (3 - 2 * out);
+    const from = lip ?? heldAt;
+    const hq: [number, number, number] = [from[0] + (heldAt[0] - from[0]) * e, from[1] + (heldAt[1] - from[1]) * e, lip ? lip[2] : 6];
     const look = LOOKS.hero;
-    const pull = d.grip;
-    const strain = d.pulling ? 1 : 0;
+    const pull = d.tugged ? 1 : d.grip;
+    const strain = d.tugged ? (1 - e) : d.pulling ? 1 : 0;
     const tremble = (Math.sin(this.tt * 55) * 0.9 + Math.sin(this.tt * 33) * 0.6) * strain * pull;
     const sc = Math.max(0.8, Math.min(2.2, 9 / hq[2])) * (1 + pull * 0.12);
     // The hand is drawn slightly towards the swimmer as the tug builds, jerking on a quick tug.
@@ -320,6 +327,25 @@ export class DiveArt {
     g.moveTo(fx + fw / 2, fy + fh / 2);
     g.lineTo(hq[0], hq[1]);
     g.stroke();
+    if (d.tugged) {
+      // The hook itself, silver, hanging from the fist with the snapped line.
+      const hx2 = fx + fw / 2, hy2 = fy + fh;
+      g.strokeStyle = "rgba(235,240,225,.9)";
+      g.beginPath();
+      g.moveTo(hx2, hy2 - 1);
+      g.lineTo(hx2, hy2 + 4 * sc);
+      g.stroke();
+      g.strokeStyle = "rgb(215,225,235)";
+      g.lineWidth = Math.max(1, Math.round(sc));
+      g.beginPath();
+      g.moveTo(hx2, hy2 + 4 * sc);
+      g.lineTo(hx2, hy2 + 9 * sc);
+      g.arc(hx2 - 2.5 * sc, hy2 + 9 * sc, 2.5 * sc, 0, Math.PI);
+      g.lineTo(hx2 - 5 * sc, hy2 + 7 * sc);
+      g.stroke();
+      g.fillStyle = "rgba(255,255,255,.8)";
+      g.fillRect(Math.round(hx2 - 1), Math.round(hy2 + 6 * sc), 1, 1);
+    }
     g.restore();
   }
 
@@ -591,7 +617,7 @@ export class DiveArt {
     // --- A glint on the hook when it is near enough to catch the light.
     const hk = this.hookAt(d);
     const hq = proj(hk);
-    if (!above && hq && hq[2] < 9) {
+    if (!above && !d.tugged && hq && hq[2] < 9) {
       const al = (1 - hq[2] / 9) * (0.55 + 0.45 * Math.sin(T * 6));
       g.save();
       g.globalCompositeOperation = "lighter";
@@ -606,7 +632,7 @@ export class DiveArt {
     }
 
     // --- Bubbles, the dark edges of a murky dive, a red flush when the breath runs low.
-    if (!above && d.grip > 0.03) this.drawHand(g, d, proj);
+    if (d.tugged || (!above && d.grip > 0.03)) this.drawHand(g, d, proj);
     if (above) {
       this.drawZack(g, proj);
       this.drawLadder(g, proj, T);

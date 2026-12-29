@@ -139,7 +139,7 @@ export function stepDive(d: Dive, inp: DiveInput, dt: number): void {
   d.t += dt;
   d.shake = Math.max(0, d.shake - dt);
   d.jerk = Math.max(0, d.jerk - dt * 3.5);
-  d.grip += ((d.pulling && !d.tugged && !d.end ? 1 : 0) - d.grip) * Math.min(1, dt * (d.pulling ? 10 : 5));
+  d.grip += ((d.tugged || (d.pulling && !d.end) ? 1 : 0) - d.grip) * Math.min(1, dt * (d.pulling ? 10 : 5));
   const above = isAbove(d);
   d.breath = above ? Math.min(BREATH, d.breath + dt * 14) : d.breath - dt;
   // Looking and spinning.
