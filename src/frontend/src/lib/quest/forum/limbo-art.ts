@@ -55,8 +55,8 @@ const seatPx = (x: number) => P(x, SY, SEAT_Z);
 export const SEAT = {
   hero: { x: seatPx(HX)[0], feet: seatPx(HX)[1] + 16 },
   lady: { x: seatPx(LX)[0], feet: seatPx(LX)[1] + 16 },
-  /** The old man in the park sits where the old lady sits at the bus stop. */
-  man: { x: seatPx(LX)[0], feet: seatPx(LX)[1] + 16 },
+  /** The old man in the park, on his stool behind the chess podium. */
+  man: { x: P(4.9, 2.5, SEAT_Z)[0], feet: P(4.9, 2.5, SEAT_Z)[1] + 16 },
 };
 /** The bus's front, in tiles along x, when it has stopped (its door is then in front of the hero), and where it comes from. */
 export const BUS_STOP_X = 5.5;
@@ -406,11 +406,35 @@ function drawBus(g: G, front: number, door: number, tod: TimeOfDay) {
 
 
 // ---------------------------------------------------------------------------------------------------------------
-// The park on the other side of the platform: grass, trees, a bench with an old man and a stone chess table.
+// The park on the other side of the platform: a round plaza with a gravel ring path, and in the middle an old
+// man on a stool before a stone podium with a chessboard on it, like the chess park in New York.
 // ---------------------------------------------------------------------------------------------------------------
 
-/** Where the park's solid things are (the hero walks round them): the bench and the chess table. */
-export const PARK_BLOCKS = [BENCH_RECT, { x0: 6.6, x1: 8.0, y0: 2.4, y1: 3.7 }];
+/** The plaza's middle and the ring path (world tiles). The path comes in from the left edge and joins the ring. */
+export const PLAZA = { cx: 4.9, cy: 3.4, rIn: 1.55, rOut: 2.3 };
+/** The square where the path starts and ends, at the left edge of the platform. */
+export const PARK_ENTRY_Y = 3.4;
+/** Where the old man sits, and where the player stands to speak to him. */
+export const MAN_SEAT = { x: 4.9, y: 2.5 };
+export const MAN_TALK = { x: 4.9, y: 4.5 };
+/** Where the hero may walk in the park (it is wider than the bus stop's pavement). */
+export const PARK_WALK = { x0: 0.5, x1: 8.5, y0: 0.8, y1: 6.6 };
+/** The solid things in the park: the podium with the old man behind it. */
+export const PARK_BLOCKS = [{ x0: 4.25, x1: 5.55, y0: 2.1, y1: 3.85 }];
+
+function ring(g: G, col: string, r0: number, r1: number, a0: number, a1: number) {
+  const n = Math.max(3, Math.round(((a1 - a0) / (Math.PI * 2)) * 56));
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= n; i++) {
+    const a = a0 + ((a1 - a0) * i) / n;
+    pts.push(P(PLAZA.cx + Math.cos(a) * r1, PLAZA.cy + Math.sin(a) * r1, 0));
+  }
+  for (let i = n; i >= 0; i--) {
+    const a = a0 + ((a1 - a0) * i) / n;
+    pts.push(P(PLAZA.cx + Math.cos(a) * r0, PLAZA.cy + Math.sin(a) * r0, 0));
+  }
+  poly(g, col, pts);
+}
 
 function parkSlab(g: G, tod: TimeOfDay) {
   const dim = tod === "night" ? 0.62 : tod === "dusk" ? 0.85 : 1;
@@ -421,24 +445,29 @@ function parkSlab(g: G, tod: TimeOfDay) {
   poly(g, sh([110, 82, 56]), [P(0, 8, 0), P(9, 8, 0), P(9, 8, -T), P(0, 8, -T)]);
   poly(g, sh([84, 62, 42]), [P(9, 0, 0), P(9, 8, 0), P(9, 8, -T), P(9, 0, -T)]);
   for (let i = 0; i < 9; i++)
-    for (let j = 0; j < 5.5; j++) {
-      const hy = Math.min(1, 5.5 - j);
+    for (let j = 0; j < 8; j++) {
+      const hy = 1;
       poly(g, (i + j) % 2 ? sh([88, 150, 72]) : sh([78, 138, 64]), [P(i, j, 0), P(i + 1, j, 0), P(i + 1, j + hy, 0), P(i, j + hy, 0)]);
     }
-  // A gravel path along the front, where the road would be.
-  poly(g, sh([190, 176, 140]), [P(0, 4.2, 0), P(9, 4.2, 0), P(9, 5.5, 0), P(0, 5.5, 0)]);
-  for (let i = 0; i < 40; i++) {
-    const x = (i * 37) % 90 / 10;
-    const y = 4.3 + ((i * 53) % 11) / 10;
-    const [qx, qy] = P(x, y, 0);
-    px(g, sh([160, 146, 112]), qx, qy, 2, 1);
+  const gravel = sh([196, 182, 146]);
+  // The path in from the left edge, then the ring: it starts and ends at the same place.
+  poly(g, gravel, [P(0, PARK_ENTRY_Y - 0.32, 0), P(PLAZA.cx - PLAZA.rOut, PARK_ENTRY_Y - 0.32, 0), P(PLAZA.cx - PLAZA.rOut, PARK_ENTRY_Y + 0.32, 0), P(0, PARK_ENTRY_Y + 0.32, 0)]);
+  ring(g, gravel, PLAZA.rIn, PLAZA.rOut, 0, Math.PI * 2);
+  // A lighter edge on the outside of the ring, and the lawn in the middle.
+  ring(g, sh([150, 136, 104]), PLAZA.rOut - 0.06, PLAZA.rOut, 0, Math.PI * 2);
+  ring(g, sh([98, 164, 82]), 0, PLAZA.rIn - 0.05, 0, Math.PI * 2);
+  for (let i = 0; i < 60; i++) {
+    const a = i * 2.399;
+    const r = PLAZA.rIn + ((i * 37) % 100) / 100 * (PLAZA.rOut - PLAZA.rIn);
+    const [qx, qy] = P(PLAZA.cx + Math.cos(a) * r, PLAZA.cy + Math.sin(a) * r, 0);
+    px(g, sh([164, 150, 116]), qx, qy, 2, 1);
   }
-  // Flower patches.
   for (let i = 0; i < 14; i++) {
-    const [qx, qy] = P(0.4 + ((i * 61) % 80) / 10, 0.4 + ((i * 29) % 36) / 10, 0);
+    const [qx, qy] = P(0.5 + ((i * 61) % 80) / 10, 0.4 + ((i * 29) % 70) / 10, 0);
+    const dx = (qx - 0) ;
+    void dx;
     px(g, ["#f08aa0", "#f4e070", "#ffffff", "#c8a0f0"][i % 4], qx, qy - 1, 2, 2);
   }
-  poly(g, "rgba(0,0,0,0.18)", [P(0, 5.5, 0), P(9, 5.5, 0), P(9, 5.7, 0), P(0, 5.7, 0)]);
 }
 
 function tree(g: G, tod: TimeOfDay, x: number, y: number, big: number) {
@@ -453,32 +482,45 @@ function tree(g: G, tod: TimeOfDay, x: number, y: number, big: number) {
   }
 }
 
-function chessTable(g: G, tod: TimeOfDay) {
+/** The podium: a stone pedestal with a chessboard on top, at waist height. */
+function podium(g: G, tod: TimeOfDay) {
   const stone = tod === "night" ? ["#6a6a72", "#52525a", "#44444c"] : ["#b8b8c0", "#8e8e98", "#74747e"];
-  box(g, 6.95, 2.95, 0, 0.5, 0.5, 8, stone[0], stone[1], stone[2]);
-  box(g, 6.65, 2.65, 8, 1.1, 1.1, 2, stone[0], stone[1], stone[2]);
-  // The chessboard set into the table top: 6 x 6 squares.
-  const z = 10;
+  const c = PLAZA;
+  box(g, c.cx - 0.55, c.cy - 0.35, 0, 1.1, 0.7, 4, stone[0], stone[1], stone[2]);
+  box(g, c.cx - 0.38, c.cy - 0.22, 4, 0.76, 0.44, 10, stone[0], stone[1], stone[2]);
+  box(g, c.cx - 0.62, c.cy - 0.62, 14, 1.24, 1.24, 2, stone[0], stone[1], stone[2]);
+  const z = 16;
+  const x0 = c.cx - 0.54;
+  const y0 = c.cy - 0.54;
+  const cell = 1.08 / 6;
   for (let i = 0; i < 6; i++)
     for (let j = 0; j < 6; j++) {
-      const a = 6.7 + i * (1 / 6) * 1.0;
-      const b = 2.7 + j * (1 / 6) * 1.0;
-      poly(g, (i + j) % 2 ? (tod === "night" ? "#4a3a2a" : "#6a4a2c") : tod === "night" ? "#a89878" : "#e8d8b0", [P(a, b, z), P(a + 1 / 6, b, z), P(a + 1 / 6, b + 1 / 6, z), P(a, b + 1 / 6, z)]);
+      const a = x0 + i * cell;
+      const b = y0 + j * cell;
+      poly(g, (i + j) % 2 ? (tod === "night" ? "#4a3a2a" : "#6a4a2c") : tod === "night" ? "#a89878" : "#e8d8b0", [P(a, b, z), P(a + cell, b, z), P(a + cell, b + cell, z), P(a, b + cell, z)]);
     }
-  // A few pieces left standing.
-  for (const [i, j, c] of [[1, 1, "#f2f2f2"], [3, 2, "#f2f2f2"], [4, 4, "#222222"], [2, 4, "#222222"], [0, 3, "#222222"]] as [number, number, string][]) {
-    const [qx, qy] = P(6.7 + (i + 0.5) / 6, 2.7 + (j + 0.5) / 6, z);
-    px(g, c, qx - 1, qy - 4, 2, 4);
-    px(g, c, qx - 1, qy - 5, 2, 1);
+  for (const [i, j, col] of [[1, 1, "#f2f2f2"], [3, 2, "#f2f2f2"], [4, 4, "#222222"], [2, 4, "#222222"], [0, 3, "#222222"], [5, 1, "#f2f2f2"]] as [number, number, string][]) {
+    const [qx, qy] = P(x0 + (i + 0.5) * cell, y0 + (j + 0.5) * cell, z);
+    px(g, col, qx - 1, qy - 4, 2, 4);
+    px(g, col, qx - 1, qy - 5, 2, 1);
   }
 }
 
-function parkLamp(g: G, tod: TimeOfDay, t: number) {
-  box(g, 0.5, 3.6, 0, 0.14, 0.14, 46, "#2e3a34", "#1e2622", "#161c1a");
-  const [lx, ly] = P(0.57, 3.67, 48);
+/** A round stool: a short stone drum. */
+function stool(g: G, tod: TimeOfDay, x: number, y: number) {
+  const wood = tod === "night" ? ["#5e4630", "#4a3626", "#382818"] : ["#b88a52", "#8a6038", "#6a4828"];
+  box(g, x - 0.2, y - 0.2, 0, 0.4, 0.4, 7, wood[0], wood[1], wood[2]);
+  box(g, x - 0.34, y - 0.34, 7, 0.68, 0.68, 2, wood[0], wood[1], wood[2]);
+}
+
+const LAMPS: [number, number][] = [200, 340].map((d) => [PLAZA.cx + Math.cos((d * Math.PI) / 180) * (PLAZA.rOut + 0.3), PLAZA.cy + Math.sin((d * Math.PI) / 180) * (PLAZA.rOut + 0.3)]);
+
+function parkLamp(g: G, tod: TimeOfDay, t: number, x: number, y: number) {
+  box(g, x, y, 0, 0.14, 0.14, 32, "#2e3a34", "#1e2622", "#161c1a");
+  const [lx, ly] = P(x + 0.07, y + 0.07, 34);
   px(g, "#2e3a34", lx - 4, ly, 9, 2);
   if (tod === "night" || tod === "dusk") {
-    const flick = 0.6 + Math.sin(t * 7) * 0.04;
+    const flick = 0.6 + Math.sin(t * 7 + x) * 0.04;
     g.globalAlpha = (tod === "night" ? 0.3 : 0.16) * flick;
     px(g, "#ffd88a", lx - 18, ly - 4, 36, 44);
     g.globalAlpha = 1;
@@ -497,16 +539,22 @@ export function drawPark(g: G, f: ParkFrame) {
   g.imageSmoothingEnabled = false;
   sky(g, f.tod, f.t);
   parkSlab(g, f.tod);
-  tree(g, f.tod, 0.9, 0.2, 1.1);
-  tree(g, f.tod, 3.2, 0.1, 0.9);
-  tree(g, f.tod, 7.6, 0.2, 1.2);
-  parkLamp(g, f.tod, f.t);
-  bench(g, f.tod);
-  const [mx, my] = seatPx(LX);
+  // Things behind the old man first, then he, the podium, and whatever stands nearer the viewer.
+  tree(g, f.tod, 1.0, 0.25, 1.1);
+  tree(g, f.tod, 3.0, 0.1, 0.9);
+  tree(g, f.tod, 7.5, 0.35, 1.2);
+
+  const hy = f.hero ? f.hero.y : 99;
+  const heroBehind = !!f.hero && hy < MAN_SEAT.y;
+  const lamps = LAMPS.slice().sort((a, b) => a[1] - b[1]);
+  for (const [lx, ly] of lamps) if (!f.hero || ly <= hy) parkLamp(g, f.tod, f.t, lx, ly);
+  stool(g, f.tod, MAN_SEAT.x, MAN_SEAT.y);
+  if (f.hero && heroBehind) walker(g, f.t, f.hero.x, f.hero.y, f.hero.face, f.hero.moving);
+  const [mx, my] = P(MAN_SEAT.x, MAN_SEAT.y, SEAT_Z);
   seated(g, "oldman", mx, my, f.t, "man");
-  chessTable(g, f.tod);
-  if (f.hero) walker(g, f.t, f.hero.x, f.hero.y, f.hero.face, f.hero.moving);
-  // The tree's canopies in front are not needed; a little mist as at the bus stop.
+  podium(g, f.tod);
+  if (f.hero && !heroBehind) walker(g, f.t, f.hero.x, f.hero.y, f.hero.face, f.hero.moving);
+  for (const [lx, ly] of lamps) if (f.hero && ly > hy) parkLamp(g, f.tod, f.t, lx, ly);
   g.globalAlpha = 0.16;
   for (let i = 0; i < 5; i++) px(g, "#e8ecff", ((f.t * 5 + i * 70) % (LIMBO_W + 90)) - 70, 128 + i * 6, 80, 5);
   g.globalAlpha = 1;

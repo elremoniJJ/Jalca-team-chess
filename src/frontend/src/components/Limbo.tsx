@@ -1,7 +1,7 @@
 import { blockHeroFx } from "../lib/quest/forum/art";
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as RPointerEvent } from "react";
-import { BENCH_RECT, BUS_START_X, BUS_STOP_X, DOOR_WORLD, HERO_SEAT, LIMBO_H, LIMBO_W, P, PARK_BLOCKS, SEAT, WALK, drawLimbo, drawPark, unproject, type LimboFrame } from "../lib/quest/forum/limbo-art";
+import { BENCH_RECT, BUS_START_X, BUS_STOP_X, DOOR_WORLD, HERO_SEAT, LIMBO_H, LIMBO_W, P, MAN_TALK, PARK_BLOCKS, PARK_ENTRY_Y, PARK_WALK, SEAT, WALK, drawLimbo, drawPark, unproject, type LimboFrame } from "../lib/quest/forum/limbo-art";
 import { type TimeOfDay, timeOfDayAt } from "../lib/quest/forum/scene";
 import { type LimboResult, knowsLonely, limboGain, markLonely, markPracticeDone, practiceDone } from "../lib/quest/limbo";
 import type { PlayerSpell } from "../lib/quest/boss/player-spells";
@@ -37,8 +37,9 @@ const inBench = (x: number, y: number) => inBox(BENCH_RECT, x, y);
 /** Whether a spot is taken by the bench (at the bus stop), or by the bench and the chess table (in the park). */
 const blocked = (scene: Scene, x: number, y: number) => (scene === "stop" ? inBench(x, y) : PARK_BLOCKS.some((r) => inBox(r, x, y)));
 const clampWalk = (x: number, y: number, scene: Scene = "stop"): [number, number] => {
-  let cx = Math.max(WALK.x0, Math.min(WALK.x1, x));
-  let cy = Math.max(WALK.y0, Math.min(WALK.y1, y));
+  const W = scene === "park" ? PARK_WALK : WALK;
+  let cx = Math.max(W.x0, Math.min(W.x1, x));
+  let cy = Math.max(W.y0, Math.min(W.y1, y));
   for (const r of scene === "stop" ? [BENCH_RECT] : PARK_BLOCKS) {
     if (inBox(r, cx, cy)) {
       // Pushed out of the block by the nearest side.
@@ -83,6 +84,8 @@ export function Limbo({ onDone }: LimboProps) {
   const [scene, setScene] = useState<Scene>("stop");
   const flipRef = useRef<{ t0: number; to: Scene; swapped: boolean } | null>(null);
   const talkAfterMan = useRef(false);
+  /** Where the hero left the bus stop, so that he returns to the same square. */
+  const exitY = useRef(2.75);
   const talkMan = useRef<() => void>(() => {});
   const [manStep, setManStep] = useState<ManStep | null>(null);
   const [picking, setPicking] = useState(false);
@@ -174,8 +177,10 @@ export function Limbo({ onDone }: LimboProps) {
       }
       // Walking off the right-hand edge of the platform turns it over: the other side is a park. Off its left edge leads back.
       if (!L.boarding && !flip && stepRef.current === "wait") {
-        if (sceneRef.current === "stop" && !L.busComing && !h.seated && h.x > WALK.x1 + 0.35) flipRef.current = { t0: t, to: "park", swapped: false };
-        else if (sceneRef.current === "park" && h.x < WALK.x0 - 0.35) flipRef.current = { t0: t, to: "stop", swapped: false };
+        if (sceneRef.current === "stop" && !L.busComing && !h.seated && h.x > WALK.x1 + 0.35) {
+          exitY.current = h.y;
+          flipRef.current = { t0: t, to: "park", swapped: false };
+        } else if (sceneRef.current === "park" && h.x < WALK.x0 - 0.35) flipRef.current = { t0: t, to: "stop", swapped: false };
       }
       slow += dt;
       if (slow > 0.08) {
@@ -236,7 +241,7 @@ export function Limbo({ onDone }: LimboProps) {
             h.x = WALK.x1 - 0.1;
             h.tx = WALK.x1 - 1.4;
           }
-          h.ty = h.y = Math.max(WALK.y0, Math.min(WALK.y1, h.y));
+          h.ty = h.y = fl.to === "park" ? PARK_ENTRY_Y : exitY.current;
           h.seated = false;
           h.moving = false;
         }
@@ -272,14 +277,14 @@ export function Limbo({ onDone }: LimboProps) {
       const my = ((e.clientY - r.top) / r.height) * LIMBO_H;
       // Tap the old man to talk to him; walk over first if he is not close.
       if (Math.abs(mx - SEAT.man.x) < 12 && my < SEAT.man.feet + 4 && my > SEAT.man.feet - 40) {
-        if (Math.hypot(h.x - 5.0, h.y - (BENCH_RECT.y1 + 0.5)) < 2.4) {
+        if (Math.hypot(h.x - MAN_TALK.x, h.y - MAN_TALK.y) < 2.2) {
           h.tx = h.x;
           h.ty = h.y;
           talkMan.current();
         } else {
           h.sitAfter = false;
-          h.tx = 5.0;
-          h.ty = BENCH_RECT.y1 + 0.5;
+          h.tx = MAN_TALK.x;
+          h.ty = MAN_TALK.y;
           talkAfterMan.current = true;
         }
         return;
@@ -288,7 +293,7 @@ export function Limbo({ onDone }: LimboProps) {
       h.sitAfter = false;
       if (wx < WALK.x0 - 0.3) {
         h.tx = WALK.x0 - 1.2;
-        h.ty = Math.max(WALK.y0, Math.min(WALK.y1, wy));
+        h.ty = PARK_ENTRY_Y;
       } else {
         const [cx, cy] = clampWalk(wx, wy, "park");
         h.tx = cx;
