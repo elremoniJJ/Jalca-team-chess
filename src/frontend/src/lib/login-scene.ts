@@ -461,20 +461,152 @@ export function drawBattleScene(g: G, w: number, h: number, tod: Tod, withCast =
   if (withCast) drawBattleCast(g, w, h, 0);
 }
 
-/** The five champions on the board, idling; `t` is seconds. */
+const smooth = (x: number) => x * x * (3 - 2 * x);
+
+type Mode = "alive" | "dying" | "gone" | "rising";
+
+/** One fighter: alive, bursting into pixels, gone, or rising out of a summoning circle. */
+function actor(g: G, name: string, x: number, y: number, s0: number, flip: boolean, mode: Mode, p: number, glow?: string, dx = 0) {
+  const d = SPRITES[name];
+  if (!d) return;
+  const s = Math.max(1, Math.round(s0));
+  const sc = spriteCanvas(name);
+  const W = sc.c.width * s;
+  const H = sc.c.height * s;
+  if (mode === "gone") return;
+  g.fillStyle = "rgba(0,0,0,.35)";
+  g.beginPath();
+  g.ellipse(x + dx, y, W * 0.42, W * 0.1, 0, 0, 7);
+  g.fill();
+  if (mode === "alive") {
+    blit(g, sc.c, x + dx, y, s, flip, glow);
+    return;
+  }
+  if (mode === "dying") {
+    g.save();
+    g.globalAlpha = Math.max(0, 1 - p * 1.4);
+    blit(g, sc.c, x, y - p * 6 * s, s, flip, glow);
+    g.restore();
+    if (p < 0.3) {
+      g.fillStyle = `rgba(255,255,255,${0.85 * (1 - p / 0.3)})`;
+      g.beginPath();
+      g.arc(x, y - H * 0.5, W * (0.35 + p), 0, 7);
+      g.fill();
+    }
+    const cols = Object.values(d.pal);
+    for (let n = 0; n < 26; n++) {
+      const px = x + (rnd(n + 3) - 0.5) * W * (0.5 + p * 1.8);
+      const py = y - H * (0.15 + rnd(n + 9) * 0.7) * (0.6 + p) + p * p * H * 0.5;
+      g.save();
+      g.globalAlpha = Math.max(0, 1 - p);
+      g.fillStyle = cols[n % cols.length];
+      g.fillRect(Math.round(px), Math.round(py), s, s);
+      g.restore();
+    }
+    return;
+  }
+  // rising from the ground
+  g.save();
+  g.beginPath();
+  g.rect(x - W, y - H * 2, W * 2, H * 2 + s);
+  g.clip();
+  blit(g, sc.c, x, y + (1 - smooth(p)) * H, s, flip, glow);
+  g.restore();
+}
+
+function circle(g: G, x: number, y: number, r: number, col: string, a: number, t: number) {
+  if (a <= 0) return;
+  g.save();
+  g.globalAlpha = Math.min(1, a);
+  g.strokeStyle = col;
+  g.shadowColor = col;
+  g.shadowBlur = 14;
+  g.lineWidth = Math.max(2, r * 0.08);
+  g.beginPath();
+  g.ellipse(x, y, r, r * 0.28, 0, 0, 7);
+  g.stroke();
+  g.beginPath();
+  g.ellipse(x, y, r * 0.62, r * 0.17, 0, 0, 7);
+  g.stroke();
+  g.fillStyle = col;
+  for (let i = 0; i < 6; i++) {
+    const a2 = t * 2 + i * 1.05;
+    g.fillRect(Math.round(x + Math.cos(a2) * r * 0.8), Math.round(y + Math.sin(a2) * r * 0.22 - ((t * 20 + i * 9) % 30)), 3, 3);
+  }
+  g.restore();
+}
+
+function bolt(g: G, x0: number, y0: number, x1: number, y1: number, p: number, col: string, size: number) {
+  const x = x0 + (x1 - x0) * p;
+  const y = y0 + (y1 - y0) * p;
+  g.save();
+  g.shadowColor = col;
+  g.shadowBlur = 16;
+  for (let i = 0; i < 5; i++) {
+    g.globalAlpha = 1 - i * 0.2;
+    g.fillStyle = i === 0 ? "#ffffff" : col;
+    const q = Math.max(0, p - i * 0.04);
+    g.fillRect(Math.round(x0 + (x1 - x0) * q - size / 2), Math.round(y0 + (y1 - y0) * q - size / 2), size, size);
+  }
+  g.restore();
+  void x;
+  void y;
+}
+
+/** Three heroes (Fantasy set) face three monsters (Monsters set) across the board, near ones larger. They keep slaying
+ *  and summoning each other: sword slash, wizard bolt, skeleton bolt. `t` is seconds; one round takes 9 seconds. */
 export function drawBattleCast(g: G, w: number, h: number, t: number) {
   const k = h / 260;
-  const hop = (i: number) => Math.round(Math.max(0, Math.sin(t * 3 + i * 1.3)) * 2 * k);
-  sprite(g, "wizard", w * 0.3, h * 0.78 - hop(0), 5.4 * k, false, "#7aa2ff");
-  sprite(g, "necromancer", w * 0.7, h * 0.76 - hop(1), 5 * k, true, "#b06cff");
-  sprite(g, "dragon", w * 0.5, h * 0.88 - hop(2), 3.6 * k);
-  sprite(g, "skeleton", w * 0.9, h * 0.9 - hop(3), 3 * k, true);
-  sprite(g, "witch", w * 0.1, h * 0.9 - hop(4), 3.2 * k);
-  for (let i = 0; i < 16; i++) {
-    g.fillStyle = i % 2 ? "#ffe066" : "#ff7ac8";
-    const a = i * 2.4 + t * 0.6;
-    const r = 10 + i * 6;
-    g.fillRect(w * 0.5 + Math.cos(a) * r * 1.6, h * 0.5 + Math.sin(a) * r * 0.6, 3, 3);
+  const cyc = 9;
+  const u = (i: number) => (((t - i * 3) % cyc) + cyc) % cyc; // time since pair i began
+  const modeOf = (uu: number): [Mode, number] =>
+    uu < 1.1 ? ["alive", 0] : uu < 1.6 ? ["dying", (uu - 1.1) / 0.5] : uu < 2.8 ? ["gone", 0] : uu < 3.8 ? ["rising", uu - 2.8] : ["alive", 0];
+  const ring = (uu: number) => (uu > 2.3 && uu < 4.1 ? Math.min(1, (uu - 2.3) / 0.4, (4.1 - uu) / 0.4) : 0);
+  const bobOf = (i: number) => Math.round(Math.max(0, Math.sin(t * 3 + i * 1.3)) * 1.5 * k);
+
+  // Far pair (C): the skeleton shoots the ranger. Mid pair (B): the wizard bolts the vampire. Near pair (A): the warrior slashes the werewolf.
+  const rows = [
+    { y: h * 0.68, s: 2.3 * k, hx: w * 0.33, mx: w * 0.67 },
+    { y: h * 0.8, s: 3.3 * k, hx: w * 0.22, mx: w * 0.78 },
+    { y: h * 0.95, s: 4.5 * k, hx: w * 0.12, mx: w * 0.88 },
+  ];
+  const [far, mid, near] = rows;
+  const uC = u(2);
+  const uB = u(1);
+  const uA = u(0);
+  const [mC, pC] = modeOf(uC);
+  const [mB, pB] = modeOf(uB);
+  const [mA, pA] = modeOf(uA);
+
+  // Far: ranger (victim, hero side) and skeleton (attacker).
+  circle(g, far.hx, far.y, far.s * 8, "#ffd966", ring(uC), t);
+  actor(g, "ranger", far.hx, far.y - (mC === "alive" ? bobOf(0) : 0), far.s, false, mC, pC);
+  actor(g, "skeleton", far.mx, far.y - bobOf(1), far.s, true, "alive", 0, uC > 0.2 && uC < 0.6 ? "#ff4d4d" : undefined);
+  if (uC > 0.5 && uC < 1.1) bolt(g, far.mx - far.s * 6, far.y - far.s * 9, far.hx + far.s * 4, far.y - far.s * 8, (uC - 0.5) / 0.6, "#ff4d4d", Math.max(3, Math.round(far.s * 1.6)));
+
+  // Mid: vampire (victim, monster side) and wizard (attacker).
+  circle(g, mid.mx, mid.y, mid.s * 8, "#b06cff", ring(uB), t);
+  actor(g, "vampire", mid.mx, mid.y - (mB === "alive" ? bobOf(2) : 0), mid.s, true, mB, pB);
+  actor(g, "wizard", mid.hx, mid.y - bobOf(3), mid.s, false, "alive", 0, uB > 0.1 && uB < 0.7 ? "#7aa2ff" : undefined);
+  if (uB > 0.5 && uB < 1.1) bolt(g, mid.hx + mid.s * 7, mid.y - mid.s * 10, mid.mx - mid.s * 4, mid.y - mid.s * 9, (uB - 0.5) / 0.6, "#7aa2ff", Math.max(3, Math.round(mid.s * 1.6)));
+
+  // Near: werewolf (victim) and warrior (attacker, who lunges).
+  circle(g, near.mx, near.y, near.s * 8, "#7dff7a", ring(uA), t);
+  actor(g, "werewolf", near.mx, near.y - (mA === "alive" ? bobOf(4) : 0), near.s, true, mA, pA);
+  const lunge = uA > 0.3 && uA < 1.4 ? (uA < 0.9 ? smooth((uA - 0.3) / 0.6) : 1 - smooth((uA - 0.9) / 0.5)) : 0;
+  actor(g, "warrior", near.hx, near.y - bobOf(5), near.s, false, "alive", 0, undefined, Math.round(lunge * (near.mx - near.hx) * 0.4));
+  if (uA > 0.85 && uA < 1.25) {
+    const sx = near.hx + (near.mx - near.hx) * 0.4 + near.s * 8;
+    g.save();
+    g.strokeStyle = "#ffffff";
+    g.shadowColor = "#cfe8ff";
+    g.shadowBlur = 12;
+    g.lineWidth = Math.max(3, near.s * 0.7);
+    g.globalAlpha = 1 - (uA - 0.85) / 0.4;
+    g.beginPath();
+    g.arc(sx, near.y - near.s * 9, near.s * 7, -1.2 + (uA - 0.85) * 3, 0.9 + (uA - 0.85) * 3);
+    g.stroke();
+    g.restore();
   }
 }
 
