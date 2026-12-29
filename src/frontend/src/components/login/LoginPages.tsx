@@ -59,8 +59,6 @@ export function FrontPage(p: {
   busy: boolean;
   loading: boolean;
   spectating: boolean;
-  showGuide: boolean;
-  onToggleGuide: () => void;
   error: string | null;
 }) {
   return (
@@ -91,7 +89,6 @@ export function FrontPage(p: {
         </Door>
       </div>
       {p.error && <Err ocid="login.error_state">{p.error}</Err>}
-      <GuideToggle showGuide={p.showGuide} onToggle={p.onToggleGuide} />
     </div>
   );
 }

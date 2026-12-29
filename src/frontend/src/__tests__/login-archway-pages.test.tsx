@@ -11,7 +11,7 @@ const noop = () => {};
 
 describe("archway login pages (written, not executed)", () => {
   it("front page offers Quest, Battle and Spectate, with no name box", () => {
-    render(<FrontPage tod="dusk" onQuest={noop} onBattle={noop} onSpectate={noop} busy={false} loading={false} spectating={false} showGuide onToggleGuide={noop} error={null} />);
+    render(<FrontPage tod="dusk" onQuest={noop} onBattle={noop} onSpectate={noop} busy={false} loading={false} spectating={false} error={null} />);
     expect(screen.getByTestId("login.play_quest_button")).toBeInTheDocument();
     expect(screen.getByTestId("login.play_battle_button")).toBeInTheDocument();
     expect(screen.getByTestId("login.spectate_button")).toBeInTheDocument();

@@ -687,11 +687,11 @@ export function drawQuestCast(g: G, w: number, h: number, t: number) {
   bearAndJerry(g, w, h, t);
   const cp = t % 5;
   const pose = cp < 2.3 ? (cp > 0.7 && cp < 1.7 ? "croc-LO" : "croc-L") : cp < 2.5 || (cp >= 4.8) ? "croc-C" : cp > 3.2 && cp < 4.2 ? "croc-RO" : "croc-R";
-  sprite(g, pose, w * 0.265, fy + 4, 2.7 * k);
-  sprite(g, "quest-hero", w * 0.52, fy + 4 - hop(2), 3.4 * k);
-  sprite(g, "rat-king", w * 0.65, fy - hop(3), 4 * k, true);
-  sprite(g, "bot-unchained", w * 0.775, fy + 2 - hop(4), 3.3 * k, true, "#ff4d4d");
-  const dx = w * 0.905;
+  sprite(g, pose, w * 0.2, fy + 4, 2.7 * k);
+  sprite(g, "quest-hero", w * 0.42, fy + 4 - hop(2), 3.4 * k);
+  sprite(g, "rat-king", w * 0.59, fy - hop(3), 4 * k, true);
+  sprite(g, "bot-unchained", w * 0.76, fy + 2 - hop(4), 3.3 * k, true, "#ff4d4d");
+  const dx = w * 0.915;
   const dy = fy + 2;
   const ds = 2.2 * k;
   if (tc < DANCER_AWAY[0] || tc >= DANCER_AWAY[1] + 1) {

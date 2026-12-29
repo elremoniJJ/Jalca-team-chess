@@ -479,8 +479,6 @@ function LoginRoute() {
             busy={busy}
             loading={loading}
             spectating={spectating}
-            showGuide={showGuide}
-            onToggleGuide={handleToggleGuide}
             error={error}
           />
         )}
