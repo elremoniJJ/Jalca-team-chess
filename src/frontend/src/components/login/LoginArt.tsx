@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef } from "react";
-import { type Tod, drawBattleCast, drawBattleScene, drawCrow, drawQuestCast, drawMist, drawQuestScene, drawWall, frameColor, torchesLit } from "../../lib/login-scene";
+import { type Tod, drawBalloon, drawBattleCast, loginClock, drawBattleScene, drawCrow, drawQuestCast, drawMist, drawQuestScene, drawWall, frameColor, torchesLit } from "../../lib/login-scene";
 
 const dprOf = () => Math.min(2, typeof window === "undefined" ? 1 : window.devicePixelRatio || 1);
 const reducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -49,7 +49,6 @@ export function Arch({ side, tod, mood = "plain", className = "" }: { side: "que
     let layer: HTMLCanvasElement | null = null;
     let last = 0;
     const still = reducedMotion();
-    const start = performance.now();
     const build = () => {
       const dpr = dprOf();
       const w = Math.max(1, Math.round(el.clientWidth * dpr));
@@ -70,9 +69,10 @@ export function Arch({ side, tod, mood = "plain", className = "" }: { side: "que
       const g = c.getContext("2d");
       if (g && layer && (last === 0 || now - last > 70)) {
         last = now;
-        const t = still ? 0 : (now - start) / 1000;
+        const t = still ? 0 : loginClock();
         g.drawImage(layer, 0, 0);
         if (side === "quest") {
+          drawBalloon(g, c.width, c.height, t, tod);
           drawQuestCast(g, c.width, c.height, t);
           drawCrow(g, c.width, c.height, t + 4);
         } else drawBattleCast(g, c.width, c.height, t);
