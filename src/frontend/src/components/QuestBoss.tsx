@@ -122,6 +122,8 @@ interface FxEntry {
 const THINK_MS = 900;
 /** How long a spell's effect plays before the game goes on. */
 const FX_MS = 1900;
+/** A pause after the animation of his spell ends, before his move, so the two can be told apart. */
+const SPELL_GAP_MS = 2000;
 const TIER_NAMES = ["Basic", "Skilled", "Advanced", "Mastery", "OP"];
 
 /** Pieces of one colour that were on `before` but are gone from `after`. */
@@ -228,12 +230,6 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     histRef.current = [...histRef.current, { game: g, label, kind }];
   };
   const moveText = (m: Move) => `${squareName(m.from)} to ${squareName(m.to)}${m.promo ? `, becoming a ${m.promo.toLowerCase()}` : ""}`;
-  /** A turn with a tornado or the red spot may not end in checkmate: the move that follows must be something else. */
-  const shuffleTurn = useRef(false);
-  const matesNow = (g: Game, m: Move) => {
-    const n = applyMove(g, m);
-    return inCheck(n.board, n.turn) && legalMoves(n).length === 0;
-  };
   const timers = useRef<number[]>([]);
   const alive = useRef(true);
   const boardBox = useRef<HTMLDivElement | null>(null);
@@ -432,18 +428,11 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     const g = gameRef.current;
     const frightened = fearRef.current > 0;
     const crab = bots[botTurnNo.current % bots.length].crab === true;
-    let m = crab
+    const m = crab
       ? chooseCrabMove(g, Math.random, frightened, memsRef.current[0].turns)
       : fight?.botMove
         ? fight.botMove(g)
         : chooseMove(g, Math.random, frightened);
-    if (shuffleTurn.current) {
-      shuffleTurn.current = false;
-      if (m && matesNow(g, m)) {
-        const calm = legalMoves(g).filter((x) => !matesNow(g, x));
-        if (calm.length > 0) m = calm[Math.floor(Math.random() * calm.length)];
-      }
-    }
     if (frightened && m) fearRef.current -= 1;
     const bi = botTurnNo.current % bots.length;
     if (!m) {
@@ -485,7 +474,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
         setCasts((l) => [...l, { who: "Black", name: "Subao Ve", landed: true }]);
         announce("Subao Ve", `${bot.name}: shield power ${botShieldRef.current}`);
         setMsg(`${bot.name} casts Subao Ve: a shield of power ${botShieldRef.current}.`);
-        later(botMove, FX_MS);
+        later(botMove, FX_MS + SPELL_GAP_MS);
         return;
       }
       if (!botNoSpells && botList.current) {
@@ -501,7 +490,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
               setCasts((l) => [...l, { who: "Black", name: "Subao Ve", landed: true }]);
               announce("Subao Ve", `${bot.name}: shield power ${botShieldRef.current}`);
               setMsg(`${bot.name} casts Subao Ve: a shield of power ${botShieldRef.current}.`);
-              later(botMove, FX_MS);
+              later(botMove, FX_MS + SPELL_GAP_MS);
               return;
             }
             botPending.current = chosen.def ?? null;
@@ -523,7 +512,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
               setCasts((l) => [...l, { who: "Black", name: spell.name, landed: false }]);
               announce(spell.name, `${bot.name}: blocked by Subao Ve`);
               setMsg(`${bot.name}'s spell was blocked by Subao Ve!`);
-              later(botMove, FX_MS);
+              later(botMove, FX_MS + SPELL_GAP_MS);
               return;
             }
           }
@@ -537,7 +526,6 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
           }
           put(cast.game);
           logStep(cast.game, `${bot.name} cast ${spell.name}`, "spell");
-          if (spell.name === "Luc Swhy" || spell.name === "Vet Dolin Sao Moc") shuffleTurn.current = true;
           playFx(g.board, cast.game.board, cast.touched);
           announce(spell.name, `${bot.name}: landed`);
           if (isWindFxSpell(spell.name) && !reducedMotion()) setWindFx({ id: Date.now(), name: spell.name, black: true, moves: cast.moves });
@@ -551,7 +539,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
             setBusy(false);
             return;
           }
-          later(botMove, FX_MS);
+          later(botMove, FX_MS + SPELL_GAP_MS);
           return;
         }
       }
@@ -632,14 +620,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
   const commitMove = (m: Move) => {
     setPromo(null);
     const g = gameRef.current;
-    if (shuffleTurn.current && matesNow(g, m)) {
-      // A tornado turn may not end in checkmate.
-      setMsg("After a tornado, this turn cannot end in checkmate. Choose another move.");
-      setSelected(null);
-      setDest(null);
-      return;
-    }
-    shuffleTurn.current = false;
+
     if (playerFearRef.current > 0) playerFearRef.current -= 1;
     whiteNo.current += 1;
     const next = applyMove(g, m);
@@ -711,7 +692,6 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     }
     put(cast.game);
     logStep(cast.game, `You cast ${sp.name}`, "spell");
-    if (sp.def.name === "Luc Swhy" || sp.def.name === "Vet Dolin Sao Moc") shuffleTurn.current = true;
     playFx(g.board, cast.game.board, cast.touched);
     announce(sp.def.name, "You: landed");
     if (isWindFxSpell(sp.def.name) && !reducedMotion()) setWindFx({ id: Date.now(), name: sp.def.name, black: false });
@@ -805,7 +785,6 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     put(newGame());
     histRef.current = [{ game: newGame(), label: "The start", kind: "start" }];
     setReviewAt(null);
-    shuffleTurn.current = false;
     setSelected(null);
     setDest(null);
     setResult(null);
