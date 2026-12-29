@@ -1,22 +1,16 @@
 import { useInternetIdentity } from "@caffeineai/core-infrastructure";
-import { Sprite } from "../components/Sprite";
-import {
-  SPRITES,
-  SPRITE_SETS,
-  spriteSetOf,
-  readChosenSprite,
-  writeChosenSprite,
-} from "../lib/sprites";
+import { LoginWall } from "../components/login/LoginArt";
+import { BattleSetupPage, FrontPage, IdentityPage, QuestHeroPage } from "../components/login/LoginPages";
+import { loginTod } from "../lib/login-scene";
+import { spriteSetOf, readChosenSprite } from "../lib/sprites";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createRoute, useNavigate } from "@tanstack/react-router";
-import { Compass, Eye, LogIn, Swords } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { type GameStateSnapshot, WalletSource } from "../backend";
 import { MusicToggle } from "../components/MusicToggle";
 import { OpenChatIcon } from "../components/OpenChatIcon";
-import { HeroPortrait } from "../components/HeroPortrait";
 import { Wordmark } from "../components/Wordmark";
-import { type HeroGender, readHeroGender, writeHeroGender } from "../lib/quest/hero-gender";
+import { type HeroGender, readHeroGender } from "../lib/quest/hero-gender";
 import {
   clearRankedIdentity,
   clearRankedSession,
@@ -80,6 +74,8 @@ export function describeRankedLoginError(error: unknown): string {
   return "Could not join the game. Please try again.";
 }
 
+type LoginPage = "front" | "battle-setup" | "battle-id" | "quest-hero" | "quest-id";
+
 function LoginRoute() {
   // The guest key: the guest pseudo-principal from the guest slot
   // (`team-chess-principal`), which `useGuestIdentity()` returns for a
@@ -128,7 +124,29 @@ function LoginRoute() {
   // button on the page and the character picker never appears or disappears.
   // Quest mode never calls login()/loginRanked(): it runs in the browser and
   // only uses Internet Identity, optionally, to save progress.
-  const [entryStep, setEntryStep] = useState<null | "battle" | "quest">(null);
+  // Pages: front (two archways) -> battle-setup (name + champion) -> battle-id
+  // (guest or Internet Identity); front -> quest-hero -> quest-id. Spectating
+  // goes straight from the front page. The browser's back button steps back.
+  const [page, setPageState] = useState<LoginPage>("front");
+  const tod = useMemo(() => loginTod(), []);
+  const goPage = (next: LoginPage) => {
+    setError(null);
+    window.history.pushState({ loginPage: next }, "");
+    setPageState(next);
+  };
+  const backPage = (to: LoginPage) => {
+    setError(null);
+    if (window.history.state?.loginPage) window.history.back();
+    else setPageState(to);
+  };
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      setError(null);
+      setPageState((e.state?.loginPage as LoginPage | undefined) ?? "front");
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   const [questPending, setQuestPending] = useState(false);
   const [spectating, setSpectating] = useState(false);
   // Which hero Quest mode is played as (male by default).
@@ -191,32 +209,35 @@ function LoginRoute() {
     navigate({ to: "/quest" });
   }, [questPending, isAuthenticated, navigate]);
 
-  // "Play Battle arena": needs a username, then asks guest or ranked.
+  // "Play Battle arena": opens the name and champion page.
   const pressBattle = () => {
+    unlockAudio();
+    if (loading) return;
+    goPage("battle-setup");
+  };
+
+  // Page 2 of Battle: needs a username, then asks guest or ranked.
+  const continueBattle = () => {
     unlockAudio();
     if (loading) return;
     if (!username.trim()) {
       setError("Enter a username first.");
       return;
     }
-    setError(null);
-    setEntryStep("battle");
+    goPage("battle-id");
   };
 
   // "Play Quest": no username needed, then asks guest or sign in to save.
   const pressQuest = () => {
     unlockAudio();
-    setError(null);
-    setEntryStep("quest");
+    goPage("quest-hero");
   };
 
   const questGuest = () => {
-    setEntryStep(null);
     enterQuest();
   };
 
   const questSignIn = () => {
-    setEntryStep(null);
     unlockAudio();
     if (isAuthenticated) {
       enterQuest();
@@ -227,12 +248,10 @@ function LoginRoute() {
   };
 
   const battleGuest = () => {
-    setEntryStep(null);
     void runGuestLogin();
   };
 
   const battleRanked = () => {
-    setEntryStep(null);
     handleRankedLogin();
   };
 
@@ -424,309 +443,97 @@ function LoginRoute() {
     );
   }
 
+  const busy = loading || spectating;
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4">
-      <div className="w-full max-w-sm bg-card rounded-xl shadow-lg p-8 border border-border">
-        <div className="flex flex-col items-center text-center mb-8">
-          <div
-            className="w-14 h-14 rounded-xl bg-primary flex items-center justify-center mb-4 shadow-sm"
-            aria-hidden="true"
-          >
-            <span className="text-3xl text-primary-foreground">♞</span>
-          </div>
-          {/* Shared Wordmark component — renders `jalca v<version>` from
-           * the single JALCA_VERSION constant in lib/version.ts. Rendered
-           * as an <h1> for page-heading semantics; the `.login-wordmark`
-           * class preserves the login card's existing per-theme CSS
-           * treatment (text-transform:none so the version renders
-           * verbatim). The data-theme hook lets `.login-wordmark`'s
-           * per-theme variants apply; data-ocid keeps the deterministic
-           * test marker. */}
-          {/* OpenChat channel icon — sits immediately LEFT of the wordmark
-           * and scales with the header font size (em-based sizing). */}
+    <div className="relative min-h-screen overflow-x-hidden bg-[#14110c]" data-ocid="login.page" data-tod={tod}>
+      <LoginWall tod={tod} />
+      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-5xl flex-col items-center gap-5 px-3 py-6">
+        <header className="flex flex-col items-center text-center">
           <div className="flex w-full flex-wrap items-center justify-center gap-2">
             <OpenChatIcon data-ocid="login.openchat_link" />
             <Wordmark
               as="h1"
-              className="login-wordmark min-w-0 max-w-full text-2xl text-foreground"
+              className="login-wordmark min-w-0 max-w-full text-3xl !text-[#f3d98a] [text-shadow:0_2px_0_#3a2a08,0_0_3px_#000,0_0_14px_rgba(0,0,0,.7)]"
               data-theme={theme}
               data-ocid="login.wordmark"
             />
           </div>
-          <p className="text-sm text-muted-foreground mt-2">
-            Pick a name and join the board.
-          </p>
           <span
             data-ocid="login.online_count"
-            className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1 text-xs font-medium text-foreground"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#4a5a3a] bg-[rgba(18,22,16,.8)] px-3 py-1 text-xs font-medium text-[#e6ead8]"
           >
-            <span
-              className="size-1.5 rounded-full bg-emerald-500"
-              aria-hidden="true"
-            />
+            <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
             {onlineCount} {onlineCount === 1 ? "wizard" : "wizards"} inside
           </span>
-          {/* Music on/off and track list, so players can start or stop
-           * the music outside the game too. */}
-          <div
-            className="mt-3 flex flex-wrap items-center justify-center gap-2"
-            data-ocid="login.music_controls"
-          >
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2" data-ocid="login.music_controls">
             <MusicToggle />
           </div>
-        </div>
+        </header>
 
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <label
-              htmlFor="username"
-              className="text-sm font-medium text-foreground"
-            >
-              Username
-            </label>
-            <input
-              id="username"
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="Enter username"
-              autoComplete="off"
-              maxLength={24}
-              aria-label="Username"
-              data-ocid="login.input"
-              className="w-full px-4 py-3 rounded-lg border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-smooth"
-              onKeyDown={(e) => {
-                if (e.key === "Enter") pressBattle();
-              }}
-            />
-          </div>
-
-          {/* Quest mode, and which hero to play it as (male is the default; the choice is kept in this browser). */}
-          <div className="flex items-stretch gap-2" data-ocid="login.quest_row">
-            <button
-              type="button"
-              onClick={pressQuest}
-              disabled={loading || spectating}
-              data-ocid="login.play_quest_button"
-              className="inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 font-medium text-primary-foreground transition-smooth hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Compass className="size-4" aria-hidden="true" />
-              Play Quest
-            </button>
-            <div className="flex shrink-0 gap-1" role="group" aria-label="Quest hero" data-ocid="login.quest_hero">
-              {(["male", "female"] as HeroGender[]).map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => {
-                    setHeroGender(g);
-                    writeHeroGender(g);
-                  }}
-                  aria-pressed={heroGender === g}
-                  aria-label={g === "male" ? "Male hero" : "Female hero"}
-                  data-ocid={`login.quest_hero.${g}`}
-                  className={`flex flex-col items-center rounded-lg border px-1.5 pb-0.5 pt-0.5 transition-smooth focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                    heroGender === g ? "border-accent bg-accent/15" : "border-border bg-background hover:bg-muted"
-                  }`}
-                >
-                  <HeroPortrait female={g === "female"} scale={2} />
-                  <span className="text-[10px] text-muted-foreground">{g === "male" ? "Male" : "Female"}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Battle arena: play, and spectate, side by side. */}
-          <div className="grid grid-cols-2 gap-2" data-ocid="login.entry_buttons">
-            <button
-              type="button"
-              onClick={pressBattle}
-              disabled={loading || spectating}
-              data-ocid="login.play_battle_button"
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-2 py-3 text-center text-sm font-medium leading-tight text-primary-foreground transition-smooth hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Swords className="size-4 shrink-0" aria-hidden="true" />
-              {loading ? "Joining…" : "Play Battle arena"}
-            </button>
-            <button
-              type="button"
-              onClick={handleSpectate}
-              disabled={loading || spectating}
-              data-ocid="login.spectate_button"
-              className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-2 py-3 text-center text-sm font-medium leading-tight text-foreground transition-smooth hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Eye className="size-4 shrink-0" aria-hidden="true" />
-              {spectating ? "Entering…" : "Spectate Battle arena"}
-            </button>
-          </div>
-
-          {error && (
-            <p
-              role="alert"
-              data-ocid="login.error_state"
-              className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-3 py-2"
-            >
-              {error}
-            </p>
-          )}
-
-          {/* "Show guide" toggle — on by default, remembered in localStorage.
-           * When on, a successful login arms the guided tour on /game. It is
-           * a button-based switch (not a checkbox input) so the username
-           * field stays the only text input on the page. */}
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2.5">
-            <span
-              id="show-guide-label"
-              className="text-sm font-medium text-foreground"
-            >
-              Tour guide
-            </span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={showGuide}
-              aria-labelledby="show-guide-label"
-              onClick={handleToggleGuide}
-              data-ocid="login.guide_toggle"
-              className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-muted transition-smooth focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-checked:bg-primary"
-            >
-              <span
-                aria-hidden="true"
-                className={`size-4 rounded-full bg-background shadow-sm transition-smooth ${
-                  showGuide ? "translate-x-4" : "translate-x-0.5"
-                }`}
-              />
-            </button>
-          </div>
-
-          {(
-            <div className="space-y-2" data-ocid="login.sprite_picker">
-              <span className="text-sm font-medium text-foreground">
-                Your character
-              </span>
-              <div className="flex flex-wrap justify-center gap-1.5">
-                {SPRITE_SETS.map((group) => (
-                  <button
-                    key={group.id}
-                    type="button"
-                    onClick={() => setSpriteSet(group.id)}
-                    aria-pressed={spriteSet === group.id}
-                    data-ocid={`login.sprite_set.${group.id}`}
-                    className={`rounded-md border px-3 py-1 text-xs font-medium transition-smooth focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                      spriteSet === group.id
-                        ? "border-accent bg-accent/15 text-foreground"
-                        : "border-border bg-background text-muted-foreground hover:bg-muted"
-                    }`}
-                  >
-                    {group.name}
-                  </button>
-                ))}
-              </div>
-              <div className="flex flex-wrap justify-center gap-1.5">
-                {(
-                  SPRITE_SETS.find((g) => g.id === spriteSet) ?? SPRITE_SETS[0]
-                ).ids.map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => {
-                      setSprite(id);
-                      writeChosenSprite(id);
-                    }}
-                    aria-pressed={sprite === id}
-                    aria-label={SPRITES[id].name}
-                    title={SPRITES[id].name}
-                    data-ocid={`login.sprite.${id}`}
-                    className={`flex flex-col items-center rounded-lg border px-1 pb-1 pt-0.5 transition-smooth focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                      sprite === id
-                        ? "border-accent bg-accent/15"
-                        : "border-border bg-background hover:bg-muted"
-                    }`}
-                  >
-                    <Sprite id={id} scale={3} stale={sprite !== id} />
-                    <span className="text-[10px] text-muted-foreground">
-                      {SPRITES[id].name}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {loginError && (
-            <p
-              role="alert"
-              data-ocid="login.internet_identity_error"
-              className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-3 py-2"
-            >
-              {loginError.message.trim() || "Sign-in failed. Please try again."}
-            </p>
-          )}
-        </div>
-
-        <p className="text-xs text-muted-foreground text-center mt-6">
-          Guest mode · no account needed · wins do not count for the competition
-          or the prize
-        </p>
+        {page === "front" && (
+          <FrontPage
+            tod={tod}
+            onQuest={pressQuest}
+            onBattle={pressBattle}
+            onSpectate={handleSpectate}
+            busy={busy}
+            loading={loading}
+            spectating={spectating}
+            showGuide={showGuide}
+            onToggleGuide={handleToggleGuide}
+            error={error}
+          />
+        )}
+        {page === "battle-setup" && (
+          <BattleSetupPage
+            tod={tod}
+            username={username}
+            setUsername={setUsername}
+            sprite={sprite}
+            setSprite={setSprite}
+            spriteSet={spriteSet}
+            setSpriteSet={setSpriteSet}
+            onContinue={continueBattle}
+            onBack={() => backPage("front")}
+            error={error}
+          />
+        )}
+        {page === "quest-hero" && (
+          <QuestHeroPage
+            tod={tod}
+            heroGender={heroGender}
+            setHeroGender={setHeroGender}
+            onContinue={() => goPage("quest-id")}
+            onBack={() => backPage("front")}
+          />
+        )}
+        {page === "battle-id" && (
+          <IdentityPage
+            kind="battle"
+            tod={tod}
+            onGuest={battleGuest}
+            onIdentity={battleRanked}
+            onBack={() => backPage("battle-setup")}
+            busy={loading}
+            signingIn={isLoggingIn || rankedPending}
+            error={error}
+            loginError={loginError ? loginError.message.trim() || "Sign-in failed. Please try again." : null}
+          />
+        )}
+        {page === "quest-id" && (
+          <IdentityPage
+            kind="quest"
+            tod={tod}
+            onGuest={questGuest}
+            onIdentity={questSignIn}
+            onBack={() => backPage("quest-hero")}
+            busy={false}
+            signingIn={isLoggingIn || questPending}
+            error={error}
+            loginError={loginError ? loginError.message.trim() || "Sign-in failed. Please try again." : null}
+          />
+        )}
       </div>
-
-      {/* How do you want to play: shown after Play Battle arena or Play Quest. */}
-      {entryStep && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm px-4"
-          data-ocid="login.entry_step"
-        >
-          <div
-            // biome-ignore lint/a11y/useSemanticElements: overlay requires div for fixed positioning
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="entry-step-title"
-            className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-lg"
-          >
-            <h2
-              id="entry-step-title"
-              className="text-base font-display font-semibold text-foreground"
-            >
-              {entryStep === "battle"
-                ? "How do you want to play?"
-                : "Save your quest progress?"}
-            </h2>
-            <div className="mt-5 flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={entryStep === "battle" ? battleRanked : questSignIn}
-                disabled={isLoggingIn}
-                data-ocid="login.entry_step.internet_identity"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 font-medium text-primary-foreground transition-smooth hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
-              >
-                <LogIn className="size-4" aria-hidden="true" />
-                {entryStep === "battle"
-                  ? "Internet Identity (ranked)"
-                  : "Sign in with Internet Identity"}
-              </button>
-              <p className="text-center text-xs text-muted-foreground">
-                {entryStep === "battle"
-                  ? "Your wins count for the competition and the prize."
-                  : "Your progress is saved to your account."}
-              </p>
-              <button
-                type="button"
-                onClick={entryStep === "battle" ? battleGuest : questGuest}
-                data-ocid="login.entry_step.guest"
-                className="w-full rounded-lg border border-border bg-background px-4 py-3 font-medium text-foreground transition-smooth hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-ring"
-              >
-                Continue as guest
-              </button>
-              <p className="text-center text-xs text-muted-foreground">
-                {entryStep === "battle"
-                  ? "Your wins do not count for the competition or the prize."
-                  : "Your progress is kept in this browser only."}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
     </div>
   );
 }
