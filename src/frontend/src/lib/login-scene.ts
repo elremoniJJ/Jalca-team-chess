@@ -676,7 +676,7 @@ export function drawBalloon(g: G, w: number, h: number, t: number, tod: Tod) {
 /** The battle's story, as one 32-second round (see the comments in drawBattleCast). */
 const CYCLE = 32;
 /** When the go-go dancer is away from Quest, calling her to the Battle arena. */
-const DANCER_AWAY: [number, number] = [20.8, 27.0];
+const DANCER_AWAY: [number, number] = [20.8, 28.0];
 
 /** The cast, spread along the meadow, each idling in its own rhythm; `t` is seconds. The dancer dances,
  *  unless the Battle arena has called her away. The crocodile now and then opens its jaws. */
@@ -917,8 +917,9 @@ const within = (tc: number, a: number, b: number) => tc >= a && tc < b;
  * Three heroes (Fantasy set) face three monsters (Monsters set) across the board, near ones larger. A 32-second round:
  *  0 the warrior slashes the werewolf;  4 the wizard bolts the vampire;  8 the skeleton shoots the ranger;
  *  12 the ranger's wind blows the werewolf away;  16 the vampire's disease hex sickens and fells the warrior;
- *  20 the wizard calls the go-go dancer from Quest. She dances by the vampire, who turns on the monsters and
- *  fells the werewolf; the skeleton fells the vampire; the dancer goes home; the fallen are summoned back.
+ *  20 the wizard calls the go-go dancer (small) from Quest. She dances by the vampire, who turns on the monsters and
+ *  fells the werewolf; the skeleton walks down the board, punches the vampire, who falls back; the dancer goes home,
+ *  the skeleton walks back and the vampire stands up again.
  */
 export function drawBattleCast(g: G, w: number, h: number, t: number) {
   const k = h / 260;
@@ -930,14 +931,23 @@ export function drawBattleCast(g: G, w: number, h: number, t: number) {
 
   const wWar: Win[] = [[17.9, 18.4, 19.4, 20.4]];
   const wWolf: Win[] = [[1.1, 1.6, 2.8, 3.8], [13.1, 13.6, 14.8, 15.8], [23.9, 24.4, 26.4, 27.4]];
-  const wVamp: Win[] = [[5.1, 5.6, 6.8, 7.8], [26.0, 26.5, 28.5, 29.5]];
+  const wVamp: Win[] = [[5.1, 5.6, 6.8, 7.8]];
   const wRanger: Win[] = [[9.1, 9.6, 10.8, 11.8]];
   const [mWar, pWar] = modeAt(tc, wWar);
   const [mWolf, pWolf] = modeAt(tc, wWolf);
   const [mVamp, pVamp] = modeAt(tc, wVamp);
   const [mRan, pRan] = modeAt(tc, wRanger);
 
-  const charmed = within(tc, 22.6, 26.0);
+  const charmed = within(tc, 22.6, 26.9);
+  // The charmed vampire is punched by the skeleton, falls back, and later stands up again.
+  const fall = tc < 26.9 ? 0 : tc < 27.4 ? (tc - 26.9) / 0.5 : tc < 29.0 ? 1 : tc < 29.8 ? 1 - (tc - 29.0) / 0.8 : 0;
+  // The skeleton walks down the middle of the board to the vampire's row, punches, and walks back.
+  const walkIn = smooth(Math.max(0, Math.min(1, (tc - 24.6) / 2.0)));
+  const walkOut = smooth(Math.max(0, Math.min(1, (tc - 28.4) / 1.8)));
+  const sk = tc < 24.6 ? 0 : tc < 28.4 ? walkIn : 1 - walkOut;
+  const skX = far.mx + (mid.mx - mid.s * 14 - far.mx) * sk;
+  const skY = far.y + (mid.y - far.y) * sk;
+  const skS = far.s + (mid.s - far.s) * sk;
   const sick = within(tc, 17.1, 17.9);
   const windBlow = mWolf === "dying" && within(tc, 13.1, 13.6);
 
@@ -952,19 +962,33 @@ export function drawBattleCast(g: G, w: number, h: number, t: number) {
 
   // Far row.
   actorSrc(g, spriteSrc("ranger"), far.hx, far.y - (mRan === "alive" ? bobOf(0) : 0), far.s, false, mRan, pRan);
-  const skelTurn = within(tc, 25.0, 26.6);
-  actorSrc(g, spriteSrc("skeleton"), far.mx, far.y - bobOf(1), far.s, !skelTurn, "alive", 0, within(tc, 8.2, 8.6) || within(tc, 25.2, 25.6) ? "#ff4d4d" : undefined);
+  const skWalking = tc >= 24.6 && tc < 30.2;
+  const skStep = skWalking && sk > 0 && sk < 1 ? Math.round(Math.abs(Math.sin(t * 9)) * k) : 0;
+  actorSrc(g, spriteSrc("skeleton"), skX, skY - (skWalking ? skStep : bobOf(1)), skS, !skWalking, "alive", 0, within(tc, 8.2, 8.6) ? "#ff4d4d" : undefined);
   // Mid row.
-  const vampDx = 0;
-  actorSrc(g, spriteSrc("vampire"), mid.mx, mid.y - (mVamp === "alive" ? bobOf(2) : 0), mid.s, !charmed, mVamp, pVamp, charmed ? "#ff5fae" : within(tc, 16.1, 16.7) ? "#7dff3a" : undefined, vampDx);
+  if (fall > 0 && mVamp === "alive") {
+    const vs = Math.max(1, Math.round(mid.s));
+    const vc = spriteCanvas("vampire").c;
+    g.fillStyle = "rgba(0,0,0,.35)";
+    g.beginPath();
+    g.ellipse(mid.mx, mid.y, vc.width * vs * 0.42, vc.width * vs * 0.1, 0, 0, 7);
+    g.fill();
+    g.save();
+    g.translate(mid.mx + fall * mid.s * 3, mid.y);
+    g.rotate(fall * 1.35);
+    blit(g, vc, 0, 0, vs, !charmed && false);
+    g.restore();
+  } else {
+    actorSrc(g, spriteSrc("vampire"), mid.mx, mid.y - (mVamp === "alive" ? bobOf(2) : 0), mid.s, !charmed, mVamp, pVamp, charmed ? "#ff5fae" : within(tc, 16.1, 16.7) ? "#7dff3a" : undefined);
+  }
   actorSrc(g, spriteSrc("wizard"), mid.hx, mid.y - bobOf(3), mid.s, false, "alive", 0, within(tc, 4.1, 4.7) ? "#7aa2ff" : within(tc, 20, 20.8) ? "#ff5fae" : undefined);
   // The go-go dancer, called from Quest.
-  if (tc >= 21.0 && tc < 26.8) {
+  if (tc >= 21.0 && tc < 27.8) {
     const src: Src = { c: dancerFrame(t), cols: ["#ff3da8", "#ffd1e8", "#ffffff", "#7a3cff"] };
-    const ds = mid.s * 0.8;
+    const ds = mid.s * 0.5;
     if (tc < 21.8) actorSrc(g, src, dX, mid.y, ds, false, "rising", (tc - 21.0) / 0.8, "#ff3da8");
-    else if (tc < 26.4) actorSrc(g, src, dX + Math.round(Math.sin(t * 2.5) * mid.s * 2), mid.y, ds, false, "alive", 0, "#ff3da8");
-    else actorSrc(g, src, dX, mid.y, ds, false, "dying", (tc - 26.4) / 0.4, "#ff3da8");
+    else if (tc < 27.4) actorSrc(g, src, dX + Math.round(Math.sin(t * 2.5) * mid.s * 2), mid.y, ds, false, "alive", 0, "#ff3da8");
+    else actorSrc(g, src, dX, mid.y, ds, false, "dying", (tc - 27.4) / 0.4, "#ff3da8");
   }
   if (charmed) hearts(g, mid.mx, mid.y - mid.s * 17, mid.s, t);
   // Near row.
@@ -1005,7 +1029,22 @@ export function drawBattleCast(g: G, w: number, h: number, t: number) {
     g.restore();
   }
   if (within(tc, 23.4, 24.0)) bolt(g, mid.mx + mid.s * 6, mid.y - mid.s * 10, near.mx - near.s * 4, near.y - near.s * 9, (tc - 23.4) / 0.6, "#ff5fae", Math.max(3, Math.round(mid.s * 1.6)));
-  if (within(tc, 25.4, 26.0)) bolt(g, far.mx + far.s * 6, far.y - far.s * 9, mid.mx - mid.s * 3, mid.y - mid.s * 9, (tc - 25.4) / 0.6, "#ff4d4d", Math.max(3, Math.round(far.s * 1.6)));
+  if (within(tc, 26.5, 27.1)) {
+    const f = Math.sin(((tc - 26.5) / 0.6) * Math.PI);
+    const ss = Math.max(1, Math.round(mid.s));
+    const hx = skX + ss * 5;
+    const hy = skY - ss * 9;
+    g.fillStyle = "#0b0b10";
+    g.fillRect(Math.round(hx - ss), Math.round(hy - ss), Math.round((f * 7 + 3) * ss), ss * 3);
+    g.fillStyle = "#eef0e8";
+    g.fillRect(Math.round(hx), Math.round(hy), Math.round((f * 7 + 1) * ss), ss);
+    g.fillRect(Math.round(hx + f * 7 * ss), Math.round(hy - ss * 0.5), ss * 2, ss * 2);
+  }
+  if (within(tc, 26.9, 27.2)) {
+    g.fillStyle = "#ffe066";
+    const r = (tc - 26.9) * 90 * k;
+    for (let i = 0; i < 7; i++) g.fillRect(Math.round(mid.mx - mid.s * 8 + Math.cos(i * 0.9) * r), Math.round(mid.y - mid.s * 10 + Math.sin(i * 0.9) * r), Math.max(2, Math.round(k * 2)), Math.max(2, Math.round(k * 2)));
+  }
 }
 
 /** Mist over a scene: the forgotten, unranked guest door. */
