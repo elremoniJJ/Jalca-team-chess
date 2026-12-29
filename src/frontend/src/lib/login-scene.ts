@@ -144,52 +144,145 @@ const spriteCache = new Map<string, { c: HTMLCanvasElement; w: number; h: number
 
 type Def = { rows: string[]; pal: Record<string, string> };
 
-/** A side-on crocodile, long and low, with its jaws shut or open. */
-function crocRows(open: boolean): string[] {
-  const W = 38;
-  const H = 15;
+/** A tall crocodile standing on two legs, its head turned left or right in profile (jaws shut or open), or to the front. */
+function crocRows(head: "L" | "LO" | "R" | "RO" | "C"): string[] {
+  const W = 28;
+  const H = 32;
   const m: string[][] = Array.from({ length: H }, () => Array(W).fill("."));
-  const P = (x: number, y: number, w: number, h: number, ch: string) => {
-    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (m[j] && i >= 0 && i < W) m[j][i] = ch;
+  const P = (x: number, y: number, w: number, h: number, ch: string, mirror = false) => {
+    for (let j = y; j < y + h; j++)
+      for (let i = x; i < x + w; i++) {
+        const xx = mirror ? W - 1 - i : i;
+        if (m[j] && xx >= 0 && xx < W) m[j][xx] = ch;
+      }
   };
-  P(0, 8, 3, 2, "g");
-  P(3, 7, 4, 3, "g");
-  P(7, 6, 5, 4, "g");
-  P(12, 5, 15, 5, "g");
-  P(12, 9, 15, 1, "b");
-  P(7, 9, 5, 1, "b");
-  for (let x = 4; x < 27; x += 2) P(x, x < 7 ? 6 : x < 12 ? 5 : 4, 1, 1, "d");
-  for (let x = 13; x < 27; x += 2) P(x, 6, 1, 1, "d");
-  P(27, 5, 5, open ? 6 : 4, "g");
-  P(28, 3, 3, 2, "g");
-  P(29, 3, 1, 1, "y");
-  P(30, 3, 1, 1, "k");
-  P(32, 5, 6, 2, "g");
-  P(36, 5, 1, 1, "n");
-  if (open) {
-    P(32, 7, 6, 1, ".");
-    for (const x of [33, 35, 37]) P(x, 7, 1, 1, "w");
-    P(31, 8, 7, 2, "r");
-    for (const x of [34, 36]) P(x, 9, 1, 1, "w");
-    P(31, 10, 7, 2, "g");
-    P(31, 11, 6, 1, "b");
-  } else {
-    P(32, 7, 6, 1, "g");
-    for (const x of [33, 35, 37]) P(x, 7, 1, 1, "w");
-    P(32, 8, 5, 1, "b");
+  // tail curling out behind
+  P(19, 22, 4, 3, "g");
+  P(22, 24, 3, 2, "g");
+  P(24, 25, 3, 2, "g");
+  P(26, 26, 2, 1, "g");
+  P(21, 21, 1, 1, "d");
+  P(24, 24, 1, 1, "d");
+  // torso, belly and scutes
+  P(9, 13, 11, 10, "g");
+  P(11, 14, 7, 9, "b");
+  P(11, 17, 7, 1, "x");
+  P(11, 20, 7, 1, "x");
+  for (const y of [14, 17, 20]) {
+    P(8, y, 1, 2, "d");
+    P(20, y, 1, 2, "d");
   }
-  P(24, 10, 3, 3, "g");
-  P(24, 13, 5, 1, "g");
-  P(13, 10, 3, 3, "g");
-  P(13, 13, 5, 1, "g");
-  P(21, 10, 2, 2, "d");
-  P(17, 10, 2, 2, "d");
+  // arms and claws
+  P(5, 14, 4, 3, "g");
+  P(4, 16, 3, 4, "g");
+  P(3, 20, 1, 1, "w");
+  P(5, 20, 1, 1, "w");
+  P(5, 14, 4, 3, "g", true);
+  P(4, 16, 3, 4, "g", true);
+  P(3, 20, 1, 1, "w", true);
+  P(5, 20, 1, 1, "w", true);
+  // legs and feet
+  P(10, 23, 4, 6, "g");
+  P(15, 23, 4, 6, "g");
+  P(8, 29, 6, 2, "g");
+  P(15, 29, 6, 2, "g");
+  for (const x of [8, 10, 12, 15, 17, 19]) P(x, 31, 1, 1, "w");
+  // neck
+  P(11, 9, 6, 5, "g");
+  // head
+  if (head === "C") {
+    P(11, 2, 6, 7, "g");
+    P(11, 1, 2, 2, "g");
+    P(15, 1, 2, 2, "g");
+    P(11, 1, 1, 1, "y");
+    P(16, 1, 1, 1, "y");
+    P(12, 1, 1, 1, "k");
+    P(15, 1, 1, 1, "k");
+    P(12, 6, 4, 3, "g");
+    P(13, 6, 1, 1, "n");
+    P(15, 6, 1, 1, "n");
+    P(12, 8, 1, 1, "w");
+    P(15, 8, 1, 1, "w");
+  } else {
+    const mir = head[0] === "R";
+    const open = head.endsWith("O");
+    const Q = (x: number, y: number, w: number, h: number, ch: string) => P(x, y, w, h, ch, mir);
+    Q(11, 2, 7, 7, "g");
+    Q(12, 1, 3, 2, "g");
+    Q(12, 1, 3, 1, "d");
+    Q(12, 2, 1, 1, "y");
+    Q(11, 2, 1, 1, "k");
+    Q(1, 4, 10, 3, "g");
+    Q(1, 4, 1, 1, "n");
+    if (open) {
+      for (const x of [2, 4, 6, 8]) Q(x, 7, 1, 1, "w");
+      Q(2, 8, 9, 2, "r");
+      for (const x of [3, 5, 7]) Q(x, 9, 1, 1, "w");
+      Q(2, 10, 9, 2, "g");
+      Q(3, 11, 7, 1, "b");
+      Q(10, 8, 3, 4, "g");
+    } else {
+      Q(2, 7, 9, 2, "g");
+      for (const x of [2, 4, 6, 8]) Q(x, 7, 1, 1, "w");
+      Q(3, 8, 7, 1, "b");
+    }
+  }
   return m.map((r) => r.join(""));
 }
-const CROC_PAL = { g: "#4f9a3c", d: "#2e5f2a", b: "#d6e2a0", w: "#ffffff", y: "#f4d03f", k: "#111111", r: "#8a2a2a", n: "#1d3d1c" };
+
+/** A bear in the far distance: walking on four legs (facing left), or reared up with claws raised. */
+function bearRows(up: boolean): string[] {
+  const W = up ? 20 : 24;
+  const H = up ? 24 : 16;
+  const m: string[][] = Array.from({ length: H }, () => Array(W).fill("."));
+  const P = (x: number, y: number, w: number, h: number, ch: string) => {
+    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (m[j] && i < W) m[j][i] = ch;
+  };
+  if (!up) {
+    P(6, 4, 14, 8, "a");
+    P(7, 3, 6, 2, "a");
+    P(0, 4, 7, 6, "a");
+    P(0, 7, 4, 3, "c");
+    P(0, 7, 1, 1, "k");
+    P(3, 5, 1, 1, "k");
+    P(5, 2, 2, 2, "a");
+    P(8, 12, 2, 3, "d");
+    P(13, 12, 2, 3, "d");
+    P(4, 12, 3, 4, "a");
+    P(16, 12, 3, 4, "a");
+    P(3, 15, 5, 1, "d");
+    P(15, 15, 5, 1, "d");
+    P(20, 5, 2, 2, "a");
+  } else {
+    P(4, 6, 9, 9, "a");
+    P(3, 0, 7, 6, "a");
+    P(0, 3, 4, 3, "c");
+    P(0, 3, 1, 1, "k");
+    P(4, 2, 1, 1, "k");
+    P(8, 0, 2, 2, "a");
+    P(1, 5, 2, 1, "r");
+    P(1, 7, 4, 3, "a");
+    P(0, 4, 2, 4, "a");
+    P(0, 3, 1, 1, "w");
+    P(1, 3, 1, 1, "w");
+    P(13, 8, 3, 5, "d");
+    P(4, 15, 4, 6, "a");
+    P(9, 15, 4, 6, "a");
+    P(3, 21, 5, 2, "d");
+    P(9, 21, 5, 2, "d");
+  }
+  return m.map((r) => r.join(""));
+}
+const BEAR_PAL = { a: "#6b4a2e", d: "#4a3220", c: "#a98056", k: "#111111", w: "#ffffff", r: "#8a2a2a" };
+const CROC_PAL = { g: "#4f9a3c", d: "#2e5f2a", b: "#d6e2a0", x: "#a9bb78", w: "#ffffff", y: "#f4d03f", k: "#111111", r: "#8a2a2a", n: "#1d3d1c" };
 const CUSTOM: Record<string, Def> = {
-  "login-croc": { rows: crocRows(false), pal: CROC_PAL },
-  "login-croc-open": { rows: crocRows(true), pal: CROC_PAL },
+  "croc-L": { rows: crocRows("L"), pal: CROC_PAL },
+  "croc-LO": { rows: crocRows("LO"), pal: CROC_PAL },
+  "croc-R": { rows: crocRows("R"), pal: CROC_PAL },
+  "croc-RO": { rows: crocRows("RO"), pal: CROC_PAL },
+  "croc-C": { rows: crocRows("C"), pal: CROC_PAL },
+  "bear-walk": { rows: bearRows(false), pal: BEAR_PAL },
+  "bear-up": { rows: bearRows(true), pal: BEAR_PAL },
 };
 const defOf = (name: string): Def | undefined => SPRITES[name] ?? CUSTOM[name];
 
@@ -263,8 +356,8 @@ function dancerFrame(t: number): HTMLCanvasElement {
 }
 
 let jerryCv: HTMLCanvasElement | null = null;
-/** Jerry, shirtless, in jeans. */
-function jerry(g: G, x: number, y: number, s: number) {
+/** Jerry, shirtless, in jeans. `blood` (0..1) paints cuts on his face and chest; `fist` (0..1) throws a punch to the right. */
+function jerry(g: G, x: number, y: number, s: number, blood = 0, fist = 0, bob = 0) {
   if (!jerryCv) {
     jerryCv = document.createElement("canvas");
     jerryCv.width = 30;
@@ -280,7 +373,25 @@ function jerry(g: G, x: number, y: number, s: number) {
     x2.fillRect(16, 28, 2, 1);
   }
   const k = Math.max(1, Math.round(s));
-  blit(g, jerryCv, x, y + 2 * k, k, false);
+  const yy = y - bob;
+  blit(g, jerryCv, x, yy + 2 * k, k, false);
+  const px = (i: number, j: number, w2 = 1, h2 = 1) => g.fillRect(Math.round(x - 15 * k + i * k), Math.round(yy - 31 * k + j * k), w2 * k, h2 * k);
+  if (fist > 0) {
+    g.fillStyle = "#e3a982";
+    const len = Math.round(2 + fist * 4);
+    px(19, 25, len, 2);
+    g.fillStyle = "#c98a63";
+    px(19 + len - 1, 24, 2, 3);
+  }
+  if (blood > 0) {
+    g.save();
+    g.globalAlpha = Math.min(1, blood);
+    g.fillStyle = "#b3121c";
+    for (const [i, j] of [[14, 19], [13, 22], [16, 22], [15, 20], [12, 25], [13, 26], [15, 25], [16, 27], [17, 26], [18, 25], [14, 27], [12, 27]]) px(i, j);
+    g.fillStyle = "#d82230";
+    for (const [i, j] of [[14, 20], [13, 23], [17, 24], [18, 27], [13, 28]]) px(i, j);
+    g.restore();
+  }
 }
 
 // ---- the two worlds ----
@@ -440,6 +551,88 @@ export function drawQuestScene(g: G, w: number, h: number, tod: Tod, withCast = 
   if (withCast) drawQuestCast(g, w, h, 0);
 }
 
+/** Jerry and the bear. Every 24 s a bear shows up by the far houses; Jerry walks out and punches it twice, the bear
+ *  rears and swipes him, and he runs back bleeding to his friends. The blood clears in time to be fine for a good while. */
+const BEAR_PERIOD = 24;
+function bearAndJerry(g: G, w: number, h: number, t: number) {
+  const k = h / 260;
+  const fy = h * 0.9;
+  const u = t % BEAR_PERIOD;
+  const homeX = w * 0.05;
+  const spotX = w * 0.13;
+  const spotY = h * 0.67;
+  const bearX0 = w * 0.2;
+  const bearY = h * 0.66;
+  // Bear: walks in 0..1, stands, rears 4.2, swipes 4.8, walks off 8..9.
+  const inP = Math.min(1, u / 1);
+  const outP = Math.max(0, Math.min(1, (u - 8) / 1));
+  const alpha = u < 9 ? Math.min(inP, 1 - outP) : 0;
+  const bx = bearX0 + w * 0.1 * (1 - inP) + w * 0.1 * outP;
+  const rearing = u >= 4.2 && u < 5.8;
+  // Jerry's walk out (1..3), fight (3..5.3), run home (5.3..6.5).
+  let jx = homeX;
+  let jy = fy;
+  let js = 3 * k;
+  let fist = 0;
+  let flinch = 0;
+  let bob = 0;
+  if (u >= 1 && u < 3) {
+    const p = smooth((u - 1) / 2);
+    jx = homeX + (spotX - homeX) * p;
+    jy = fy + (spotY - fy) * p;
+    js = (3 - 1.3 * p) * k;
+    bob = Math.round(Math.abs(Math.sin(u * 9)) * k);
+  } else if (u >= 3 && u < 5.3) {
+    jx = spotX;
+    jy = spotY;
+    js = 1.7 * k;
+    const punch = (a: number) => (u >= a && u < a + 0.3 ? Math.sin(((u - a) / 0.3) * Math.PI) : 0);
+    fist = Math.max(punch(3.2), punch(3.8));
+    if (u >= 5.0) flinch = -Math.round(2 * k);
+  } else if (u >= 5.3 && u < 6.5) {
+    const p = smooth((u - 5.3) / 1.2);
+    jx = spotX + (homeX - spotX) * p;
+    jy = spotY + (fy - spotY) * p;
+    js = (1.7 + 1.3 * p) * k;
+    bob = Math.round(Math.abs(Math.sin(u * 16)) * 1.5 * k);
+  } else {
+    bob = u > 6.5 ? 0 : 0;
+  }
+  const blood = u < 5.0 ? 0 : u < 8.0 ? 1 : Math.max(0, 1 - (u - 8) / 3.5);
+  if (alpha > 0) {
+    g.save();
+    g.globalAlpha = alpha;
+    const shake = u >= 3.2 && u < 4.1 ? Math.round(Math.sin(u * 50) * k) : 0;
+    sprite(g, rearing ? "bear-up" : "bear-walk", bx + shake, bearY, 2.1 * k);
+    if (u >= 4.2 && u < 4.8) {
+      g.fillStyle = "#ff3030";
+      g.font = `bold ${Math.round(9 * k)}px sans-serif`;
+      g.textAlign = "center";
+      g.fillText("!", bx + 6 * k, bearY - 26 * k);
+    }
+    g.restore();
+    // Two hits land: little star bursts. The swipe: a claw arc, then drops.
+    for (const a of [3.35, 3.95]) {
+      if (u >= a && u < a + 0.25) {
+        g.fillStyle = "#ffe066";
+        const r = (u - a) * 20 * k;
+        for (let i = 0; i < 6; i++) g.fillRect(Math.round(spotX + 6 * k + Math.cos(i * 1.05) * r), Math.round(spotY - 16 * k + Math.sin(i * 1.05) * r), Math.max(2, Math.round(k * 1.5)), Math.max(2, Math.round(k * 1.5)));
+      }
+    }
+    if (u >= 4.8 && u < 5.2) {
+      g.save();
+      g.strokeStyle = "#ffffff";
+      g.lineWidth = Math.max(2, 1.5 * k);
+      g.globalAlpha = 1 - (u - 4.8) / 0.4;
+      g.beginPath();
+      g.arc(spotX + 8 * k, spotY - 16 * k, 10 * k, -1 + (u - 4.8) * 4, 1 + (u - 4.8) * 4);
+      g.stroke();
+      g.restore();
+    }
+  }
+  jerry(g, jx + flinch, jy, js, blood, fist, bob + (u < 1 || u >= 6.5 ? Math.round(Math.max(0, Math.sin(t * 3)) * 1.5 * k) : 0));
+}
+
 /** One clock shared by every arch, so the dancer can leave Quest and appear in Battle. */
 const T0 = typeof performance === "undefined" ? 0 : performance.now();
 export const loginClock = () => (performance.now() - T0) / 1000;
@@ -491,9 +684,10 @@ export function drawQuestCast(g: G, w: number, h: number, t: number) {
   const fy = h * 0.9;
   const tc = t % CYCLE;
   const hop = (i: number, amp = 1.5) => Math.round(Math.max(0, Math.sin(t * 3 + i * 1.7)) * amp * k);
-  jerry(g, w * 0.05, fy - hop(0), 3 * k);
-  const snap = Math.sin(t * 0.9) > 0.55;
-  sprite(g, snap ? "login-croc-open" : "login-croc", w * 0.265, fy + 2 - Math.round(Math.max(0, Math.sin(t * 1.4)) * k), 2.3 * k);
+  bearAndJerry(g, w, h, t);
+  const cp = t % 5;
+  const pose = cp < 2.3 ? (cp > 0.7 && cp < 1.7 ? "croc-LO" : "croc-L") : cp < 2.5 || (cp >= 4.8) ? "croc-C" : cp > 3.2 && cp < 4.2 ? "croc-RO" : "croc-R";
+  sprite(g, pose, w * 0.265, fy + 4, 2.7 * k);
   sprite(g, "quest-hero", w * 0.52, fy + 4 - hop(2), 3.4 * k);
   sprite(g, "rat-king", w * 0.65, fy - hop(3), 4 * k, true);
   sprite(g, "bot-unchained", w * 0.775, fy + 2 - hop(4), 3.3 * k, true, "#ff4d4d");
