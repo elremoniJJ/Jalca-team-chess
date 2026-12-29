@@ -559,16 +559,17 @@ function bearAndJerry(g: G, w: number, h: number, t: number) {
   const fy = h * 0.9;
   const u = t % BEAR_PERIOD;
   const homeX = w * 0.05;
-  const spotX = w * 0.13;
-  const spotY = h * 0.67;
-  const bearX0 = w * 0.2;
-  const bearY = h * 0.66;
+  const spotX = w * 0.44;
+  const spotY = h * 0.655;
+  const bearX0 = w * 0.53;
+  const bearY = h * 0.645;
   // Bear: walks in 0..1, stands, rears 4.2, swipes 4.8, walks off 8..9.
   const inP = Math.min(1, u / 1);
   const outP = Math.max(0, Math.min(1, (u - 8) / 1));
   const alpha = u < 9 ? Math.min(inP, 1 - outP) : 0;
   const bx = bearX0 + w * 0.1 * (1 - inP) + w * 0.1 * outP;
-  const rearing = u >= 4.2 && u < 5.8;
+  const rearing = false; // the bear swipes from all fours
+  const lunge = u >= 4.7 && u < 5.3 ? -Math.sin(((u - 4.7) / 0.6) * Math.PI) * 5 * k : 0;
   // Jerry's walk out (1..3), fight (3..5.3), run home (5.3..6.5).
   let jx = homeX;
   let jy = fy;
@@ -580,12 +581,12 @@ function bearAndJerry(g: G, w: number, h: number, t: number) {
     const p = smooth((u - 1) / 2);
     jx = homeX + (spotX - homeX) * p;
     jy = fy + (spotY - fy) * p;
-    js = (3 - 1.3 * p) * k;
+    js = (3 - 1.8 * p) * k;
     bob = Math.round(Math.abs(Math.sin(u * 9)) * k);
   } else if (u >= 3 && u < 5.3) {
     jx = spotX;
     jy = spotY;
-    js = 1.7 * k;
+    js = 1.2 * k;
     const punch = (a: number) => (u >= a && u < a + 0.3 ? Math.sin(((u - a) / 0.3) * Math.PI) : 0);
     fist = Math.max(punch(3.2), punch(3.8));
     if (u >= 5.0) flinch = -Math.round(2 * k);
@@ -593,7 +594,7 @@ function bearAndJerry(g: G, w: number, h: number, t: number) {
     const p = smooth((u - 5.3) / 1.2);
     jx = spotX + (homeX - spotX) * p;
     jy = spotY + (fy - spotY) * p;
-    js = (1.7 + 1.3 * p) * k;
+    js = (1.2 + 1.8 * p) * k;
     bob = Math.round(Math.abs(Math.sin(u * 16)) * 1.5 * k);
   } else {
     bob = u > 6.5 ? 0 : 0;
@@ -603,12 +604,12 @@ function bearAndJerry(g: G, w: number, h: number, t: number) {
     g.save();
     g.globalAlpha = alpha;
     const shake = u >= 3.2 && u < 4.1 ? Math.round(Math.sin(u * 50) * k) : 0;
-    sprite(g, rearing ? "bear-up" : "bear-walk", bx + shake, bearY, 2.1 * k);
+    sprite(g, rearing ? "bear-up" : "bear-walk", bx + shake + lunge, bearY, 1.5 * k);
     if (u >= 4.2 && u < 4.8) {
       g.fillStyle = "#ff3030";
       g.font = `bold ${Math.round(9 * k)}px sans-serif`;
       g.textAlign = "center";
-      g.fillText("!", bx + 6 * k, bearY - 26 * k);
+      g.fillText("!", bx + 4 * k, bearY - 14 * k);
     }
     g.restore();
     // Two hits land: little star bursts. The swipe: a claw arc, then drops.
@@ -616,7 +617,7 @@ function bearAndJerry(g: G, w: number, h: number, t: number) {
       if (u >= a && u < a + 0.25) {
         g.fillStyle = "#ffe066";
         const r = (u - a) * 20 * k;
-        for (let i = 0; i < 6; i++) g.fillRect(Math.round(spotX + 6 * k + Math.cos(i * 1.05) * r), Math.round(spotY - 16 * k + Math.sin(i * 1.05) * r), Math.max(2, Math.round(k * 1.5)), Math.max(2, Math.round(k * 1.5)));
+        for (let i = 0; i < 6; i++) g.fillRect(Math.round(spotX + 6 * k + Math.cos(i * 1.05) * r * 0.6), Math.round(spotY - 11 * k + Math.sin(i * 1.05) * r * 0.6), Math.max(2, Math.round(k * 1.5)), Math.max(2, Math.round(k * 1.5)));
       }
     }
     if (u >= 4.8 && u < 5.2) {
@@ -625,7 +626,7 @@ function bearAndJerry(g: G, w: number, h: number, t: number) {
       g.lineWidth = Math.max(2, 1.5 * k);
       g.globalAlpha = 1 - (u - 4.8) / 0.4;
       g.beginPath();
-      g.arc(spotX + 8 * k, spotY - 16 * k, 10 * k, -1 + (u - 4.8) * 4, 1 + (u - 4.8) * 4);
+      g.arc(spotX + 8 * k, spotY - 11 * k, 6 * k, -1 + (u - 4.8) * 4, 1 + (u - 4.8) * 4);
       g.stroke();
       g.restore();
     }
