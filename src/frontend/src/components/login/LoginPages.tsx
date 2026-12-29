@@ -112,7 +112,7 @@ export function BattleSetupPage(p: {
   return (
     <div className="flex w-full flex-col items-center gap-5 md:flex-row md:items-start md:justify-center md:gap-10">
       <div className="flex flex-col items-center">
-        <div className="z-10 -mb-3 w-[240px] rounded-xl border border-[#6a5a3a] bg-[rgba(58,40,20,.94)] p-3">
+        <div className="z-10 mb-9 w-[240px] rounded-xl border border-[#6a5a3a] bg-[rgba(58,40,20,.94)] p-3">
           <label htmlFor="username" className="block text-center [font-family:Cinzel,Georgia,serif] text-[13px] text-[#d8c8a0]">
             Your name, traveller
           </label>
@@ -133,6 +133,9 @@ export function BattleSetupPage(p: {
           />
         </div>
         <Door side="battle" tod={p.tod} icon="♞" className={DOOR} />
+        <div className="mt-4">
+          <GuideToggle showGuide={p.showGuide} onToggle={p.onToggleGuide} />
+        </div>
       </div>
       <div className={`${PANEL} md:mt-6`} data-ocid="login.sprite_picker">
         <div className={`${SMALL} mb-2`}>Choose your champion</div>
@@ -179,10 +182,7 @@ export function BattleSetupPage(p: {
           })}
         </div>
         {p.error && <Err ocid="login.error_state">{p.error}</Err>}
-        <div className="mt-4 flex justify-center">
-          <GuideToggle showGuide={p.showGuide} onToggle={p.onToggleGuide} />
-        </div>
-        <button type="button" onClick={p.onContinue} data-ocid="login.continue_button" className={`${BTN} mt-3`}>
+        <button type="button" onClick={p.onContinue} data-ocid="login.continue_button" className={`${BTN} mt-4`}>
           Continue ▸
         </button>
         <BackLink onBack={p.onBack} />
