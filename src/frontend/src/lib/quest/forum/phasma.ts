@@ -15,7 +15,7 @@ export const PHASMA_DONE_STEP = 9;
 export const phasmaWindowOpen = (perks: string[]) => phasmaStep(perks) < PHASMA_DONE_STEP;
 
 /** The faint shouts that carry out of the house to anyone close. */
-export const SHOUTS = ["Where are they?", "They must be here somewhere!", "The cow hid them on purpose!"];
+export const SHOUTS = ["Where are they?", "They must be\nhere somewhere!", "The cow hid them\non purpose!"];
 
 export const CW = 320;
 export const CH = 180;

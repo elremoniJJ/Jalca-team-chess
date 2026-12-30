@@ -74,7 +74,7 @@ export function PhasmaCut({
     if (!n || !node) return;
     if (n.act === "phasmaOut") {
       // "ARGH!": he runs back to his house, angry. The talk goes on when he is gone.
-      scene.phasmaRun({ r: 31, c: 8 }, false);
+      scene.phasmaRun({ r: 29, c: 8 }, false);
       state.current.leaving = true;
       setNode(null);
       return;

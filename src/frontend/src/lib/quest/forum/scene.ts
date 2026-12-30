@@ -93,7 +93,7 @@ export class ForumScene {
   phasmaAct: { x: number; y: number; face: number; path: { x: number; y: number }[] } | null = null;
   /** He appears at his door and runs to a tile. */
   phasmaRun(to: { r: number; c: number }, fromDoor = true) {
-    if (fromDoor || !this.phasmaAct) this.phasmaAct = { x: 8.5, y: 31.5, face: 1, path: [] };
+    if (fromDoor || !this.phasmaAct) this.phasmaAct = { x: 8.5, y: 29.5, face: 1, path: [] };
     const a = this.phasmaAct;
     const from = { r: Math.floor(a.y), c: Math.floor(a.x) };
     const p = findPath(this.world, from, to);
@@ -431,30 +431,46 @@ export class ForumScene {
     this.cam.y = Math.max(0, Math.min(FH * TS - VIEW_H, this.hy * TS - VIEW_H / 2));
   }
 
-  /** Faint, slanted writing above Phasma's house, one line at a time, in a different place each time. */
+  /** Faint, slanted writing on Phasma's roof, one two-line saying at a time, in a different place each time. */
   private drawShouts(g: CanvasRenderingContext2D, t: number) {
     const house = BUILDINGS.find((b) => b.id === "phasma");
     if (!house) return;
     const period = 4.2;
     const idx = Math.floor(t / period) % SHOUTS.length;
     const k = (t % period) / period;
-    const alpha = Math.sin(Math.PI * k) * 0.55;
+    const alpha = Math.sin(Math.PI * k) * 0.6;
     if (alpha <= 0.02) return;
+    // The roof runs from one tile above the house to the top of its front wall, and the width of the house.
+    const cx = house.c * TS + (house.w * TS) / 2;
+    const roofMid = house.r * TS - 2;
     const spots = [
-      { x: house.c * TS - 18, y: house.r * TS - 30, a: -0.2 },
-      { x: house.c * TS + 22, y: house.r * TS - 42, a: 0.14 },
-      { x: house.c * TS - 4, y: house.r * TS - 20, a: -0.08 },
+      { dx: -4, dy: -5, a: -0.16 },
+      { dx: 3, dy: 2, a: 0.12 },
+      { dx: -1, dy: -1, a: -0.06 },
     ];
     const s = spots[idx % spots.length];
+    const lines = SHOUTS[idx].split("\n");
     g.save();
-    g.translate(Math.round(s.x), Math.round(s.y));
+    g.translate(Math.round(cx + s.dx), Math.round(roofMid + s.dy));
     g.rotate(s.a);
     g.globalAlpha = alpha;
-    g.font = "italic 7px Georgia, serif";
-    g.fillStyle = "#0a0a10";
-    g.fillText(SHOUTS[idx], 1, 1);
-    g.fillStyle = "#dcdce8";
-    g.fillText(SHOUTS[idx], 0, 0);
+    g.textAlign = "center";
+    // Shrink the writing until the longest line stays on the roof.
+    let px = 7;
+    g.font = `italic ${px}px Georgia, serif`;
+    const widest = Math.max(...lines.map((l) => g.measureText(l).width));
+    const room = house.w * TS - 6;
+    if (widest > room) {
+      px = Math.max(4, Math.floor((px * room) / widest));
+      g.font = `italic ${px}px Georgia, serif`;
+    }
+    lines.forEach((l, n) => {
+      const y = (n - (lines.length - 1) / 2) * (px + 1);
+      g.fillStyle = "#0a0a10";
+      g.fillText(l, 1, y + 1);
+      g.fillStyle = "#e6e6f0";
+      g.fillText(l, 0, y);
+    });
     g.restore();
   }
 

@@ -73,7 +73,7 @@ export const BUILDINGS: Building[] = [
   // The clue places.
   { id: "clock", kind: "clocktower", r: 16, c: 7, h: 2, w: 2, style: 0 },
   { id: "watertower", kind: "watertower", r: 29, c: 14, h: 2, w: 2, style: 0 },
-  { id: "landoffice", kind: "office", r: 25, c: 4, h: 3, w: 4, style: 0 },
+  { id: "landoffice", kind: "office", r: 22, c: 1, h: 3, w: 4, style: 0 },
   { id: "station", kind: "station", r: 31, c: 1, h: 3, w: 7, style: 0 },
   { id: "census", kind: "office", r: 7, c: 24, h: 3, w: 4, style: 1 },
   { id: "bank", kind: "bank", r: 7, c: 29, h: 3, w: 4, style: 0 },
@@ -82,15 +82,15 @@ export const BUILDINGS: Building[] = [
   { id: "factory", kind: "factory", r: 28, c: 27, h: 4, w: 7, style: 0 },
   { id: "workshop", kind: "workshop", r: 27, c: 16, h: 3, w: 4, style: 0 },
   // Phasma's house, on the left of the town, across the road from Henry_Suso. Nothing marks it.
-  { id: "phasma", kind: "house", r: 29, c: 7, h: 2, w: 3, style: 2 },
+  { id: "phasma", kind: "house", r: 27, c: 7, h: 2, w: 3, style: 2 },
 ];
 
 /**
  * Two places on Phasma's house that can be tapped: the door (the middle tile of its front) and the window (the left
  * tile). They are not signs on a post; the hero walks to the tile in front of them.
  */
-export const PHASMA_DOOR: Sign = { id: "phasma-door", r: 31, c: 8, variant: 0 };
-export const PHASMA_WINDOW: Sign = { id: "phasma-window", r: 31, c: 7, variant: 0 };
+export const PHASMA_DOOR: Sign = { id: "phasma-door", r: 29, c: 8, variant: 0 };
+export const PHASMA_WINDOW: Sign = { id: "phasma-window", r: 29, c: 7, variant: 0 };
 
 /** A readable sign: stand next to it and read the note. `place` is the building it belongs to. */
 export interface Sign {
@@ -105,7 +105,7 @@ export const SIGNS: Sign[] = [
   { id: "watertower", r: 31, c: 14, place: "watertower", variant: 0 },
   { id: "station", r: 35, c: 3, place: "station", variant: 1 },
   { id: "timetable", r: 35, c: 6, variant: 1 },
-  { id: "landoffice", r: 28, c: 5, place: "landoffice", variant: 0 },
+  { id: "landoffice", r: 25, c: 2, place: "landoffice", variant: 0 },
   { id: "tavern", r: 12, c: 3, place: "tavern", variant: 1 },
   { id: "clock", r: 18, c: 7, place: "clock", variant: 0 },
   { id: "bank", r: 10, c: 30, place: "bank", variant: 0 },
