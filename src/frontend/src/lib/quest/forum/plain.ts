@@ -6,6 +6,7 @@
  * Fear freezes the hero. The Orc horn (used from the bag) gives a minute of courage. With courage and a weapon in
  * hand he can strike the diving snake; otherwise it bites. At one hit point he runs back to the crossroads.
  */
+import { drawSorted } from "./dance";
 import { COURAGE_SECONDS, courageLeft, drawCourageAura, giveCourage } from "./courage";
 import { LOOKS, drawPerson, hash, makeFog, mk, vnoise, type Cvs, type Look } from "./art";
 import { TONES, VIEW_H, VIEW_W, type TimeOfDay, timeOfDayAt } from "./scene";
@@ -13,7 +14,7 @@ import { TS } from "./world";
 import { drawItem } from "../inventory-art";
 import { drawPal } from "./companions";
 import { Robot, drawRobot } from "./hero-power";
-import { invulnerable, lethalRadius } from "../powers";
+import { invulnerable, lethalRadius, partyActive } from "../powers";
 import type { ItemId } from "../inventory";
 
 export const PW = 30;
@@ -950,6 +951,14 @@ export class PlainScene {
       return;
     }
     if (f.state === "gloat") return;
+    if (partyActive()) {
+      // A party: Freddy comes close to dance, and never pushes, grabs or hits.
+      f.state = "chase";
+      f.seen = false;
+      if (dist > 2.4) this.stepFreddy(f, dt, this.tile(), 3);
+      else f.path = [];
+      return;
+    }
     if (see && !f.seen && dist <= 2.6 && f.state === "chase") {
       f.state = "startle";
       f.t = 0;
@@ -1147,6 +1156,16 @@ export class PlainScene {
 
   private updateSnake(dt: number) {
     const s = this.snake;
+    // A party: the snakes only dance. One that was circling or diving flies off.
+    if (partyActive()) {
+      if (s && s.phase !== "leave") {
+        s.phase = "leave";
+        s.t = 0;
+        s.end = "driven";
+        s.struck = true;
+      }
+      if (!s) return;
+    }
     if (!s) {
       const t = this.tile();
       if (t.r > PLAIN_START.r - 1) return; // not while he is still at the entrance
@@ -1218,13 +1237,13 @@ export class PlainScene {
       g.fillRect(Math.round(sx - w * 1.6), Math.round(sy - 1), Math.round(w * 3.2), 1);
     }
     for (const c of this.corpses) this.deadSnake(g, c.x, c.y);
-    const list: { y: number; draw: (g: CanvasRenderingContext2D) => void }[] = [];
+    const list: { y: number; dance?: boolean; draw: (g: CanvasRenderingContext2D) => void }[] = [];
     list.push({ y: (BOX.r1 + 1) * TS, draw: (gg) => this.drawBox(gg, t) });
     const f = this.freddy;
-    if (f) list.push({ y: f.y * TS + 7, draw: (gg) => this.drawFreddy(gg, f, t) });
+    if (f) list.push({ dance: true, y: f.y * TS + 7, draw: (gg) => this.drawFreddy(gg, f, t) });
     const step = this.moving ? (Math.floor(this.walkClock * 8) % 2 === 0 ? 1 : 2) : 0;
     if (this.robotOn && this.robot.isPlaced) list.push({ y: this.robot.y, draw: (gg) => drawRobot(gg, this.robot.x, this.robot.y, this.robot.face, t, false) });
-    list.push({
+    list.push({ dance: true,
       y: hy,
       draw: (gg) => {
         const trem = (this.snake?.phase === "dive" && this.afraid && !this.snake.struck) || (this.afraid && this.diving) ? (Math.floor(t * 40) % 2 ? 1 : -1) : 0;
@@ -1239,8 +1258,7 @@ export class PlainScene {
         }
       },
     });
-    list.sort((a, b) => a.y - b.y);
-    for (const d of list) d.draw(g);
+    drawSorted(g, list);
     // The snake itself, flying above everything.
     if (s) this.flyingSnake(g, s, hx, hy, t);
 

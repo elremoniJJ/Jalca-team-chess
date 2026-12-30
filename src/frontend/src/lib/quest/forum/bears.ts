@@ -6,9 +6,10 @@
  *
  * Drawn on a 480 x 270 canvas, twice as fine as the town.
  */
+import { drawSorted } from "./dance";
 import { LOOKS, drawPerson, type Look } from "./art";
 import { Robot, drawRobot } from "./hero-power";
-import { invulnerable, lethalRadius } from "../powers";
+import { invulnerable, lethalRadius, partyActive } from "../powers";
 import type { TimeOfDay } from "./scene";
 
 export const HW = 480;
@@ -392,6 +393,14 @@ export class BearScene {
       b.walk += dt * (s / 20);
       if (Math.abs(dx) > 1) b.face = dx < 0 ? -1 : 1;
     };
+    if (partyActive()) {
+      // A party: the bears only want to dance, in a ring round the hero, and never swipe.
+      b.state = "prowl";
+      b.goal = "hero";
+      const a = (b.id * 2.4 + b.t * 0.5) % (Math.PI * 2);
+      move(this.hx + Math.cos(a) * 52, this.hy + Math.sin(a) * 26, 48);
+      return;
+    }
     if (b.state === "scared") {
       move(b.x + (b.x > this.jx ? 80 : -80), b.y - 40, 60);
       if (b.t > 2.4) {
@@ -476,16 +485,15 @@ export class BearScene {
   draw(g: CanvasRenderingContext2D) {
     g.imageSmoothingEnabled = true;
     g.drawImage(this.background(), 0, 0);
-    type Item = { y: number; draw: () => void };
+    type Item = { y: number; dance?: boolean; draw: () => void };
     const list: Item[] = [];
     for (const r of ROCKS) list.push({ y: r.y + 6, draw: () => drawBoulder(g, r.x, r.y, r.r, this.tod) });
     for (const p of this.pieces) list.push({ y: p.y, draw: () => this.drawPiece(g, p) });
-    for (const b of this.bears) list.push({ y: b.y, draw: () => this.drawBear(g, b) });
-    list.push({ y: this.jy, draw: () => this.drawJerry(g) });
-    list.push({ y: this.hy, draw: () => this.drawHero(g) });
+    for (const b of this.bears) list.push({ dance: true, y: b.y, draw: () => this.drawBear(g, b) });
+    list.push({ dance: true, y: this.jy, draw: () => this.drawJerry(g) });
+    list.push({ dance: true, y: this.hy, draw: () => this.drawHero(g) });
     if (this.robotOn && this.robot.isPlaced) list.push({ y: this.robot.y, draw: () => drawRobot(g, this.robot.x, this.robot.y, this.robot.face, this.clock, false, this.robot.stun > 0) });
-    list.sort((a, b) => a.y - b.y);
-    for (const it of list) it.draw();
+    drawSorted(g, list);
     // Dusk haze and the vignette.
     const veil: Record<TimeOfDay, string> = { dusk: "rgba(120,50,70,0.14)", dawn: "rgba(255,170,150,0.1)", midday: "rgba(255,244,200,0.03)", night: "rgba(10,16,44,0.42)" };
     g.fillStyle = veil[this.tod];

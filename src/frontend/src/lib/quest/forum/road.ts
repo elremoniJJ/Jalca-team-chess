@@ -4,6 +4,7 @@
  * ends; the left turn (south) winds down to the edge of the massive canyon at the bottom of the map.
  * The look and the way of walking are the same as in the town.
  */
+import { drawSorted } from "./dance";
 import { LOOKS, drawPerson, hash, makeFog, makeTree, mk, vnoise, type Cvs } from "./art";
 import { TONES, VIEW_H, VIEW_W, type TimeOfDay, timeOfDayAt } from "./scene";
 import { TS } from "./world";
@@ -253,7 +254,7 @@ export class RoadScene {
     g.clearRect(0, 0, VIEW_W, VIEW_H);
     g.translate(-cx, -cy);
     g.drawImage(this.ground, 0, 0);
-    const list: { y: number; draw: (g: CanvasRenderingContext2D) => void }[] = [];
+    const list: { y: number; dance?: boolean; draw: (g: CanvasRenderingContext2D) => void }[] = [];
     for (const tr of this.map.trees) {
       const px = tr.c * TS, py = tr.r * TS;
       if (px + 40 < cx || px - 24 > cx + VIEW_W || py + 24 < cy || py - 60 > cy + VIEW_H) continue;
@@ -268,7 +269,7 @@ export class RoadScene {
     for (const gi of this.dropped) list.push({ y: (gi.r + 1) * TS - 1, draw: (gg) => drawGroundItem(gg, gi.id, gi.r, gi.c, t) });
     const step = this.moving ? (Math.floor(this.walkClock * 8) % 2 === 0 ? 1 : 2) : 0;
     if (this.robotOn && this.robot.isPlaced) list.push({ y: this.robot.y, draw: (gg) => drawRobot(gg, this.robot.x, this.robot.y, this.robot.face, t, false) });
-    list.push({
+    list.push({ dance: true,
       y: this.hy * TS + 7,
       draw: (gg) => {
         const hx = this.hx * TS, hy = this.hy * TS + 7;
@@ -278,8 +279,7 @@ export class RoadScene {
         else if (this.held) drawItem(gg, this.held, Math.round(hx + this.face * 7 - 6), Math.round(hy - 14 + (this.moving && step === 1 ? -1 : 0)), 1);
       },
     });
-    list.sort((a, b) => a.y - b.y);
-    for (const d of list) d.draw(g);
+    drawSorted(g, list);
 
     const tone = TONES[this.tod];
     for (const veil of tone.veils) {

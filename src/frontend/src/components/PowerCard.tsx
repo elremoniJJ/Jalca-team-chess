@@ -7,7 +7,7 @@ export interface PowerApi {
   id: DistractionId;
   coins: number;
   shots: number;
-  /** Drink a shot (godhood for ten minutes). */
+  /** Drink a shot (a party for one song). */
   drink: () => string | null;
   /** Start the whirlwind spin. */
   spin: () => string | null;
@@ -63,9 +63,9 @@ export function PowerCard({ p, onMsg, onClose }: { p: PowerApi; onMsg: (m: strin
       {p.id === "dopamine" && (
         <>
           <p className="text-sm text-white/85" data-ocid="quest.bag.shots">
-            {p.shots} of 3 shots left. One shot makes you twice as big and godlike for ten minutes: nothing can hurt you, and whatever you touch that means you harm falls.
+            {p.shots} of 3 shots left. Each shot starts a song, and for its length the place is a party: waves of colour, everybody dances (even what would hunt you), and nothing hurts you.
           </p>
-          {god > 0 && <p className="text-sm text-amber-200">Godlike for {mmss(god)} more (it counts only while you play).</p>}
+          {god > 0 && <p className="text-sm text-amber-200">The party goes on for {mmss(god)} more.</p>}
           <button
             type="button"
             disabled={p.shots <= 0 || god > 0}
@@ -77,7 +77,7 @@ export function PowerCard({ p, onMsg, onClose }: { p: PowerApi; onMsg: (m: strin
             data-ocid="quest.bag.drink"
             className={btn}
           >
-            {god > 0 ? "You are already godlike" : p.shots <= 0 ? "No shots left" : "Drink a shot"}
+            {god > 0 ? "The party is on" : p.shots <= 0 ? "No shots left" : "Drink a shot"}
           </button>
         </>
       )}

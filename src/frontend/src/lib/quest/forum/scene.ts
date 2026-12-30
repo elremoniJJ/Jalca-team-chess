@@ -1,3 +1,4 @@
+import { drawSorted } from "./dance";
 import { Robot, drawRobot } from "./hero-power";
 import {
   LOOKS, drawPerson, makeBuilding, makeDecor, makeFog, makeGround, makeTree,
@@ -16,6 +17,7 @@ export const VIEW_W = 15 * TS;
 export const VIEW_H = 11 * TS;
 
 interface Drawable {
+  dance?: boolean;
   y: number;
   draw: (g: CanvasRenderingContext2D) => void;
 }
@@ -424,7 +426,7 @@ export class ForumScene {
       const nxt = k >= 0 ? this.trail[Math.min(this.trail.length - 1, k + 1)] : { x: this.hx, y: this.hy };
       const face = nxt.x - spot.x < -0.01 ? -1 : nxt.x - spot.x > 0.01 ? 1 : this.face;
       const stepF = this.moving ? (Math.floor((this.walkClock + i * 0.3) * 8) % 2 === 0 ? 1 : 2) : 0;
-      list.push({
+      list.push({ dance: true,
         y: spot.y * TS + 7,
         draw: (gg) => drawPerson(gg, look, spot.x * TS, spot.y * TS + 7, face, stepF, this.moving && stepF === 1 ? -1 : 0),
       });
@@ -433,7 +435,7 @@ export class ForumScene {
       if (n.freed && !this.freed) continue;
       if (n.crocOnly) {
         if (!this.croc) continue;
-        list.push({
+        list.push({ dance: true,
           y: n.r * TS + 14,
           draw: (gg) => {
             drawCrocRiver(gg, n.c * TS + 2, n.r * TS - 3, t);
@@ -456,7 +458,7 @@ export class ForumScene {
       if (this.party.includes(n.id)) continue;
       const look = LOOKS[n.id];
       const bob = Math.sin(t * (n.id === "roboklop" ? 4 : 1.6) + n.r) > 0.7 ? -1 : 0;
-      list.push({
+      list.push({ dance: true,
         y: n.r * TS + 14,
         draw: (gg) => {
           drawPerson(gg, look, n.c * TS + 8, n.r * TS + 14, n.face, 0, bob);
@@ -515,7 +517,7 @@ export class ForumScene {
     {
       const u = this.runner;
       const running = this.utreggMode === "run" && u.hold <= 0 && u.path.length > 0;
-      list.push({
+      list.push({ dance: true,
         y: u.r * TS + 14,
         draw: (gg) => {
           const ux = Math.round(u.c * TS + 8);
@@ -547,7 +549,7 @@ export class ForumScene {
         },
       });
       if (this.jerryHome) {
-        list.push({
+        list.push({ dance: true,
           y: JERRY_HOME.r * TS + 14,
           draw: (gg) => {
             const jx = JERRY_HOME.c * TS + 8;
@@ -582,7 +584,7 @@ export class ForumScene {
     }
     for (const gi of this.dropped) list.push({ y: (gi.r + 1) * TS - 1, draw: (gg) => drawGroundItem(gg, gi.id, gi.r, gi.c, t) });
     const step = this.moving ? (Math.floor(this.walkClock * 8) % 2 === 0 ? 1 : 2) : 0;
-    list.push({
+    list.push({ dance: true,
       y: this.hy * TS + 7,
       draw: (gg) => {
         const hx = this.hx * TS;
@@ -616,8 +618,7 @@ export class ForumScene {
       },
     });
     if (this.robotOn && this.robot.isPlaced) list.push({ y: this.robot.y, draw: (gg) => drawRobot(gg, this.robot.x, this.robot.y, this.robot.face, t, this.robotControl) });
-    list.sort((a, b) => a.y - b.y);
-    for (const d of list) d.draw(g);
+    drawSorted(g, list);
 
     // The colour of the time of day, then the glow of lanterns, windows and the forge.
     const tone = TONES[this.tod];

@@ -3,6 +3,7 @@
  * against it. The hero walks up to a bard, reads what he sings, and either clubs him (an exaggeration) or hears him
  * out (the truth). The picture is drawn on a 480 x 270 canvas, twice as fine as the town.
  */
+import { drawSorted } from "./dance";
 import { LOOKS, drawPerson, type Look } from "./art";
 import { BARD_GRUMBLES, FUDS, SLIP_LIMIT, boatsCome, wavesFor, type Fud, type Wave } from "./fud";
 import { drawItem } from "../inventory-art";
@@ -468,19 +469,18 @@ export class BeachScene {
     this.drawSea(g, t);
 
     // Everyone, back to front.
-    type Item = { y: number; draw: () => void };
+    type Item = { y: number; dance?: boolean; draw: () => void };
     const list: Item[] = [];
     for (const bt of this.boats) list.push({ y: bt.y + 6, draw: () => this.drawBoat(g, bt, t) });
     for (const b of this.bards) {
       if (b.state === "land" && !b.started) continue;
       if (b.state === "slipped" || b.state === "boarded") continue;
-      list.push({ y: b.y, draw: () => this.drawBard(g, b, t) });
+      list.push({ dance: true, y: b.y, draw: () => this.drawBard(g, b, t) });
     }
     const step = this.moving ? (Math.floor(this.clock * 8) % 2 === 0 ? 1 : 2) : 0;
     if (this.robotOn && this.robot.isPlaced) list.push({ y: this.robot.y, draw: () => drawRobot(g, this.robot.x, this.robot.y, this.robot.face, t, false) });
-    list.push({ y: this.hy, draw: () => this.drawHero(g, step, t) });
-    list.sort((a, b) => a.y - b.y);
-    for (const it of list) it.draw();
+    list.push({ dance: true, y: this.hy, draw: () => this.drawHero(g, step, t) });
+    drawSorted(g, list);
 
     this.drawTone(g, t);
   }

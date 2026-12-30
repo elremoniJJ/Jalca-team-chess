@@ -3,6 +3,7 @@
  * goes straight up into the Bear Hills; the other goes east-north-east towards the Armillaria, where two gatekeepers
  * (XanderBrendon and Smugandcomfy) stand across the track until the hero says WebTree sent her or him.
  */
+import { drawSorted } from "./dance";
 import { LOOKS, drawPerson, hash, type Look } from "./art";
 import { pine, vnoise } from "./bears";
 import { Robot, drawRobot } from "./hero-power";
@@ -491,7 +492,7 @@ export class JunctionScene {
     g.imageSmoothingEnabled = true;
     g.drawImage(this.background(), 0, 0);
     const step = this.moving ? (Math.floor(this.clock * 8) % 2 === 0 ? 1 : 2) : 0;
-    type Item = { y: number; draw: () => void };
+    type Item = { y: number; dance?: boolean; draw: () => void };
     const list: Item[] = [];
     const trees = this.layout().trees;
     const sprites = this.treeSprites();
@@ -510,11 +511,10 @@ export class JunctionScene {
         },
       });
     });
-    for (const k of this.gatekeepers()) list.push({ y: k.y, draw: () => this.person(g, k.look, k.x, k.y, k.face, 0) });
+    for (const k of this.gatekeepers()) list.push({ dance: true, y: k.y, draw: () => this.person(g, k.look, k.x, k.y, k.face, 0) });
     if (this.robotOn && this.robot.isPlaced) list.push({ y: this.robot.y, draw: () => drawRobot(g, this.robot.x, this.robot.y, this.robot.face, this.clock, false) });
-    list.push({ y: this.hy, draw: () => this.person(g, LOOKS.hero, this.hx, this.hy, this.face, step) });
-    list.sort((a, b) => a.y - b.y);
-    for (const it of list) it.draw();
+    list.push({ dance: true, y: this.hy, draw: () => this.person(g, LOOKS.hero, this.hx, this.hy, this.face, step) });
+    drawSorted(g, list);
     // Hints at the three ways: arrows at the ends of the road.
     g.fillStyle = "rgba(255,230,140,0.85)";
     const bob = Math.sin(this.clock * 3) * 2;

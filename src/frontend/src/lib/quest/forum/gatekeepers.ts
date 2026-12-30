@@ -16,8 +16,8 @@ export const STORY_PAGES: Record<"x" | "s", Record<DistractionId, [string, strin
       "Once in a game, tap her and one of the enemy's pieces, never a king, joins your side. She dances beside it until it falls. Then she is spent for that game. Pick the right piece's moment.",
     ],
     dopamine: [
-      "Dopamine. Three little shots. Drink one and you swell to twice your size and shine like a golden statue.",
-      "For ten minutes nothing can hurt you. Bears, snakes, nothing. But the clock only runs while you play, and you flicker for the last half minute. Don't be dangling over a pit when it ends.",
+      "Dopamine. Three little shots. Drink one and a song starts up out of nowhere, and the whole place turns into a party.",
+      "For as long as the song plays, everything dances, bears and snakes and Freddy included, and nothing wants to hurt you. The colours roll over everything like waves. When the song ends, so does the party, and the bears remember what they are. Don't be dangling over a pit when it ends.",
     ],
     sloth: [
       "Sloth. A small robot trots after you, slowly. Slow is the whole idea. It carries a second bag, five more things than you can.",
@@ -38,8 +38,8 @@ export const STORY_PAGES: Record<"x" | "s", Record<DistractionId, [string, strin
       "She works once per game. She picks an enemy piece at random, never the king, and turns it to your side. She dances next to it. When that piece is taken, so is her act. Save her for a tight position.",
     ],
     dopamine: [
-      "Dopamine is for people who like to feel enormous. Three shots, and each makes you twice as big, golden and glowing.",
-      "For ten minutes you cannot be hurt. The clock stops when you stop playing, which is thoughtful. The last half minute flickers, so you have fair warning. Do not be caught in the open when it fades.",
+      "Dopamine is for people who like a party. Three shots, and each one starts a song, and the place starts to dance.",
+      "Waves of colour, happy ones or neon ones or heavy ones or sleepy ones, whichever the song feels like. Everybody dances, even the things that would eat you, and nobody lays a paw on you until the last note. Then it is business as usual, so mind where you stand.",
     ],
     sloth: [
       "Sloth, my dear friend. A robot that does the carrying. It is slow, and I never minded. A second bag, five more places.",

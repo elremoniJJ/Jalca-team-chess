@@ -2,18 +2,17 @@
  * What the distraction a player carries can do once he is back in the ghost town:
  *   money     200 Yoxa coins, spent on spells from the chess people (2, 4, 6, 8 or 10 each)
  *   lust      the Hex instrument: in a Quest chess game it turns a piece next to one of his own to his side
- *   dopamine  three shots; one makes him twice as big and godlike for ten minutes
+ *   dopamine  three shots; one turns the place into a party for one song: waves of colour, everybody dances, nothing hunts him
  *   sloth     a robot that follows him, carries five more things, and can be sent ahead and distract enemies
  *   rage      the spin: five seconds of whirlwind that cuts down what is near, then a minute of standing still
  * What is spent is kept in the account's perk list (it only grows), numbered by the pickup it belongs to:
  *   pw-<pickup>-c<coins spent so far>   pw-<pickup>-s<shots drunk so far>
- * Ten minutes of godhood and the spin are not kept: they only matter while the Quest is open.
+ * The party and the spin are not kept: they only matter while the Quest is open.
  */
 import { type DistractionId, carriedPickup } from "./distractions";
 
 export const COINS_START = 200;
 export const SHOTS_START = 3;
-export const GOD_SECONDS = 600;
 export const SPIN_SECONDS = 5;
 export const SPIN_REST_SECONDS = 60;
 /** What a spell costs in Yoxa coins, by level. */
@@ -63,15 +62,25 @@ export const bagSize = (perks: string[], base = 5): number => base + (carriedPic
 
 // ---- What happens now (not kept) ----------------------------------------------------------------------------
 
+export type PartyMood = "happy" | "neon" | "metal" | "chill";
+export interface PartyInfo {
+  trackId: number;
+  mood: PartyMood;
+  /** How long the song lasts. */
+  seconds: number;
+  title: string;
+}
+
 interface Live {
   godLeft: number;
+  party: PartyInfo | null;
   spinLeft: number;
   /** Seconds of standing still still needed before the next spin. */
   rest: number;
   /** The hero moved in the last moment. */
   moving: boolean;
 }
-const live: Live = { godLeft: 0, spinLeft: 0, rest: 0, moving: false };
+const live: Live = { godLeft: 0, party: null, spinLeft: 0, rest: 0, moving: false };
 const listeners = new Set<() => void>();
 let version = 0;
 const bump = () => {
@@ -84,28 +93,38 @@ export const subscribePowers = (l: () => void) => {
 };
 export const powersVersion = () => version;
 
+/** Seconds of the party's song still to play. */
 export const godLeft = () => live.godLeft;
 export const godActive = () => live.godLeft > 0;
+/** The party that is on (null when none). */
+export const partyInfo = (): PartyInfo | null => (live.godLeft > 0 ? live.party : null);
+export const partyActive = () => live.godLeft > 0;
 export const spinning = () => live.spinLeft > 0;
 /** Seconds still to stand still before the spin can be used again (0 when it is ready). */
 export const spinRest = () => (live.spinLeft > 0 ? 0 : live.rest);
 export const spinReady = () => live.spinLeft <= 0 && live.rest <= 0;
-/** True when nothing can hurt the hero: godhood, or the whirl itself. */
+/** True when nothing can hurt the hero: the party, or the whirl itself. */
 export const invulnerable = () => live.godLeft > 0 || live.spinLeft > 0;
 
-/** How far (in map pixels) the hero cuts down enemies around him: godhood and the spin. 0 when he is neither. */
+/** How far (in map pixels) the hero cuts down enemies around him: only the spin (nobody is hurt at a party). */
 export function lethalRadius(): number {
-  return live.spinLeft > 0 ? 34 : live.godLeft > 0 ? 26 : 0;
+  return live.spinLeft > 0 ? 34 : 0;
 }
 
-export function drinkShot() {
-  live.godLeft = GOD_SECONDS;
+/** A party begins (or its song turns out to be of a different length). */
+export function startParty(info: PartyInfo) {
+  const prev = live.party;
+  const first = !prev || prev.trackId !== info.trackId || live.godLeft <= 0;
+  // When the real length is learned, keep what has already been played.
+  live.godLeft = first ? info.seconds : Math.max(0.5, info.seconds - (prev.seconds - live.godLeft));
+  live.party = info;
   bump();
 }
-export function endGod() {
+export function endParty() {
   live.godLeft = 0;
   bump();
 }
+export const endGod = endParty;
 export function startSpin(): boolean {
   if (!spinReady()) return false;
   live.spinLeft = SPIN_SECONDS;
@@ -115,6 +134,7 @@ export function startSpin(): boolean {
 /** Everything starts again (a new life, a new journey). */
 export function resetPowers() {
   live.godLeft = 0;
+  live.party = null;
   live.spinLeft = 0;
   live.rest = 0;
   bump();

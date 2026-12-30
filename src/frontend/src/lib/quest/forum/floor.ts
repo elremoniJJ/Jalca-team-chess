@@ -3,6 +3,7 @@
  * skeletons, goblins and wraiths live in it; and somewhere far inside, a faint pink glow and a voice
  * belong to Henry's Waifu. Walks like the town (tap to go), and a tap on a monster beside you swings the hammer.
  */
+import { drawSorted } from "./dance";
 import { LOOKS, drawPerson, hash, mk, vnoise, type Cvs } from "./art";
 import { drawCourageAura } from "./courage";
 import { VIEW_H, VIEW_W } from "./scene";
@@ -530,16 +531,16 @@ export class FloorScene {
     g.clearRect(0, 0, VIEW_W, VIEW_H);
     g.translate(-cx, -cy);
     g.drawImage(this.ground, 0, 0);
-    const list: { y: number; draw: (g: CanvasRenderingContext2D) => void }[] = [];
+    const list: { y: number; dance?: boolean; draw: (g: CanvasRenderingContext2D) => void }[] = [];
     // Her, on a flat stone.
-    list.push({ y: (WAIFU_AT.r + 0.5) * TS + 6, draw: (gg) => drawWaifu(gg, (WAIFU_AT.c + 0.5) * TS, (WAIFU_AT.r + 0.5) * TS + 8, t, this.phase === "talk") });
+    list.push({ dance: true, y: (WAIFU_AT.r + 0.5) * TS + 6, draw: (gg) => drawWaifu(gg, (WAIFU_AT.c + 0.5) * TS, (WAIFU_AT.r + 0.5) * TS + 8, t, this.phase === "talk") });
     for (const m of this.monsters) {
       const sx = m.x * TS, sy = m.y * TS + 6;
       if (sx < cx - 20 || sx > cx + VIEW_W + 20 || sy < cy - 20 || sy > cy + VIEW_H + 30) continue;
-      list.push({ y: sy, draw: (gg) => drawMonster(gg, m, t) });
+      list.push({ dance: true, y: sy, draw: (gg) => drawMonster(gg, m, t) });
     }
     const step = this.moving ? (Math.floor(this.walkClock * 8) % 2 === 0 ? 1 : 2) : 0;
-    list.push({
+    list.push({ dance: true,
       y: this.hy * TS + 7,
       draw: (gg) => {
         const blink = this.invuln > 0 && Math.floor(t * 14) % 2 === 0;
@@ -550,8 +551,7 @@ export class FloorScene {
         drawHeroKit(gg, this.hx * TS, this.hy * TS + 7, this.face, this.swing, this.swingDir, t);
       },
     });
-    list.sort((a, b) => a.y - b.y);
-    for (const d of list) d.draw(g);
+    drawSorted(g, list);
     g.restore();
 
     // The dark: everything outside the torchlight is nearly black.

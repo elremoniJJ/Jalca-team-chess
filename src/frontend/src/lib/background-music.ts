@@ -144,3 +144,16 @@ export function nextTrack(): void {
 
 // Music left on from a previous visit starts at the first tap or key press.
 if (typeof window !== "undefined" && state.enabled) waitForGesture();
+
+/** The address of a track's audio file (for a short piece of music played on top of the app's own, such as a party). */
+export function trackUrl(id: number): string {
+  return BASE + trackFile(id);
+}
+
+/** The ordinary music rests (without being switched off) while something else plays, and goes on after. */
+export function holdMusic(): void {
+  audio?.pause();
+}
+export function releaseMusic(): void {
+  if (state.enabled) playCurrent();
+}

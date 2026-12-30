@@ -1,6 +1,6 @@
 import "../lib/quest/forum/hero-power";
 import { carriedPickup } from "../lib/quest/distractions";
-import { bagSize, spendPerk, coinsLeft, drinkShot, resetPowers, shotPerk, shotsLeft, startSpin, tickPowers } from "../lib/quest/powers";
+import { bagSize, spendPerk, coinsLeft, partyActive, resetPowers, subscribePowers, shotPerk, shotsLeft, startSpin, tickPowers } from "../lib/quest/powers";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readLocalProgress, recordQuestProgress, removeQuestPerks } from "../lib/quest/account-progress";
 import { type LimboResult, lastLimbo, onLimbo, setLimboGainSink } from "../lib/quest/limbo";
@@ -12,6 +12,8 @@ import { QuestZipline } from "./QuestZipline";
 import { type DistractionId, carried, goneMarker, pickupPerk } from "../lib/quest/distractions";
 import { ForumBubble, PlayerSayContext } from "./ForumBubble";
 import { Dock, DockContext, usePortrait } from "./DockBubble";
+import { PartyWaves } from "./PartyWaves";
+import { drinkParty, stopParty } from "../lib/quest/party";
 import { ForumDuel } from "./ForumDuel";
 import { CrocRematch, ZackQuest } from "./QuestZack";
 import { CROC_REMATCH, ZACK_DONE, crocRematch, zackDone, zackOn } from "../lib/quest/forum/zack";
@@ -124,6 +126,16 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   useEffect(() => {
     setLimboGainSink((items) => recordRef.current(grantMarkers(ownedRef.current, items)));
     return () => setLimboGainSink(null);
+  }, []);
+  // A dopamine party: waves over the picture while the song plays; it ends with the Quest.
+  const [partyOn, setPartyOn] = useState(partyActive());
+  useEffect(() => {
+    setPartyOn(partyActive());
+    const off = subscribePowers(() => setPartyOn(partyActive()));
+    return () => {
+      off();
+      stopParty();
+    };
   }, []);
   // The powers' clocks run only while the Quest is shown and the bag is shut.
   const bagOpenRef = useRef(false);
@@ -658,8 +670,8 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
           const m = shotPerk(ownedRef.current);
           if (!m) return "No shots left.";
           record([m]);
-          drinkShot();
-          return "You drink a shot. The world goes bright, and you grow. For ten minutes nothing can hurt you.";
+          const song = drinkParty();
+          return `You drink a shot. Music starts: "${song}". The whole place is a party, and nobody wants to hurt you.`;
         },
         spin: () => (startSpin() ? null : "You must stand still a little longer first."),
         drop:
@@ -872,6 +884,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
         </div>
       </div>
       <div ref={setMapEl} className="relative w-full max-w-[960px]">
+      <PartyWaves active={partyOn} />
       <canvas
         ref={canvasRef}
         width={VIEW_W}

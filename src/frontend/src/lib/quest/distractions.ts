@@ -11,7 +11,7 @@ export const DISTRACTION_ORDER: DistractionId[] = ["money", "lust", "dopamine", 
 export const DISTRACTION_INFO: Record<DistractionId, { name: string; blurb: string }> = {
   money: { name: "200 Yoxa coins", blurb: "A heavy purse. Every spell seller who knows you have money will sell you spells." },
   lust: { name: "A go-go dancer", blurb: "She dances for you, and for the pieces on the board." },
-  dopamine: { name: "Three shots of dopamine", blurb: "One shot makes you twice as big and god-like for ten minutes." },
+  dopamine: { name: "Three shots of dopamine", blurb: "Each shot starts a song, and for its length the place is a party: everything dances, and nothing hurts you." },
   sloth: { name: "A sloth-bot", blurb: "A robot servant that carries your things. Slowly." },
   rage: { name: "A tasmanian-devil spin", blurb: "Spin for five seconds. Then stand still for a minute." },
 };

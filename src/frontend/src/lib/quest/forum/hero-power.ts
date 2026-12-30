@@ -1,10 +1,10 @@
 /**
- * How the hero looks with his powers: twice as big and golden while he is godlike, a brown whirlwind while he spins.
+ * How the hero looks with his powers: a brown whirlwind while he spins.
  * It hooks into `drawPerson` (art.ts), so every map shows it without changes. Also the sloth-bot's follower on the maps.
  */
 import { LOOKS, type Look, drawPersonRaw, heroFx } from "./art";
 import { drawPickup } from "./maze-art";
-import { godActive, godLeft, setHeroMoving, spinning } from "../powers";
+import { setHeroMoving, spinning } from "../powers";
 
 type G = CanvasRenderingContext2D;
 
@@ -61,32 +61,10 @@ function drawSpin(g: G, x: number, y: number, size: number) {
 
 heroFx.handler = (g, x, y, face, step, bob) => {
   setHeroMoving(step !== 0);
-  const god = godActive();
   const spin = spinning();
-  if (!god && !spin) return false;
-  if (spin) {
-    drawSpin(g, Math.round(x), Math.round(y), god ? 1.6 : 1);
-    return true;
-  }
-  const t = now();
-  // The last minute of godhood: the glow flickers, a warning.
-  const fading = godLeft() < 30 && Math.floor(t * 4) % 2 === 0;
-  g.save();
-  g.translate(Math.round(x), Math.round(y));
-  g.globalAlpha = 0.22 + 0.1 * Math.sin(t * 5);
-  g.fillStyle = "#ffe27a";
-  g.beginPath();
-  g.ellipse(0, -14, 16, 26, 0, 0, Math.PI * 2);
-  g.fill();
-  g.globalAlpha = 1;
-  g.scale(2, 2);
-  drawPersonRaw(g, fading ? LOOKS.hero : GOD_LOOK, 0, 0, face, step, bob);
-  // A golden ring over his head.
-  g.fillStyle = "#ffe27a";
-  g.fillRect(-3, -17, 6, 1);
-  g.fillStyle = "#fff6c0";
-  g.fillRect(-2, -17, 2, 1);
-  g.restore();
+  // A party is danced, not worn: the hero is drawn as usual (and sways with the rest).
+  if (!spin) return false;
+  drawSpin(g, Math.round(x), Math.round(y), 1);
   return true;
 };
 
