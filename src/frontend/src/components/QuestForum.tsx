@@ -1449,7 +1449,11 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
           freed={errandStep(owned, "dionysus") >= 4}
           onRecord={(p) => record(p)}
           onLantern={() => giveItems(["lantern"], true)}
-          onClose={() => setPhasma(null)}
+          onClose={(scared) => {
+            setPhasma(null);
+            // Frightened by the window: the hero jumps back, away from the house.
+            if (scared) sceneRef.current?.startRecoil(8.5, 30.5);
+          }}
         />
       )}
       {eggScene && (

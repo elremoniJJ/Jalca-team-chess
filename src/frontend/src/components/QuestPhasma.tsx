@@ -101,7 +101,7 @@ interface Props {
   onRecord: (perks: string[]) => void;
   /** The hero takes the lantern (the town sees to a full bag). */
   onLantern: () => void;
-  onClose: () => void;
+  onClose: (scared?: boolean) => void;
 }
 
 export function QuestPhasma({ mode, owned, freed, onRecord, onLantern, onClose }: Props) {
@@ -122,6 +122,9 @@ export function QuestPhasma({ mode, owned, freed, onRecord, onLantern, onClose }
   const t0 = useRef(performance.now());
   const [wDone, setWDone] = useState(false);
   const [wLine, setWLine] = useState(false);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  const scaredRef = useRef(false);
 
   const go = (id: string) => {
     if (id === "end0") return onClose();
@@ -260,7 +263,12 @@ export function QuestPhasma({ mode, owned, freed, onRecord, onLantern, onClose }
       // The window show ends by itself after a while: let the player step back.
       if (sc === "window") {
         if (t > WINDOW_SECS.scare + 0.2) setWLine((v) => (v ? v : true));
-        if (t > WINDOW_SECS.end) setWDone((v) => (v ? v : true));
+        // The fright lasts a second and a half, then the player is back in play.
+        if (t > WINDOW_SECS.scare + 1.5 && !scaredRef.current) {
+          scaredRef.current = true;
+          setWDone(true);
+          closeRef.current(true);
+        }
       }
       // Keep the bubbles on the people who walk about.
       if (Math.floor(t * 10) !== Math.floor((t - dt) * 10)) force((n) => n + 1);
@@ -291,7 +299,7 @@ export function QuestPhasma({ mode, owned, freed, onRecord, onLantern, onClose }
           <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
             <filter id="phasmaJag" x="-10%" y="-20%" width="120%" height="140%">
               <feTurbulence type="fractalNoise" baseFrequency="0.07 0.12" numOctaves="2" seed="4" result="n" />
-              <feDisplacementMap in="SourceGraphic" in2="n" scale="6" />
+              <feDisplacementMap in="SourceGraphic" in2="n" scale="4" />
             </filter>
           </svg>
           <p
@@ -302,8 +310,8 @@ export function QuestPhasma({ mode, owned, freed, onRecord, onLantern, onClose }
               lineHeight: 1,
               textAlign: "center",
               // Dark, jagged colour inside a grey outline.
-              fontWeight: 900,
-              WebkitTextStroke: "9px #eceef4",
+              fontWeight: 400,
+              WebkitTextStroke: "7px #eceef4",
               paintOrder: "stroke fill",
               color: "#07050a",
               textShadow: "2px 3px 0 #3b0b16",
@@ -338,12 +346,12 @@ export function QuestPhasma({ mode, owned, freed, onRecord, onLantern, onClose }
       <FrameBottom>
         <div className="flex justify-end">
           {scene === "window" && (
-            <button type="button" className={frameBtn} onClick={onClose} data-ocid="quest.phasma.back">
+            <button type="button" className={frameBtn} onClick={() => onClose()} data-ocid="quest.phasma.back">
               {wDone ? "Step back" : "Step back from the window"}
             </button>
           )}
           {scene === "house" && (
-            <button type="button" className={frameBtn} onClick={onClose} data-ocid="quest.phasma.leave">
+            <button type="button" className={frameBtn} onClick={() => onClose()} data-ocid="quest.phasma.leave">
               Leave the house
             </button>
           )}

@@ -85,6 +85,26 @@ export class ForumScene {
   diveSpot: { r: number; c: number } | null = null;
   /** Seconds into the jump (negative: not jumping). */
   jump = -1;
+  /** A start back from a fright: seconds into the hop (negative: not hopping), and where from and to (in tiles). */
+  recoil = -1;
+  private rc = { x0: 0, y0: 0, x1: 0, y1: 0 };
+  /** The hero hops backwards, away from the point (tile coordinates), as far as the ground allows (up to 1.4 tiles). */
+  startRecoil(fromX: number, fromY: number) {
+    let dx = this.hx - fromX, dy = this.hy - fromY;
+    const m = Math.hypot(dx, dy) || 1;
+    dx /= m;
+    dy /= m;
+    let d = 1.4;
+    while (d > 0.2) {
+      const tx = this.hx + dx * d, ty = this.hy + dy * d;
+      if (this.world.walkable[Math.floor(ty) * FW + Math.floor(tx)]) break;
+      d -= 0.2;
+    }
+    if (d <= 0.2) return;
+    this.path = [];
+    this.rc = { x0: this.hx, y0: this.hy, x1: this.hx + dx * d, y1: this.hy + dy * d };
+    this.recoil = 0;
+  }
   private jumpX0 = 0;
   jumpDone = false;
   startJump() {
@@ -313,6 +333,14 @@ export class ForumScene {
       }
     }
     this.moving = false;
+    if (this.recoil >= 0) {
+      this.recoil += dt;
+      const k = Math.min(1, this.recoil / 0.45);
+      this.hx = this.rc.x0 + (this.rc.x1 - this.rc.x0) * k;
+      this.hy = this.rc.y0 + (this.rc.y1 - this.rc.y0) * k;
+      if (this.recoil >= 0.45) this.recoil = -1;
+      return false;
+    }
     if (this.jump >= 0) {
       this.jump += dt;
       this.hx = this.jumpX0 + Math.min(1, this.jump / 0.8) * 1.4;
@@ -591,6 +619,7 @@ export class ForumScene {
       draw: (gg) => {
         const hx = this.hx * TS;
         let hy = this.hy * TS + 7;
+        if (this.recoil >= 0) hy -= Math.sin(Math.PI * Math.min(1, this.recoil / 0.45)) * 9;
         if (this.jump >= 0) {
           const p = Math.min(1, this.jump / 0.8);
           hy -= Math.sin(Math.PI * p) * 16;
