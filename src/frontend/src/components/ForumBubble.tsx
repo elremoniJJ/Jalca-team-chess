@@ -4,6 +4,7 @@ import type { PicBox } from "./CanyonFrame";
 import { ComicBubble } from "./ComicBubble";
 import { ComicSkinStyle } from "./ComicSkin";
 import { Typed } from "./Typewriter";
+import { DockBubble, useDock } from "./DockBubble";
 
 /** Lets a talk put what the player can say into the hero's own bubble (an element to draw into, and a way to show it). */
 export const PlayerSayContext = createContext<{ el: HTMLElement | null; setActive: (on: boolean) => void } | null>(null);
@@ -35,6 +36,14 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 export function ForumBubble({ ax, ay, heroLeft, tone = "talk", hidden = false, speaker, avoid, children, ...rest }: ForumBubbleProps) {
   const host = useContext(HostContext);
   const skipRef = useRef<(() => void) | null>(null);
+  const dock = useDock();
+  if (dock) {
+    return (
+      <DockBubble dock={dock} variant={tone === "hero" ? "hero" : "npc"} info={tone === "note"} hidden={hidden} ocid={rest["data-ocid"]}>
+        {children}
+      </DockBubble>
+    );
+  }
   if (speaker && host) {
     return (
       <ComicBubble speaker={speaker} avoid={avoid} variant={tone === "hero" ? "hero" : "npc"} interactive maxW={420} hidden={hidden} ocid={rest["data-ocid"]}>

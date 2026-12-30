@@ -3,6 +3,7 @@ import { Typed } from "./Typewriter";
 import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { Dock, DockBubble, DockContext, useDock, usePortrait } from "./DockBubble";
 
 /** The picture of the frame: speech bubbles are placed on it, wherever the speaker stands. */
 export const HostContext = createContext<HTMLDivElement | null>(null);
@@ -23,11 +24,17 @@ interface CanyonFrameProps {
 export function CanyonFrame({ ratio, maxW = 1200, z = 50, ocid, children }: CanyonFrameProps) {
   const style: CSSProperties = { zIndex: z };
   const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const [dock, setDock] = useState<HTMLDivElement | null>(null);
+  const portrait = usePortrait();
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-black text-white" style={style} data-ocid={ocid}>
-      <div ref={setHost} className="relative overflow-hidden rounded-lg" style={{ width: `min(100vw, ${maxW}px, calc(100dvh * ${ratio}))` }}>
-        <HostContext.Provider value={host}>{children}</HostContext.Provider>
+    <div className={`fixed inset-0 flex ${portrait ? "flex-col items-center" : "items-center justify-center"} bg-black text-white`} style={style} data-ocid={ocid}>
+      <div ref={setHost} className="relative shrink-0 overflow-hidden rounded-lg" style={{ width: `min(100vw, ${maxW}px, calc(100dvh * ${ratio}))` }}>
+        <HostContext.Provider value={host}>
+          <DockContext.Provider value={portrait ? dock : null}>{children}</DockContext.Provider>
+        </HostContext.Provider>
       </div>
+      {/* On a tall screen, talk and notes go here, under the picture. */}
+      <Dock setEl={setDock} className="min-h-0 flex-1" />
     </div>
   );
 }
@@ -52,8 +59,23 @@ export function FrameBottom({ children }: { children: ReactNode }) {
 
 /** A card of text and choices over the picture. */
 export function FrameCard({ children, tone = "gold", ocid, compact = true }: { children: ReactNode; tone?: "gold" | "red" | "pink"; ocid?: string; compact?: boolean }) {
+  const dock = useDock();
   const c = tone === "red" ? "border-red-300/50 bg-red-950/75" : tone === "pink" ? "border-pink-200/50 bg-fuchsia-950/75" : compact ? "border-amber-200/40 bg-stone-950/70" : "border-amber-200/50 bg-stone-950/85";
   const size = compact ? "max-h-[38dvh] space-y-1.5 px-3 py-2 text-xs" : "max-h-[70dvh] space-y-2 px-4 py-3";
+  if (dock) {
+    // On a tall screen the note is a square, in the middle of the strip under the picture.
+    return createPortal(
+      <div className="flex w-full justify-center py-1">
+        <div
+          className={`pointer-events-auto aspect-square w-[min(88%,380px)] overflow-y-auto rounded-lg border space-y-2 px-4 py-3 text-sm ${c.replace(/\/\d+/g, "")} ${tone === "gold" ? "bg-stone-900" : ""}`}
+          data-ocid={ocid}
+        >
+          {children}
+        </div>
+      </div>,
+      dock,
+    );
+  }
   return (
     <div className={`pointer-events-auto overflow-y-auto rounded-lg border ${size} ${c}`} data-ocid={ocid}>
       {children}
@@ -102,6 +124,7 @@ export function FrameBubble({
 }) {
   const skipRef = useRef<(() => void) | null>(null);
   const host = useContext(HostContext);
+  const dock = useDock();
   const ref = useRef<HTMLDivElement | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   useLayoutEffect(() => {
@@ -110,6 +133,7 @@ export function FrameBubble({
     const w = el.offsetWidth, h = el.offsetHeight;
     if (!size || Math.abs(size.w - w) > 1 || Math.abs(size.h - h) > 1) setSize({ w, h });
   });
+  if (dock) return <DockBubble dock={dock} variant={tone === "hero" ? "hero" : "npc"} ocid={ocid}>{children}</DockBubble>;
   if (!host) return null;
   const W = Math.max(1, host.clientWidth), H = Math.max(1, host.clientHeight);
   const bwMax = Math.min(0.92 * W, 440);

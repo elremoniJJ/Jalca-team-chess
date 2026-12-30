@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { HostContext, type PicBox } from "./CanyonFrame";
 import { ComicSkinStyle } from "./ComicSkin";
 import { Typed } from "./Typewriter";
+import { DockBubble, useDock } from "./DockBubble";
 
 
 /**
@@ -35,6 +36,7 @@ export function ComicBubble({
   interactive = false,
   maxW,
   hidden = false,
+  info = false,
   children,
   ocid,
 }: {
@@ -53,10 +55,13 @@ export function ComicBubble({
   maxW?: number;
   /** Out of sight but still alive (a talk carries on while a game is played). */
   hidden?: boolean;
+  /** A note (a sign, a building): on a tall screen it is a square in the middle instead of a chat bubble. */
+  info?: boolean;
   children: ReactNode;
   ocid?: string;
 }) {
   const host = useContext(HostContext);
+  const dock = useDock();
   const ref = useRef<HTMLDivElement | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const order = useRef(0);
@@ -85,6 +90,7 @@ export function ComicBubble({
     const h = el.offsetHeight;
     if (!size || Math.abs(size.w - w) > 1 || Math.abs(size.h - h) > 1) setSize({ w, h });
   });
+  if (dock) return <DockBubble dock={dock} variant={variant} info={info} name={name} hidden={hidden} onNext={onNext} nextLabel={nextLabel} ocid={ocid}>{children}</DockBubble>;
   if (!host) return null;
   const W = Math.max(1, host.clientWidth);
   const H = Math.max(1, host.clientHeight);

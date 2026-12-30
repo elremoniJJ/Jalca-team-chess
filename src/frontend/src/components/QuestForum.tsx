@@ -11,6 +11,7 @@ import { QuestArmillaria } from "./QuestArmillaria";
 import { QuestZipline } from "./QuestZipline";
 import { type DistractionId, carried, goneMarker, pickupPerk } from "../lib/quest/distractions";
 import { ForumBubble, PlayerSayContext } from "./ForumBubble";
+import { Dock, DockContext, usePortrait } from "./DockBubble";
 import { ForumDuel } from "./ForumDuel";
 import { CrocRematch, ZackQuest } from "./QuestZack";
 import { CROC_REMATCH, ZACK_DONE, crocRematch, zackDone, zackOn } from "../lib/quest/forum/zack";
@@ -60,6 +61,8 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const pendingRef = useRef<Target | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [mapEl, setMapEl] = useState<HTMLDivElement | null>(null);
+  const [dockEl, setDockEl] = useState<HTMLDivElement | null>(null);
+  const portrait = usePortrait();
   const [sayEl, setSayEl] = useState<HTMLElement | null>(null);
   const [sayActive, setSayActive] = useState(false);
   const panelRef = useRef<Panel>(null);
@@ -944,6 +947,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       )}
       {bubble && (
         <HostContext.Provider value={mapEl}>
+        <DockContext.Provider value={portrait ? dockEl : null}>
         <PlayerSayContext.Provider value={saySlot}>
         <ForumBubble speaker={speakerBox} avoid={heroBox ? [heroBox] : []} hidden={duel !== null || cups} ax={bubble.ax} ay={bubble.ay} heroLeft={bubble.heroLeft} tone={panel?.type === "sign" ? "note" : "talk"} data-ocid={panel?.type === "sign" ? "quest.forum.reading" : "quest.forum.bubble"}>
           {panel?.type === "npc" && (panel.npc.id === "utregg" || panel.npc.id === "jerry") && (
@@ -1035,9 +1039,12 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
           <div ref={setSayEl} />
         </ForumBubble>
         </PlayerSayContext.Provider>
+        </DockContext.Provider>
         </HostContext.Provider>
       )}
       </div>
+      {/* On a tall screen, talk and notes go here, under the map. */}
+      <Dock setEl={setDockEl} className="max-w-[960px] rounded-lg" />
       {panel === null && (
         <div className="flex max-w-[960px] flex-col items-center gap-2">
           <p className="text-center text-xs text-white/60">
