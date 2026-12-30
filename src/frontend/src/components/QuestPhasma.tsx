@@ -282,9 +282,38 @@ export function QuestPhasma({ mode, owned, freed, onRecord, onLantern, onClose }
     <CanyonFrame ratio={CW / CH} z={70} ocid="quest.phasma">
       <canvas ref={cv} width={CW} height={CH} className="block w-full" style={{ imageRendering: "pixelated", aspectRatio: `${CW} / ${CH}` }} aria-label="Phasma's house" data-ocid="quest.phasma.canvas" />
       {scene === "window" && wLine && (
-        <ComicBubble speaker={{ x: 44, y: 62, w: 12, h: 24 }} name="Phasma" ocid="quest.phasma.shout">
-          Where are they?!
-        </ComicBubble>
+        <div className="pointer-events-none absolute inset-x-0 z-10 flex justify-center" style={{ top: "50%" }} data-ocid="quest.phasma.shout">
+          <style>{`
+            @keyframes phasmaSplat { 0% { transform: scale(3.2) rotate(-6deg); opacity: 0; filter: blur(8px) url(#phasmaJag); }
+              35% { transform: scale(0.9) rotate(2deg); opacity: 1; } 55% { transform: scale(1.08) rotate(-1deg); } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+            @keyframes phasmaShiver { 0%,100% { transform: translate(0,0); } 25% { transform: translate(1px,-1px); } 75% { transform: translate(-1px,1px); } }
+          `}</style>
+          <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
+            <filter id="phasmaJag" x="-10%" y="-20%" width="120%" height="140%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.07 0.12" numOctaves="2" seed="4" result="n" />
+              <feDisplacementMap in="SourceGraphic" in2="n" scale="9" />
+            </filter>
+          </svg>
+          <p
+            style={{
+              fontFamily: '"Creepster", "Nosifer", Impact, fantasy',
+              fontSize: "clamp(2.2rem, 9vw, 6.2rem)",
+              letterSpacing: "0.04em",
+              lineHeight: 1,
+              textAlign: "center",
+              // Dark, jagged colour inside a grey outline.
+              fontWeight: 900,
+              WebkitTextStroke: "5px #a6a6b2",
+              paintOrder: "stroke fill",
+              color: "#07050a",
+              textShadow: "2px 3px 0 #3b0b16, -2px 1px 0 #1d0a12",
+              filter: "url(#phasmaJag) drop-shadow(0 0 6px rgba(0,0,0,0.9))",
+              animation: "phasmaSplat 0.55s cubic-bezier(.2,.8,.3,1.2) both, phasmaShiver 0.12s linear 0.6s infinite",
+            }}
+          >
+            Where are they?!
+          </p>
+        </div>
       )}
       {showLine && n.who !== "hero" && (
         <ComicBubble
