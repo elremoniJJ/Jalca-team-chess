@@ -282,7 +282,7 @@ export function QuestPhasma({ mode, owned, freed, onRecord, onLantern, onClose }
     <CanyonFrame ratio={CW / CH} z={70} ocid="quest.phasma">
       <canvas ref={cv} width={CW} height={CH} className="block w-full" style={{ imageRendering: "pixelated", aspectRatio: `${CW} / ${CH}` }} aria-label="Phasma's house" data-ocid="quest.phasma.canvas" />
       {scene === "window" && wLine && (
-        <ComicBubble speaker={{ x: 34, y: 10, w: 32, h: 70 }} name="Phasma" ocid="quest.phasma.shout">
+        <ComicBubble speaker={{ x: 44, y: 62, w: 12, h: 24 }} name="Phasma" ocid="quest.phasma.shout">
           Where are they?!
         </ComicBubble>
       )}
