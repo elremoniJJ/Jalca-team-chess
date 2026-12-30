@@ -84,6 +84,8 @@ export const EASY: TierDef = TIERS.easy;
 type Effect =
   | { k: "pawns"; n: number }
   | { k: "pawnsAll" }
+  | { k: "pawnsBoth" }
+  | { k: "revive" }
   | { k: "piece"; t: PT }
   | { k: "rooksAll" }
   | { k: "queenToKnight" }
@@ -114,12 +116,14 @@ export const SPELLS: SpellDef[] = [
   { name: "Bamburgh", kind: "kill", level: 3, effect: { k: "piece", t: "Rook" }, says: "removes one of {their} rooks" },
   { name: "Mayban Dadoy Tron", kind: "kill", level: 4, effect: { k: "rooksAll" }, says: "removes all {their} rooks" },
   { name: "Bendika", kind: "kill", level: 4, effect: { k: "pawnsAll" }, says: "removes all {their} pawns" },
+  { name: "Bendika Tah", kind: "kill", level: 5, effect: { k: "pawnsBoth" }, says: "removes every pawn from the board, both sides" },
   { name: "Newkai Dodan", kind: "kill", level: 3, effect: { k: "queenToKnight" }, says: "turns {their} queen into a knight" },
   { name: "Thayma", kind: "summon", level: 1, effect: { k: "summon", t: "Pawn" }, says: "summons a pawn" },
   { name: "Hipsy Titam", kind: "summon", level: 2, effect: { k: "summon", t: "Knight" }, says: "summons a knight" },
   { name: "Lazarus", kind: "summon", level: 2, effect: { k: "summon", t: "Bishop" }, says: "summons a bishop" },
   { name: "Cuoclot Sac Wonmuc Rook", kind: "summon", level: 3, effect: { k: "summon", t: "Rook" }, says: "summons a rook" },
   { name: "Anne Boleyn", kind: "summon", level: 4, effect: { k: "summon", t: "Queen" }, says: "summons a queen" },
+  { name: "Suphuc Sinh", kind: "summon", level: 5, effect: { k: "revive" }, says: "brings back one piece of each type lost this game, up to five" },
   { name: "Hipsy Tan Chin", kind: "summon", level: 5, effect: { k: "summon", t: "Paladin", random: true }, says: "summons a Paladin on a random free square" },
   { name: "Be Ben", kind: "hex", level: 1, effect: { k: "disease", name: "Be Ben" }, says: "gives a disease to one of {their} pawns" },
   { name: "Rat Ben", kind: "hex", level: 2, effect: { k: "disease", name: "Rat Ben" }, says: "gives a disease to one of {their} knights or bishops" },
@@ -184,6 +188,19 @@ function count(board: Board, c: Color, t: PT): number {
   return n;
 }
 
+const START_COUNT: [PT, number][] = [
+  ["Queen", 1],
+  ["Rook", 2],
+  ["Bishop", 2],
+  ["Knight", 2],
+  ["Pawn", 8],
+];
+
+/** The piece types a side is missing compared with the start of the game (never the king), queen first. */
+function lostTypes(board: Board, team: Color): PT[] {
+  return START_COUNT.filter(([t, n]) => count(board, team, t) < n).map(([t]) => t);
+}
+
 /** Where a summoned piece would stand, or -1 when no square will do. */
 function summonSquare(board: Board, team: Color, t: PT): number {
   const foe = other(team);
@@ -212,6 +229,10 @@ export function hasEffect(
       return count(board, foe, "Pawn") > 0;
     case "piece":
       return count(board, foe, e.t) > 0;
+    case "pawnsBoth":
+      return count(board, foe, "Pawn") + count(board, team, "Pawn") > 0;
+    case "revive":
+      return lostTypes(board, team).some((t) => summonSquare(board, team, t) >= 0);
     case "rooksAll":
       return count(board, foe, "Rook") > 0;
     case "queenToKnight":
@@ -401,6 +422,22 @@ export function castSpell(
     for (const sq of e.k === "pawnsAll" ? all : pick(all, e.n)) {
       board[sq] = null;
       touched.push(sq);
+    }
+  } else if (e.k === "pawnsBoth") {
+    for (let sq = 0; sq < 64; sq++) {
+      if (board[sq]?.t === "Pawn") {
+        board[sq] = null;
+        touched.push(sq);
+      }
+    }
+  } else if (e.k === "revive") {
+    // One piece of each type the caster has lost this game (queen first), each on the closest safe square to the centre.
+    for (const t of lostTypes(board, team)) {
+      const sq = summonSquare(board, team, t);
+      if (sq >= 0) {
+        board[sq] = { t, c: team, summoned: true };
+        touched.push(sq);
+      }
     }
   } else if (e.k === "piece") {
     for (const sq of pick(squaresOf(e.t), 1)) {
