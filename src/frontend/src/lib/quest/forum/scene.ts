@@ -1,4 +1,6 @@
 import { drawSorted } from "./dance";
+import { SHOUTS } from "./phasma";
+import { drawPersonRaw } from "./art";
 import { Robot, drawRobot } from "./hero-power";
 import {
   LOOKS, drawPerson, makeBuilding, makeDecor, makeFog, makeGround, makeTree,
@@ -85,6 +87,21 @@ export class ForumScene {
   diveSpot: { r: number; c: number } | null = null;
   /** Seconds into the jump (negative: not jumping). */
   jump = -1;
+  /** Faint writing over Phasma's house, for the sounds that come from inside. */
+  shoutsOn = false;
+  /** Phasma out in the town (for the talk on the map): where he is (tiles) and the way he is going. */
+  phasmaAct: { x: number; y: number; face: number; path: { x: number; y: number }[] } | null = null;
+  /** He appears at his door and runs to a tile. */
+  phasmaRun(to: { r: number; c: number }, fromDoor = true) {
+    if (fromDoor || !this.phasmaAct) this.phasmaAct = { x: 8.5, y: 31.5, face: 1, path: [] };
+    const a = this.phasmaAct;
+    const from = { r: Math.floor(a.y), c: Math.floor(a.x) };
+    const p = findPath(this.world, from, to);
+    a.path = p.map((q) => ({ x: q.c + 0.5, y: q.r + 0.5 }));
+  }
+  phasmaIdle() {
+    return !this.phasmaAct || this.phasmaAct.path.length === 0;
+  }
   /** A start back from a fright: seconds into the hop (negative: not hopping), and where from and to (in tiles). */
   recoil = -1;
   private rc = { x0: 0, y0: 0, x1: 0, y1: 0 };
@@ -323,6 +340,25 @@ export class ForumScene {
 
   /** Move the hero along the path. dt in seconds. Returns true when a path just ended. */
   update(dt: number): boolean {
+    if (this.phasmaAct) {
+      const a = this.phasmaAct;
+      let left = 4.6 * dt;
+      while (a.path.length && left > 0) {
+        const n = a.path[0];
+        const d = Math.hypot(n.x - a.x, n.y - a.y);
+        if (d <= left) {
+          a.x = n.x;
+          a.y = n.y;
+          a.path.shift();
+          left -= d;
+        } else {
+          a.x += ((n.x - a.x) / d) * left;
+          a.y += ((n.y - a.y) / d) * left;
+          a.face = n.x < a.x ? -1 : 1;
+          left = 0;
+        }
+      }
+    }
     let arrived = false;
     this.updateFolk(dt);
     {
@@ -393,6 +429,33 @@ export class ForumScene {
   snapCamera() {
     this.cam.x = Math.max(0, Math.min(FW * TS - VIEW_W, this.hx * TS - VIEW_W / 2));
     this.cam.y = Math.max(0, Math.min(FH * TS - VIEW_H, this.hy * TS - VIEW_H / 2));
+  }
+
+  /** Faint, slanted writing above Phasma's house, one line at a time, in a different place each time. */
+  private drawShouts(g: CanvasRenderingContext2D, t: number) {
+    const house = BUILDINGS.find((b) => b.id === "phasma");
+    if (!house) return;
+    const period = 4.2;
+    const idx = Math.floor(t / period) % SHOUTS.length;
+    const k = (t % period) / period;
+    const alpha = Math.sin(Math.PI * k) * 0.55;
+    if (alpha <= 0.02) return;
+    const spots = [
+      { x: house.c * TS - 18, y: house.r * TS - 30, a: -0.2 },
+      { x: house.c * TS + 22, y: house.r * TS - 42, a: 0.14 },
+      { x: house.c * TS - 4, y: house.r * TS - 20, a: -0.08 },
+    ];
+    const s = spots[idx % spots.length];
+    g.save();
+    g.translate(Math.round(s.x), Math.round(s.y));
+    g.rotate(s.a);
+    g.globalAlpha = alpha;
+    g.font = "italic 7px Georgia, serif";
+    g.fillStyle = "#0a0a10";
+    g.fillText(SHOUTS[idx], 1, 1);
+    g.fillStyle = "#dcdce8";
+    g.fillText(SHOUTS[idx], 0, 0);
+    g.restore();
   }
 
   draw(g: CanvasRenderingContext2D, t: number) {
@@ -649,7 +712,29 @@ export class ForumScene {
       },
     });
     if (this.robotOn && this.robot.isPlaced) list.push({ y: this.robot.y, draw: (gg) => drawRobot(gg, this.robot.x, this.robot.y, this.robot.face, t, this.robotControl) });
+    if (this.phasmaAct) {
+      const a = this.phasmaAct;
+      list.push({
+        dance: true,
+        y: a.y * TS + 7,
+        draw: (gg) => {
+          // Dark colours with a thin white outline, a little see-through, drifting.
+          const bob = Math.round(Math.sin(t * 3));
+          const x = Math.round(a.x * TS), y = Math.round(a.y * TS + 7);
+          const moving = a.path.length > 0;
+          const step = moving ? (Math.floor(t * 8) % 2 === 0 ? 1 : 2) : 0;
+          gg.save();
+          gg.globalAlpha = 0.9;
+          const W = { skin: "#f4f4ff", hair: "#f4f4ff", body: "#f4f4ff", accent: "#f4f4ff", legs: "#f4f4ff", extra: "hood" as const };
+          const D = { skin: "#2a2a36", hair: "#101018", body: "#17171f", accent: "#2a2a36", legs: "#101018", extra: "hood" as const };
+          for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) drawPersonRaw(gg, W, x + dx, y + dy + bob, a.face, step, 0);
+          drawPersonRaw(gg, D, x, y + bob, a.face, step, 0);
+          gg.restore();
+        },
+      });
+    }
     drawSorted(g, list);
+    if (this.shoutsOn) this.drawShouts(g, t);
 
     // The colour of the time of day, then the glow of lanterns, windows and the forge.
     const tone = TONES[this.tod];

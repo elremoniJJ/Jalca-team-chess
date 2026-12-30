@@ -15,7 +15,7 @@ export const PHASMA_DONE_STEP = 9;
 export const phasmaWindowOpen = (perks: string[]) => phasmaStep(perks) < PHASMA_DONE_STEP;
 
 /** The faint shouts that carry out of the house to anyone close. */
-export const SHOUTS = ["Where are they?!", "Got to be around here somewhere!", "Argh!", "That stupid cow!"];
+export const SHOUTS = ["Where are they?", "They must be here somewhere!", "The cow hid them on purpose!"];
 
 export const CW = 320;
 export const CH = 180;
@@ -25,23 +25,29 @@ const DARK: Look = { skin: "#2a2a36", hair: "#101018", body: "#17171f", accent: 
 type G = CanvasRenderingContext2D;
 
 /** Phasma: a thin white outline round dark colours, a little see-through, always drifting. */
-export function drawPhasma(g: G, x: number, y: number, face: number, t: number, scale = 2.6, alpha = 1, step = 0) {
-  const bob = Math.sin(t * 2.2) * 1.2;
-  g.save();
-  g.translate(Math.round(x), Math.round(y));
-  g.scale(scale, scale);
-  g.globalAlpha = alpha;
-  for (const [dx, dy] of [[-0.6, 0], [0.6, 0], [0, -0.6], [0, 0.6]]) drawPersonRaw(g, WHITE, dx, dy + bob, face, step, 0);
-  drawPersonRaw(g, DARK, 0, bob, face, step, 0);
-  g.restore();
+export function drawPhasma(g: G, x: number, y: number, face: number, t: number, scale = 3, alpha = 1, step = 0) {
+  const S = Math.max(1, Math.round(scale));
+  const bob = Math.round(Math.sin(t * 2.2) * 1.2);
+  const at = (dx: number, dy: number, look: Look) => {
+    g.save();
+    g.translate(Math.round(x) + dx, Math.round(y) + dy);
+    g.scale(S, S);
+    g.globalAlpha = alpha;
+    drawPersonRaw(g, look, 0, bob, face, step, 0);
+    g.restore();
+  };
+  // The outline is one picture-pixel wide, and everything is a whole number of pixels, so no gaps show between the squares.
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) at(dx, dy, WHITE);
+  at(0, 0, DARK);
 }
 
-/** Anyone else, drawn bigger. */
-export function drawActor(g: G, look: Look, x: number, y: number, face: number, step: number, scale = 2.6, bob = 0) {
+/** Anyone else, drawn bigger (a whole-number scale, so the little squares never show gaps between them). */
+export function drawActor(g: G, look: Look, x: number, y: number, face: number, step: number, scale = 3, bob = 0) {
+  const S = Math.max(1, Math.round(scale));
   g.save();
   g.translate(Math.round(x), Math.round(y));
-  g.scale(scale, scale);
-  drawPersonRaw(g, look, 0, 0, face, step, bob);
+  g.scale(S, S);
+  drawPersonRaw(g, look, 0, 0, face, step, Math.round(bob));
   g.restore();
 }
 
@@ -124,7 +130,7 @@ export function drawWindowGhost(g: G, x: number, a: number, t: number, face: num
   g.beginPath();
   g.rect(52, 14, 216, 152);
   g.clip();
-  drawPhasma(g, 60 + x * 200, 160, face, t, 6.2, a * 0.75);
+  drawPhasma(g, 60 + x * 200, 160, face, t, 6, a * 0.75);
   g.restore();
 }
 
@@ -372,3 +378,68 @@ export function drawSquare(g: G, t: number) {
   g.fillStyle = `rgba(255,200,110,${0.85 + 0.1 * Math.sin(t * 7)})`;
   g.fillRect(284, 64, 11, 9);
 }
+
+// ---- The talk ------------------------------------------------------------------------------------------------
+
+export type Who = "hero" | "phasma" | "cow" | "spoon" | "dio";
+export interface Node {
+  who: Who;
+  text: string;
+  next?: string;
+  /** What the hero can say (when `who` is "hero"). */
+  choices?: { label: string; to: string }[];
+  /** Goes on by itself after this many seconds. */
+  auto?: number;
+  /** Something that happens when this line comes up. */
+  act?: "toSquare" | "phasmaIn" | "heroJoin" | "dioIn" | "phasmaOut" | "end" | "lantern";
+  /** Taken instead of `next` when the hero has already saved cowlevel and Spoon. */
+  nextFreed?: string;
+}
+
+export const NAME: Record<Who, string> = { hero: "You", phasma: "Phasma", cow: "cowlevel", spoon: "Spoon", dio: "Dionysus" };
+
+export const SCRIPT: Record<string, Node> = {
+  // ---- In the house, the first time ----
+  h1: { who: "phasma", text: "Where are they?! ...Oh. A visitor. Mind the mess. I cannot find my cards.", next: "h2" },
+  h2: { who: "hero", text: "", choices: [{ label: "Where did you last put them?", to: "h3" }] },
+  h3: { who: "phasma", text: "I did not put them anywhere. I came to pick them up, but cowlevel hid them somewhere in this house.", next: "h4" },
+  h4: { who: "hero", text: "", choices: [{ label: "Isn't this your house?", to: "h5" }] },
+  h5: { who: "phasma", text: "It used to be. I gave it to Spoon, because I am moving to Solana.", next: "h6" },
+  h6: { who: "phasma", text: "Spoon says he does not know where the cards are. cowlevel may have hidden them as a joke. And now neither of them can be found.", next: "h6b", nextFreed: "h7" },
+  // Not saved yet.
+  h6b: { who: "hero", text: "", choices: [{ label: "I'll try to find them.", to: "h6c" }] },
+  h6c: { who: "phasma", text: "Please do. It will help.", next: "end1" },
+  // Saved already, or saved later.
+  h7: { who: "hero", text: "", choices: [{ label: "They are not missing. I saved them from Freddy Longarms.", to: "h8" }] },
+  h8: { who: "phasma", text: "What? Really?!", act: "toSquare", next: "sq1" },
+  // ---- Back in the house with no news ----
+  p1: { who: "phasma", text: "Any news of cowlevel and Spoon? I still cannot find my cards.", next: "p1b" },
+  p1b: { who: "hero", text: "", choices: [{ label: "Not yet. I'll keep looking.", to: "p1c" }] },
+  p1c: { who: "phasma", text: "Hurry. My ship will not wait for ever.", next: "end0" },
+  // ---- Back in the house after the lantern ----
+  p2: { who: "phasma", text: "They are hidden somewhere in the dark of this house. Your lantern should show you.", next: "end0" },
+  // ---- The square ----
+  sq1: { who: "phasma", text: "..!", auto: 1.4, act: "phasmaIn", next: "sq2" },
+  sq2: { who: "cow", text: "...", auto: 1.3, next: "sq3" },
+  sq3: { who: "spoon", text: "..?", auto: 1.3, act: "heroJoin", next: "sq4" },
+  sq4: { who: "phasma", text: "Just tell me where they are.", next: "sq5" },
+  sq5: { who: "cow", text: "...", auto: 1.4, next: "sq6" },
+  sq6: { who: "spoon", text: "I really do not know where they are.", next: "sq7" },
+  sq7: { who: "hero", text: "", choices: [{ label: "Did you hide Phasma's cards?", to: "sq8" }, { label: "(Let them talk.)", to: "sq8b" }] },
+  sq8b: { who: "phasma", text: "cowlevel. Did you hide them?", next: "sq8" },
+  sq8: { who: "cow", text: "Maybe.", next: "sq9" },
+  sq9: { who: "phasma", text: "Spoon said you did!", next: "sq10" },
+  sq10: { who: "spoon", text: "Perhaps cowlevel should be the one to tell us.", next: "sq11" },
+  sq11: { who: "cow", text: "You are going to leave. Phasma is going to leave!", next: "sq12" },
+  sq12: { who: "spoon", text: "We do not want him to leave. That is true.", act: "dioIn", next: "sq13" },
+  sq13: { who: "dio", text: "Let him go. The world outside this ghost town is big, and good to explore. Perhaps he will come back one day.", next: "sq14" },
+  sq14: { who: "cow", text: "...Fine.", next: "sq15" },
+  sq15: { who: "cow", text: "The cards told me they did not want to leave.", next: "sq16" },
+  sq16: { who: "phasma", text: "Don't lie! Cards don't speak!", next: "sq17" },
+  sq17: { who: "cow", text: "They do, if you listen carefully. And I cannot remember exactly where I hid them.", next: "sq18" },
+  sq18: { who: "phasma", text: "ARGH!", auto: 1.8, act: "phasmaOut", next: "sq19" },
+  sq19: { who: "cow", text: "Sorry. If you want to help him leave our happy ghost town, this lantern could help. They were hidden well. In the dark.", next: "sq20" },
+  sq20: { who: "hero", text: "", choices: [{ label: "Take the lantern.", to: "sq21" }] },
+  sq21: { who: "cow", text: "Good luck. Mind the dark.", act: "lantern", next: "end2" },
+};
+

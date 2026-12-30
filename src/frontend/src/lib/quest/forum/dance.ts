@@ -18,11 +18,12 @@ export function dancing(g: CanvasRenderingContext2D, y: number, i: number, draw:
   const m = info.mood;
   const t = (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
   const ph = t * FREQ[m] * Math.PI * 2 + i * 1.3;
-  const hop = m === "chill" ? Math.sin(ph) * HOP[m] : -Math.abs(Math.sin(ph)) * HOP[m];
-  const sway = Math.sin(ph / 2) * SWAY[m];
-  const sq = 1 + Math.cos(ph) * (m === "metal" ? 0.08 : 0.05);
+  const hop = Math.round(m === "chill" ? Math.sin(ph) * HOP[m] : -Math.abs(Math.sin(ph)) * HOP[m]);
+  // Whole pixels only: shearing or stretching the little squares would open gaps between them.
+  const side = Math.round(Math.sin(ph / 2) * SWAY[m] * 14);
   g.save();
-  g.transform(1, 0, sway, sq, -sway * y, y - sq * y + hop);
+  g.translate(side, hop);
+  void y;
   draw();
   g.restore();
 }
