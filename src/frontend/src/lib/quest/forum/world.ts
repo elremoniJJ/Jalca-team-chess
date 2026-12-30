@@ -73,7 +73,7 @@ export const BUILDINGS: Building[] = [
   // The clue places.
   { id: "clock", kind: "clocktower", r: 16, c: 7, h: 2, w: 2, style: 0 },
   { id: "watertower", kind: "watertower", r: 29, c: 14, h: 2, w: 2, style: 0 },
-  { id: "landoffice", kind: "office", r: 22, c: 1, h: 3, w: 4, style: 0 },
+  { id: "landoffice", kind: "office", r: 23, c: 1, h: 3, w: 4, style: 0 },
   { id: "station", kind: "station", r: 31, c: 1, h: 3, w: 7, style: 0 },
   { id: "census", kind: "office", r: 7, c: 24, h: 3, w: 4, style: 1 },
   { id: "bank", kind: "bank", r: 7, c: 29, h: 3, w: 4, style: 0 },
@@ -105,7 +105,7 @@ export const SIGNS: Sign[] = [
   { id: "watertower", r: 31, c: 14, place: "watertower", variant: 0 },
   { id: "station", r: 35, c: 3, place: "station", variant: 1 },
   { id: "timetable", r: 35, c: 6, variant: 1 },
-  { id: "landoffice", r: 25, c: 2, place: "landoffice", variant: 0 },
+  { id: "landoffice", r: 26, c: 2, place: "landoffice", variant: 0 },
   { id: "tavern", r: 12, c: 3, place: "tavern", variant: 1 },
   { id: "clock", r: 18, c: 7, place: "clock", variant: 0 },
   { id: "bank", r: 10, c: 30, place: "bank", variant: 0 },
@@ -178,7 +178,7 @@ export const DECOR: Decor[] = [
 export const SPAWN = { r: 22, c: 10 };
 
 /** Ways out of the town into other maps: the lane at the west edge leads to the canyon road. */
-export const EXITS = [{ id: "canyonroad", r: 23, c: 0 }];
+export const EXITS = [{ id: "canyonroad", r: 21, c: 0 }];
 /** The cobbled road east ends at the beach, where the bards land at dusk. */
 export const BEACH_EXIT = { id: "beach", r: 11, c: 39 };
 /** The north road leads up into the Bear Hills, where Jerry fights the bears. */
