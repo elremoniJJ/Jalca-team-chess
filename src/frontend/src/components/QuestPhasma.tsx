@@ -291,7 +291,7 @@ export function QuestPhasma({ mode, owned, freed, onRecord, onLantern, onClose }
           <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
             <filter id="phasmaJag" x="-10%" y="-20%" width="120%" height="140%">
               <feTurbulence type="fractalNoise" baseFrequency="0.07 0.12" numOctaves="2" seed="4" result="n" />
-              <feDisplacementMap in="SourceGraphic" in2="n" scale="9" />
+              <feDisplacementMap in="SourceGraphic" in2="n" scale="6" />
             </filter>
           </svg>
           <p
@@ -303,11 +303,11 @@ export function QuestPhasma({ mode, owned, freed, onRecord, onLantern, onClose }
               textAlign: "center",
               // Dark, jagged colour inside a grey outline.
               fontWeight: 900,
-              WebkitTextStroke: "5px #a6a6b2",
+              WebkitTextStroke: "9px #eceef4",
               paintOrder: "stroke fill",
               color: "#07050a",
-              textShadow: "2px 3px 0 #3b0b16, -2px 1px 0 #1d0a12",
-              filter: "url(#phasmaJag) drop-shadow(0 0 6px rgba(0,0,0,0.9))",
+              textShadow: "2px 3px 0 #3b0b16",
+              filter: "url(#phasmaJag) drop-shadow(0 0 5px rgba(0,0,0,0.85))",
               animation: "phasmaSplat 0.55s cubic-bezier(.2,.8,.3,1.2) both, phasmaShiver 0.12s linear 0.6s infinite",
             }}
           >

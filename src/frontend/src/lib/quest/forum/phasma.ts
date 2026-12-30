@@ -56,14 +56,52 @@ const rnd = (n: number) => {
 export const WINDOW_SECS = { ltr: [2.2, 5.6], rtl: [6.4, 9.8], scare: 11.2, end: 14 } as const;
 
 export function drawWindow(g: G, t: number) {
-  g.fillStyle = "#1a1410";
+  g.fillStyle = "#14100c";
   g.fillRect(0, 0, CW, CH);
-  // Weathered boards round the window.
-  for (let i = 0; i < 12; i++) {
-    g.fillStyle = i % 2 ? "#3a2c1f" : "#44342a";
-    g.fillRect(0, i * 16, CW, 15);
-    g.fillStyle = "rgba(0,0,0,0.25)";
-    g.fillRect(0, i * 16 + 15, CW, 1);
+  // Weathered boards: uneven widths, grain, knots, gaps, splits, nails, and old peeling paint.
+  let y = 0;
+  let i = 0;
+  while (y < CH) {
+    const h = 12 + Math.floor(rnd(i + 1) * 7);
+    const tone = 0.7 + rnd(i + 5) * 0.5;
+    g.fillStyle = `rgb(${Math.round(58 * tone)},${Math.round(44 * tone)},${Math.round(32 * tone)})`;
+    g.fillRect(0, y, CW, h - 1);
+    for (let k = 0; k < 18; k++) {
+      g.fillStyle = `rgba(0,0,0,${0.12 + rnd(i * 31 + k) * 0.18})`;
+      g.fillRect(Math.round(rnd(i * 17 + k) * CW), y + 1 + Math.floor(rnd(i * 13 + k) * (h - 3)), 14 + Math.round(rnd(i + k) * 50), 1);
+    }
+    if (rnd(i + 9) > 0.45) {
+      const kx = Math.round(rnd(i + 11) * CW);
+      g.fillStyle = "#1c130c";
+      g.beginPath();
+      g.ellipse(kx, y + h / 2, 4, h / 3, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    // A split running down a board, and a loose end that curls away.
+    if (rnd(i + 21) > 0.6) {
+      g.fillStyle = "#0a0705";
+      const sx = Math.round(rnd(i + 23) * CW);
+      g.fillRect(sx, y, 1, h - 1);
+      g.fillRect(sx + 1, y + 2, 1, h - 5);
+    }
+    // Flakes of pale old paint left on the wood.
+    for (let k = 0; k < 7; k++) {
+      g.fillStyle = `rgba(150,150,130,${0.12 + rnd(i * 5 + k) * 0.2})`;
+      g.fillRect(Math.round(rnd(i * 7 + k + 50) * CW), y + 1 + Math.floor(rnd(i * 3 + k) * (h - 3)), 2 + Math.round(rnd(i + k + 3) * 5), 1 + Math.round(rnd(i + k) * 2));
+    }
+    // Nails, rusted.
+    g.fillStyle = "#5a3a22";
+    g.fillRect(10, y + Math.floor(h / 2), 2, 2);
+    g.fillRect(CW - 12, y + Math.floor(h / 2), 2, 2);
+    g.fillStyle = "rgba(0,0,0,0.55)";
+    g.fillRect(0, y + h - 1, CW, 1);
+    // Damp, and green creeping up from the bottom.
+    if (y > CH - 60) {
+      g.fillStyle = `rgba(50,75,40,${0.1 + (y - (CH - 60)) / 400})`;
+      g.fillRect(0, y, CW, h - 1);
+    }
+    y += h;
+    i++;
   }
   const X0 = 52, Y0 = 14, X1 = 268, Y1 = 166;
   // The room behind the glass: very dark, with a weak glow low down.
@@ -90,14 +128,20 @@ export function drawWindowGhost(g: G, x: number, a: number, t: number, face: num
   g.restore();
 }
 
-/** The dirty glass, two panes one above the other, and the wooden frame over them. */
+/** The dirty glass, two panes one above the other, and the old wooden frame over them. */
 export function drawGlass(g: G, t: number) {
   const X0 = 52, Y0 = 14, X1 = 268, Y1 = 166;
   // Grime: smears and spots, darker at the corners.
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < 90; i++) {
     const x = X0 + rnd(i) * (X1 - X0), y = Y0 + rnd(i + 99) * (Y1 - Y0);
     g.fillStyle = `rgba(${60 + rnd(i + 3) * 30},${70 + rnd(i + 5) * 20},${55},${0.1 + rnd(i + 7) * 0.2})`;
     g.fillRect(Math.round(x), Math.round(y), 3 + Math.round(rnd(i + 11) * 18), 1 + Math.round(rnd(i + 13) * 5));
+  }
+  // Rain runs down the glass.
+  for (let i = 0; i < 14; i++) {
+    const x = X0 + 6 + rnd(i + 400) * (X1 - X0 - 12);
+    g.fillStyle = "rgba(20,30,20,0.28)";
+    g.fillRect(Math.round(x), Y0, 1, Math.round(30 + rnd(i + 420) * (Y1 - Y0 - 30)));
   }
   g.fillStyle = "rgba(160,190,170,0.07)";
   g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
@@ -110,19 +154,71 @@ export function drawGlass(g: G, t: number) {
   g.lineTo(X0 - 10, Y1);
   g.closePath();
   g.fill();
-  // The frame: an outer frame, and a bar between the two panes.
-  g.fillStyle = "#5a4430";
-  g.fillRect(X0 - 8, Y0 - 8, X1 - X0 + 16, 8);
-  g.fillRect(X0 - 8, Y1, X1 - X0 + 16, 10);
-  g.fillRect(X0 - 8, Y0 - 8, 8, Y1 - Y0 + 18);
-  g.fillRect(X1, Y0 - 8, 8, Y1 - Y0 + 18);
+  // The glass is cracked, with a chipped corner.
+  g.strokeStyle = "rgba(220,230,230,0.55)";
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(X1 - 2, Y0 + 2);
+  g.lineTo(X1 - 40, Y0 + 30);
+  g.lineTo(X1 - 52, Y0 + 62);
+  g.moveTo(X1 - 40, Y0 + 30);
+  g.lineTo(X1 - 74, Y0 + 36);
+  g.moveTo(X0 + 3, Y1 - 3);
+  g.lineTo(X0 + 36, Y1 - 38);
+  g.lineTo(X0 + 30, Y1 - 62);
+  g.stroke();
+  g.fillStyle = "#14100c";
+  g.beginPath();
+  g.moveTo(X0, Y1);
+  g.lineTo(X0 + 20, Y1);
+  g.lineTo(X0, Y1 - 14);
+  g.fill();
+  // The frame: swollen, cracked, painted once and peeled. An outer frame, and a bar between the panes.
+  const wood = (x: number, y: number, w: number, h: number, vertical: boolean, seed: number) => {
+    g.fillStyle = "#5a4430";
+    g.fillRect(x, y, w, h);
+    for (let k = 0; k < 16; k++) {
+      g.fillStyle = `rgba(0,0,0,${0.15 + rnd(seed + k) * 0.25})`;
+      if (vertical) g.fillRect(x + Math.floor(rnd(seed + k + 40) * w), y + Math.floor(rnd(seed + k + 80) * h * 0.8), 1, 8 + Math.round(rnd(seed + k) * 30));
+      else g.fillRect(x + Math.floor(rnd(seed + k + 40) * w * 0.8), y + Math.floor(rnd(seed + k + 80) * h), 10 + Math.round(rnd(seed + k) * 40), 1);
+    }
+    for (let k = 0; k < 10; k++) {
+      g.fillStyle = `rgba(165,170,150,${0.25 + rnd(seed + k + 120) * 0.3})`;
+      g.fillRect(x + Math.floor(rnd(seed + k + 130) * (w - 2)), y + Math.floor(rnd(seed + k + 150) * (h - 1)), 2 + Math.round(rnd(seed + k) * 4), 1 + Math.round(rnd(seed + k + 5) * 2));
+    }
+    g.fillStyle = "rgba(0,0,0,0.5)";
+    if (vertical) g.fillRect(x + w - 1, y, 1, h);
+    else g.fillRect(x, y + h - 1, w, 1);
+  };
+  wood(X0 - 8, Y0 - 8, X1 - X0 + 16, 8, false, 500);
+  wood(X0 - 8, Y1, X1 - X0 + 16, 10, false, 600);
+  wood(X0 - 8, Y0 - 8, 8, Y1 - Y0 + 18, true, 700);
+  wood(X1, Y0 - 8, 8, Y1 - Y0 + 18, true, 800);
   const mid = Math.round((Y0 + Y1) / 2);
-  g.fillRect(X0, mid - 3, X1 - X0, 6);
-  g.fillStyle = "rgba(0,0,0,0.35)";
-  g.fillRect(X0, mid + 3, X1 - X0, 1);
-  g.fillRect(X0 - 8, Y1 + 9, X1 - X0 + 16, 1);
-  g.fillStyle = "rgba(255,255,255,0.12)";
+  wood(X0, mid - 3, X1 - X0, 6, false, 900);
+  g.fillStyle = "rgba(255,255,255,0.1)";
   g.fillRect(X0, mid - 3, X1 - X0, 1);
+  // A rusty latch and hinges, a nail or two sticking out, moss in the lower corners, a spider's web in the upper.
+  g.fillStyle = "#6a3a1c";
+  g.fillRect(X1 - 2, mid - 2, 6, 3);
+  g.fillRect(X0 - 7, mid - 6, 6, 2);
+  g.fillRect(X0 - 7, mid + 4, 6, 2);
+  g.fillStyle = "#8a8a8a";
+  g.fillRect(X1 + 3, Y0 + 10, 2, 1);
+  for (let k = 0; k < 34; k++) {
+    g.fillStyle = k % 3 ? "#44573a" : "#5d7048";
+    g.fillRect(X0 - 8 + Math.floor(rnd(k + 1000) * 26), Y1 + 8 - Math.floor(rnd(k + 1100) * 8), 2, 1 + (k % 2));
+    g.fillRect(X1 + 8 - Math.floor(rnd(k + 1200) * 26), Y1 + 8 - Math.floor(rnd(k + 1300) * 8), 2, 1 + (k % 2));
+  }
+  g.strokeStyle = "rgba(225,225,235,0.55)";
+  g.beginPath();
+  for (let k = 1; k <= 5; k++) {
+    g.moveTo(X0 - 6, Y0 - 6 + k * 7);
+    g.lineTo(X0 - 6 + k * 7, Y0 - 6);
+  }
+  g.moveTo(X0 - 6, Y0 - 6);
+  g.lineTo(X0 + 22, Y0 + 22);
+  g.stroke();
   void t;
 }
 

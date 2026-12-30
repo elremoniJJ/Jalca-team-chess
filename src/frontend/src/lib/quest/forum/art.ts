@@ -240,6 +240,61 @@ export function door(g: Ctx, x: number, y: number, w: number, h: number, arch = 
 export interface Light { x: number; y: number; r: number; color: string }
 export interface BuildingArt { cv: Cvs; gx: number; gy: number; lights: Light[] }
 
+
+/** Years of neglect for Phasma's house: bare roof patches, moss, a broken chimney, a boarded window, cracked boards, cobwebs. */
+function ageHouse(g: Ctx, x0: number, wallY: number, roofTop: number, W: number, seed: number) {
+  const r = (n: number) => {
+    const v = Math.sin((seed + n) * 91.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const roofH = wallY - roofTop;
+  // Roof: bare patches where shingles are gone, then moss, and a sagging ridge.
+  for (let i = 0; i < 9; i++) {
+    const x = x0 - 1 + Math.floor(r(i) * (W - 6)), y = roofTop + 3 + Math.floor(r(i + 20) * (roofH - 8));
+    rr(g, "#17110d", x, y, 3 + Math.floor(r(i + 40) * 4), 2 + Math.floor(r(i + 60) * 2));
+  }
+  for (let i = 0; i < 14; i++) {
+    const x = x0 - 1 + Math.floor(r(i + 100) * (W - 4)), y = roofTop + 2 + Math.floor(r(i + 120) * (roofH - 4));
+    rr(g, i % 3 ? "#44573a" : "#5d7048", x, y, 2 + Math.floor(r(i + 140) * 3), 1);
+  }
+  rr(g, "#0f0b08", x0 + 4, roofTop + 1, 2, 5); // a hole
+  rr(g, "#0f0b08", x0 + 3, roofTop + 3, 4, 2);
+  // The chimney has lost its top and leans.
+  rr(g, "#4a3a33", x0 + W - 12, roofTop - 4, 8, 3);
+  rr(g, "#17110d", x0 + W - 9, roofTop - 4, 3, 2);
+  // A sagging gutter.
+  rr(g, "#2a2018", x0 - 2, wallY - 1, 8, 1);
+  rr(g, "#2a2018", x0 + 6, wallY, 6, 1);
+  rr(g, "#2a2018", x0 + 12, wallY + 1, 3, 1);
+  // Wall: gaps between boards, long cracks, damp stains, missing boards.
+  for (let i = 0; i < 12; i++) {
+    const x = x0 + 2 + Math.floor(r(i + 200) * (W - 6));
+    rr(g, "rgba(0,0,0,0.45)", x, wallY + 1 + Math.floor(r(i + 220) * 6), 1, 4 + Math.floor(r(i + 240) * 8));
+  }
+  rr(g, "#0c0906", x0 + W - 14, wallY + 9, 3, 7);
+  rr(g, "#0c0906", x0 + 9, wallY + 1, 2, 4);
+  for (let i = 0; i < 10; i++) rr(g, "rgba(40,60,35,0.5)", x0 + 1 + Math.floor(r(i + 300) * (W - 4)), wallY + 12 + Math.floor(r(i + 320) * 4), 2 + Math.floor(r(i + 340) * 4), 1);
+  // The right window is boarded up, slantwise.
+  const bx = x0 + W - 9;
+  rr(g, "#4a3a28", bx - 1, wallY + 3, 9, 2);
+  rr(g, "#5b4833", bx - 2, wallY + 7, 10, 2);
+  rr(g, "#3a2c1d", bx, wallY + 5, 7, 2);
+  rr(g, "#8a8a92", bx - 1, wallY + 3, 1, 1);
+  rr(g, "#8a8a92", bx + 6, wallY + 7, 1, 1);
+  // The left window: a sickly, faint pane.
+  rr(g, "rgba(150,190,170,0.35)", x0 + 4, wallY + 5, 2, 3);
+  // The door sags: a cracked panel and a dark gap.
+  const dx = x0 + Math.floor(W / 2) - 3;
+  rr(g, "#0c0906", dx + 1, wallY + 7, 1, 6);
+  rr(g, "#0c0906", dx + 4, wallY + 6, 1, 3);
+  rr(g, "#6b6b70", dx + 5, wallY + 10, 1, 1);
+  // Cobwebs in the corners, and creepers up the wall.
+  for (let i = 0; i < 4; i++) rr(g, "rgba(220,220,230,0.5)", x0 + 1 + i, wallY + 1 + i, 1, 1);
+  for (let i = 0; i < 6; i++) rr(g, "rgba(220,220,230,0.35)", x0 + 1 + i * 2, wallY + 1, 1, 1);
+  for (let i = 0; i < 16; i++) rr(g, "#3f5436", x0 + W - 4 - (i % 2), wallY + 16 - i, 1, 1);
+  for (let i = 0; i < 8; i++) rr(g, "#4f6a40", x0 + W - 6 + (i % 3), wallY + 15 - i * 2, 1, 1);
+}
+
 /** A building drawn in 3/4 view: its roof above its front wall, standing on the footprint's bottom edge. */
 export function makeBuilding(b: Building): BuildingArt {
   const extra = b.kind === "church" ? 30 : b.kind === "smith" ? 10 : 0;
@@ -265,6 +320,7 @@ export function makeBuilding(b: Building): BuildingArt {
     window_(g, x0 + 3, wallY + 4, b.style === 0, b.style !== 0);
     window_(g, x0 + b.w * TS - 9, wallY + 4, false, true);
     if (b.style === 0) lit(x0 + 3, wallY + 4, 22, "rgba(255,176,70,0.5)");
+    if (b.id === "phasma") ageHouse(g, x0, wallY, roofTop, b.w * TS, seed);
   } else if (b.kind === "tavern") {
     planks(g, x0 + 1, wallY, b.w * TS - 2, TS, "#5e4631", "#2a1e14", seed);
     shingles(g, x0 - 2, roofTop + 2, b.w * TS + 4, roofH - 2, "#5a3328", "#2a1713", seed + 1);
