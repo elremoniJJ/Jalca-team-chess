@@ -618,7 +618,7 @@ export class ForumScene {
           draw: (gg) => {
             const k = Math.round(Math.sin(t * 5) * 2);
             gg.fillStyle = "#f6d24a";
-            for (let i = 0; i < 4; i++) gg.fillRect(x.c * TS + 3 + i + k, x.r * TS + 5 + i, 2, 1), gg.fillRect(x.c * TS + 3 + i + k, x.r * TS + 10 - i, 2, 1);
+            for (let i = 0; i < 4; i++) gg.fillRect(x.c * TS + 6 - i + k, x.r * TS + 5 + i, 2, 1), gg.fillRect(x.c * TS + 6 - i + k, x.r * TS + 10 - i, 2, 1);
           },
         });
       }
