@@ -1430,6 +1430,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
           mode={phasma}
           owned={owned}
           freed={errandStep(owned, "dionysus") >= 4}
+          held={held}
           onRecord={(p) => record(p)}
           onCut={() => {
             setPhasma(null);

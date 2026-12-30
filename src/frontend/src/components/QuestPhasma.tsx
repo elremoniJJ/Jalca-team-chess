@@ -8,6 +8,12 @@ import {
   NAME,
   PHASMA,
   SCRIPT,
+  SPOTS,
+  type SpotId,
+  cardsFound,
+  cardsGiven,
+  givenPerk,
+  spotFound,
   WINDOW_SECS,
   type Who,
   drawActor,
@@ -20,7 +26,9 @@ import {
   phasmaStep,
 } from "../lib/quest/forum/phasma";
 import { CanyonFrame, FrameBottom, frameBtn, personBox, type PicBox } from "./CanyonFrame";
+import { CardHunt } from "./CardHunt";
 import { ComicBubble, ComicChoices } from "./ComicBubble";
+import type { ItemId } from "../lib/quest/inventory";
 
 type Scene = "window" | "house";
 
@@ -29,6 +37,8 @@ interface Props {
   owned: string[];
   /** cowlevel and Spoon are out of the box. */
   freed: boolean;
+  /** The tool in the hero's hand: a torch or a lantern lights the room. */
+  held?: ItemId | null;
   onRecord: (perks: string[]) => void;
   /** Phasma runs out to the square: the rest of the talk is played on the town map itself. */
   onCut: () => void;
@@ -37,10 +47,33 @@ interface Props {
 }
 
 /** Phasma's window show, and the inside of his house. (The talk with cowlevel and Spoon happens on the map.) */
-export function QuestPhasma({ mode, owned, freed, onRecord, onCut, onClose }: Props) {
+export function QuestPhasma({ mode, owned, freed, held = null, onRecord, onCut, onClose }: Props) {
   const cv = useRef<HTMLCanvasElement | null>(null);
   const step0 = phasmaStep(owned);
-  const first = mode === "house" ? (step0 >= 2 ? "p2" : step0 >= 1 ? (freed ? "h7" : "p1") : "h1") : "";
+  const found0 = cardsFound(owned);
+  const given0 = cardsGiven(owned);
+  // With the lantern taken: cards in the hero's pocket are handed over first, else Phasma says how many are missing.
+  const first =
+    mode === "house"
+      ? step0 >= 2
+        ? found0 > given0
+          ? `g${found0}`
+          : given0 === 0
+            ? "p2"
+            : `p${given0 + 3}`
+        : step0 >= 1
+          ? freed
+            ? "h7"
+            : "p1"
+          : "h1"
+      : "";
+  const lit = held === "torch" || held === "lantern";
+  const litRef = useRef(lit);
+  litRef.current = lit;
+  const [hunt, setHunt] = useState<SpotId | null>(null);
+  const [walking, setWalking] = useState<SpotId | null>(null);
+  const walkRef = useRef<{ id: SpotId; x: number } | null>(null);
+  const [speaking, setSpeaking] = useState(true);
   const [node, setNode] = useState<string>(first);
   const [, force] = useState(0);
   const hero = useRef({ x: 46, y: FLOOR_Y });
@@ -48,12 +81,30 @@ export function QuestPhasma({ mode, owned, freed, onRecord, onCut, onClose }: Pr
   const t0 = useRef(performance.now());
   const [wDone, setWDone] = useState(false);
   const [wLine, setWLine] = useState(false);
+  const ownedRef = useRef(owned);
+  ownedRef.current = owned;
+  const speakingRef = useRef(true);
+  speakingRef.current = speaking;
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const scaredRef = useRef(false);
 
+  const handOver = (id: string) => {
+    // g1..g3: Phasma is given the cards found so far.
+    const k = Number(id.slice(1));
+    const rec: string[] = [];
+    for (let i = given0 + 1; i <= k; i++) rec.push(givenPerk(i));
+    if (rec.length) onRecord(rec);
+  };
   const go = (id: string) => {
-    if (id === "end0") return onClose();
+    if (id === "end0") {
+      // With the lantern taken the hero may look round the house; before that, the visit is over.
+      if (step0 >= 2) {
+        setSpeaking(false);
+        return;
+      }
+      return onClose();
+    }
     if (id === "end1") {
       // Met, and promised to look for cowlevel and Spoon.
       if (step0 < 1) onRecord([questPerk(PHASMA, 1)]);
@@ -72,7 +123,26 @@ export function QuestPhasma({ mode, owned, freed, onRecord, onCut, onClose }: Pr
       onCut();
       return;
     }
+    if (/^g[123]$/.test(id)) handOver(id);
     go(n.next ?? "end0");
+  };
+
+  const search = (id: SpotId) => {
+    const sp = SPOTS.find((x) => x.id === id);
+    if (!sp || walkRef.current || hunt) return;
+    walkRef.current = { id, x: sp.hx };
+    setWalking(id);
+  };
+  const cardFound = (id: SpotId) => {
+    const sp = SPOTS.find((x) => x.id === id);
+    if (!sp) return;
+    const had = cardsFound(owned);
+    onRecord([`fq-${PHASMA}-${sp.n}`]);
+    setHunt(null);
+    // The card goes straight to Phasma, who is waiting in the room.
+    const k = had + 1;
+    setSpeaking(true);
+    setNode(`g${k}`);
   };
 
   // Draw.
@@ -122,7 +192,31 @@ export function QuestPhasma({ mode, owned, freed, onRecord, onCut, onClose }: Pr
           p.x += Math.sign(d) * Math.min(Math.abs(d), 22 * dt);
           p.face = d < 0 ? -1 : 1;
         }
-        drawHouse(g, t, step0 >= 2, { x: hero.current.x + 8, y: FLOOR_Y });
+        // The hero walks to a hiding place that was tapped, and starts to search it.
+        const wk = walkRef.current;
+        if (wk) {
+          const dx = wk.x - hero.current.x;
+          if (Math.abs(dx) > 1) hero.current.x += Math.sign(dx) * Math.min(Math.abs(dx), 80 * dt);
+          else {
+            walkRef.current = null;
+            setWalking(null);
+            setHunt(wk.id);
+          }
+        }
+        drawHouse(g, t, litRef.current, { x: hero.current.x + 8, y: FLOOR_Y });
+        // Little arrows to the hiding places, shown only in the lantern's light.
+        if (litRef.current && !walkRef.current) {
+          for (const sp of SPOTS) {
+            if (spotFound(ownedRef.current, sp.id) || speakingRef.current) continue;
+            const bob = Math.round(Math.sin(t * 5 + sp.x) * 2);
+            g.fillStyle = "#f6d24a";
+            for (let i = 0; i < 4; i++) {
+              g.fillRect(sp.x - 3 + i, sp.y - 12 + bob + i, 1, 2);
+              g.fillRect(sp.x + 3 - i, sp.y - 12 + bob + i, 1, 2);
+            }
+            g.fillRect(sp.x, sp.y - 18 + bob, 1, 6);
+          }
+        }
         drawActor(g, LOOKS.hero, hero.current.x, hero.current.y, 1, 0);
         drawPhasma(g, p.x, p.y, p.face, t);
       }
@@ -140,7 +234,7 @@ export function QuestPhasma({ mode, owned, freed, onRecord, onCut, onClose }: Pr
   };
 
   const n = SCRIPT[node];
-  const showLine = mode === "house" && !!n;
+  const showLine = mode === "house" && !!n && speaking;
   return (
     <CanyonFrame ratio={CW / CH} z={70} ocid="quest.phasma">
       <canvas ref={cv} width={CW} height={CH} className="block w-full" style={{ imageRendering: "pixelated", aspectRatio: `${CW} / ${CH}` }} aria-label="Phasma's house" data-ocid="quest.phasma.canvas" />
@@ -190,6 +284,19 @@ export function QuestPhasma({ mode, owned, freed, onRecord, onCut, onClose }: Pr
           options={n.choices.map((c) => ({ label: c.label, onPick: () => go(c.to), ocid: "quest.phasma.choice" }))}
         />
       )}
+      {mode === "house" && lit && !speaking && !walking && !hunt &&
+        SPOTS.filter((sp) => !spotFound(owned, sp.id)).map((sp) => (
+          <button
+            key={sp.id}
+            type="button"
+            aria-label={`Search ${sp.label}`}
+            className="absolute z-20 rounded-full"
+            style={{ left: `${((sp.x - 14) / CW) * 100}%`, top: `${((sp.y - 22) / CH) * 100}%`, width: `${(28 / CW) * 100}%`, height: `${(34 / CH) * 100}%` }}
+            onClick={() => search(sp.id)}
+            data-ocid={`quest.phasma.spot.${sp.id}`}
+          />
+        ))}
+      {hunt && <CardHunt spot={hunt} onFound={() => cardFound(hunt)} onLeave={() => setHunt(null)} />}
       <FrameBottom>
         <div className="flex justify-end">
           {mode === "window" && (

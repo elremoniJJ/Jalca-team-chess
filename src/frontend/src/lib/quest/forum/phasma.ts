@@ -3,16 +3,93 @@
  * which cowlevel hid in the house he gave to Spoon. The steps are kept as ordinary quest perks (fq-phasma-N):
  *   1  met in the house; he is looking for cowlevel and Spoon
  *   2  the hero has told him they are safe, cowlevel has explained, and the hero took the lantern
- * (stages B and C add the card hunt and the box in the river).
+ *   3,4,5  a card found under the bed / under the bookshelf / in the kitchen drawer (tested one by one, not as a step)
+ *   6,7,8  Phasma has been given one / two / all three of those cards
+ * (stage C adds the last card in the box in the river).
  */
 import { type Look, drawPersonRaw } from "./art";
-import { errandStep } from "./errands";
+import { errandStep, questPerk } from "./errands";
 
 export const PHASMA = "phasma";
 export const phasmaStep = (perks: string[]) => errandStep(perks, PHASMA);
 /** Phasma's window plays its show until his quest is over. */
 export const PHASMA_DONE_STEP = 9;
 export const phasmaWindowOpen = (perks: string[]) => phasmaStep(perks) < PHASMA_DONE_STEP;
+
+// ---- The card hunt (stage B) ---------------------------------------------------------------------------------
+
+export type SpotId = "bed" | "shelf" | "drawer";
+/** Where the three cards of the house are hidden. `x`,`y`: the arrow on the room picture; `hx`: where the hero stands. */
+export const SPOTS: { id: SpotId; label: string; x: number; y: number; hx: number; n: number; card: number }[] = [
+  { id: "drawer", label: "the kitchen drawer", x: 52, y: 100, hx: 56, n: 5, card: 2 },
+  { id: "shelf", label: "under the bookshelf", x: 242, y: 128, hx: 236, n: 4, card: 1 },
+  { id: "bed", label: "under the bed", x: 290, y: 132, hx: 270, n: 3, card: 0 },
+];
+export const spotFound = (perks: string[], id: SpotId) => perks.includes(questPerk(PHASMA, SPOTS.find((x) => x.id === id)?.n ?? 3));
+export const cardsFound = (perks: string[]) => SPOTS.filter((x) => perks.includes(questPerk(PHASMA, x.n))).length;
+/** How many cards Phasma already holds (0-3). */
+export const cardsGiven = (perks: string[]) => [8, 7, 6].reduce((a, n, i) => (a || !perks.includes(questPerk(PHASMA, n)) ? a : 3 - i), 0);
+export const givenPerk = (n: number) => questPerk(PHASMA, 5 + n);
+
+export const CARD_NAMES = ["Gumshoe", "Highwater", "Stiletto"];
+
+/** A boot or shoe in pixels (16 x 10 squares), each of the three cards a different make and colour. */
+export function drawShoe(g: G, kind: number, x: number, y: number, s: number) {
+  const R = (c: string, a: number, b: number, w: number, h: number) => {
+    g.fillStyle = c;
+    g.fillRect(Math.round(x + a * s), Math.round(y + b * s), Math.ceil(w * s), Math.ceil(h * s));
+  };
+  if (kind === 0) {
+    R("#f2f2f2", 1, 8, 14, 2);
+    R("#c92a2a", 2, 4, 11, 4);
+    R("#7a1414", 10, 5, 5, 3);
+    R("#f2f2f2", 4, 3, 3, 2);
+    R("#c92a2a", 2, 2, 4, 3);
+    R("#222", 3, 5, 5, 1);
+  } else if (kind === 1) {
+    R("#1d1d1d", 2, 8, 13, 2);
+    R("#2f7a3a", 3, 0, 6, 8);
+    R("#2f7a3a", 3, 5, 12, 3);
+    R("#f0c419", 3, 0, 6, 1);
+    R("#52b05e", 4, 1, 1, 6);
+  } else {
+    R("#d6a521", 1, 7, 2, 3);
+    R("#5b2a86", 3, 5, 10, 3);
+    R("#7a44ad", 9, 4, 5, 3);
+    R("#d6a521", 6, 3, 2, 2);
+    R("#1a0a2a", 3, 8, 11, 1);
+  }
+}
+
+/** A card with a shoe on it. Small (in the dark) or large (the reveal); `w` decides the size. */
+export function drawCard(g: G, kind: number, x: number, y: number, w: number, t = 0) {
+  const h = Math.round(w * 1.4);
+  const edges = ["#d33", "#3b3", "#a4f"];
+  g.fillStyle = "#e9c84a";
+  g.fillRect(Math.round(x), Math.round(y), w, h);
+  g.fillStyle = "#faf1c8";
+  const b = Math.max(1, Math.round(w / 18));
+  g.fillRect(Math.round(x) + b, Math.round(y) + b, w - 2 * b, h - 2 * b);
+  g.fillStyle = edges[kind];
+  g.fillRect(Math.round(x) + b * 2, Math.round(y) + b * 2, w - 4 * b, Math.round(h * 0.12));
+  // The picture.
+  g.fillStyle = ["#f3d2c0", "#cfe6cf", "#dcc8ee"][kind];
+  g.fillRect(Math.round(x) + b * 2, Math.round(y + h * 0.2), w - 4 * b, Math.round(h * 0.42));
+  const s = Math.max(1, Math.floor((w - 6 * b) / 16));
+  drawShoe(g, kind, x + (w - 16 * s) / 2, y + h * 0.2 + (h * 0.42 - 10 * s) / 2, s);
+  // Little lines of text, and a shine that moves over the face.
+  g.fillStyle = "#6a5a2a";
+  for (let i = 0; i < 3; i++) g.fillRect(Math.round(x) + b * 3, Math.round(y + h * (0.68 + i * 0.08)), Math.round((w - 6 * b) * (i === 2 ? 0.5 : 0.9)), Math.max(1, b));
+  if (w > 40) {
+    g.fillStyle = "#2a1a0a";
+    g.font = `bold ${Math.round(w / 8)}px monospace`;
+    g.textBaseline = "top";
+    g.fillText(CARD_NAMES[kind].toUpperCase(), Math.round(x) + b * 3, Math.round(y) + b * 2 + 1);
+    g.fillStyle = "rgba(255,255,255,0.22)";
+    const sx = Math.round(x + ((t * 0.5) % 1.4 - 0.2) * w);
+    g.fillRect(Math.max(Math.round(x), sx), Math.round(y), Math.min(w / 6, Math.round(x + w) - Math.max(Math.round(x), sx)), h);
+  }
+}
 
 /** The faint shouts that carry out of the house to anyone close. */
 export const SHOUTS = ["Where are they?", "They must be\nhere somewhere!", "The cow hid them\non purpose!"];
@@ -417,7 +494,15 @@ export const SCRIPT: Record<string, Node> = {
   p1b: { who: "hero", text: "", choices: [{ label: "Not yet. I'll keep looking.", to: "p1c" }] },
   p1c: { who: "phasma", text: "Hurry. My ship will not wait for ever.", next: "end0" },
   // ---- Back in the house after the lantern ----
-  p2: { who: "phasma", text: "They are hidden somewhere in the dark of this house. Your lantern should show you.", next: "end0" },
+  p2: { who: "phasma", text: "They are hidden somewhere in the dark of this house. Hold your lantern up. It should show you.", next: "end0" },
+  // ---- Cards handed over (g1..g3 = how many he holds now) ----
+  g1: { who: "phasma", text: "My card! My boots card! ...Oh, thank you. Three are still missing.", next: "end0" },
+  g2: { who: "phasma", text: "Another one! You are better at this than I am. Two are still missing.", next: "end0" },
+  g3: { who: "phasma", text: "Three of them! I could almost cry, if I had the tears. But one is still missing.", next: "end0" },
+  // ---- Back in the house with some of the cards ----
+  p4: { who: "phasma", text: "Three are still missing. Keep your lantern high, and watch the dark. It is not as empty as it looks.", next: "end0" },
+  p5: { who: "phasma", text: "Two are still missing. There are three hiding places in this house, I am sure of it.", next: "end0" },
+  p6: { who: "phasma", text: "Only one is missing now. Perhaps cowlevel can remember where it went.", next: "end0" },
   // ---- The square ----
   sq1: { who: "phasma", text: "..!", auto: 1.4, act: "phasmaIn", next: "sq2" },
   sq2: { who: "cow", text: "...", auto: 1.3, next: "sq3" },
