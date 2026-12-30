@@ -21,7 +21,7 @@ import { eggNews, partyOf } from "../lib/quest/forum/egg";
 import { QuestEggScene } from "./QuestEggScene";
 import { QuestPhasma } from "./QuestPhasma";
 import { PhasmaCut } from "./PhasmaCut";
-import { phasmaWindowOpen } from "../lib/quest/forum/phasma";
+import { PHASMA_DONE_STEP, phasmaStep, phasmaWindowOpen } from "../lib/quest/forum/phasma";
 import { TIMES_OF_DAY, TIME_LABEL, type TimeOfDay, timeOfDayAt } from "../lib/quest/forum/scene";
 import { ForumTalk } from "./ForumTalk";
 import { type DuelResult, REWARD_COUNTS, beatenPerk, rollMany, tiersBeaten } from "../lib/quest/forum/duel";
@@ -101,6 +101,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   // Phasma's house: its window show, or the inside. And the faint shouts heard from outside.
   const [phasma, setPhasma] = useState<"window" | "house" | null>(null);
   const [phasmaCut, setPhasmaCut] = useState(false);
+  const [lanternAgain, setLanternAgain] = useState(false);
   const phasmaRef = useRef(false);
   phasmaRef.current = phasma !== null;
   const [eggScene, setEggScene] = useState<{ held: string | null; test?: boolean } | null>(null);
@@ -181,7 +182,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const [flash, setFlash] = useState(0);
   // The bag: what waits for room in it, whether it is open, which screen the player is on, what lies near the hero.
   // Henry's gifts that did not fit in a full bag are remembered (fi-wait-<item>), so a reload does not lose them.
-  const waitingAtStart = (["chair", "waifu"] as ItemId[]).filter((id) => {
+  const waitingAtStart = (["chair", "waifu", "lantern"] as ItemId[]).filter((id) => {
     const o = readLocalProgress().perks;
     return o.includes(`fi-wait-${id}`) && !o.includes(itemPerk(id));
   });
@@ -252,6 +253,16 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   }, [tod]);
 
   const arrive = (scene: ForumScene, want: Target) => {
+    if (want.type === "npc" && want.npc.id === "cow") {
+      // The lantern was lost (a full bag, a reload): cowlevel has another.
+      const o = ownedRef.current;
+      const lw = itemState(o, "lantern").where.at;
+      if (phasmaStep(o) >= 2 && phasmaStep(o) < PHASMA_DONE_STEP && lw !== "bag" && lw !== "ground") {
+        scene.path = [];
+        setLanternAgain(true);
+        return;
+      }
+    }
     if (want.type === "npc") {
       firstRef.current = !scene.met.has(want.npc.id);
       scene.met.add(want.npc.id);
@@ -1072,6 +1083,20 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
         </ForumBubble>
         </PlayerSayContext.Provider>
         </DockContext.Provider>
+        </HostContext.Provider>
+      )}
+      {lanternAgain && scene && mapEl && (
+        <HostContext.Provider value={mapEl}>
+          <DockContext.Provider value={portrait ? dockEl : null}>
+            <PhasmaCut
+              again
+              scene={scene}
+              boxAt={boxAt}
+              onRecord={(p) => record(p)}
+              onLantern={() => giveItems(["lantern"], true)}
+              onDone={() => setLanternAgain(false)}
+            />
+          </DockContext.Provider>
         </HostContext.Provider>
       )}
       {phasmaCut && scene && mapEl && (

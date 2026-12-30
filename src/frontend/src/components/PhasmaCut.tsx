@@ -17,6 +17,7 @@ export function PhasmaCut({
   onRecord,
   onLantern,
   onDone,
+  again = false,
 }: {
   scene: {
     hx: number;
@@ -31,6 +32,8 @@ export function PhasmaCut({
   onRecord: (perks: string[]) => void;
   onLantern: () => void;
   onDone: () => void;
+  /** cowlevel hands out another lantern: no run to the square, just the offer. */
+  again?: boolean;
 }) {
   const [node, setNode] = useState<string | null>(null);
   const [, tick] = useState(0);
@@ -40,6 +43,10 @@ export function PhasmaCut({
 
   // Phasma runs out of the house to the plaza, and the hero walks over.
   useEffect(() => {
+    if (again) {
+      setNode("lr1");
+      return;
+    }
     scene.phasmaRun({ r: 11, c: 13 });
     scene.walkTo(11, 16);
     const id = window.setInterval(() => {

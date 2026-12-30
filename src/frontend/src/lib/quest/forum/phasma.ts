@@ -503,6 +503,10 @@ export const SCRIPT: Record<string, Node> = {
   p4: { who: "phasma", text: "Three are still missing. Keep your lantern high, and watch the dark. It is not as empty as it looks.", next: "end0" },
   p5: { who: "phasma", text: "Two are still missing. There are three hiding places in this house, I am sure of it.", next: "end0" },
   p6: { who: "phasma", text: "Only one is missing now. Perhaps cowlevel can remember where it went.", next: "end0" },
+  // ---- cowlevel again, when the lantern was lost ----
+  lr1: { who: "cow", text: "You lost the lantern? Careless. Luckily I keep a spare.", next: "lr2" },
+  lr2: { who: "hero", text: "", choices: [{ label: "Take the lantern.", to: "lr3" }] },
+  lr3: { who: "cow", text: "Mind the dark this time.", act: "lantern", next: "end2" },
   // ---- The square ----
   sq1: { who: "phasma", text: "..!", auto: 1.4, act: "phasmaIn", next: "sq2" },
   sq2: { who: "cow", text: "...", auto: 1.3, next: "sq3" },
