@@ -160,9 +160,9 @@ export function SnakePlain({ tod, step, onStep, onLeave, onFled, onDied }: Snake
         invRef.current?.setOpen(false);
         return null;
       }
-      if (id === "hammer" || id === "torch") {
+      if (id === "hammer" || id === "torch" || id === "lantern") {
         invRef.current?.hold(id);
-        return id === "hammer" ? "You take the hammer in hand." : "You take the torch in hand.";
+        return id === "hammer" ? "You take the hammer in hand." : id === "lantern" ? "You take the lantern in hand." : "You take the torch in hand.";
       }
       return null;
     },

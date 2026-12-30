@@ -19,6 +19,8 @@ import { CrocRematch, ZackQuest } from "./QuestZack";
 import { CROC_REMATCH, ZACK_DONE, crocRematch, zackDone, zackOn } from "../lib/quest/forum/zack";
 import { eggNews, partyOf } from "../lib/quest/forum/egg";
 import { QuestEggScene } from "./QuestEggScene";
+import { QuestPhasma } from "./QuestPhasma";
+import { SHOUTS, phasmaWindowOpen } from "../lib/quest/forum/phasma";
 import { TIMES_OF_DAY, TIME_LABEL, type TimeOfDay, timeOfDayAt } from "../lib/quest/forum/scene";
 import { ForumTalk } from "./ForumTalk";
 import { type DuelResult, REWARD_COUNTS, beatenPerk, rollMany, tiersBeaten } from "../lib/quest/forum/duel";
@@ -95,6 +97,12 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
     }
   };
   zackRunRef.current = zackRun;
+  // Phasma's house: its window show, or the inside. And the faint shouts heard from outside.
+  const [phasma, setPhasma] = useState<"window" | "house" | null>(null);
+  const phasmaRef = useRef(false);
+  phasmaRef.current = phasma !== null;
+  const [shout, setShout] = useState("");
+  const shoutRef = useRef({ wait: 2, i: -1, show: 0 });
   const [eggScene, setEggScene] = useState<{ held: string | null; test?: boolean } | null>(null);
   /** Open the town at /quest#eggtest to get a test button for the egging scene (nothing is saved). */
   const zackTestMode = typeof window !== "undefined" && window.location.hash === "#zacktest";
@@ -248,6 +256,11 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       firstRef.current = !scene.met.has(want.npc.id);
       scene.met.add(want.npc.id);
       recordQuestProgress({ perks: [`forum-met-${want.npc.id}`] }, signedIn);
+    } else if (want.sign.id === "phasma-window") {
+      // The window plays its show every time, until Phasma's quest is over.
+      scene.path = [];
+      if (phasmaWindowOpen(ownedRef.current)) setPhasma("window");
+      return;
     } else {
       // A note read is remembered on the account (the Waifu can take the hero back to it).
       if (!scene.read.has(want.sign.id)) recordQuestProgress({ perks: [`forum-read-${want.sign.id}`] }, signedIn);
@@ -305,6 +318,24 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       scene.robotControl = scene.robotOn && robotCtlRef.current;
       scene.pal = heldRef.current === "waifu";
       scene.dropped = groundRef.current.filter((x) => x.spot.map === "f").map((x) => ({ id: x.id, r: x.spot.r, c: x.spot.c }));
+      {
+        // Faint shouts from Phasma's house, for anyone who comes close.
+        const st = shoutRef.current;
+        const near = Math.hypot(scene.hx - 8.5, scene.hy - 30.5) < 7;
+        if (near && !panelRef.current && !phasmaRef.current && phasmaWindowOpen(ownedRef.current)) {
+          st.wait -= dt;
+          if (st.wait <= 0) {
+            st.wait = 5 + Math.random() * 3;
+            st.i = (st.i + 1) % SHOUTS.length;
+            st.show = 3;
+            setShout(SHOUTS[st.i]);
+          }
+        }
+        if (st.show > 0) {
+          st.show -= dt;
+          if (st.show <= 0) setShout("");
+        }
+      }
       if (!panelRef.current && !roadRef.current) {
         const n = nearRef.current("f", scene.hx, scene.hy);
         setNearTown((p) => (p.join() === n.join() ? p : n));
@@ -1044,6 +1075,19 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
               >
                 Walk on
               </button>
+              {panel?.type === "sign" && panel.sign.id === "phasma-door" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPanel(null);
+                    setPhasma("house");
+                  }}
+                  data-ocid="quest.forum.phasma_enter"
+                  className="ml-2 rounded-lg border border-amber-200/50 px-3 py-1.5 text-sm hover:bg-white/10"
+                >
+                  Go inside
+                </button>
+              )}
             </div>
           )}
         </ForumBubble>
@@ -1154,6 +1198,11 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       {robotCtl && panel === null && !road && !beach && !hills && !junction && !maze && (
         <p className="max-w-[960px] rounded-full border border-amber-200/60 bg-black/60 px-3 py-1 text-center text-sm text-amber-100" data-ocid="quest.forum.robot_ctl">
           You control the robot: tap where to send it. Tap yourself to take it back.
+        </p>
+      )}
+      {shout && panel === null && phasma === null && (
+        <p className="max-w-[960px] text-center text-sm italic text-white/70" data-ocid="quest.forum.shout">
+          From a house on the left, faint and muffled: &ldquo;{shout}&rdquo;
         </p>
       )}
       {wakeNote && panel === null && !hills && (
@@ -1392,6 +1441,16 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
         >
           Test the egging (nothing is saved)
         </button>
+      )}
+      {phasma && (
+        <QuestPhasma
+          mode={phasma}
+          owned={owned}
+          freed={errandStep(owned, "dionysus") >= 4}
+          onRecord={(p) => record(p)}
+          onLantern={() => giveItems(["lantern"], true)}
+          onClose={() => setPhasma(null)}
+        />
       )}
       {eggScene && (
         <QuestEggScene

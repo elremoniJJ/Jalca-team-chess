@@ -10,6 +10,10 @@ export interface Reading {
 }
 
 export const READINGS: Record<string, Reading> = {
+  "phasma-door": {
+    title: "The door",
+    text: ["There is a frustrated moaning from inside, and a voice: \"Where are my cards!!\""],
+  },
   watertower: {
     title: "The Water Tower: keeper's tally",
     text: [

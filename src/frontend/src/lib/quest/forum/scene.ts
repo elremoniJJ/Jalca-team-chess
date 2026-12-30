@@ -11,7 +11,7 @@ import { drawGroundItem, drawItem } from "../inventory-art";
 import { drawCourageAura } from "./courage";
 import type { ItemId } from "../inventory";
 import { drawCrocRiver } from "./croc-art";
-import { BEACH_EXIT, JERRY_HOME, NORTH_EXIT, BUILDINGS, DECOR, EXITS, FH, FW, NPCS, SIGNS, SPAWN, TS, buildWorld, findPath, riverLeft, type Npc, type Sign, type World } from "./world";
+import { BEACH_EXIT, JERRY_HOME, NORTH_EXIT, PHASMA_DOOR, PHASMA_WINDOW, BUILDINGS, DECOR, EXITS, FH, FW, NPCS, SIGNS, SPAWN, TS, buildWorld, findPath, riverLeft, type Npc, type Sign, type World } from "./world";
 
 export const VIEW_W = 15 * TS;
 export const VIEW_H = 11 * TS;
@@ -206,6 +206,8 @@ export class ForumScene {
       const b = BUILDINGS[i];
       const up = isPlace(b.kind) ? 2 : 0;
       if (r >= b.r - up && r < b.r + b.h && c >= b.c && c < b.c + b.w) {
+        // Phasma's house has no sign: its door is the middle of the front, and everywhere else on it is the window.
+        if (b.id === "phasma") return c === b.c + 1 ? PHASMA_DOOR : PHASMA_WINDOW;
         // Above the footprint (a chimney, a tower) only the visible pixels of the picture count as the building.
         if (r < b.r && wx !== undefined && wy !== undefined && !this.opaqueAt(i, wx, wy)) continue;
         return SIGNS.find((s) => s.place === b.id) ?? null;

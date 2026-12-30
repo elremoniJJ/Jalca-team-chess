@@ -3,7 +3,7 @@
  * person says, and what the player can answer. Progress is kept on the account as perks "fq-<person>-<n>"
  * (n = the furthest step reached), so it fits in the perk list.
  */
-import { SPIKES_MAX, spikesLeft } from "../inventory";
+import { SPIKES_MAX, spikesLeft, type ItemId } from "../inventory";
 import { bikeBroken, streakOf } from "./fud";
 
 export interface ErrandChoice {
@@ -204,7 +204,7 @@ export const ERRANDS: Record<string, Errand> = {
     remind: "remind",
     entry: (owned, step, bag) => {
       // On the way to the canyon, and the climbing kit is not all there: Henry has a spare.
-      if (step >= 1 && step < 4 && (["rope", "spikes", "hammer", "torch"].some((i) => !bag.includes(i)) || spikesLeft(owned) < SPIKES_MAX)) return "kit";
+      if (step >= 1 && step < 4 && (["rope", "spikes", "hammer", "torch"].some((i) => !bag.includes(i as ItemId) && !(i === "torch" && bag.includes("lantern"))) || spikesLeft(owned) < SPIKES_MAX)) return "kit";
       if (step < 4) return null;
       if (step === 4) return "reunion";
       const prize = henryPrize(owned);

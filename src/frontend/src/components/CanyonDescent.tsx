@@ -83,9 +83,9 @@ export function CanyonDescent({ onBack, onBottom, onFloor, spikes, onSpikes, has
   // The bag is open on the wall too: the hammer and the torch can be taken in hand from it.
   useBagScreen("wall", {
     useTool: (id) => {
-      if (id === "hammer" || id === "torch" || id === "chair") {
-        setTool(game.current, id);
-        return id === "hammer" ? "You take the hammer in hand." : id === "torch" ? "You take the torch in hand." : "You take the stool in hand. It is clumsy, but it hits hard.";
+      if (id === "hammer" || id === "torch" || id === "lantern" || id === "chair") {
+        setTool(game.current, id === "lantern" ? "torch" : id);
+        return id === "hammer" ? "You take the hammer in hand." : id === "lantern" ? "You take the lantern in hand." : id === "torch" ? "You take the torch in hand." : "You take the stool in hand. It is clumsy, but it hits hard.";
       }
       return null;
     },

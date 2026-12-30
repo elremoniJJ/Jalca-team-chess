@@ -26,7 +26,7 @@ export const BOX_DOOR = { r: 9, c: 15 };
 export const HERO_MAX = 7;
 export const COURAGE_TIME = COURAGE_SECONDS;
 /** What can be swung at a diving snake. */
-export const WEAPONS: ItemId[] = ["hammer", "torch", "chair", "waifu"];
+export const WEAPONS: ItemId[] = ["hammer", "torch", "lantern", "chair", "waifu"];
 const SHADOW_TIME = 2.6;
 const DIVE_TIME = 0.95;
 const WAIFU_SHOUTS = ["Take that, snake!", "Got you!", "Stay away from us!"];
@@ -737,7 +737,7 @@ export class PlainScene {
       this.wait = 3.5;
     } else {
       s.end = "driven";
-      this.say(w === "torch" ? "You thrust the torch in its face. The snake shrieks and flies off." : "Clang! The hammer cracks the snake across the head. It reels away.", "info");
+      this.say(w === "lantern" ? "You swing the lantern in its face. The snake shrieks and flies off." : w === "torch" ? "You thrust the torch in its face. The snake shrieks and flies off." : "Clang! The hammer cracks the snake across the head. It reels away.", "info");
     }
     if (s.end !== "stunned") this.wait = this.nextWait(this.beaten);
     return true;

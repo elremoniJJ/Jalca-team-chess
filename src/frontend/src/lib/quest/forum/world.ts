@@ -81,7 +81,16 @@ export const BUILDINGS: Building[] = [
   { id: "mine", kind: "mine", r: 19, c: 33, h: 3, w: 4, style: 0 },
   { id: "factory", kind: "factory", r: 28, c: 27, h: 4, w: 7, style: 0 },
   { id: "workshop", kind: "workshop", r: 27, c: 16, h: 3, w: 4, style: 0 },
+  // Phasma's house, on the left of the town, across the road from Henry_Suso. Nothing marks it.
+  { id: "phasma", kind: "house", r: 29, c: 7, h: 2, w: 3, style: 2 },
 ];
+
+/**
+ * Two places on Phasma's house that can be tapped: the door (the middle tile of its front) and the window (the left
+ * tile). They are not signs on a post; the hero walks to the tile in front of them.
+ */
+export const PHASMA_DOOR: Sign = { id: "phasma-door", r: 31, c: 8, variant: 0 };
+export const PHASMA_WINDOW: Sign = { id: "phasma-window", r: 31, c: 7, variant: 0 };
 
 /** A readable sign: stand next to it and read the note. `place` is the building it belongs to. */
 export interface Sign {
