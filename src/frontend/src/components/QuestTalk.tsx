@@ -216,7 +216,7 @@ export function QuestTalk(props: QuestTalkProps) {
                 White to move. Checkmate in {plan.puzzle.mateIn}.
               </p>
               <p className="text-xs text-muted-foreground">
-                Tap a piece, then where it goes. The board is on the map.
+                Tap a piece, tap where it goes, then tap that square again to confirm.
               </p>
               <QuestPuzzle
                 key={plan.puzzle.id + passed.length}

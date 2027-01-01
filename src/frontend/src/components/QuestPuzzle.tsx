@@ -35,6 +35,8 @@ export function QuestPuzzle({
   const [pos, setPos] = useState<PPos>(() => parsePos(fen));
   const [left, setLeft] = useState(mateIn);
   const [sel, setSel] = useState<number | null>(null);
+  /** The square the player has picked as the destination, waiting for the confirming third tap. */
+  const [dest, setDest] = useState<number | null>(null);
   const [last, setLast] = useState<PMove | null>(null);
   const [state, setState] = useState<"play" | "wait" | "solved" | "failed">("play");
   const timers = useRef<number[]>([]);
@@ -59,7 +61,13 @@ export function QuestPuzzle({
     if (state !== "play") return;
     const c = pos.b[sq];
     const move = targets.find((m) => m.to === sq && (m.promo === 0 || m.promo === 5));
+    // Three taps: the piece, then where it goes, then the same square again to confirm.
+    if (move && dest !== sq) {
+      setDest(sq);
+      return;
+    }
     if (move) {
+      setDest(null);
       const q = play(pos, move);
       const ok = keepsMate(pos, move, left);
       setPos(q);
@@ -86,7 +94,8 @@ export function QuestPuzzle({
       });
       return;
     }
-    setSel(c > 0 && legal.some((m) => m.from === sq) ? sq : null);
+    setDest(null);
+    setSel(c > 0 && legal.some((m) => m.from === sq && sq !== sel) ? sq : null);
   };
 
   const cells = [];
@@ -105,7 +114,7 @@ export function QuestPuzzle({
         className="relative flex items-center justify-center p-0"
         style={{
           background: dark ? "rgba(140,104,72,0.96)" : "rgba(232,212,176,0.96)",
-          outline: sel === sq ? "3px solid #e7b416" : undefined,
+          outline: dest === sq ? "3px solid #2ea043" : sel === sq ? "3px solid #e7b416" : undefined,
           outlineOffset: -3,
           boxShadow: hot ? "inset 0 0 0 100px rgba(231,180,22,0.32)" : undefined,
         }}
