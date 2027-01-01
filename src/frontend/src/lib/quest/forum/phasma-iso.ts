@@ -32,6 +32,14 @@ export const BLOCKS: [number, number, number, number][] = [
   [2.7, 2.7, 3.25, 3.25], // a stool
   [5.9, 2.9, 6.45, 3.45], // a stool
 ];
+/** The way out: a door in the left wall. Walking to `stand` leaves the house. */
+export const DOOR = { y0: 3.75, y1: 4.55, stand: { x: 0.4, y: 4.15 } };
+/** Is a tap on the picture (in picture pixels) on the door? */
+export const onDoor = (sx: number, sy: number) => {
+  const [ax, ay] = P(0, DOOR.y1, 38);
+  const [bx, by] = P(0, DOOR.y0, 0);
+  return sx >= Math.min(ax, bx) - 2 && sx <= Math.max(ax, bx) + 2 && sy >= ay - 2 && sy <= by + 4;
+};
 export const WALK = { x0: 0.3, x1: 7.7, y0: 0.3, y1: 4.7 };
 export const HERO_START = { x: 1.9, y: 4.2 };
 
@@ -105,6 +113,10 @@ function room(g: G) {
   poly(g, "#10161e", [P(4.9, 0, 20), P(6.3, 0, 20), P(6.3, 0, 38), P(4.9, 0, 38)]);
   poly(g, "#5a4430", [P(4.9, 0, 29), P(6.3, 0, 29), P(6.3, 0, 30), P(4.9, 0, 30)]);
   poly(g, "#4a2a2a", [P(4.8, 0, 40), P(5.3, 0, 40), P(5.2, 0, 22), P(4.8, 0, 26)]);
+  // The door out, in the left wall near the front: a dark gap with a pale frame and the night outside.
+  poly(g, "#6a5238", [P(0, DOOR.y0 - 0.08), P(0, DOOR.y1 + 0.08), P(0, DOOR.y1 + 0.08, 38), P(0, DOOR.y0 - 0.08, 38)]);
+  poly(g, "#0e1420", [P(0, DOOR.y0), P(0, DOOR.y1), P(0, DOOR.y1, 35), P(0, DOOR.y0, 35)]);
+  poly(g, "#5a4430", [P(0.02, DOOR.y1 - 0.08, 15), P(0.02, DOOR.y1 - 0.02, 15), P(0.02, DOOR.y1 - 0.02, 17), P(0.02, DOOR.y1 - 0.08, 17)]);
   // The kitchen along the left wall: a counter, a chipped old stove, rusty pots.
   box(g, 0.05, 0.4, 0, 0.9, 3.0, 14, "#6a5238", "#4a3624", "#3a2a1c");
   box(g, 0.1, 0.7, 14, 0.6, 0.7, 2, "#2a2a2e", "#222226", "#1c1c20");

@@ -20,7 +20,7 @@ import {
   drawWindowGhost,
   phasmaStep,
 } from "../lib/quest/forum/phasma";
-import { HERO_START, ISO_H, ISO_SPOTS, ISO_W, P, drawIsoHouse, isFree, route, unproject } from "../lib/quest/forum/phasma-iso";
+import { DOOR, HERO_START, ISO_H, ISO_SPOTS, ISO_W, P, drawIsoHouse, isFree, onDoor, route, unproject } from "../lib/quest/forum/phasma-iso";
 import { CanyonFrame, FrameBottom, frameBtn, personBox, type PicBox } from "./CanyonFrame";
 import { CardHunt } from "./CardHunt";
 import { ComicBubble, ComicChoices } from "./ComicBubble";
@@ -68,7 +68,7 @@ export function QuestPhasma({ mode, owned, freed, held = null, onRecord, onCut, 
   litRef.current = lit;
   const [hunt, setHunt] = useState<SpotId | null>(null);
   const [walking, setWalking] = useState<SpotId | null>(null);
-  const walkRef = useRef<{ id: SpotId | null; path: [number, number][] } | null>(null);
+  const walkRef = useRef<{ id: SpotId | null; path: [number, number][]; out?: boolean } | null>(null);
   const [speaking, setSpeaking] = useState(true);
   const [node, setNode] = useState<string>(first);
   const [, force] = useState(0);
@@ -138,8 +138,21 @@ export function QuestPhasma({ mode, owned, freed, held = null, onRecord, onCut, 
   const tapFloor = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (mode !== "house" || speaking || walkRef.current || hunt) return;
     const r = e.currentTarget.getBoundingClientRect();
-    const [tx, ty] = unproject(((e.clientX - r.left) / r.width) * ISO_W, ((e.clientY - r.top) / r.height) * ISO_H);
+    const sx = ((e.clientX - r.left) / r.width) * ISO_W;
+    const sy = ((e.clientY - r.top) / r.height) * ISO_H;
+    // The door: walk to it and go out.
+    if (onDoor(sx, sy)) {
+      const path = route(hero.current.x, hero.current.y, DOOR.stand.x, DOOR.stand.y);
+      walkRef.current = { id: null, path: path.length ? path : [[DOOR.stand.x, DOOR.stand.y]], out: true };
+      return;
+    }
+    const [tx, ty] = unproject(sx, sy);
     if (!isFree(tx, ty)) return;
+    if (tx < 0.6 && ty > DOOR.y0 - 0.3 && ty < DOOR.y1 + 0.3) {
+      const path = route(hero.current.x, hero.current.y, DOOR.stand.x, DOOR.stand.y);
+      if (path.length) walkRef.current = { id: null, path, out: true };
+      return;
+    }
     const path = route(hero.current.x, hero.current.y, tx, ty);
     if (path.length) walkRef.current = { id: null, path };
   };
@@ -216,6 +229,7 @@ export function QuestPhasma({ mode, owned, freed, held = null, onRecord, onCut, 
             walkRef.current = null;
             setWalking(null);
             if (wk.id) setHunt(wk.id);
+            else if (wk.out) closeRef.current();
           } else {
             const ex = next[0] - hero.current.x;
             const ey = next[1] - hero.current.y;
