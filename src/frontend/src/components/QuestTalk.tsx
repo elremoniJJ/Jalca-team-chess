@@ -1,13 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { drawPortrait } from "../lib/quest/draw";
 import type { LevelId } from "../lib/quest/level-data";
-import {
-  type Question,
-  type QuestionSet,
-  type SpriteLines,
-  TIER_NAMES,
-  tierFor,
-} from "../lib/quest/quiz";
+import { TIER_NAMES, type SpriteLines, tierCap } from "../lib/quest/quiz";
+import { type TalkPlan, planTalk, recordStep, type Step } from "../lib/quest/talk-plan";
+import { QuestPuzzle } from "./QuestPuzzle";
 
 export interface TalkResult {
   /** Spell tier earned, or -1 for none. */
@@ -23,28 +19,29 @@ interface QuestTalkProps {
   lines: SpriteLines;
   /** Tier of the spell this sprite already gave and the player still holds, or -1. */
   heldTier: number;
-  /** Builds a fresh set of four questions. */
-  buildQuestions: () => QuestionSet;
+  /** The element holding the map picture, so the chess puzzle can be placed over it. */
+  boardHost: HTMLElement | null;
   onResult: (result: TalkResult) => void;
   onClose: () => void;
 }
 
-type Shown = TalkResult & { granted: boolean };
+type Phase = "intro" | Step | "result";
 
-type Phase = "intro" | "question" | "result";
+const STEP_NAME: Record<Step, string> = { esl: "Question", riddle: "Riddle", puzzle: "Chess puzzle" };
 
 /**
- * The conversation with one sprite: portrait on the left, the talk on the
- * right. Introduction, the request, four questions (2 regular, 1 statement
- * about the boss, 1 "answer helpfully"), then thanks or "practise more".
+ * The conversation with one sprite: portrait on the left, the talk on the right. An easy English
+ * question, then a riddle, then a chess puzzle placed over the map. All three must be right in one go;
+ * after a miss the talk starts again with different questions for whatever was already right.
  */
 export function QuestTalk(props: QuestTalkProps) {
-  const { level, spriteNumber, lines, heldTier, buildQuestions } = props;
+  const { level, spriteNumber, lines, heldTier } = props;
   const [phase, setPhase] = useState<Phase>("intro");
-  const [set, setSet] = useState<QuestionSet | null>(null);
-  const [index, setIndex] = useState(0);
-  const [picks, setPicks] = useState<(number | null)[]>([null, null, null, null]);
-  const [result, setResult] = useState<Shown | null>(null);
+  const [plan, setPlan] = useState<TalkPlan | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [passed, setPassed] = useState<Step[]>([]);
+  const [failedAt, setFailedAt] = useState<Step | null>(null);
+  const [granted, setGranted] = useState(false);
   const portrait = useRef<HTMLCanvasElement | null>(null);
   const root = useRef<HTMLDivElement | null>(null);
   const timer = useRef<number | null>(null);
@@ -57,61 +54,69 @@ export function QuestTalk(props: QuestTalkProps) {
     [],
   );
 
-  // Keep the whole panel on screen as the talk moves on, so a phone player
-  // never has to scroll while answering.
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll on every step
   useEffect(() => {
     root.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
-  }, [phase, index]);
+  }, [phase]);
 
   useEffect(() => {
     const ctx = portrait.current?.getContext("2d");
     if (ctx) drawPortrait(ctx, level, spriteNumber);
   }, [level, spriteNumber]);
 
-  const questions: Question[] = set ? [...set.others, set.help] : [];
-  const current = questions[index];
-  const picked = picks[index];
-
   const start = () => {
     if (timer.current !== null) window.clearTimeout(timer.current);
-    setSet(buildQuestions());
-    setPicks([null, null, null, null]);
-    setIndex(0);
-    setResult(null);
-    setPhase("question");
+    setPlan(planTalk(level, spriteNumber));
+    setPicked(null);
+    setPassed([]);
+    setFailedAt(null);
+    setPhase("esl");
   };
 
-  // Pick an answer: show right or wrong for a moment, then go on by itself.
-  const choose = (option: number) => {
-    if (picked !== null && picked !== undefined) return;
-    if (!current) return;
-    const nextPicks = picks.map((p, i) => (i === index ? option : p));
-    setPicks(nextPicks);
-    const wait = option === current.answer ? 900 : 2300;
-    timer.current = window.setTimeout(() => advance(nextPicks), wait);
-  };
-
-  const advance = (made: (number | null)[]) => {
-    if (index < questions.length - 1) {
-      setIndex(index + 1);
-      return;
-    }
-    const othersRight = questions
-      .slice(0, 3)
-      .filter((q, i) => made[i] === q.answer).length;
-    const helpRight = made[3] === questions[3].answer;
-    const r: TalkResult = {
-      tier: tierFor(level, othersRight, helpRight),
-      helpRight,
-      othersRight,
-    };
-    setResult({ ...r, granted: r.tier > heldTier });
+  const fail = (step: Step) => {
+    setFailedAt(step);
     setPhase("result");
-    props.onResult(r);
+    props.onResult({ tier: -1, helpRight: false, othersRight: passed.length });
   };
 
-  const answered = picked !== null && picked !== undefined;
+  const pass = (step: Step) => {
+    const next: Step | "result" = step === "esl" ? "riddle" : step === "riddle" ? "puzzle" : "result";
+    const now = [...passed, step];
+    setPassed(now);
+    setPicked(null);
+    if (next === "result") {
+      const tier = tierCap(level);
+      setGranted(tier > heldTier);
+      setPhase("result");
+      props.onResult({ tier, helpRight: true, othersRight: 3 });
+    } else setPhase(next);
+  };
+
+  /** An answer to the English question or the riddle: show right or wrong for a moment, then go on. */
+  const choose = (step: "esl" | "riddle", option: number) => {
+    if (picked !== null || !plan) return;
+    const right = step === "esl" ? plan.esl.answer : plan.riddle.answer;
+    const id = step === "esl" ? plan.esl.id : plan.riddle.id;
+    setPicked(option);
+    recordStep(level, spriteNumber, step, id, option === right);
+    timer.current = window.setTimeout(() => (option === right ? pass(step) : fail(step)), option === right ? 900 : 2300);
+  };
+
+  const puzzleDone = (ok: boolean) => {
+    if (!plan) return;
+    recordStep(level, spriteNumber, "puzzle", plan.puzzle.id, ok);
+    if (ok) pass("puzzle");
+    else fail("puzzle");
+  };
+
+  const answered = picked !== null;
+  const options: { text: string }[] =
+    phase === "esl" && plan
+      ? plan.esl.options
+      : phase === "riddle" && plan
+        ? plan.riddle.options.map((text) => ({ text }))
+        : [];
+  const rightIndex = phase === "esl" && plan ? plan.esl.answer : plan?.riddle.answer;
 
   return (
     <div
@@ -131,9 +136,7 @@ export function QuestTalk(props: QuestTalkProps) {
           />
           <p className="text-sm font-medium">
             {lines.name}
-            <span className="block text-xs font-normal text-muted-foreground">
-              {lines.profession}
-            </span>
+            <span className="block text-xs font-normal text-muted-foreground">{lines.profession}</span>
           </p>
         </div>
 
@@ -144,8 +147,7 @@ export function QuestTalk(props: QuestTalkProps) {
               <p>{lines.ask}</p>
               {heldTier >= 0 && (
                 <p className="text-xs text-muted-foreground">
-                  You already hold a {TIER_NAMES[heldTier]} spell from{" "}
-                  {lines.name}. A better result will replace it.
+                  You already hold a {TIER_NAMES[heldTier]} spell from {lines.name}. A better result will replace it.
                 </p>
               )}
               <div className="flex gap-2">
@@ -155,7 +157,7 @@ export function QuestTalk(props: QuestTalkProps) {
                   data-ocid="quest.talk.start"
                   className="flex-1 rounded-lg bg-primary px-3 py-2 text-primary-foreground hover:opacity-90"
                 >
-                  Answer the questions
+                  Take the test
                 </button>
                 <button
                   type="button"
@@ -169,18 +171,17 @@ export function QuestTalk(props: QuestTalkProps) {
             </>
           )}
 
-          {phase === "question" && current && (
+          {plan && (phase === "esl" || phase === "riddle") && (
             <>
               <p className="text-xs text-muted-foreground">
-                Question {index + 1} of {questions.length}
-                {current.type === "help" ? " - choose the reply that is correct and helpful" : ""}
+                {STEP_NAME[phase]}, part {phase === "esl" ? 1 : 2} of 3
               </p>
               <p className="font-medium" data-ocid="quest.talk.stem">
-                {current.stem}
+                {phase === "esl" ? plan.esl.stem : plan.riddle.text}
               </p>
               <ul className="space-y-1.5">
-                {current.options.map((o, i) => {
-                  const isAnswer = i === current.answer;
+                {options.map((o, i) => {
+                  const isAnswer = i === rightIndex;
                   const isPick = picked === i;
                   let tone = "border-border hover:bg-muted/60";
                   if (answered && isAnswer) tone = "border-emerald-500 bg-emerald-500/10";
@@ -190,7 +191,7 @@ export function QuestTalk(props: QuestTalkProps) {
                       <button
                         type="button"
                         disabled={answered}
-                        onClick={() => choose(i)}
+                        onClick={() => choose(phase, i)}
                         data-ocid={`quest.talk.option.${i + 1}`}
                         className={`w-full rounded-lg border px-3 py-2 text-left disabled:cursor-default ${tone}`}
                       >
@@ -201,33 +202,48 @@ export function QuestTalk(props: QuestTalkProps) {
                 })}
               </ul>
               {answered && (
-                <p
-                  className="text-xs text-muted-foreground"
-                  data-ocid="quest.talk.feedback"
-                >
-                  {picked === current.answer
-                    ? "Correct."
-                    : `Not quite. The best answer was: ${current.options[current.answer].text}`}
+                <p className="text-xs text-muted-foreground" data-ocid="quest.talk.feedback">
+                  {picked === rightIndex ? "Correct." : `Not quite. The answer was: ${options[rightIndex ?? 0].text}`}
                 </p>
               )}
             </>
           )}
 
-          {phase === "result" && result && (
+          {plan && phase === "puzzle" && (
             <>
-              <p data-ocid="quest.talk.result">
-                {result.tier >= 0 ? lines.pass_line : lines.fail_line}
+              <p className="text-xs text-muted-foreground">Chess puzzle, part 3 of 3</p>
+              <p className="font-medium" data-ocid="quest.talk.stem">
+                White to move. Checkmate in {plan.puzzle.mateIn}.
               </p>
               <p className="text-xs text-muted-foreground">
-                {result.helpRight
-                  ? `Helpful answer correct. Other answers right: ${result.othersRight} of 3.`
-                  : "The helpful answer was not correct, so there is no spell this time."}
+                Tap a piece, then where it goes. The board is on the map.
               </p>
-              {result.tier >= 0 && (
+              <QuestPuzzle
+                key={plan.puzzle.id + passed.length}
+                fen={plan.puzzle.fen}
+                mateIn={plan.puzzle.mateIn}
+                host={props.boardHost}
+                onSolved={() => puzzleDone(true)}
+                onFailed={() => puzzleDone(false)}
+              />
+            </>
+          )}
+
+          {phase === "result" && (
+            <>
+              <p data-ocid="quest.talk.result">{failedAt ? lines.fail_line : lines.pass_line}</p>
+              {failedAt ? (
+                <p className="text-xs text-muted-foreground">
+                  {failedAt === "esl"
+                    ? "The English question was not right."
+                    : failedAt === "riddle"
+                      ? "The riddle was not right."
+                      : "The chess puzzle was not solved."}{" "}
+                  You must pass all three, so there is no spell this time. Next time there will be something new to answer.
+                </p>
+              ) : (
                 <p className="font-medium">
-                  {result.granted
-                    ? `You receive a ${TIER_NAMES[result.tier]} spell.`
-                    : `You keep your ${TIER_NAMES[heldTier]} spell.`}
+                  {granted ? `You receive a ${TIER_NAMES[tierCap(level)]} spell.` : `You keep your ${TIER_NAMES[heldTier]} spell.`}
                 </p>
               )}
               <div className="flex gap-2">

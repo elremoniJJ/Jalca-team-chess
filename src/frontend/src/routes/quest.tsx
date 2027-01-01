@@ -55,7 +55,6 @@ import {
 import {
   TIER_NAMES,
   levelQuestions,
-  pickQuestions,
 } from "../lib/quest/quiz";
 import {
   type WizardState,
@@ -151,7 +150,7 @@ function QuestPlay({
   const metRef = useRef<boolean[]>([false, false, false, false, false, false]);
   const talkRef = useRef(0);
   const pendingRef = useRef(0);
-  const seenRef = useRef<Set<string>>(new Set());
+  const [boardHost, setBoardHost] = useState<HTMLElement | null>(null);
   const lines = levelQuestions(LEVEL).sprites;
   // The boss gate screen, shown after "Leave now".
   const bossRef = useRef(false);
@@ -639,6 +638,7 @@ function QuestPlay({
         </header>
 
         <div className="flex flex-wrap items-start gap-4">
+          <div ref={setBoardHost} className="relative w-[512px] max-w-full">
           <canvas
             ref={canvasRef}
             width={256}
@@ -651,6 +651,7 @@ function QuestPlay({
             className="block w-[512px] max-w-full cursor-pointer rounded-lg border border-border outline-none focus-visible:ring-2 focus-visible:ring-ring"
             style={{ imageRendering: "pixelated" }}
           />
+          </div>
 
           <div className="min-w-[220px] flex-1 space-y-3 text-sm">
             {castPromptRef.current === 0 && (
@@ -826,7 +827,7 @@ function QuestPlay({
                 heldTier={
                   st.held.find((h) => h.sprite === talking)?.tier ?? -1
                 }
-                buildQuestions={() => pickQuestions(LEVEL, seenRef.current)}
+                boardHost={boardHost}
                 onResult={onTalkResult}
                 onClose={closeTalk}
               />
