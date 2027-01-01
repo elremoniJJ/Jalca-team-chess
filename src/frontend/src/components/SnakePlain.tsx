@@ -16,7 +16,7 @@ import { CanyonFrame, FrameBottom, FrameBubble, FrameCard, personBox, type PicBo
 import { HeartRow } from "./Hearts";
 import { QuestBoxa } from "./QuestBoxa";
 import { questPerk } from "../lib/quest/forum/errands";
-import { BOXA_CARD_STEP, BOXA_HINT_STEP, PHASMA } from "../lib/quest/forum/phasma";
+import { BOXA_CARD_STEP, BOXA_HINT_STEP, PHASMA, PHASMA_DONE_STEP } from "../lib/quest/forum/phasma";
 
 interface SnakePlainProps {
   tod: TimeOfDay;
@@ -25,6 +25,8 @@ interface SnakePlainProps {
   /** How far Phasma's quest has got (9 or more: there is a hatch down into the boxa). */
   phasmaStep?: number;
   onPhasma?: (perks: string[]) => void;
+  /** Phasma hands over the Doxa note. */
+  onDoxa?: () => void;
   /** A step of the quest has been reached. */
   onStep: (n: 3 | 4) => void;
   /** The hero walked back out of the plain (south edge). */
@@ -119,7 +121,7 @@ function PlainVista() {
  * At the far end stands a locked box, and Freddy Longarms. Beat him, and the five locks ask five questions.
  * Caught by him, you are put in the box, and the way out is the Waifu, or the folding chair and the clock.
  */
-export function SnakePlain({ tod, step, phasmaStep = 0, onPhasma, onStep, onLeave, onFled, onDied }: SnakePlainProps) {
+export function SnakePlain({ tod, step, phasmaStep = 0, onPhasma, onDoxa, onStep, onLeave, onFled, onDied }: SnakePlainProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const sceneRef = useRef<PlainScene | null>(null);
   const [carrySeen, setCarrySeen] = useState(0);
@@ -338,7 +340,7 @@ export function SnakePlain({ tod, step, phasmaStep = 0, onPhasma, onStep, onLeav
   const pct = Math.round((hud.courage / COURAGE_TIME) * 100);
   const fighting = hud.freddyHp !== null;
   const inBox = hud.phase === "boxed" && !rel;
-  const hatch = hud.phase === "box" && hud.boxOpen && phasmaStep >= BOXA_HINT_STEP && !rel && !boxa;
+  const hatch = hud.phase === "box" && hud.boxOpen && phasmaStep >= BOXA_HINT_STEP && phasmaStep < PHASMA_DONE_STEP && !rel && !boxa;
   const q = LOCKS[Math.min(lock, LOCKS.length - 1)];
   const todLabel = TIME_LABEL[TIMES_OF_DAY[todI]];
   const line = rel ? rel[Math.min(relI, rel.length - 1)] : null;
@@ -686,6 +688,13 @@ export function SnakePlain({ tod, step, phasmaStep = 0, onPhasma, onStep, onLeav
       {boxa && (
         <QuestBoxa
           card={phasmaStep < BOXA_CARD_STEP && !gotCard}
+          hasCard={phasmaStep >= BOXA_CARD_STEP || gotCard}
+          onEscaped={() => {
+            // 11: out of the boxa with the last card paid for. 12: Phasma has gone to Solana, and the quest is over.
+            onPhasma?.([questPerk(PHASMA, 11), questPerk(PHASMA, PHASMA_DONE_STEP)]);
+            onDoxa?.();
+            setBoxa(false);
+          }}
           onCard={() => {
             setGotCard(true);
             onPhasma?.([questPerk(PHASMA, BOXA_CARD_STEP)]);

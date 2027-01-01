@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as RPointerEvent } from "react";
-import { RH, RW, drawBoxa } from "../lib/quest/boxa/render";
+import { RH, RW, SCARE_SECS, drawBoxa, drawScare } from "../lib/quest/boxa/render";
 import { type Boxa, nearCard, nearLadder, newBoxa, stepBoxa } from "../lib/quest/boxa/world";
+import { BoxaEscape } from "./BoxaEscape";
 import { CardHunt } from "./CardHunt";
 import { Pad2 } from "./QuestDive";
 
 interface Props {
   /** The lost card still lies in the dark. */
   card: boolean;
+  /** The player holds the card already (found now or on an earlier visit): the ladder starts the way out. */
+  hasCard: boolean;
+  /** The film of the climb out has played: Phasma has the last card and the Doxa has been handed over. */
+  onEscaped: () => void;
   /** The card was found. */
   onCard: () => void;
   /** The player climbed the ladder. */
@@ -15,7 +20,7 @@ interface Props {
 }
 
 /** The boxa: the cellar under the huge box. First person, in the dark, with a lantern. Look with the stick, walk with the pad. */
-export function QuestBoxa({ card, onCard, onLeave }: Props) {
+export function QuestBoxa({ card, hasCard, onEscaped, onCard, onLeave }: Props) {
   const cv = useRef<HTMLCanvasElement | null>(null);
   const me = useRef<Boxa>(newBoxa());
   const keys = useRef<Record<string, boolean>>({});
@@ -30,6 +35,13 @@ export function QuestBoxa({ card, onCard, onLeave }: Props) {
   huntRef.current = hunt;
   const cardRef = useRef(card);
   cardRef.current = card;
+  const [escaping, setEscaping] = useState(false);
+  // Freddy's jump scares from the dark: one in the long corridor, and one just after the card is taken.
+  const scare = useRef<{ t0: number } | null>(null);
+  const scared = useRef({ corridor: false, card: false });
+  const cardTakenAt = useRef(0);
+  const scareCap = useRef("");
+  const [cap, setCap] = useState("");
 
   const setStick = (e: RPointerEvent<HTMLDivElement>) => {
     const el = baseRef.current;
@@ -77,18 +89,39 @@ export function QuestBoxa({ card, onCard, onLeave }: Props) {
     let raf = 0;
     let last = performance.now();
     let hudAt = 0;
+    let capShown = "";
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const k = keys.current;
       const b = me.current;
-      if (!huntRef.current) {
+      // The scares.
+      if (!scare.current && !huntRef.current) {
+        if (!scared.current.corridor && cardRef.current && b.x > 9 && b.y > 8.6 && b.y < 10.4) {
+          scared.current.corridor = true;
+          scare.current = { t0: now };
+          scareCap.current = "";
+        } else if (!scared.current.card && cardTakenAt.current && now - cardTakenAt.current > 1400) {
+          scared.current.card = true;
+          scare.current = { t0: now };
+          scareCap.current = "You want to buy some Doxa?";
+        }
+      }
+      const sk = scare.current ? (now - scare.current.t0) / 1000 : -1;
+      if (sk >= SCARE_SECS) scare.current = null;
+      if (!huntRef.current && !scare.current) {
         const kx = (k.arrowright || k.d ? 1 : 0) - (k.arrowleft || k.a ? 1 : 0);
         const turn = Math.abs(stick.current.x) > 0.08 ? stick.current.x : kx;
         const fwd = pad.current || (k.arrowup || k.w ? 1 : 0) - (k.arrowdown || k.s ? 1 : 0);
         stepBoxa(b, turn, fwd, dt);
       } else b.t += dt;
       drawBoxa(g, b, cardRef.current, img);
+      if (scare.current && sk >= 0) drawScare(g, sk);
+      const want = scare.current && sk > 0.5 ? scareCap.current : "";
+      if (want !== capShown) {
+        capShown = want;
+        setCap(want);
+      }
       if (now - hudAt > 120) {
         hudAt = now;
         const h = { card: cardRef.current && nearCard(b), ladder: nearLadder(b) };
@@ -146,7 +179,7 @@ export function QuestBoxa({ card, onCard, onLeave }: Props) {
             {hud.ladder && !hud.card && (
               <button
                 type="button"
-                onClick={onLeave}
+                onClick={() => (hasCard ? setEscaping(true) : onLeave())}
                 data-ocid="quest.boxa.climb"
                 className="absolute bottom-3 left-1/2 z-30 -translate-x-1/2 rounded-full border border-white/60 bg-black/60 px-5 py-2 text-sm text-white hover:bg-black/75"
               >
@@ -156,11 +189,21 @@ export function QuestBoxa({ card, onCard, onLeave }: Props) {
           </>
         )}
       </div>
+      {cap && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-[22%] z-40 flex justify-center px-4" data-ocid="quest.boxa.scare_line">
+          <p className="rounded-xl border border-red-300/60 bg-black/75 px-4 py-2 text-sm text-red-100">
+            <span className="mr-1 font-semibold">Freddy Longarms:</span>
+            {cap}
+          </p>
+        </div>
+      )}
+      {escaping && <BoxaEscape onDone={onEscaped} />}
       {hunt && (
         <CardHunt
           spot="shelf"
           onFound={() => {
             setHunt(false);
+            cardTakenAt.current = performance.now();
             onCard();
           }}
           onLeave={() => setHunt(false)}

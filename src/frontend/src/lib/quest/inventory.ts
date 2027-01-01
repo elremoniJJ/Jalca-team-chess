@@ -7,8 +7,8 @@
  * The newest generation of an item says where it is. Players who got their gear before the bag existed have no
  * markers yet, so their bag is worked out from the Henry_Suso errand (the "legacy" rules below).
  */
-export type ItemId = "rope" | "spikes" | "hammer" | "torch" | "waifu" | "chair" | "horn" | "club" | "bike" | "lantern";
-export const ITEM_IDS: ItemId[] = ["rope", "spikes", "hammer", "torch", "waifu", "chair", "horn", "club", "bike", "lantern"];
+export type ItemId = "rope" | "spikes" | "hammer" | "torch" | "waifu" | "chair" | "horn" | "club" | "bike" | "lantern" | "doxa";
+export const ITEM_IDS: ItemId[] = ["rope", "spikes", "hammer", "torch", "waifu", "chair", "horn", "club", "bike", "lantern", "doxa"];
 export const BAG_MAX = 5;
 /** Anchor spikes in a fresh kit from Henry. */
 export const SPIKES_MAX = 10;
@@ -26,6 +26,7 @@ export const ITEM_INFO: Record<ItemId, { name: string; blurb: string }> = {
   rope: { name: "Rope", blurb: "A long, strong rope from Henry_Suso. It lets you climb down the canyon wall." },
   spikes: { name: "Anchor spikes", blurb: "Iron spikes, ten in a kit. Hammer them into the wall to hold the rope. A crow cannot cut a rope that is held by a spike, and nothing you hold in your hand can reach a crow that goes for the rope. Spikes you do not use stay in your bag." },
   hammer: { name: "Hammer", blurb: "Drives in spikes, and hits what attacks you. Take it in hand to fight." },
+  doxa: { name: "Doxa", blurb: "A crumpled IOU from Freddy Longarms. It is a promise to pay, signed by nobody you know, and people think it is a little scammy. Phasma says that in Solana they will buy and sell anything, so it might just buy you something." },
   lantern: { name: "Lantern", blurb: "A lantern from cowlevel. It lights the dark just like a torch, and you can fight with it in the same way. The two are interchangeable." },
   torch: { name: "Torch", blurb: "Keep it dry and keep it lit. Its light is all you have in the dark." },
   waifu: { name: "Waifu pillow", blurb: "Henry's Waifu. She can teleport you to any sign or note you have already read." },
@@ -35,7 +36,7 @@ export const ITEM_INFO: Record<ItemId, { name: string; blurb: string }> = {
   horn: { name: "Orc horn", blurb: "It dispels fear. Blow it when a flying snake comes near, or when your chess pieces are afraid. It never runs out." },
 };
 
-const RE = /^i([bdx])-(rope|spikes|hammer|torch|waifu|chair|horn|club|bike|lantern)-(\d+)(?:-([fr])(\d+)c(\d+))?$/;
+const RE = /^i([bdx])-(rope|spikes|hammer|torch|waifu|chair|horn|club|bike|lantern|doxa)-(\d+)(?:-([fr])(\d+)c(\d+))?$/;
 
 function henryStep(perks: string[]): number {
   let n = 0;
@@ -62,6 +63,7 @@ function legacyWhere(perks: string[], id: ItemId): Where {
     case "club":
     case "bike":
     case "lantern":
+    case "doxa":
       return { at: "none" };
   }
 }

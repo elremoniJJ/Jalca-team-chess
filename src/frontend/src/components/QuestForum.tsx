@@ -303,6 +303,10 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
     } else if (want.sign.id === "phasma-door") {
       // No note: the door simply opens.
       scene.path = [];
+      if (phasmaStep(ownedRef.current) >= PHASMA_DONE_STEP) {
+        setHelperNote("The door is unlocked and the house is empty. Phasma has gone to Solana.");
+        return;
+      }
       setPhasma("house");
       return;
     } else if (want.sign.id === "phasma-window") {
@@ -1244,6 +1248,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
           }}
           phasmaStep={phasmaStep(owned)}
           onPhasma={(perks) => record(perks)}
+          onDoxa={() => giveItems(["doxa"], true)}
           dionysusStep={errandStep(owned, "dionysus")}
           onDionysus={(n) => {
             if (errandStep(ownedRef.current, "dionysus") < n) record([questPerk("dionysus", n)]);

@@ -85,10 +85,10 @@ export const QUESTS: QuestDef[] = [
     name: "Phasma going to Solana",
     giver: "Phasma",
     npc: "phasma",
-    // Steps 1-2: met, lantern taken. 3-5: cards found. 6-8: cards given. 9: the whole quest (boxa, Solana) is over.
-    lastStep: 9,
+    // Steps 1-2: met, lantern taken. 3-5: cards found. 6-8: cards given. 9: hint, 10: card found in the boxa, 11: escaped, 12: Phasma has gone to Solana (over).
+    lastStep: 12,
     needs: [],
-    items: ["lantern"],
+    items: ["lantern", "doxa"],
   },
   {
     id: "henn-eggs",

@@ -290,3 +290,56 @@ function sprite(
   }
 }
 export const ladderSpot = LADDER;
+
+/** Seconds a jump scare lasts. */
+export const SCARE_SECS = 1.5;
+/**
+ * Freddy Longarms comes out of the dark: the picture dims, a pale face with wide eyes and a grin swells up from the
+ * middle, and two long hands reach in from the sides. `k` is the seconds since it began.
+ */
+export function drawScare(g: CanvasRenderingContext2D, k: number): void {
+  const grow = Math.min(1, k / 0.22);
+  const fade = k > SCARE_SECS - 0.35 ? Math.max(0, (SCARE_SECS - k) / 0.35) : 1;
+  g.save();
+  g.globalAlpha = fade;
+  g.fillStyle = `rgba(0,0,0,${0.78 * Math.min(1, k / 0.08)})`;
+  g.fillRect(0, 0, RW, RH);
+  const sh = k < 0.7 ? Math.round(Math.sin(k * 90) * 2) : 0;
+  const cx = RW / 2 + sh;
+  const cy = RH / 2 + 4;
+  const s = 0.35 + 0.95 * grow;
+  const P = (x: number, y: number, w: number, h: number, c: string) => {
+    g.fillStyle = c;
+    g.fillRect(Math.round(cx + x * s), Math.round(cy + y * s), Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)));
+  };
+  // Long arms and hands reaching in from both sides.
+  for (const sg of [-1, 1]) {
+    for (let i = 0; i < 6; i++) P(sg * (46 + i * 11) - 5, 14 - i * 3 - Math.sin(k * 20 + i) * 2, 12, 6, "#4f7a3a");
+    P(sg * 106 - 8, -22, 16, 20, "#d9a67c");
+    for (let f = 0; f < 4; f++) P(sg * 106 - 8 + f * 4.5, -36, 3, 15, "#d9a67c");
+  }
+  // Hair, head.
+  P(-30, -58, 60, 16, "#7a3a1e");
+  P(-32, -46, 64, 72, "#d9a67c");
+  P(-32, -46, 6, 72, "#b88862");
+  P(26, -46, 6, 72, "#b88862");
+  // Eyes: white, with small, wild pupils.
+  P(-24, -28, 18, 14, "#f4f0e2");
+  P(6, -28, 18, 14, "#f4f0e2");
+  const wob = Math.sin(k * 30) * 1.5;
+  P(-16 + wob, -24, 5, 6, "#160808");
+  P(14 + wob, -24, 5, 6, "#160808");
+  P(-26, -32, 22, 3, "#3a1a0c");
+  P(4, -32, 22, 3, "#3a1a0c");
+  // A wide grin of crooked teeth.
+  P(-22, 2, 44, 20, "#2a0c0c");
+  for (let i = 0; i < 8; i++) {
+    P(-21 + i * 5.3, 2 + (i % 2) * 1, 4, 7, "#efe6c8");
+    P(-21 + i * 5.3, 15 - (i % 2) * 1, 4, 6, "#efe6c8");
+  }
+  g.restore();
+  if (k < 0.16) {
+    g.fillStyle = `rgba(255,255,255,${0.7 - k * 4})`;
+    g.fillRect(0, 0, RW, RH);
+  }
+}

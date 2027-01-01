@@ -28,3 +28,16 @@ describe("the boxa (part 1)", () => {
     expect(errandDone(["fq-dionysus-4", "fq-phasma-9"], "dionysus")).toBe(false);
   });
 });
+
+describe("the boxa (part 2)", () => {
+  it("the climb-out film has lines in order and ends after the last one", async () => {
+    const { ESC_LINES, ESC_END } = await import("../lib/quest/boxa/escape");
+    for (let i = 1; i < ESC_LINES.length; i++) expect(ESC_LINES[i].at).toBeGreaterThan(ESC_LINES[i - 1].at);
+    expect(ESC_END).toBeGreaterThan(ESC_LINES[ESC_LINES.length - 1].at + 2);
+  });
+  it("the Doxa note is a bag item", async () => {
+    const { ITEM_INFO, ITEM_IDS } = await import("../lib/quest/inventory");
+    expect(ITEM_IDS).toContain("doxa");
+    expect(ITEM_INFO.doxa.name).toBe("Doxa");
+  });
+});
