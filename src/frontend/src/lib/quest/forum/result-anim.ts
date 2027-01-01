@@ -94,13 +94,16 @@ function person(g: Ctx, id: string, x: number, footY: number, face: number, t: n
   arm(g, look, ox, oy, w, -1, left);
   arm(g, look, ox, oy, w, 1, right);
   if (pose === "sulk") {
-    // A small rain cloud over the head, and drops that fall from it.
-    const cx = ox + Math.floor(w / 2) - 3;
-    const cy = oy - 10;
-    for (const [dx, dy, cw] of [[2, 0, 4], [0, 1, 8], [1, 2, 6]] as const) rect(g, "#7b8494", cx + dx, cy + dy, cw, 1);
-    for (let i = 0; i < 3; i++) {
-      const fall = (t * 6 + i * 2.3) % 6;
-      rect(g, "#8ec5ff", cx + 2 + i * 2, cy + 3 + fall, 1, 1);
+    // A dark rain cloud over the head (a pale rim so it shows against the night), and drops that fall from it.
+    const cx = ox + Math.floor(w / 2) - 6;
+    const cy = oy - 12;
+    const parts: [number, number, number, string][] = [
+      [3, 0, 6, "#9aa3b8"], [1, 1, 10, "#7d869b"], [0, 2, 12, "#4b5363"], [1, 3, 10, "#3a404d"], [3, 4, 6, "#2f343f"],
+    ];
+    for (const [dx, dy, cw, col] of parts) rect(g, col, cx + dx, cy + dy, cw, 1);
+    for (let i = 0; i < 5; i++) {
+      const fall = (t * 7 + i * 1.7) % 7;
+      rect(g, "#9fd0ff", cx + 2 + i * 2, cy + 5 + fall, 1, 2);
     }
   }
   if (pose === "shrug") {
@@ -135,6 +138,8 @@ export function drawResultFrame(g: Ctx, W: number, H: number, t: number, result:
     for (let i = 0; i < 16; i++) {
       const sp = 5 + hs(i, 1) * 7;
       const x = hs(i, 2) * W + Math.sin(t * 2 + i) * 2;
+      // None falls on the one who lost.
+      if (Math.abs(x - W * 0.7) < 10) continue;
       const y = ((t * sp + hs(i, 3) * H) % (H - 10)) + 1;
       rect(g, cols[i % cols.length], x, y, 1, i % 3 === 0 ? 2 : 1);
     }
