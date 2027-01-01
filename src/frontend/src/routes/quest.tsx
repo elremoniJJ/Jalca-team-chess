@@ -17,6 +17,7 @@ import { QuestDeath } from "../components/QuestDeath";
 import { QuestPrologue } from "../components/QuestPrologue";
 import { QuestSpellLesson } from "../components/QuestSpellLesson";
 import { QuestTalk, type TalkResult } from "../components/QuestTalk";
+import { readGuidePref } from "../lib/guide-preference";
 import { QuestWizardBox } from "../components/QuestWizardBox";
 import type { DeathCause } from "../lib/quest/death-art";
 import { drawScene } from "../lib/quest/draw";
@@ -39,6 +40,7 @@ import { readIntroSeen, writeIntroSeen } from "../lib/quest/intro-flag";
 import {
   WIZARD_AGAIN,
   WIZARD_NUDGE,
+  WIZARD_PLAIN,
   WIZARD_START,
   WIZARD_TIPS,
 } from "../lib/quest/intro-script";
@@ -334,7 +336,7 @@ function QuestPlay({
     const w = wizRef.current;
     const script = wizTalkRef.current;
     wizTalkRef.current = null;
-    if (script === WIZARD_START || script === WIZARD_AGAIN) {
+    if (script === WIZARD_START || script === WIZARD_AGAIN || script === WIZARD_PLAIN) {
       wizPendingRef.current = false;
       writeIntroSeen();
     }
@@ -383,12 +385,16 @@ function QuestPlay({
       ) {
         const p = stRef.current.pl;
         if (p.r !== startPos.current.r || p.c !== startPos.current.c) {
-          summonWizard(seenAtLoad.current ? WIZARD_AGAIN : WIZARD_START);
+          summonWizard(
+            !readGuidePref() ? WIZARD_PLAIN : seenAtLoad.current ? WIZARD_AGAIN : WIZARD_START,
+          );
         } else {
           idleRef.current += 1;
           if (!nudgedRef.current && idleRef.current > IDLE_TICKS) {
             nudgedRef.current = true;
-            summonWizard(seenAtLoad.current ? WIZARD_AGAIN : WIZARD_NUDGE);
+            summonWizard(
+              !readGuidePref() ? WIZARD_PLAIN : seenAtLoad.current ? WIZARD_AGAIN : WIZARD_NUDGE,
+            );
           }
         }
       }

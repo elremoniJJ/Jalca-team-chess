@@ -28,12 +28,12 @@ const BackLink = ({ onBack }: { onBack: () => void }) => (
   </button>
 );
 
-/** The Tour guide switch, shown on the front page and on both character-choice pages. */
+/** The Wizard tour switch, shown on the front page and on both character-choice pages. */
 export function GuideToggle({ showGuide, onToggle }: { showGuide: boolean; onToggle: () => void }) {
   return (
       <div className="flex w-[260px] items-center justify-between gap-3 rounded-xl border border-[#4a5a3a] bg-[rgba(18,22,16,.86)] px-3 py-2.5 text-[#e6ead8]">
         <span id="show-guide-label" className={`${FANCY} text-sm font-medium`}>
-          Tour guide
+          Wizard tour
         </span>
         <button
           type="button"

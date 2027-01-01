@@ -303,6 +303,8 @@ function frozen(t: number): void {
 }
 
 let offscreen: HTMLCanvasElement | null = null;
+/** The last scene's village is built once: a new level every frame put the leprechaun somewhere new each time. */
+let sceneState: ReturnType<typeof newLevel> | null = null;
 
 /** Scene 4: the quiet village entrance where the game begins. */
 function you(t: number): void {
@@ -313,7 +315,8 @@ function you(t: number): void {
   }
   const octx = offscreen.getContext("2d");
   if (octx) {
-    const st = newLevel(1);
+    if (!sceneState) sceneState = newLevel(1);
+    const st = sceneState;
     st.tick = t;
     drawScene(octx, st, { shroud: true, beacon: false });
     c.imageSmoothingEnabled = false;

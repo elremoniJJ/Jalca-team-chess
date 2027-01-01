@@ -44,12 +44,29 @@ export const WIZARD_NUDGE = "nudge";
 export const WIZARD_END = "@end";
 /** The short hello when the player has already seen the introduction. */
 export const WIZARD_AGAIN = "again";
+/** The wizard's one-line hello when the Wizard tour switch is off. */
+export const WIZARD_PLAIN = "plain";
 
 const SAVE_THEM = "Will you try to save them?";
 const GO_TALK =
   "Go and talk to the people here. Listen to them. Maybe they can help you to help them.";
 
 export const WIZARD_NODES: Record<string, WizardNode> = {
+  plain: {
+    say: "Oh good, you're here. You'll help these poor plebs, won't you?",
+    choices: [
+      { text: "Of course.", next: "plainYes" },
+      { text: "Maybe.", next: "plainMaybe" },
+      { text: "Nah, I'm just visiting.", next: "plainNo" },
+    ],
+  },
+  plainYes: { say: "Super magic! Good luck, player!", next: WIZARD_END },
+  plainMaybe: { say: "Ah, well, hopefully!", next: WIZARD_END },
+  plainNo: {
+    say: "Do what you can, where you are, with what you have, for who you can, player!",
+    next: WIZARD_END,
+  },
+
   start: {
     say: "You can move? Just like me! You must be new here.",
     choices: [
@@ -223,26 +240,18 @@ export const WIZARD_NODES: Record<string, WizardNode> = {
 
   // How to play.
   tipsAsk: {
-    say: "Do you want a quick lesson on how to play?",
+    say: "Would you like a word of advice?",
     choices: [
       { text: "Yes, show me.", next: "tip1" },
       { text: "No, I will work it out.", next: "tipNo" },
     ],
   },
   tip1: {
-    say: "Tap the map to walk where you want to go. On a computer, the arrow keys work too.",
+    say: "The people here will give you spells if you pass their tests. Those spells are for spell chess, against the Jalca who rules this land.",
     next: "tip2",
   },
   tip2: {
-    say: "Tap a person to talk to them. Answer their questions well and they will give you a spell. The helpful answer must be right, or you get no spell.",
-    next: "tip3",
-  },
-  tip3: {
-    say: "It is dark here. You can only see a little around you. Look for the red glow on the right. That is the gate to the boss.",
-    next: "tip4",
-  },
-  tip4: {
-    say: "Your spells only work in this land. You can go straight to the gate with no spells, but the boss will be harder to beat.",
+    say: "And be careful. Not everyone here is friendly, and not everything is, either.",
     next: "bye",
   },
   tipNo: {
@@ -267,7 +276,7 @@ export const WIZARD_NODES: Record<string, WizardNode> = {
     next: WIZARD_END,
   },
   nudge: {
-    say: "Psst! Tap the map, or use the arrow keys, to move.",
+    say: "Psst! These people are waiting for you.",
     next: WIZARD_END,
   },
 };
