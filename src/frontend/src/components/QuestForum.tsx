@@ -19,7 +19,7 @@ import { drinkParty, stopParty } from "../lib/quest/party";
 import { ForumDuel } from "./ForumDuel";
 import { CrocRematch, ZackQuest } from "./QuestZack";
 import { CROC_REMATCH, ZACK_DONE, crocRematch, zackDone, zackOn } from "../lib/quest/forum/zack";
-import { eggNews, partyOf } from "../lib/quest/forum/egg";
+import { eggNews, jobOn, partyOf } from "../lib/quest/forum/egg";
 import { QuestEggScene } from "./QuestEggScene";
 import { QuestPhasma } from "./QuestPhasma";
 import { PhasmaCut } from "./PhasmaCut";
@@ -37,7 +37,7 @@ import { FolkTalk } from "./FolkTalk";
 import { ForumPack } from "./ForumPack";
 import { BagModal, InventoryContext, type BagHandlers, type BagScreen, type InventoryApi } from "./InventoryBag";
 import { BAG_MAX, ITEM_INFO, SPIKES_MAX, bagItems, dumpPerk, gearMissing, groundItems, itemState, losePerk, spikesLeft, spikesRefillPerk, spikesUsedPerk, takePerk, type ItemId, type Spot } from "../lib/quest/inventory";
-import { giveCourage } from "../lib/quest/forum/courage";
+import { giveCourage, setPartyCourage } from "../lib/quest/forum/courage";
 import { COURAGE_TIME } from "../lib/quest/forum/plain";
 import { errandStep, itemPerk, questPerk } from "../lib/quest/forum/errands";
 import { type Reward, answeredPerk, collectionFromPerks, gainMarker, grantMarkers, isForumPerk, loseMarker, POOL, rewardPerk } from "../lib/quest/forum/rewards";
@@ -106,6 +106,11 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const [phasmaCut, setPhasmaCut] = useState(false);
   const [lanternAgain, setLanternAgain] = useState(false);
   const [boxaHint, setBoxaHint] = useState(false);
+  // Dionysus blows the Orc horn for the whole party for as long as he has been asked to (and walks with the player).
+  useEffect(() => {
+    setPartyCourage(jobOn(owned, "dionysus"));
+  }, [owned]);
+  useEffect(() => () => setPartyCourage(false), []);
   // Someone who follows the hero has been tapped.
   const [followerTalk, setFollowerTalk] = useState<string | null>(null);
   const followerTalkRef = useRef<string | null>(null);
@@ -1139,7 +1144,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       {followerTalk && scene && mapEl && (
         <HostContext.Provider value={mapEl}>
           <DockContext.Provider value={portrait ? dockEl : null}>
-            <FollowerTalk id={followerTalk} owned={owned} scene={scene} boxAt={boxAt} onRecord={(p) => record(p)} onDone={() => setFollowerTalk(null)} />
+            <FollowerTalk id={followerTalk} owned={owned} scene={scene} boxAt={boxAt} onRecord={(p) => record(p)} onGive={(ids) => giveItems(ids, true)} onDone={() => setFollowerTalk(null)} />
           </DockContext.Provider>
         </HostContext.Provider>
       )}

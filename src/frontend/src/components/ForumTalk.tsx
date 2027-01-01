@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { QUESTIONS, TALKS, type ForumQuestion } from "../lib/quest/forum/dialogue";
 import { DUEL_TALK, PROJECTS } from "../lib/quest/forum/duel-talk";
+import { GEAR, GEAR_NONE, GEAR_SAY, gearNames, gearOwed } from "../lib/quest/forum/gear";
 import { type DuelResult, REWARD_COUNTS, TIER_NAMES, tiersBeaten } from "../lib/quest/forum/duel";
 import { READINGS } from "../lib/quest/forum/readings";
 import { CUPS_TALK } from "../lib/quest/forum/cups-talk";
@@ -66,6 +67,7 @@ type View =
   | { t: "eggready" }
   | { t: "egghenn" }
   | { t: "menu" }
+  | { t: "gear"; got: boolean }
   | { t: "ask"; q: ForumQuestion; order: number[] }
   | { t: "right"; reward: Reward | null; had: boolean }
   | { t: "wrong"; q: ForumQuestion }
@@ -289,6 +291,11 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
                       ? "About my journey"
                       : "Can I confide in you?"
                     : "About that errand"}
+                </button>
+              )}
+              {beaten >= 4 && GEAR[npc.id] && gearOwed(owned, npc.id).length > 0 && (
+                <button type="button" onClick={() => setView({ t: "gear", got: false })} data-ocid="quest.forum.gear" className={btn}>
+                  {npc.id === "dionysus" ? "Can I have my Orc horn again?" : "I lost some of your things."}
                 </button>
               )}
               {beaten >= 1 && (
@@ -543,6 +550,31 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
       {view.t === "offer" && offer(view.tier, view.tier === 0 ? "Play spell chess" : "Play the rematch")}
 
       {view.t === "notnow" && <p className="text-sm leading-relaxed">{duel.notNow}</p>}
+
+      {view.t === "gear" &&
+        (() => {
+          const owed = gearOwed(owned, npc.id);
+          return (
+            <>
+              <p className="text-sm leading-relaxed" data-ocid="quest.forum.gear_say">
+                {view.got || owed.length === 0 ? (view.got ? "There you are." : GEAR_NONE[npc.id]) : GEAR_SAY[npc.id](owed)}
+              </p>
+              {!view.got && owed.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onGive(owed);
+                    setView({ t: "gear", got: true });
+                  }}
+                  data-ocid="quest.forum.gear_take"
+                  className={btnGold}
+                >
+                  Take {gearNames(owed)}
+                </button>
+              )}
+            </>
+          );
+        })()}
 
       {view.t === "afterwin" && (
         <>

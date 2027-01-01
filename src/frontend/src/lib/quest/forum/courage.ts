@@ -6,6 +6,12 @@
 export const COURAGE_SECONDS = 60;
 
 let until = 0;
+/** Dionysus blows the horn for the whole party, for as long as he is asked to. */
+let partyHorn = false;
+export function setPartyCourage(on: boolean) {
+  partyHorn = on;
+}
+export const partyCourage = () => partyHorn;
 /** While the game is paused (the bag is open), the courage waits too: the time the pause began. */
 let pausedAt: number | null = null;
 
@@ -16,6 +22,7 @@ export function giveCourage(seconds: number) {
 
 /** Seconds of courage left. */
 export function courageLeft(): number {
+  if (partyHorn) return COURAGE_SECONDS;
   return Math.max(0, (until - (pausedAt ?? Date.now())) / 1000);
 }
 

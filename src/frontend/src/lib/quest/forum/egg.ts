@@ -52,6 +52,22 @@ export const joinPerks = (owned: string[], id: string): string[] => {
   const a = awayN(owned, id);
   return [eggInPerk(id), ...(a > backN(owned, id) ? [`fe-back-${id}-${a}`] : [])];
 };
+/**
+ * A follower who does a job for the whole party (Dionysus blows the Orc horn) is asked to start with "fh-on-<id>-<n>"
+ * and to stop with "fh-off-<id>-<n>". The job is on while the starts outnumber the stops and the person is in the party.
+ */
+const jobN = (owned: string[], id: string, kind: "on" | "off"): number => {
+  let n = 0;
+  for (const p of owned) {
+    const m = new RegExp(`^fh-${kind}-${id}-(\\d+)$`).exec(p);
+    if (m) n = Math.max(n, Number(m[1]));
+  }
+  return n;
+};
+export const jobOn = (owned: string[], id: string): boolean => inParty(owned, id) && jobN(owned, id, "on") > jobN(owned, id, "off");
+/** The marker that switches the job on (when it is off) or off (when it is on). */
+export const jobToggle = (owned: string[], id: string): string =>
+  `fh-${jobOn(owned, id) ? "off" : "on"}-${id}-${Math.max(jobN(owned, id, "on"), jobN(owned, id, "off")) + 1}`;
 export const partyOf = (owned: string[]): string[] => EGG_RECRUITS.filter((id) => owned.includes(eggInPerk(id)));
 export const allJoined = (owned: string[]) => partyOf(owned).length === EGG_RECRUITS.length;
 export const missingNames = (owned: string[]): string[] =>
