@@ -13,3 +13,11 @@ describe("quest chess end", () => {
     expect(src).toContain("onClick={() => setEndShown(true)}");
   });
 });
+
+describe("landscape review arrows", () => {
+  it("stands the arrows at the sides of the board with the move under the pressed one", () => {
+    expect(src).toContain("landscape:flex");
+    expect(src).toContain("landscape:hidden");
+    expect(src).toContain("reviewDir === dir");
+  });
+});

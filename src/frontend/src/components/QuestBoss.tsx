@@ -230,6 +230,8 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
   /** Every step of the game (moves and spells), so the game can be looked through when it is over. */
   const histRef = useRef<{ game: Game; label: string; kind: "start" | "move" | "spell" }[]>([{ game: newGame(), label: "The start", kind: "start" }]);
   const [reviewAt, setReviewAt] = useState<number | null>(null);
+  /** Which review arrow was pressed last (its move is named beneath it when the arrows stand at the board's sides). */
+  const [reviewDir, setReviewDir] = useState<"back" | "fwd">("back");
   const logStep = (g: Game, label: string, kind: "move" | "spell") => {
     histRef.current = [...histRef.current, { game: g, label, kind }];
   };
@@ -1148,6 +1150,45 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
               </div>
             ))}
           <QuestSpellBanner banner={banner} />
+          {result !== null && hist.length > 1 && (
+            <>
+              {(["back", "fwd"] as const).map((dir) => {
+                const at = reviewAt ?? hist.length - 1;
+                const disabled = dir === "back" ? at <= 0 : at >= hist.length - 1;
+                const step = hist[at];
+                return (
+                  <div
+                    key={dir}
+                    className={`absolute top-1/2 hidden w-28 -translate-y-1/2 flex-col items-center gap-2 landscape:flex ${dir === "back" ? "right-full mr-3" : "left-full ml-3"}`}
+                    data-ocid={`quest.boss_fight.review_side_${dir}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReviewDir(dir);
+                        setReviewAt((a) => (dir === "back" ? Math.max(0, (a ?? hist.length - 1) - 1) : Math.min(hist.length - 1, (a ?? hist.length - 1) + 1)));
+                      }}
+                      disabled={disabled}
+                      aria-label={dir === "back" ? "Back one step" : "Forward one step"}
+                      data-ocid={`quest.boss_fight.review_${dir === "back" ? "back" : "forward"}_side`}
+                      className="flex size-14 items-center justify-center rounded-full border border-border bg-card text-2xl disabled:opacity-40"
+                    >
+                      {dir === "back" ? "◀" : "▶"}
+                    </button>
+                    <span className="text-[10px] text-muted-foreground">{at} / {hist.length - 1}</span>
+                    {reviewDir === dir && step && (
+                      <p className="text-center text-xs leading-snug" data-ocid="quest.boss_fight.review_label_side">
+                        <span className={`mr-1 rounded px-1 py-0.5 text-[9px] font-bold uppercase ${step.kind === "spell" ? "bg-amber-300 text-black" : "bg-muted text-foreground"}`}>
+                          {step.kind === "spell" ? "Spell" : step.kind === "move" ? "Move" : "Start"}
+                        </span>
+                        {step.label}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </>
+          )}
         </div>
         {result !== null && hasEndScene && !endShown && (
           <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-card px-3 py-2" data-ocid="quest.boss_fight.end_prompt">
@@ -1166,13 +1207,13 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
           </div>
         )}
         {result !== null && hist.length > 1 && (
-          <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-card px-3 py-2" data-ocid="quest.boss_fight.review">
+          <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-card px-3 py-2 landscape:hidden" data-ocid="quest.boss_fight.review">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Look through the game</p>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => setReviewAt((a) => Math.max(0, (a ?? hist.length - 1) - 1))} disabled={(reviewAt ?? hist.length - 1) <= 0} data-ocid="quest.boss_fight.review_back" className="rounded-md border border-border px-3 py-1.5 text-sm disabled:opacity-40">
+              <button type="button" onClick={() => { setReviewDir("back"); setReviewAt((a) => Math.max(0, (a ?? hist.length - 1) - 1)); }} disabled={(reviewAt ?? hist.length - 1) <= 0} data-ocid="quest.boss_fight.review_back" className="rounded-md border border-border px-3 py-1.5 text-sm disabled:opacity-40">
                 ◀ Back
               </button>
-              <button type="button" onClick={() => setReviewAt((a) => Math.min(hist.length - 1, (a ?? hist.length - 1) + 1))} disabled={(reviewAt ?? hist.length - 1) >= hist.length - 1} data-ocid="quest.boss_fight.review_forward" className="rounded-md border border-border px-3 py-1.5 text-sm disabled:opacity-40">
+              <button type="button" onClick={() => { setReviewDir("fwd"); setReviewAt((a) => Math.min(hist.length - 1, (a ?? hist.length - 1) + 1)); }} disabled={(reviewAt ?? hist.length - 1) >= hist.length - 1} data-ocid="quest.boss_fight.review_forward" className="rounded-md border border-border px-3 py-1.5 text-sm disabled:opacity-40">
                 Forward ▶
               </button>
               <span className="ml-auto text-xs text-muted-foreground">
