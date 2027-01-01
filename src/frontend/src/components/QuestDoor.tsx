@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Tod } from "../lib/login-scene";
+import { drawDoorTown } from "../lib/quest/door-town";
 import { drawArchFrame, drawLeaf, drawPillar, drawPlaque } from "../lib/quest/door-art";
 import type { CSSProperties } from "react";
 
@@ -23,40 +24,11 @@ function Torch({ lit, h = 26 }: { lit: boolean; h?: number }) {
   );
 }
 
-/** The ghost town seen through the doorway, at the player's time of day. */
-function Town({ tod }: { tod: Tod }) {
-  const s = SKY[tod];
-  return (
-    <svg viewBox="0 0 150 210" width="100%" height="100%" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <defs>
-        <linearGradient id="qdHaze" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#000" stopOpacity=".28" />
-          <stop offset=".62" stopColor="#fff" stopOpacity=".26" />
-          <stop offset="1" stopColor="#fff" stopOpacity=".05" />
-        </linearGradient>
-        <filter id="qdGrain" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" />
-          <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 -.18" />
-        </filter>
-      </defs>
-      <rect width="150" height="210" fill={s.sky} />
-      <rect width="150" height="140" fill="url(#qdHaze)" />
-      <circle cx="105" cy="52" r="10" fill={s.orb} />
-      {s.moon && <circle cx="110" cy="48" r="9" fill={s.sky} />}
-      {s.moon && [[30, 60], [70, 40], [100, 84], [46, 30]].map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width="2" height="2" fill="#e6ead8" />)}
-      <rect y="140" width="150" height="70" fill={s.ground} />
-      <rect x="14" y="118" width="26" height="30" fill={s.house} />
-      <polygon points="10,118 27,102 44,118" fill={s.house} />
-      <rect x="58" y="108" width="34" height="40" fill={s.house} />
-      <polygon points="54,108 75,90 96,108" fill={s.house} />
-      <rect x="104" y="124" width="26" height="24" fill={s.house} />
-      <polygon points="100,124 117,110 134,124" fill={s.house} />
-      <rect x="24" y="128" width="6" height="8" fill={s.lit ? "#ffb84a" : "#2a2a2a"} />
-      <rect x="78" y="122" width="6" height="8" fill={s.lit ? "#ffb84a" : "#2a2a2a"} />
-      <rect x="64" y="122" width="6" height="8" fill="#2a2a2a" />
-      <rect width="150" height="210" filter="url(#qdGrain)" opacity=".5" />
-    </svg>
-  );
+/** The ghost town seen through the doorway, at the player's time of day: hills, river, church, clock tower, factory. */
+function Town({ tod, w, h }: { tod: Tod; w: number; h: number }) {
+  const aw = 180;
+  const ah = Math.max(120, Math.round((aw * h) / Math.max(1, w)));
+  return <Art w={aw} h={ah} k={`${tod}-town`} draw={(g, cw, ch) => drawDoorTown(g, cw, ch, tod)} style={{ width: "100%", height: "100%" }} />;
 }
 
 /** A small canvas painted once and shown scaled up, without smoothing. */
@@ -140,7 +112,7 @@ export function QuestDoor({ tod, w, h, onStart, onEnter }: { tod: Tod; w: number
         >
           {/* The opening: the town behind, and the two leaves of the door in front of it. */}
           <div className="absolute overflow-hidden" style={{ left: 10, right: 10, top: 10, bottom: 14, borderRadius: "999px 999px 0 0", background: "#0b0f0a" }}>
-            <Town tod={tod} />
+            <Town tod={tod} w={w - 20} h={h - 24} />
             {([0, 1] as const).map((side) => (
               <Art
                 key={side}
