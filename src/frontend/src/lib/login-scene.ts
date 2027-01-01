@@ -690,7 +690,8 @@ export function drawQuestCast(g: G, w: number, h: number, t: number, female = fa
   const pose = cp < 2.3 ? (cp > 0.7 && cp < 1.7 ? "croc-LO" : "croc-L") : cp < 2.5 || (cp >= 4.8) ? "croc-C" : cp > 3.2 && cp < 4.2 ? "croc-RO" : "croc-R";
   sprite(g, pose, w * 0.2, fy + 4, 2.7 * k);
   sprite(g, female ? "quest-heroine" : "quest-hero", w * 0.42, fy + 4 - hop(2), 3.4 * k);
-  sprite(g, "rat-king", w * 0.59, fy - hop(3), 4 * k, true);
+  if (female) ratKingInLove(g, w * 0.59, fy, 4 * k, t);
+  else sprite(g, "rat-king", w * 0.59, fy - hop(3), 4 * k, true);
   sprite(g, "bot-unchained", w * 0.76, fy + 2 - hop(4), 3.3 * k, true, "#ff4d4d");
   const dx = w * 0.915;
   const dy = fy + 2;
@@ -714,6 +715,50 @@ export function drawQuestCast(g: G, w: number, h: number, t: number, female = fa
     blit(g, dancerFrame(t), dx, dy + (1 - smooth(p)) * 56 * sc, sc, false, "#ff3da8");
     g.restore();
     flash(g, dx, dy - 14 * k, 18 * k * (1 - p * 0.5), 0.7 * (1 - p));
+  }
+}
+
+const HEART = ["01010", "11111", "01110", "00100"];
+function heart(g: G, cx: number, cy: number, p: number, color: string) {
+  g.fillStyle = color;
+  for (let j = 0; j < HEART.length; j++)
+    for (let i = 0; i < 5; i++) if (HEART[j][i] === "1") g.fillRect(Math.round(cx + (i - 2) * p), Math.round(cy + (j - 1) * p), p, p);
+}
+
+/**
+ * The Rat King, when the heroine is chosen: he falls in love. He dances (whole-pixel hops and side steps, so the
+ * sprite never tears), hearts beat in his eyes, and a few float up from his crown.
+ */
+function ratKingInLove(g: G, x: number, fy: number, s: number, t: number) {
+  const sc = Math.max(1, Math.round(s));
+  const beat = Math.floor(t * 3);
+  const flip = beat % 2 === 0;
+  const side = (beat % 4 < 2 ? -1 : 1) * sc;
+  const hop = Math.round(Math.abs(Math.sin(t * 6)) * 3) * sc;
+  const bx = x + side;
+  const by = fy - hop;
+  sprite(g, "rat-king", bx, by, sc, flip);
+  // Hearts where the eyes are (the red 'e' pixels of the face row).
+  const d = defOf("rat-king") as Def;
+  const { c } = spriteCanvas("rat-king");
+  const W2 = c.width * sc;
+  const H2 = c.height * sc;
+  const top = Math.round(by) - Math.round(H2) + sc;
+  const faceRow = d.rows.findIndex((r) => /ek.*ke/.test(r));
+  const pulse = Math.sin(t * 9) > 0 ? "#ff4d8d" : "#ff8fb8";
+  const p = Math.max(1, Math.round(sc / 2));
+  for (let i = 0; i < (d.rows[faceRow] || "").length; i++) {
+    if (d.rows[faceRow][i] !== "e") continue;
+    const left = flip ? Math.round(bx) + Math.round(W2 / 2) - (i + 2) * sc : Math.round(bx) - Math.round(W2 / 2) + (i + 1) * sc;
+    heart(g, left + sc / 2, top + (faceRow + 1) * sc + sc / 2, p, pulse);
+  }
+  // A few hearts drift up and fade.
+  for (let n = 0; n < 3; n++) {
+    const ph = (t * 0.7 + n / 3) % 1;
+    g.save();
+    g.globalAlpha = Math.max(0, 1 - ph);
+    heart(g, Math.round(bx + (n - 1) * 5 * sc + Math.sin(ph * 6 + n) * sc), Math.round(top - ph * 18 * sc), p + 1, "#ff6fa8");
+    g.restore();
   }
 }
 
