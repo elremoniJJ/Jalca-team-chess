@@ -88,6 +88,9 @@ export function CardHunt({ spot, onFound, onLeave }: { spot: SpotId; onFound: ()
   const drag = useRef<{ x0: number; y0: number; t0: number; moved: boolean } | null>(null);
   const caught = useRef(false);
   const flash = useRef(0);
+  const lastLight = useRef({ x: CW / 2, y: CH / 2 });
+  const lightSpeed = useRef(0);
+  const dash = useRef({ t: 0, tx: 0, ty: 0, rest: 0 });
   const [got, setGot] = useState(false);
   const [, setTick] = useState(0);
 
@@ -135,38 +138,60 @@ export function CardHunt({ spot, onFound, onLeave }: { spot: SpotId; onFound: ()
         drawCard(g, info.card, CW / 2 - 52, 18, 104, t);
         return;
       }
-      // The card runs from the light: the more of it is lit, the quicker and further. Cornered, it slides along the wall.
+      // The card is skittish. It stays put only while the lantern creeps: any quick movement of the light near it,
+      // or more than the thinnest edge of it lit, and it bolts to the far side of the room and lies low for a moment.
       const cd = card.current;
       const e = exposure();
-      if (e > 0.01) {
-        const cx = cd.x + CARD_W / 2;
-        const cy = cd.y + CARD_H / 2;
-        let dx = cx - light.current.x;
-        let dy = cy - light.current.y;
-        const len = Math.hypot(dx, dy) || 1;
-        dx /= len;
-        dy /= len;
-        const nearX = (dx > 0 && cd.x > CW - CARD_W - 6) || (dx < 0 && cd.x < 6);
-        const nearY = (dy > 0 && cd.y > CH - CARD_H - 6) || (dy < 0 && cd.y < 6);
-        if (nearX && nearY) {
-          // A corner: dart along whichever wall has the more room.
-          const alongX = Math.abs(cd.x + CARD_W / 2 - light.current.x) > Math.abs(cd.y + CARD_H / 2 - light.current.y);
-          if (alongX) { dx = 0; dy = cd.y < CH / 2 ? 1 : -1; } else { dy = 0; dx = cd.x < CW / 2 ? 1 : -1; }
-        } else if (nearX) { dy = dy >= 0 ? 1 : -1; dx = 0; }
-        else if (nearY) { dx = dx >= 0 ? 1 : -1; dy = 0; }
-        const sp = 150 * e ** 1.3;
-        cd.vx += (dx * sp - cd.vx) * Math.min(1, dt * 9);
-        cd.vy += (dy * sp - cd.vy) * Math.min(1, dt * 9);
+      const L0 = light.current;
+      const sp0 = Math.hypot(L0.x - lastLight.current.x, L0.y - lastLight.current.y) / Math.max(dt, 0.001);
+      lastLight.current = { x: L0.x, y: L0.y };
+      lightSpeed.current += (sp0 - lightSpeed.current) * Math.min(1, dt * 10);
+      const near = Math.hypot(cd.x + CARD_W / 2 - L0.x, cd.y + CARD_H / 2 - L0.y) < LIGHT_R * 1.2;
+      if (dash.current.t > 0) {
+        dash.current.t -= dt;
+        const dx = dash.current.tx - cd.x;
+        const dy = dash.current.ty - cd.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 4) dash.current.t = 0;
+        else {
+          cd.vx = (dx / len) * 560;
+          cd.vy = (dy / len) * 560;
+        }
+        if (dash.current.t <= 0) {
+          cd.vx = 0;
+          cd.vy = 0;
+          dash.current.rest = 0.7;
+        }
       } else {
-        cd.vx *= 0.8;
-        cd.vy *= 0.8;
+        dash.current.rest = Math.max(0, dash.current.rest - dt);
+        cd.vx *= 0.6;
+        cd.vy *= 0.6;
+        const spooked = dash.current.rest <= 0 && ((e > 0.14) || (e > 0.01 && lightSpeed.current > 22) || (near && lightSpeed.current > 70));
+        if (spooked) {
+          // Somewhere far from the light: the best of a handful of places in the room.
+          let best = { x: cd.x, y: cd.y, d: -1 };
+          for (let k = 0; k < 10; k++) {
+            const x = 4 + rnd(t * 7 + k * 3.1) * (CW - CARD_W - 8);
+            const y = 4 + rnd(t * 5 + k * 1.7 + 9) * (CH - CARD_H - 8);
+            const d = Math.hypot(x + CARD_W / 2 - L0.x, y + CARD_H / 2 - L0.y);
+            if (d > best.d) best = { x, y, d };
+          }
+          dash.current = { t: 0.5, tx: best.x, ty: best.y, rest: 0 };
+        } else if (e > 0.01) {
+          // Only a sliver is lit and the light is steady: the card trembles and edges away very slowly.
+          const cx = cd.x + CARD_W / 2 - L0.x;
+          const cy = cd.y + CARD_H / 2 - L0.y;
+          const len = Math.hypot(cx, cy) || 1;
+          cd.vx = (cx / len) * 7;
+          cd.vy = (cy / len) * 7;
+        }
       }
       cd.x = Math.max(4, Math.min(CW - CARD_W - 4, cd.x + cd.vx * dt));
       cd.y = Math.max(4, Math.min(CH - CARD_H - 4, cd.y + cd.vy * dt));
 
       drawPlace(g, spot);
       // The card is drawn into the scene; the dark that follows hides what the light does not reach.
-      const wob = Math.round(Math.sin(t * 14) * Math.min(1.5, e * 3));
+      const wob = Math.round(Math.sin(t * 40) * Math.min(1.5, e * 6));
       drawCard(g, info.card, cd.x + wob, cd.y, CARD_W);
       const L = light.current;
       const dark = g.createRadialGradient(L.x, L.y, LIGHT_R * 0.45, L.x, L.y, LIGHT_R);
@@ -215,7 +240,7 @@ export function CardHunt({ spot, onFound, onLeave }: { spot: SpotId; onFound: ()
     // A quick tap: did it land on the card, while some of the card is lit?
     const p = at(ev);
     const c = card.current;
-    if (exposure() > 0.03 && p.x >= c.x - 6 && p.x <= c.x + CARD_W + 6 && p.y >= c.y - 6 && p.y <= c.y + CARD_H + 6) {
+    if (exposure() > 0.03 && p.x >= c.x - 3 && p.x <= c.x + CARD_W + 3 && p.y >= c.y - 3 && p.y <= c.y + CARD_H + 3) {
       caught.current = true;
       flash.current = 0.7;
       setGot(true);
