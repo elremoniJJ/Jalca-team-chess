@@ -17,7 +17,7 @@ describe("card hunt difficulty", () => {
 describe("card hunt taps", () => {
   it("catches a tap on the card even in the dark, and startles it on a miss", () => {
     expect(src).toContain("lit or not");
-    expect(src).toContain("bolts away from the sound");
+    expect(src).toContain("flightTarget(c.x, c.y, p.x, p.y)");
     expect(src).not.toContain("const seen =");
   });
 });

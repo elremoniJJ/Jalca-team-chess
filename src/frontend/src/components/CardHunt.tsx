@@ -7,9 +7,29 @@ const rnd = (n: number) => {
   return s - Math.floor(s);
 };
 
-const LIGHT_R = 40;
 const CARD_W = 20;
 const CARD_H = 28;
+
+/**
+ * Where a startled card runs: roughly away from the noise or the light, but by a random angle and a random
+ * distance, and kept off the walls, so it can never be herded into a corner.
+ */
+function flightTarget(cx: number, cy: number, fromX: number, fromY: number): { x: number; y: number } {
+  const away = Math.atan2(cy - fromY, cx - fromX);
+  const M = 14;
+  let best = { x: cx, y: cy };
+  for (let k = 0; k < 12; k++) {
+    const ang = away + (Math.random() - 0.5) * Math.PI * 1.5;
+    const dist = 35 + Math.random() * 95;
+    const x = cx + Math.cos(ang) * dist;
+    const y = cy + Math.sin(ang) * dist;
+    if (x >= M && x <= CW - CARD_W - M && y >= M && y <= CH - CARD_H - M) return { x, y };
+    best = { x: Math.max(M, Math.min(CW - CARD_W - M, x)), y: Math.max(M, Math.min(CH - CARD_H - M, y)) };
+  }
+  return best;
+}
+
+const LIGHT_R = 40;
 
 type G = CanvasRenderingContext2D;
 
@@ -168,14 +188,8 @@ export function CardHunt({ spot, onFound, onLeave }: { spot: SpotId; onFound: ()
         cd.vy *= 0.6;
         const spooked = dash.current.rest <= 0 && ((e > 0.3) || (e > 0.01 && lightSpeed.current > 45) || (near && lightSpeed.current > 110));
         if (spooked) {
-          // Somewhere far from the light: the best of a handful of places in the room.
-          let best = { x: cd.x, y: cd.y, d: -1 };
-          for (let k = 0; k < 10; k++) {
-            const x = 4 + rnd(t * 7 + k * 3.1) * (CW - CARD_W - 8);
-            const y = 4 + rnd(t * 5 + k * 1.7 + 9) * (CH - CARD_H - 8);
-            const d = Math.hypot(x + CARD_W / 2 - L0.x, y + CARD_H / 2 - L0.y);
-            if (d > best.d) best = { x, y, d };
-          }
+          // Away from the light, but never to a predictable place.
+          const best = flightTarget(cd.x, cd.y, L0.x, L0.y);
           dash.current = { t: 0.5, tx: best.x, ty: best.y, rest: 0 };
         } else if (e > 0.01) {
           // Only a sliver is lit and the light is steady: the card trembles and edges away very slowly.
@@ -240,20 +254,14 @@ export function CardHunt({ spot, onFound, onLeave }: { spot: SpotId; onFound: ()
     // A quick tap.
     const p = at(ev);
     const c = card.current;
-    // The card has real size: a tap on it catches it, lit or not. A tap anywhere else startles it, and it bolts away from the sound.
+    // The card has real size: a tap on it catches it, lit or not. A tap anywhere else startles it, and it bolts away from the sound, by a random angle and distance.
     if (p.x >= c.x - 2 && p.x <= c.x + CARD_W + 2 && p.y >= c.y - 2 && p.y <= c.y + CARD_H + 2) {
       caught.current = true;
       flash.current = 0.7;
       setGot(true);
       return;
     }
-    let best = { x: c.x, y: c.y, d: -1 };
-    for (let k = 0; k < 10; k++) {
-      const x = 4 + rnd(performance.now() * 0.013 + k * 3.1) * (CW - CARD_W - 8);
-      const y = 4 + rnd(performance.now() * 0.011 + k * 1.7 + 9) * (CH - CARD_H - 8);
-      const d = Math.hypot(x + CARD_W / 2 - p.x, y + CARD_H / 2 - p.y);
-      if (d > best.d) best = { x, y, d };
-    }
+    const best = flightTarget(c.x, c.y, p.x, p.y);
     dash.current = { t: 0.5, tx: best.x, ty: best.y, rest: 0 };
     setTick((v) => v + 1);
   };
