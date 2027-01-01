@@ -237,16 +237,25 @@ export function CardHunt({ spot, onFound, onLeave }: { spot: SpotId; onFound: ()
     const d = drag.current;
     drag.current = null;
     if (!d || d.moved || caught.current) return;
-    // A quick tap: did it land on the card, while some of the card is lit?
+    // A quick tap.
     const p = at(ev);
     const c = card.current;
-    // Any glimpse of the card counts: its centre is within the reach of the light, and the tap is on it (a finger is wide).
-    const seen = Math.hypot(c.x + CARD_W / 2 - light.current.x, c.y + CARD_H / 2 - light.current.y) < LIGHT_R + 8 || exposure() > 0.003;
-    if (seen && p.x >= c.x - 9 && p.x <= c.x + CARD_W + 9 && p.y >= c.y - 9 && p.y <= c.y + CARD_H + 9) {
+    // The card has real size: a tap on it catches it, lit or not. A tap anywhere else startles it, and it bolts away from the sound.
+    if (p.x >= c.x - 2 && p.x <= c.x + CARD_W + 2 && p.y >= c.y - 2 && p.y <= c.y + CARD_H + 2) {
       caught.current = true;
       flash.current = 0.7;
       setGot(true);
-    } else setTick((v) => v + 1);
+      return;
+    }
+    let best = { x: c.x, y: c.y, d: -1 };
+    for (let k = 0; k < 10; k++) {
+      const x = 4 + rnd(performance.now() * 0.013 + k * 3.1) * (CW - CARD_W - 8);
+      const y = 4 + rnd(performance.now() * 0.011 + k * 1.7 + 9) * (CH - CARD_H - 8);
+      const d = Math.hypot(x + CARD_W / 2 - p.x, y + CARD_H / 2 - p.y);
+      if (d > best.d) best = { x, y, d };
+    }
+    dash.current = { t: 0.5, tx: best.x, ty: best.y, rest: 0 };
+    setTick((v) => v + 1);
   };
 
   return (

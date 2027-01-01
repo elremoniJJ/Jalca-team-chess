@@ -10,6 +10,14 @@ describe("card hunt difficulty", () => {
     expect(src).toContain("e > 0.3");
   });
   it("dashes to the far side of the room and then lies low", () => {
-    expect(src).toContain("dash.current.rest = 0.7");
+    expect(src).toContain("dash.current.rest = 0.5");
+  });
+});
+
+describe("card hunt taps", () => {
+  it("catches a tap on the card even in the dark, and startles it on a miss", () => {
+    expect(src).toContain("lit or not");
+    expect(src).toContain("bolts away from the sound");
+    expect(src).not.toContain("const seen =");
   });
 });
