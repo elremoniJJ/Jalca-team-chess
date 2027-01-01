@@ -7,8 +7,8 @@ const rnd = (n: number) => {
   return s - Math.floor(s);
 };
 
-const CARD_W = 20;
-const CARD_H = 28;
+const CARD_W = 14;
+const CARD_H = 20;
 
 /**
  * Where a startled card runs: roughly away from the noise or the light, but by a random angle and a random
