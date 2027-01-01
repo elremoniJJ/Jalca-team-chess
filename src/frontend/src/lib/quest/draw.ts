@@ -9,6 +9,7 @@ import { findTile, seeing } from "./engine";
 import { SPRITES, type SpriteDef } from "../sprites";
 import type { WizardState } from "./wizard";
 import { POOF_TICKS } from "./wizard";
+import { heroIsFemale } from "./hero-gender";
 
 let ctx: CanvasRenderingContext2D;
 let lv = 1;
@@ -88,10 +89,25 @@ function tile0(r: number, c: number): void{const ch=map[r][c],ox=c*16,oy=r*16,u=
 }
 const OUT: [string, string][]=[['#f1c9a0','#3a2a1a'],['#e8b98a','#1c1c1c'],['#f1c9a0','#8a4a1a'],['#d9a878','#e8e0d0'],['#f1c9a0','#6a2a2a'],['#e8b98a','#2a3a5a']];
 const BODY: Record<number, string[]>={1:['#b85a3a','#4a7aa8','#7a5aa0','#5a8a4a','#c08a2a','#a04a6a'],2:['#6a8a3a','#8a6a3a','#5a7a9a','#9a5a3a','#6a5a8a','#4a8a6a'],3:['#2a7aa0','#c08a2a','#8a5a3a','#3a8a6a','#a05a5a','#6a6aa0'],4:['#8a6a4a','#5a6a8a','#7a7a7a','#a08a3a','#6a4a3a','#4a7a6a'],5:['#d8b04a','#7aa0c8','#c87a9a','#8a7ac8','#c89a5a','#5aa88a'],6:['#7a6a9a','#4a8a7a','#9a6a4a','#6a7aa0','#a05a5a','#8a8a5a']};
-function person(x: number, y: number, body: string, skin: string, hair: string, out: boolean, bob: number): void{const ox=x*16+2,oy=y*16+1+bob;R(ox,oy,2,13,8,2,'rgba(0,0,0,.25)');
- const o=out?'#ffffff':null;if(o){R(ox,oy,1,0,10,14,o)}
- R(ox,oy,3,1,6,5,skin);R(ox,oy,3,0,6,2,hair);R(ox,oy,4,3,1,1,'#222');R(ox,oy,7,3,1,1,'#222');R(ox,oy,3,6,6,5,body);R(ox,oy,3,6,6,1,'rgba(255,255,255,.25)');R(ox,oy,3,11,2,3,'#3a3040');R(ox,oy,7,11,2,3,'#3a3040')}
-function drawNpc(i: number, r: number, c: number): void{const b=BODY[lv][i-1],o=OUT[i-1];const bob=((tick>>1)+i)%4<2?0:-1;person(c,r,b,o[0],o[1],true,bob);
+/** The people of the map share the look of the login screen's hero and heroine: a big head, a dark outline, a tunic and boots. */
+const HERO_ROWS = ["....dddd....","...dddddd...","..dppppppd..","..dpkppkpd..","..pppppppp..","...pppppp...","..uuuuuuuu..",".uuuuuuuuuu.",".puuunnuuup.",".puuuuuuuup.","..uuuuuuuu..","..nn....nn..","..nn....nn..",".bbb....bbb."];
+const HEROINE_ROWS = ["...rdddd....","..dddddddd..",".ddppppppdd.",".ddpkppkpdd.",".ddppppppdd.",".dd.pppp.dd.","..uuuuuuuu..",".uuuuuuuuuu.",".puuuuuuuup.",".uuuuuuuuuu.","uuuuuuuuuuuu","..pp....pp..","..pp....pp..",".bbb....bbb."];
+/** Townsfolk vary: the same body with long hair, or a hat, picked by the person's number. */
+const LONG_HAIR = ["...dddddd...","..dddddddd..",".ddppppppdd.",".ddpkppkpdd.",".ddppppppdd.",".dd.pppp.dd.","..uuuuuuuu.."];
+const HAT = ["..dddddddd..",".dddddddddd.","..dppppppd..","..dpkppkpd..","..pppppppp..","...pppppp...","..uuuuuuuu.."];
+const shade=(c: string,a: number): string=>{const n=[1,3,5].map((i)=>parseInt(c.slice(i,i+2),16));return '#'+n.map((v)=>Math.round(v*(1-a)).toString(16).padStart(2,'0')).join('')};
+function person(x: number, y: number, body: string, skin: string, hair: string, _out: boolean, bob: number, look: number | 'male' | 'female' = 0): void{
+ const female=look==='female';
+ let rows=female?HEROINE_ROWS:HERO_ROWS;
+ if(look===1||look===2){rows=look===1?LONG_HAIR.concat(HERO_ROWS.slice(7)):HAT.concat(HERO_ROWS.slice(7))}
+ const pal: Record<string,string>={d:hair,p:skin,k:'#222222',u:body,n:shade(body,0.3),b:'#3a2a1a',r:'#d85a8a'};
+ const ox=x*16+1,oy=y*16+bob;
+ ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(ox+3,oy+14,8,2);
+ const on=(i: number,j: number)=>{const ch=rows[j]?.[i];return !!ch&&ch!=='.'};
+ ctx.fillStyle='#0b0b10';
+ for(let j=-1;j<=rows.length;j++)for(let i=-1;i<=12;i++)if(!on(i,j)&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>on(i+a,j+b)))ctx.fillRect(ox+i+1,oy+j+1,1,1);
+ for(let j=0;j<rows.length;j++)for(let i=0;i<12;i++)if(on(i,j)){ctx.fillStyle=pal[rows[j][i]];ctx.fillRect(ox+i+1,oy+j+1,1,1)}}
+function drawNpc(i: number, r: number, c: number): void{const b=BODY[lv][i-1],o=OUT[i-1];const bob=((tick>>1)+i)%4<2?0:-1;person(c,r,b,o[0],o[1],true,bob,i%3===2?1:i%3===0?2:0);
  const ox=c*16,oy=r*16-5+bob;R(ox,oy,5,0,7,7,'#fff');R(ox,oy,5,0,7,1,'#222');R(ox,oy,4,1,1,5,'#222');R(ox,oy,12,1,1,5,'#222');R(ox,oy,5,6,7,1,'#222');
  ctx.fillStyle=i===sel?'#c0392b':'#222';ctx.font='7px sans-serif';ctx.textAlign='center';ctx.fillText(String(i),c*16+8.5,r*16+bob+0.5)}
 
@@ -362,7 +378,8 @@ export function drawScene(
   const bob = (tick >> 1) % 4 < 2 ? 0 : -1;
   ctx.fillStyle = "rgba(80,160,255,.35)";
   ctx.fillRect(pl.c * 16 + 1, pl.r * 16 + 14, 14, 2);
-  person(pl.c, pl.r, "#2b6cc4", "#f1c9a0", "#2a2a2a", true, bob);
+  const fem = heroIsFemale();
+  person(pl.c, pl.r, "#2b6cc4", "#f1c9a0", fem ? "#2a1a14" : "#3a2416", true, bob, fem ? "female" : "male");
   if (shroud && st.cue) {
     ctx.strokeStyle = `rgba(224,69,58,${0.35 + (0.3 * (tick % 3)) / 2})`;
     ctx.lineWidth = 3;
