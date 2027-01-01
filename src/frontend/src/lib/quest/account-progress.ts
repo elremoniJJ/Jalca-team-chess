@@ -173,7 +173,7 @@ export async function syncQuestProgress(): Promise<boolean> {
  * are they taken out of this browser too. Returns "failed" (the account could not be reached) or "old-server" (the
  * server has not been updated to know the call yet), having changed nothing.
  */
-export async function removeQuestPerks(remove: string[], signedIn: boolean): Promise<true | "old-server" | "failed"> {
+export async function removeQuestPerks(remove: string[], signedIn: boolean, opts: { keepHeld?: boolean } = {}): Promise<true | "old-server" | "failed"> {
   if (remove.length === 0) return true;
   if (signedIn) {
     try {
@@ -188,10 +188,12 @@ export async function removeQuestPerks(remove: string[], signedIn: boolean): Pro
   const gone = new Set(remove);
   const local = readLocalProgress();
   writeLocalProgress({ ...local, perks: local.perks.filter((p) => !gone.has(p)) });
-  try {
-    window.localStorage.removeItem("jalca-held");
-  } catch {
-    // Storage unavailable: nothing is held here.
+  if (!opts.keepHeld) {
+    try {
+      window.localStorage.removeItem("jalca-held");
+    } catch {
+      // Storage unavailable: nothing is held here.
+    }
   }
   return true;
 }

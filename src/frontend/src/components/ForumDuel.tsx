@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 import type { BossSceneId } from "../lib/quest/boss-art";
 import { LOOKS, drawPerson } from "../lib/quest/forum/art";
 import { DUEL_TALK } from "../lib/quest/forum/duel-talk";
+import { spendSpells } from "../lib/quest/forum/spend";
 import { PERSONAS, TIER_KEYS, TIER_NAMES, ownedPlayerSpells } from "../lib/quest/forum/duel";
 import type { Npc } from "../lib/quest/forum/world";
 import { QuestBoss } from "./QuestBoss";
@@ -53,6 +54,7 @@ export function ForumDuel({ npc, tier, perks, onWin, onLeave }: ForumDuelProps) 
       bots: [PERSONAS[npc.id]],
       tier: TIER_KEYS[tier],
       extraSpells,
+      onSpent: spendSpells,
       horn: bagItems(perks).includes("horn"),
       hex: carried(perks) === "lust",
       sprite: `forum-${npc.id}`,

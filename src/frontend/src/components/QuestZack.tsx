@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { carried } from "../lib/quest/distractions";
+import { spendSpells } from "../lib/quest/forum/spend";
 import { PERSONAS, ownedPlayerSpells } from "../lib/quest/forum/duel";
 import { CROC_TEXT, ZACK_TEXT } from "../lib/quest/forum/zack";
 import { bagItems } from "../lib/quest/inventory";
@@ -121,6 +122,7 @@ function CrocFight({ perks, ally, scene, onWin, onLeave }: FightOpts & { onWin: 
       bots: [PERSONAS.croc],
       tier: "challenging" as const,
       extraSpells,
+      onSpent: spendSpells,
       horn: bagItems(perks).includes("horn"),
       hex: carried(perks) === "lust",
       sprite: "forum-croc",

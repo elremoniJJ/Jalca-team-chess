@@ -188,3 +188,22 @@ export function collectionFromPerks(perks: string[]): Collection {
   const shields = [2, 3, 4, 5, 6].filter((p) => ownsItem(perks, `fs-subao-ve-${p}`));
   return { spells, shields };
 }
+
+/** The item ("fs-...") a spell of the player's book stands for: a board spell by name, or a Subao Ve of its power. */
+export function itemOfSpell(sp: { name: string; shield?: number }): string {
+  return sp.shield !== undefined ? `fs-subao-ve-${sp.shield}` : `fs-${slug(sp.name)}`;
+}
+
+/**
+ * The perks to take out of the account to spend these items (spells cast in a game): every ownership and loss
+ * marker they have. Taking them all out leaves the spell not owned and lets it be won again any number of times.
+ */
+export function spendMarkers(perks: string[], items: string[]): string[] {
+  const have = new Set(perks);
+  const out: string[] = [];
+  for (const it of new Set(items)) {
+    const key = it.slice(3);
+    for (const pre of [...OWN, ...LOST]) if (have.has(pre + key)) out.push(pre + key);
+  }
+  return out;
+}

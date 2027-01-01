@@ -98,6 +98,8 @@ export interface FightConfig {
   single?: boolean;
   /** Called once when the game ends, with the player's spells that were never cast. */
   onEnd?: (result: "won" | "lost" | "draw", unused: PlayerSpell[]) => void;
+  /** Called when a game ends with the extraSpells that were cast in it: they are spent, and stay gone in a rematch. */
+  onSpent?: (spent: PlayerSpell[]) => void;
 }
 
 interface QuestBossProps {
@@ -257,10 +259,28 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
   usedRef.current = used;
   const onEndRef = useRef(fight?.onEnd);
   onEndRef.current = fight?.onEnd;
+  const onSpentRef = useRef(fight?.onSpent);
+  onSpentRef.current = fight?.onSpent;
+  /** Spells of the book already handed over as spent (each only once, however the game is left). */
+  const spentIdx = useRef<Set<number>>(new Set());
+  const settleSpent = () => {
+    const nExtra = extra?.length ?? 0;
+    const fresh = spells.flatMap((sp, i) => (i < nExtra && usedRef.current[i] && !spentIdx.current.has(i) ? [[i, sp] as const] : []));
+    if (fresh.length === 0 || !onSpentRef.current) return;
+    for (const [i] of fresh) spentIdx.current.add(i);
+    onSpentRef.current(fresh.map(([, sp]) => sp));
+  };
+  const settleSpentRef = useRef(settleSpent);
+  settleSpentRef.current = settleSpent;
+  const leave = () => {
+    settleSpent();
+    onLeave();
+  };
   useEffect(() => {
     if (result === null || endedRef.current) return;
     endedRef.current = true;
     onEndRef.current?.(result, spells.filter((_, i) => !usedRef.current[i]));
+    settleSpentRef.current();
   }, [result, spells]);
   /** The go-go dancer has been used in this game (she can be used once). */
   const [dancerUsed, setDancerUsed] = useState(false);
@@ -716,6 +736,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     if (busy || result) return;
     for (const t of timers.current) window.clearTimeout(t);
     timers.current = [];
+    settleSpent();
     setResigned(true);
     setResult("lost");
     setMsg(`You resigned. ${bossName} wins this time.`);
@@ -789,7 +810,9 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     setLast(null);
     setFx([]);
     setHidden([]);
-    setUsed(spells.map(() => false));
+    // Spells of the book that were cast are spent: they stay gone in the rematch.
+    setUsed((u) => spells.map((_, i) => (fight?.onSpent !== undefined && i < (extra?.length ?? 0) ? u[i] : false)));
+    endedRef.current = false;
     setCastThisTurn(false);
     setCasts([]);
     setTakenByYou([]);
@@ -802,14 +825,14 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
   let sceneButtons: BossSceneButton[] = [];
   const toLevel: BossSceneButton = {
     label: "Back to the level",
-    onClick: onLeave,
+    onClick: leave,
     ocid: "quest.boss_scene.leave",
   };
   if (intro) {
     sceneId = "start";
     sceneButtons = [
       { label: "Play", onClick: () => setIntro(false), primary: true, ocid: "quest.boss_scene.play" },
-      { label: "Not yet", onClick: onLeave, ocid: "quest.boss_scene.notyet" },
+      { label: "Not yet", onClick: leave, ocid: "quest.boss_scene.notyet" },
     ];
   } else if (resigned) {
     sceneId = "resign";
@@ -1193,7 +1216,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
             )}
             <button
               type="button"
-              onClick={onLeave}
+              onClick={leave}
               data-ocid="quest.boss_fight.leave"
               className="flex-1 rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted/60"
             >
@@ -1223,7 +1246,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
             </button>
             <button
               type="button"
-              onClick={onLeave}
+              onClick={leave}
               data-ocid="quest.boss_fight.leave"
               className="flex-1 rounded-lg border border-border px-3 py-2 hover:bg-muted/60"
             >

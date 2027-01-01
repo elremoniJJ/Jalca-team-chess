@@ -2,6 +2,8 @@ import "../lib/quest/forum/hero-power";
 import { carriedPickup } from "../lib/quest/distractions";
 import { bagSize, spendPerk, coinsLeft, partyActive, resetPowers, subscribePowers, shotPerk, shotsLeft, startSpin, tickPowers } from "../lib/quest/powers";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { itemOfSpell, spendMarkers } from "../lib/quest/forum/rewards";
+import { setSpendSink } from "../lib/quest/forum/spend";
 import { readLocalProgress, recordQuestProgress, removeQuestPerks } from "../lib/quest/account-progress";
 import { type LimboResult, lastLimbo, onLimbo, setLimboGainSink } from "../lib/quest/limbo";
 import { HostContext, type PicBox } from "./CanyonFrame";
@@ -140,6 +142,25 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   useEffect(() => {
     setLimboGainSink((items) => recordRef.current(grantMarkers(ownedRef.current, items)));
     return () => setLimboGainSink(null);
+  }, []);
+  // Spells cast in a game are spent: taken out of the account (and only then out of the list) so that later
+  // wins can give them again. A prize that is rolled afterwards waits for this to finish.
+  const spendingRef = useRef<Promise<void>>(Promise.resolve());
+  const signedInRef = useRef(signedIn);
+  signedInRef.current = signedIn;
+  useEffect(() => {
+    setSpendSink((spent) => {
+      const markers = spendMarkers(ownedRef.current, spent.map(itemOfSpell));
+      if (markers.length === 0) return;
+      spendingRef.current = spendingRef.current.then(async () => {
+        const res = await removeQuestPerks(markers, signedInRef.current, { keepHeld: true });
+        if (res !== true) return; // Not reachable: nothing is spent this time.
+        const gone = new Set(markers);
+        ownedRef.current = ownedRef.current.filter((x) => !gone.has(x));
+        setOwned((o) => o.filter((x) => !gone.has(x)));
+      });
+    });
+    return () => setSpendSink(null);
   }, []);
   // A dopamine party: waves over the picture while the song plays; it ends with the Quest.
   const [partyOn, setPartyOn] = useState(partyActive());
@@ -736,13 +757,17 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const endDuel = (won: boolean) => {
     if (!duel) return;
     const { npc, tier, prize } = duel;
+    setDuel(null);
+    void spendingRef.current.then(() => finishDuel(won, npc, tier, prize));
+  };
+  const finishDuel = (won: boolean, npc: Npc, tier: number, prize?: string) => {
+    const owned = ownedRef.current;
     let rewards: ReturnType<typeof rollMany> = [];
     let fresh: boolean[] = [];
     if (prize) {
       // A game for one of Henry's gifts: the gift is the prize, not spells.
       if (won) claimItem(prize as ItemId);
       setDuelResult({ key: ++duelKey.current, npcId: npc.id, tier, won, rewards: [], fresh: [], prize });
-      setDuel(null);
       return;
     }
     if (won) {
@@ -759,7 +784,6 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       record([beatenPerk(npc.id, tier + 1), ...markers]);
     }
     setDuelResult({ key: ++duelKey.current, npcId: npc.id, tier, won, rewards, fresh });
-    setDuel(null);
   };
 
   const onTap = (e: React.PointerEvent<HTMLCanvasElement>) => {
