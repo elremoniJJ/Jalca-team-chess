@@ -12,6 +12,7 @@ describe("quest door town view", () => {
   it("shows the landmarks, river and hills", () => {
     for (const k of ["church", "clocktower", "factory", "watertower"]) expect(town).toContain(`"${k}"`);
     expect(town).toContain("river");
+    expect(town).toContain("noRainbow");
     expect(town).toContain("hills");
   });
 });

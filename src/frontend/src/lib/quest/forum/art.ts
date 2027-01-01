@@ -296,7 +296,7 @@ function ageHouse(g: Ctx, x0: number, wallY: number, roofTop: number, W: number,
 }
 
 /** A building drawn in 3/4 view: its roof above its front wall, standing on the footprint's bottom edge. */
-export function makeBuilding(b: Building): BuildingArt {
+export function makeBuilding(b: Building, opts: { noRainbow?: boolean } = {}): BuildingArt {
   const extra = b.kind === "church" ? 30 : b.kind === "smith" ? 10 : 0;
   const W = b.w * TS + 8, H = (b.h + 1) * TS + extra;
   const { cv, g } = mk(W, H);
@@ -402,7 +402,7 @@ export function makeBuilding(b: Building): BuildingArt {
     // The golden rainbow being painted, left of the door: finished arcs, then sketch lines.
     const cx = x0 + 22, cyc = wallY + 15;
     const bands = ["#f6d24a", "#e9a825", "#ffe08a", "#c88a1a", "#f2c13a"];
-    for (let k = 0; k < bands.length; k++) {
+    for (let k = 0; k < (opts.noRainbow ? 0 : bands.length); k++) {
       const rad = 14 - k * 2;
       for (let a = Math.PI; a <= Math.PI * 2; a += 0.04) {
         const px = Math.round(cx + Math.cos(a) * rad), py = Math.round(cyc + Math.sin(a) * rad);

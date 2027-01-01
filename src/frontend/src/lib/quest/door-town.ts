@@ -43,7 +43,7 @@ const TINT: Record<Tod, [string, number]> = {
   dawn: ["rgb(246,214,200)", 0],
   midday: ["rgb(255,255,255)", 0],
 };
-const WATER: Record<Tod, [number, number, number]> = { night: [28, 48, 96], dusk: [70, 90, 150], dawn: [100, 140, 190], midday: [70, 140, 190] };
+const WATER: Record<Tod, [number, number, number]> = { night: [28, 48, 96], dusk: [110, 120, 190], dawn: [100, 140, 190], midday: [70, 140, 190] };
 
 const bld = (id: string, kind: BuildingKind, w: number, h: number, style = 0): Building => ({ id, kind, r: 0, c: 0, w, h, style } as Building);
 
@@ -153,10 +153,85 @@ export function drawDoorTown(g: G, W: number, H: number, tod: Tod) {
       }
     }
   }
+
+  const cxr = (d: number) => W * 0.5 + Math.sin(d * 0.045) * (4 + d * 0.05);
+  const hf = (d: number) => 4 + d * 0.27 + 4;
+  const Bk = (d: number, side: number, off: number): [number, number] => [cxr(d) + side * (hf(d) + off), d];
+  const cr = (p0: number, p1: number, p2: number, p3: number, t: number) =>
+    0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+  // A road through control points [x, depth]; its width follows perspective (narrow far away, wide near).
+  const road = (pts: [number, number][], seed: number, k = 1, cobble = false, rutty = true) => {
+    const P = [pts[0], ...pts, pts[pts.length - 1]];
+    const samples: [number, number][] = [];
+    for (let i = 1; i < P.length - 2; i++) for (let t = 0; t < 1; t += 0.02) samples.push([cr(P[i - 1][0], P[i][0], P[i + 1][0], P[i + 2][0], t), cr(P[i - 1][1], P[i][1], P[i + 1][1], P[i + 2][1], t)]);
+    samples.push(pts[pts.length - 1]);
+    const wd = (d: number) => (2.4 + d * 0.15) * k;
+    const stamp = (x: number, d: number, r: number, f: (px: number, py: number) => void) => {
+      const rx = r, ry = Math.max(0.8, r * 0.42);
+      for (let py = Math.floor(HOR + d - ry); py <= HOR + d + ry; py++)
+        for (let px = Math.floor(x - rx); px <= x + rx; px++) {
+          const ex = (px - x) / rx, ey = (py - HOR - d) / ry;
+          if (ex * ex + ey * ey <= 1) f(px, py);
+        }
+    };
+    for (const [x, d] of samples) stamp(x, d, wd(d) / 2 + 1.6, (px, py) => { if (hs(px, py, seed) > 0.5) { L.fillStyle = hs(px, py, seed + 9) > 0.5 ? "#5a5a34" : "#6a6238"; L.fillRect(px, py, 1, 1); } });
+    for (const [x, d] of samples)
+      stamp(x, d, wd(d) / 2, (px, py) => {
+        const n = 0.8 + 0.4 * vn(px, py, seed, 3) + 0.15 * hs(px, py, seed + 1);
+        if (cobble) {
+          const c = ((px >> 1) + (py >> 1)) % 2 === 0;
+          const g = (c ? 128 : 104) * n;
+          L.fillStyle = `rgb(${g | 0},${(g * 0.97) | 0},${(g * 0.9) | 0})`;
+        } else {
+          const rut = rutty && Math.abs(((px - x) / wd(d)) * 2) > 0.3 && Math.abs(((px - x) / wd(d)) * 2) < 0.5;
+          const m = rut ? 0.92 : 1;
+          const edgeE = Math.abs((px - x) / (wd(d) / 2));
+          if (edgeE > 0.72 && hs(px, py, seed + 5) > 0.55) { L.fillStyle = `rgb(${(66 * n) | 0},${(94 * n) | 0},${(46 * n) | 0})`; L.fillRect(px, py, 1, 1); return; }
+          L.fillStyle = `rgb(${Math.min(255, 118 * n * m) | 0},${Math.min(255, 106 * n * m) | 0},${Math.min(255, 64 * n * m) | 0})`;
+        }
+        L.fillRect(px, py, 1, 1);
+        if (hs(px, py, seed + 3) > 0.975) { L.fillStyle = "#8a8a7e"; L.fillRect(px, py, 1, 1); }
+      });
+  };
+  const deck = (d: number, stone: boolean) => {
+    // A bridge across the river at depth d: its length is the river's width there, its thickness follows perspective.
+    const x0 = Math.round(cxr(d) - hf(d) + 2), x1 = Math.round(cxr(d) + hf(d) - 2);
+    const th = Math.round(4 + d * 0.06);
+    for (let x = x0; x <= x1; x++) {
+      const hump = stone ? Math.round(Math.sin(((x - x0) / (x1 - x0)) * Math.PI) * 4) : 0;
+      for (let yy = 0; yy < th; yy++) {
+        const py = HOR + d - hump - 1 + yy;
+        if (stone) { const g = 120 + hs(x, py, 5) * 40 + (yy === 0 ? 30 : 0); L.fillStyle = `rgb(${g | 0},${(g * 0.97) | 0},${(g * 0.9) | 0})`; }
+        else L.fillStyle = (x - x0) % 3 === 2 ? "#3a2a18" : `rgb(${112 + (hs(x, py, 6) * 28) | 0},${80 + (hs(x, py, 7) * 18) | 0},46)`;
+        L.fillRect(x, py, 1, 1);
+      }
+      if (stone) {
+        L.fillStyle = "#1c1a16";
+        L.fillRect(x, HOR + d - hump + th - 1, 1, 1);
+      }
+    }
+    // rails
+    L.fillStyle = stone ? "#8d8a80" : "#2a1c10";
+    for (let x = x0; x <= x1; x++) L.fillRect(x, HOR + d - 3 - (stone ? Math.round(Math.sin(((x - x0) / (x1 - x0)) * Math.PI) * 4) : 0), 1, 1);
+    if (!stone) for (let i = 0; i <= 4; i++) L.fillRect(x0 + Math.round(((x1 - x0) * i) / 4), HOR + d - 5, 1, 5);
+    else { L.fillStyle = "#6a685e"; L.fillRect(x0, HOR + d - 5, 2, 6); L.fillRect(x1 - 1, HOR + d - 5, 2, 6); }
+  };
+  const post = (x: number, d: number, lamp: boolean) => {
+    const h = Math.round(4 + d * 0.05);
+    L.fillStyle = "#2a1e14";
+    L.fillRect(Math.round(x), HOR + d - h, 1, h);
+    if (lamp) { L.fillStyle = "#ffd98a"; L.fillRect(Math.round(x) - 1, HOR + d - h - 2, 3, 2); }
+  };
+  const roads = () => {
+      road([Bk(196, -1, 22), Bk(150, -1, 14), Bk(104, -1, 8), Bk(70, -1, 4), Bk(48, -1, 1), Bk(48, 1, 1), Bk(38, 1, 8), Bk(26, 1, 14), [144, 16]], 21);
+      road([Bk(104, -1, 8), [50, 74], [40, 50], [38, 26]], 22, 0.7);
+      deck(48, false);
+      };
+  roads();
   // Buildings and trees: farther things first. Each stands on a ground line, shrunk to half size.
   const lights: { x: number; y: number; r: number; color: string }[] = [];
   const put = (b: Building, cx: number, base: number, s = 0.62) => {
-    const art = makeBuilding(b);
+    const art = makeBuilding(b, { noRainbow: true });
     const w = Math.round(art.cv.width * s);
     const h = Math.round(art.cv.height * s);
     const x = Math.round(cx - w / 2);
@@ -171,19 +246,20 @@ export function drawDoorTown(g: G, W: number, H: number, tod: Tod) {
     L.drawImage(t.cv, Math.round(x - w / 2), Math.round(base - h), w, h);
   };
   const cR = (d: number) => W * 0.5 + Math.sin(d * 0.045) * (4 + d * 0.05);
-  // Left bank: the church, the clock tower, a house, the water tower behind.
-  put(bld("watertower", "watertower", 2, 2), 42, HOR + 12, 0.42);
-  put(bld("church", "church", 6, 3), 38, HOR + 24);
-  put(bld("clock", "clocktower", 2, 2), 80, HOR + 30);
-  put(bld("houseA", "house", 2, 2, 1), 16, HOR + 40);
-  tree(0, 60, HOR + 42);
-  tree(1, 6, HOR + 58);
-  // Right bank: the factory with its smoke, a workshop, the mine.
-  put(bld("factory", "factory", 7, 4), 140, HOR + 24);
-  put(bld("mine", "mine", 4, 3), 158, HOR + 12, 0.4);
-  put(bld("houseD", "house", 2, 2, 2), 112, HOR + 40);
-  tree(2, 168, HOR + 52);
-  tree(0, 128, HOR + 64);
+  const layout = () => {
+      put(bld("church", "church", 6, 3), 30, HOR + 12, 0.36);
+      put(bld("clock", "clocktower", 2, 2), 70, HOR + 16, 0.42);
+      put(bld("factory", "factory", 7, 4), 148, HOR + 14, 0.36);
+      put(bld("watertower", "watertower", 2, 2), 112, HOR + 12, 0.38);
+      put(bld("tavern", "tavern", 4, 3), 20, HOR + 34, 0.4);
+      put(bld("houseA", "house", 2, 2, 1), 58, HOR + 36, 0.42);
+      put(bld("bank", "bank", 4, 3), 124, HOR + 34, 0.4);
+      put(bld("houseD", "house", 2, 2, 2), 166, HOR + 36, 0.42);
+      put(bld("houseC", "house", 2, 2, 0), 40, HOR + 60, 0.5);
+      put(bld("smith", "smith", 3, 3), 146, HOR + 62, 0.42);
+      tree(0, 86, HOR + 40); tree(2, 6, HOR + 56); tree(1, 176, HOR + 56);
+      };
+  layout();
   // The river again in front of the nearest bank tufts would hide it, so leave it; smoke from the factory chimney.
   L.fillStyle = "rgba(190,190,200,.5)";
   for (let i = 0; i < 4; i++) L.fillRect(150 + i * 3 + Math.round(Math.sin(i) * 2), HOR - 6 - i * 6, 5 - (i > 2 ? 1 : 0) + i, 4);
