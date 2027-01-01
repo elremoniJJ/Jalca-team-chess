@@ -160,13 +160,13 @@ export function CardHunt({ spot, onFound, onLeave }: { spot: SpotId; onFound: ()
         if (dash.current.t <= 0) {
           cd.vx = 0;
           cd.vy = 0;
-          dash.current.rest = 0.7;
+          dash.current.rest = 0.5;
         }
       } else {
         dash.current.rest = Math.max(0, dash.current.rest - dt);
         cd.vx *= 0.6;
         cd.vy *= 0.6;
-        const spooked = dash.current.rest <= 0 && ((e > 0.14) || (e > 0.01 && lightSpeed.current > 22) || (near && lightSpeed.current > 70));
+        const spooked = dash.current.rest <= 0 && ((e > 0.3) || (e > 0.01 && lightSpeed.current > 45) || (near && lightSpeed.current > 110));
         if (spooked) {
           // Somewhere far from the light: the best of a handful of places in the room.
           let best = { x: cd.x, y: cd.y, d: -1 };
@@ -240,7 +240,9 @@ export function CardHunt({ spot, onFound, onLeave }: { spot: SpotId; onFound: ()
     // A quick tap: did it land on the card, while some of the card is lit?
     const p = at(ev);
     const c = card.current;
-    if (exposure() > 0.03 && p.x >= c.x - 3 && p.x <= c.x + CARD_W + 3 && p.y >= c.y - 3 && p.y <= c.y + CARD_H + 3) {
+    // Any glimpse of the card counts: its centre is within the reach of the light, and the tap is on it (a finger is wide).
+    const seen = Math.hypot(c.x + CARD_W / 2 - light.current.x, c.y + CARD_H / 2 - light.current.y) < LIGHT_R + 8 || exposure() > 0.003;
+    if (seen && p.x >= c.x - 9 && p.x <= c.x + CARD_W + 9 && p.y >= c.y - 9 && p.y <= c.y + CARD_H + 9) {
       caught.current = true;
       flash.current = 0.7;
       setGot(true);

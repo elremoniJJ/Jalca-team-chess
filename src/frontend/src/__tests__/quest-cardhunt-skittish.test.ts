@@ -6,8 +6,8 @@ const src = readFileSync(new URL("../components/CardHunt.tsx", import.meta.url),
 
 describe("card hunt difficulty", () => {
   it("bolts when the light moves quickly or lights more than a sliver", () => {
-    expect(src).toContain("lightSpeed.current > 22");
-    expect(src).toContain("e > 0.14");
+    expect(src).toContain("lightSpeed.current > 45");
+    expect(src).toContain("e > 0.3");
   });
   it("dashes to the far side of the room and then lies low", () => {
     expect(src).toContain("dash.current.rest = 0.7");
