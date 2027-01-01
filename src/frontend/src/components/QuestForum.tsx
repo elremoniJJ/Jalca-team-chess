@@ -21,6 +21,7 @@ import { eggNews, partyOf } from "../lib/quest/forum/egg";
 import { QuestEggScene } from "./QuestEggScene";
 import { QuestPhasma } from "./QuestPhasma";
 import { PhasmaCut } from "./PhasmaCut";
+import { FollowerTalk } from "./FollowerTalk";
 import { PHASMA_DONE_STEP, phasmaStep, phasmaWindowOpen } from "../lib/quest/forum/phasma";
 import { TIMES_OF_DAY, TIME_LABEL, type TimeOfDay, timeOfDayAt } from "../lib/quest/forum/scene";
 import { ForumTalk } from "./ForumTalk";
@@ -102,6 +103,10 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const [phasma, setPhasma] = useState<"window" | "house" | null>(null);
   const [phasmaCut, setPhasmaCut] = useState(false);
   const [lanternAgain, setLanternAgain] = useState(false);
+  // Someone who follows the hero has been tapped.
+  const [followerTalk, setFollowerTalk] = useState<string | null>(null);
+  const followerTalkRef = useRef<string | null>(null);
+  followerTalkRef.current = followerTalk;
   const phasmaRef = useRef(false);
   phasmaRef.current = phasma !== null;
   const [eggScene, setEggScene] = useState<{ held: string | null; test?: boolean } | null>(null);
@@ -760,7 +765,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const onTap = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const scene = sceneRef.current;
     const cv = canvasRef.current;
-    if (!scene || !cv || panelRef.current || roadRef.current) return;
+    if (!scene || !cv || panelRef.current || roadRef.current || followerTalkRef.current) return;
     setLaneNote(false);
     setEastNote(false);
     setNorthNote(false);
@@ -782,6 +787,17 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       }
       setHeroMenu((o) => !o);
       return;
+    }
+    // Someone who follows the hero: a little talk (ideas, some space, how are you).
+    {
+      const f = scene.followerAt(wx, wy);
+      if (f && !robotCtlRef.current && !phasmaRef.current) {
+        pendingRef.current = null;
+        scene.path = [];
+        setHeroMenu(false);
+        setFollowerTalk(f);
+        return;
+      }
     }
     if (robotCtlRef.current) {
       // The robot is controlled: it goes where the player taps, and the hero stays where he is.
@@ -1083,6 +1099,13 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
         </ForumBubble>
         </PlayerSayContext.Provider>
         </DockContext.Provider>
+        </HostContext.Provider>
+      )}
+      {followerTalk && scene && mapEl && (
+        <HostContext.Provider value={mapEl}>
+          <DockContext.Provider value={portrait ? dockEl : null}>
+            <FollowerTalk id={followerTalk} owned={owned} scene={scene} boxAt={boxAt} onRecord={(p) => record(p)} onDone={() => setFollowerTalk(null)} />
+          </DockContext.Provider>
         </HostContext.Provider>
       )}
       {lanternAgain && scene && mapEl && (

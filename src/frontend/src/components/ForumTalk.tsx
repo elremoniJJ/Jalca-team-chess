@@ -12,7 +12,7 @@ import { SPELL_PRICES, coinsLeft } from "../lib/quest/powers";
 import type { Npc } from "../lib/quest/forum/world";
 import {
   EGG_EXTRA, EGG_NAMES, HENN_PLAN, NEED_NIGHTMARISH, READY_ASK, REMARK_ONLY, RESPECT, RESPECT_CHOICES, RESPECT_REPLY,
-  allJoined, eggDone, eggInPerk, eggOkPerk, eggOn, inParty, isRecruit, missingNames,
+  allJoined, eggDone, eggInPerk, eggOkPerk, joinPerks, eggOn, inParty, isRecruit, missingNames,
 } from "../lib/quest/forum/egg";
 
 interface ForumTalkProps {
@@ -406,7 +406,7 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
             <button
               type="button"
               onClick={() => {
-                onEgg([eggOkPerk(recruit), eggInPerk(recruit)]);
+                onEgg([eggOkPerk(recruit), ...joinPerks(owned, recruit)]);
                 setView({ t: "eggreply", kind: "join" });
               }}
               data-ocid="quest.forum.egg_join"
@@ -425,7 +425,7 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
             <button
               type="button"
               onClick={() => {
-                onEgg([eggInPerk(recruit)]);
+                onEgg(joinPerks(owned, recruit));
                 setView({ t: "eggreply", kind: "join" });
               }}
               data-ocid="quest.forum.egg_ready_join"
@@ -444,7 +444,7 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
         <>
           <p className="text-sm leading-relaxed">{RESPECT_REPLY[view.kind][recruit]}</p>
           {view.kind === "join" && (
-            <p className="text-xs text-white/60">{EGG_NAMES[recruit]} joins your party{allJoined([...owned, eggInPerk(recruit)]) ? ". That is everyone! Go back to Henn." : "."}</p>
+            <p className="text-xs text-white/60">{EGG_NAMES[recruit]} joins your party{allJoined([...owned, ...joinPerks(owned, recruit)]) ? ". That is everyone! Go back to Henn." : "."}</p>
           )}
           <button type="button" onClick={() => setView({ t: "menu" })} data-ocid="quest.forum.egg_reply_ok" className={btn}>
             Back

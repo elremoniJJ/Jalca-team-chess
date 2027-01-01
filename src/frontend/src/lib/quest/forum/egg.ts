@@ -21,7 +21,35 @@ export const eggDone = (owned: string[]) => owned.includes("fe-done");
 export const eggOkPerk = (id: string) => `fe-ok-${id}`;
 export const eggInPerk = (id: string) => `fe-in-${id}`;
 export const isRecruit = (id: string): id is EggRecruit => (EGG_RECRUITS as readonly string[]).includes(id);
-export const inParty = (owned: string[], id: string) => owned.includes(eggInPerk(id));
+/**
+ * A follower can be asked to give the hero some space: they go back to their usual place and wait there.
+ *   fe-away-<id>-<n>   the n-th time the hero asked for space
+ *   fe-back-<id>-<n>   the n-th time they joined again (they follow while the away and back counts match)
+ */
+export const awayN = (owned: string[], id: string): number => {
+  let n = 0;
+  for (const p of owned) {
+    const m = new RegExp(`^fe-away-${id}-(\\d+)$`).exec(p);
+    if (m) n = Math.max(n, Number(m[1]));
+  }
+  return n;
+};
+export const backN = (owned: string[], id: string): number => {
+  let n = 0;
+  for (const p of owned) {
+    const m = new RegExp(`^fe-back-${id}-(\\d+)$`).exec(p);
+    if (m) n = Math.max(n, Number(m[1]));
+  }
+  return n;
+};
+export const inParty = (owned: string[], id: string) => owned.includes(eggInPerk(id)) && awayN(owned, id) <= backN(owned, id);
+/** The marker for "give me some space" (nothing when they are already waiting). */
+export const spacePerks = (owned: string[], id: string): string[] => (inParty(owned, id) ? [`fe-away-${id}-${awayN(owned, id) + 1}`] : []);
+/** What is recorded when someone joins (or joins again after waiting). */
+export const joinPerks = (owned: string[], id: string): string[] => {
+  const a = awayN(owned, id);
+  return [eggInPerk(id), ...(a > backN(owned, id) ? [`fe-back-${id}-${a}`] : [])];
+};
 export const partyOf = (owned: string[]): string[] => EGG_RECRUITS.filter((id) => owned.includes(eggInPerk(id)));
 export const allJoined = (owned: string[]) => partyOf(owned).length === EGG_RECRUITS.length;
 export const missingNames = (owned: string[]): string[] =>
@@ -165,3 +193,43 @@ export function eggNews(owned: string[], tiersBeaten: (perks: string[], npc: str
   if (eggOn(owned)) for (const id of EGG_RECRUITS) if (!inParty(owned, id) && tiersBeaten(owned, id) >= 4) out.push(id);
   return out;
 }
+
+/** What a follower says when the hero taps them: ideas for something new to do, a request for some space, how they are. */
+export const FOLLOW_ASK = {
+  ideas: "Any ideas what to do next?",
+  space: "Could you give me some space?",
+  how: "How are you?",
+  never: "Never mind.",
+};
+export const FOLLOW_TALK: Record<EggRecruit, { ideas: string; space: string; how: string }> = {
+  dionysus: {
+    ideas: "Nothing yet. Spoon says I think too loudly to have any.",
+    space: "Of course, hero. Spoon and I will be right where you found us.",
+    how: "Quiet, thank you. The quiet ones always see the most.",
+  },
+  webtree: {
+    ideas: "Nothing.",
+    space: "Fair enough. You know where my shop is.",
+    how: "Well enough. Busy, as always.",
+  },
+  lorimer: {
+    ideas: "Nothing yet, friend. If the anvil gives me one, you will be the first to hear.",
+    space: "Aye. Back to the forge, then. It will be hot when you want me.",
+    how: "Strong as a hammer, friend. All this walking is good for the arm.",
+  },
+  zackds: {
+    ideas: "Can't think of any at the moment. The river hasn't told me anything new.",
+    space: "Sure thing. I'll be down by the water if you need me.",
+    how: "Can't complain. It's a good evening for it. Quiet.",
+  },
+  cow: {
+    ideas: "Nothing yet. Moo. Is there cake?",
+    space: "Okay! Moo. I will go and see if the cake has come.",
+    how: "Good! I like walking. It is nice to be out.",
+  },
+  spoon: {
+    ideas: "Nothing at the moment, dear hero. I shall think it over, politely.",
+    space: "Of course, dear hero. Do take all the space you need.",
+    how: "Splendid, dear hero. Quite splendid. And yourself?",
+  },
+};

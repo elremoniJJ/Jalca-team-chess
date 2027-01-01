@@ -163,6 +163,21 @@ export class ForumScene {
   party: string[] = [];
   /** Where the hero has been, newest last (tiles), for the party to follow. */
   private trail: { x: number; y: number }[] = [];
+  /** Where a follower of the hero stands now (tiles, feet). */
+  followerPos(id: string): { x: number; y: number } | null {
+    const i = this.party.indexOf(id);
+    if (i < 0) return null;
+    const k = this.trail.length - 1 - (i + 1) * 5;
+    return k >= 0 ? this.trail[k] : { x: this.hx - this.face * (0.8 + i * 0.7), y: this.hy };
+  }
+  /** The follower at a point of the map (pixels), or null. */
+  followerAt(wx: number, wy: number): string | null {
+    for (const id of this.party) {
+      const p = this.followerPos(id);
+      if (p && Math.abs(wx - p.x * TS) < 9 && wy > p.y * TS - 12 && wy < p.y * TS + 9) return id;
+    }
+    return null;
+  }
   /** The thing the hero holds (drawn beside him; the Waifu floats). */
   held: ItemId | null = null;
   /** Things lying on the ground (put down by the player). */
@@ -526,7 +541,7 @@ export class ForumScene {
       const art = this.decor[i];
       list.push({ y: (d.r + d.h) * TS - 1, draw: (gg) => gg.drawImage(art.cv, d.c * TS - art.ox, (d.r + d.h) * TS - art.oy) });
     });
-    // The party walks behind the hero, each a few steps further back.
+    // The party walks behind the hero, each a few steps further back.  (followerPos gives the same spots.)
     this.party.forEach((id, i) => {
       const look = LOOKS[id];
       if (!look) return;
