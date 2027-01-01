@@ -82,7 +82,7 @@ export const QUESTS: QuestDef[] = [
   },
   {
     id: "phasma-cards",
-    name: "Phasma's three cards",
+    name: "Phasma going to Solana",
     giver: "Phasma",
     npc: "phasma",
     // Steps 1-2: met, lantern taken. 3-5: cards found. 6-8: cards given. 9: the whole quest (boxa, Solana) is over.
