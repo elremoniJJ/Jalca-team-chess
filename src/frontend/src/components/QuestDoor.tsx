@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Tod } from "../lib/login-scene";
+import { drawArchFrame, drawLeaf, drawPillar, drawPlaque } from "../lib/quest/door-art";
+import type { CSSProperties } from "react";
 
 const FLICKER = "@keyframes qdFlicker{0%,100%{transform:scale(1,1);opacity:1}30%{transform:scale(.9,1.12);opacity:.9}60%{transform:scale(1.08,.94);opacity:1}80%{transform:scale(.95,1.08);opacity:.92}}";
 
@@ -26,7 +28,19 @@ function Town({ tod }: { tod: Tod }) {
   const s = SKY[tod];
   return (
     <svg viewBox="0 0 150 210" width="100%" height="100%" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="qdHaze" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#000" stopOpacity=".28" />
+          <stop offset=".62" stopColor="#fff" stopOpacity=".26" />
+          <stop offset="1" stopColor="#fff" stopOpacity=".05" />
+        </linearGradient>
+        <filter id="qdGrain" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" />
+          <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 -.18" />
+        </filter>
+      </defs>
       <rect width="150" height="210" fill={s.sky} />
+      <rect width="150" height="140" fill="url(#qdHaze)" />
       <circle cx="105" cy="52" r="10" fill={s.orb} />
       {s.moon && <circle cx="110" cy="48" r="9" fill={s.sky} />}
       {s.moon && [[30, 60], [70, 40], [100, 84], [46, 30]].map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width="2" height="2" fill="#e6ead8" />)}
@@ -40,8 +54,26 @@ function Town({ tod }: { tod: Tod }) {
       <rect x="24" y="128" width="6" height="8" fill={s.lit ? "#ffb84a" : "#2a2a2a"} />
       <rect x="78" y="122" width="6" height="8" fill={s.lit ? "#ffb84a" : "#2a2a2a"} />
       <rect x="64" y="122" width="6" height="8" fill="#2a2a2a" />
+      <rect width="150" height="210" filter="url(#qdGrain)" opacity=".5" />
     </svg>
   );
+}
+
+/** A small canvas painted once and shown scaled up, without smoothing. */
+function Art({ w, h, k, draw, className, style }: { w: number; h: number; k: string; draw: (g: CanvasRenderingContext2D, w: number, h: number) => void; className?: string; style?: CSSProperties }) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  const drawRef = useRef(draw);
+  drawRef.current = draw;
+  useEffect(() => {
+    const c = ref.current;
+    const g = c?.getContext("2d");
+    if (!c || !g) return;
+    c.width = Math.max(1, Math.round(w));
+    c.height = Math.max(1, Math.round(h));
+    drawRef.current(g, c.width, c.height);
+    // biome-ignore lint/correctness/useExhaustiveDependencies: painted again only when the size or the hour changes
+  }, [w, h, k]);
+  return <canvas ref={ref} aria-hidden="true" className={className} style={{ imageRendering: "pixelated", ...style }} />;
 }
 
 type Phase = "closed" | "opening" | "diving" | "fading";
@@ -76,14 +108,13 @@ export function QuestDoor({ tod, w, h, onStart, onEnter }: { tod: Tod; w: number
   };
 
   const open = phase !== "closed";
-  const pillar = "w-3 rounded-sm";
   return (
     <>
       <style>{FLICKER}</style>
       <div className="flex items-end gap-2" style={{ position: "relative", zIndex: phase === "diving" || phase === "fading" ? 40 : 1 }}>
         <div className="flex flex-col items-center">
           <Torch lit={lit} />
-          <div className={pillar} style={{ height: h * 0.62, background: "#8a8070", boxShadow: "inset 3px 0 0 rgba(255,255,255,.22), inset -3px 0 0 rgba(0,0,0,.3)" }} />
+          <Art w={6} h={Math.round((h * 0.62) / 2)} k={`${tod}-pl0`} draw={(g, aw, ah) => drawPillar(g, aw, ah, tod, 1)} style={{ width: 12, height: Math.round(h * 0.62) }} />
         </div>
         <div
           role="button"
@@ -107,40 +138,45 @@ export function QuestDoor({ tod, w, h, onStart, onEnter }: { tod: Tod; w: number
             transition: phase === "diving" ? "transform 1.6s cubic-bezier(.5,0,.9,.6)" : undefined,
           }}
         >
-          <div className="absolute inset-0 overflow-hidden bg-[#121a30]" style={{ border: "10px solid #8a8070", borderBottomWidth: 14, borderRadius: "999px 999px 0 0", boxShadow: "0 6px 18px rgba(0,0,0,.5)" }}>
+          {/* The opening: the town behind, and the two leaves of the door in front of it. */}
+          <div className="absolute overflow-hidden" style={{ left: 10, right: 10, top: 10, bottom: 14, borderRadius: "999px 999px 0 0", background: "#0b0f0a" }}>
             <Town tod={tod} />
-            {(["l", "r"] as const).map((side) => (
-              <div
+            {([0, 1] as const).map((side) => (
+              <Art
                 key={side}
+                w={(w - 20) / 4}
+                h={(h - 24) / 2}
+                k={`${tod}-leaf${side}`}
+                draw={(g, aw, ah) => drawLeaf(g, aw, ah, side, tod)}
                 className="absolute bottom-0 top-0"
                 style={{
                   width: "50%",
-                  [side === "l" ? "left" : "right"]: 0,
-                  background: "#4a3420",
-                  backgroundImage: "repeating-linear-gradient(90deg,transparent 0 17px,#35240f 17px 19px)",
-                  transformOrigin: side === "l" ? "0 50%" : "100% 50%",
-                  transform: open ? `rotateY(${side === "l" ? -105 : 105}deg)` : "none",
+                  height: "100%",
+                  [side === 0 ? "left" : "right"]: 0,
+                  transformOrigin: side === 0 ? "0 50%" : "100% 50%",
+                  transform: open ? `rotateY(${side === 0 ? -105 : 105}deg)` : "none",
                   transition: "transform 1.1s ease-in-out",
-                  borderRight: side === "l" ? "1px solid #2a1c08" : undefined,
-                  borderLeft: side === "r" ? "1px solid #2a1c08" : undefined,
                 }}
-              >
-                <div className="absolute inset-x-0 h-[7px] bg-[#2a2a2a]" style={{ top: "22%" }} />
-                <div className="absolute inset-x-0 h-[7px] bg-[#2a2a2a]" style={{ top: "70%" }} />
-                <span className="absolute h-3 w-3 rounded-full border-2 border-[#c8a24a]" style={{ top: "52%", [side === "l" ? "right" : "left"]: 6 }} />
-              </div>
+              />
             ))}
           </div>
+          <Art w={Math.round(w / 2)} h={Math.round(h / 2)} k={`${tod}-arch`} draw={(g, aw, ah) => drawArchFrame(g, aw, ah, tod)} className="pointer-events-none absolute inset-0" style={{ width: w, height: h, filter: "drop-shadow(0 6px 10px rgba(0,0,0,.5))" }} />
           <div
-            className="absolute rounded-[3px] border-2 border-[#e8c86a] bg-[#c8a24a] px-1 py-2 text-center font-medium text-[#2a1c08] [font-family:Cinzel,Georgia,serif]"
-            style={{ left: 4, right: 4, bottom: h * 0.1, fontSize: w < 160 ? 12 : 14, opacity: open ? 0 : 1, transition: "opacity .4s" }}
+            className="absolute flex items-center justify-center"
+            style={{ left: 6, right: 6, bottom: h * 0.09, height: Math.round(h * 0.16), opacity: open ? 0 : 1, transition: "opacity .4s" }}
           >
-            Enter the ghost town
+            <Art w={Math.round((w - 12) / 2)} h={Math.round((h * 0.16) / 2)} k={`${tod}-plaque`} draw={(g, aw, ah) => drawPlaque(g, aw, ah, tod)} className="absolute inset-0" style={{ width: "100%", height: "100%" }} />
+            <span
+              className="relative text-center font-semibold [font-family:Cinzel,Georgia,serif]"
+              style={{ fontSize: w < 160 ? 12 : 14, color: "#2a1c08", textShadow: "0 1px 0 rgba(255,232,160,.55), 0 -1px 0 rgba(0,0,0,.25)", letterSpacing: ".04em" }}
+            >
+              Enter the ghost town
+            </span>
           </div>
         </div>
         <div className="flex flex-col items-center">
           <Torch lit={lit} />
-          <div className={pillar} style={{ height: h * 0.62, background: "#8a8070", boxShadow: "inset 3px 0 0 rgba(255,255,255,.22), inset -3px 0 0 rgba(0,0,0,.3)" }} />
+          <Art w={6} h={Math.round((h * 0.62) / 2)} k={`${tod}-pl1`} draw={(g, aw, ah) => drawPillar(g, aw, ah, tod, 2)} style={{ width: 12, height: Math.round(h * 0.62) }} />
         </div>
       </div>
       {phase === "fading" && <div className="pointer-events-none fixed inset-0 z-[70] bg-[#0b0f0a]" style={{ animation: "qdFade .6s ease-out both" }} />}

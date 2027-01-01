@@ -23,3 +23,10 @@ describe("the ghost town door", () => {
     expect(log).toContain("timeOfDayAt(new Date())");
   });
 });
+
+describe("the door is drawn with texture, not flat colour", () => {
+  it("the door uses the pixel art of the old door", () => {
+    const door = read("../components/QuestDoor.tsx");
+    for (const f of ["drawLeaf", "drawArchFrame", "drawPillar", "drawPlaque"]) expect(door).toContain(f);
+  });
+});
