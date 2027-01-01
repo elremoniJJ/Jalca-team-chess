@@ -986,6 +986,8 @@ function QuestRouteInner() {
   const navigate = useNavigate();
   const { isAuthenticated } = useInternetIdentity();
   const [realm, setRealm] = useState<number | null>(null);
+  /** The ghost town's door was tapped: the corner buttons of the menu fade away. */
+  const [doorTapped, setDoorTapped] = useState(false);
   /** Set when the hero has died on the canyon wall: the gate opens on the ghost town's quest boxes. */
   const [fell, setFell] = useState(false);
   /** Level chosen on the level-select screen, or null while choosing. */
@@ -1001,14 +1003,16 @@ function QuestRouteInner() {
           signedIn={isAuthenticated}
           onEnter={(r) => {
             setFell(false);
+            setDoorTapped(false);
             setRealm(r);
           }}
           onBack={() => navigate({ to: "/" })}
           startInLog={fell}
+          onLeaving={() => setDoorTapped(true)}
         />
         {/* The owner's player counts and the speed run switch show on the selection screens only, never while a quest is being played. */}
-        <QuestStatsWindow />
-        <SpeedRunBadge />
+        {!doorTapped && <QuestStatsWindow />}
+        {!doorTapped && <SpeedRunBadge />}
       </>
     );
   }

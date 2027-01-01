@@ -9,14 +9,16 @@ interface QuestGateProps {
   onBack: () => void;
   /** Open on the ghost town's quest boxes (the hero has just died on the canyon wall). */
   startInLog?: boolean;
+  /** The ghost town's door has been tapped (the menu's corner buttons go). */
+  onLeaving?: () => void;
 }
 
 /** The black screen shown after "Play Quest": one button per realm. Later
  *  realms stay greyed out until the one before is finished. */
-export function QuestGate({ signedIn, onEnter, onBack, startInLog }: QuestGateProps) {
+export function QuestGate({ signedIn, onEnter, onBack, startInLog, onLeaving }: QuestGateProps) {
   const [showLog, setShowLog] = useState(!!startInLog);
   if (showLog) {
-    return <QuestLog signedIn={signedIn} onEnter={() => onEnter(3)} onBack={() => setShowLog(false)} message={startInLog ? "You fell to the bottom of the canyon and did not get up. You wake in the ghost town." : undefined} />;
+    return <QuestLog signedIn={signedIn} onLeaving={onLeaving} onEnter={() => onEnter(3)} onBack={() => setShowLog(false)} message={startInLog ? "You fell to the bottom of the canyon and did not get up. You wake in the ghost town." : undefined} />;
   }
   return (
     <div
