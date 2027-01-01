@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   type PMove,
@@ -98,7 +98,7 @@ export function QuestPuzzle({
     setSel(c > 0 && legal.some((m) => m.from === sq && sq !== sel) ? sq : null);
   };
 
-  const cells = [];
+  const cells: ReactNode[] = [];
   for (let sq = 0; sq < 64; sq++) {
     const c = pos.b[sq];
     const dark = ((sq >> 3) + (sq & 7)) % 2 === 1;
