@@ -13,7 +13,16 @@ import { errandStep, questPerk } from "./errands";
 export const PHASMA = "phasma";
 export const phasmaStep = (perks: string[]) => errandStep(perks, PHASMA);
 /** Phasma's window plays its show until his quest is over. */
-export const PHASMA_DONE_STEP = 9;
+/**
+ * Steps of his quest: 1 met, 2 lantern taken, 3-5 cards found in the house, 6-8 given to him, 9 cowlevel and Spoon
+ * said where the last card is (the boxa), 10 the card found in the boxa, 11 escaped from the boxa with the Doxa note,
+ * 12 Phasma has gone to Solana and the tip is given: the quest is over.
+ */
+export const PHASMA_DONE_STEP = 12;
+export const BOXA_HINT_STEP = 9;
+export const BOXA_CARD_STEP = 10;
+/** The way down into the boxa is open while the hint is given and the quest is not over. */
+export const boxaOpen = (perks: string[]) => phasmaStep(perks) >= BOXA_HINT_STEP && phasmaStep(perks) < PHASMA_DONE_STEP;
 export const phasmaWindowOpen = (perks: string[]) => phasmaStep(perks) < PHASMA_DONE_STEP;
 
 // ---- The card hunt (stage B) ---------------------------------------------------------------------------------
@@ -468,7 +477,7 @@ export interface Node {
   /** Goes on by itself after this many seconds. */
   auto?: number;
   /** Something that happens when this line comes up. */
-  act?: "toSquare" | "phasmaIn" | "heroJoin" | "dioIn" | "phasmaOut" | "end" | "lantern";
+  act?: "toSquare" | "phasmaIn" | "heroJoin" | "dioIn" | "phasmaOut" | "end" | "lantern" | "hint";
   /** Taken instead of `next` when the hero has already saved cowlevel and Spoon. */
   nextFreed?: string;
 }
@@ -503,6 +512,15 @@ export const SCRIPT: Record<string, Node> = {
   p4: { who: "phasma", text: "Three are still missing. Keep your lantern high, and watch the dark. It is not as empty as it looks.", next: "end0" },
   p5: { who: "phasma", text: "Two are still missing. There are three hiding places in this house, I am sure of it.", next: "end0" },
   p6: { who: "phasma", text: "Only one is missing now. Perhaps cowlevel can remember where it went.", next: "end0" },
+  p9: { who: "phasma", text: "The last card is in the boxa, under the huge box on the Snake Plain. Mind the snakes, and mind Freddy Longarms. Take your lantern.", next: "end0" },
+  p10: { who: "phasma", text: "You found the last card?! ...Hold on to it a little longer. Come back when you are out of that cellar.", next: "end0" },
+  // ---- cowlevel and Spoon say where the last card is ----
+  hn1: { who: "cow", text: "Only one card missing? I hid four. I am quite sure I hid four.", next: "hn2" },
+  hn2: { who: "spoon", text: "Unless...", next: "hn3" },
+  hn3: { who: "spoon", text: "You lost it when you were trapped in the boxa.", next: "hn4" },
+  hn4: { who: "cow", text: "...The boxa. Freddy Longarms shoved me down into the cellar under it. The card must have fallen out of my pocket.", next: "hn5" },
+  hn5: { who: "hero", text: "", choices: [{ label: "I'll go down and look for it.", to: "hn6" }] },
+  hn6: { who: "cow", text: "Take the lantern. And mind his hands. They are long.", act: "hint", next: "end2" },
   // ---- cowlevel again, when the lantern was lost ----
   lr1: { who: "cow", text: "You lost the lantern? Careless. Luckily I keep a spare.", next: "lr2" },
   lr2: { who: "hero", text: "", choices: [{ label: "Take the lantern.", to: "lr3" }] },

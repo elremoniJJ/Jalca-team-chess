@@ -18,6 +18,7 @@ export function PhasmaCut({
   onLantern,
   onDone,
   again = false,
+  hint = false,
 }: {
   scene: {
     hx: number;
@@ -34,6 +35,8 @@ export function PhasmaCut({
   onDone: () => void;
   /** cowlevel hands out another lantern: no run to the square, just the offer. */
   again?: boolean;
+  /** cowlevel and Spoon say where the last card is. */
+  hint?: boolean;
 }) {
   const [node, setNode] = useState<string | null>(null);
   const [, tick] = useState(0);
@@ -43,6 +46,10 @@ export function PhasmaCut({
 
   // Phasma runs out of the house to the plaza, and the hero walks over.
   useEffect(() => {
+    if (hint) {
+      setNode("hn1");
+      return;
+    }
     if (again) {
       setNode("lr1");
       return;
@@ -86,6 +93,7 @@ export function PhasmaCut({
       setNode(null);
       return;
     }
+    if (n.act === "hint") onRecord([questPerk(PHASMA, 9)]);
     if (n.act === "lantern") {
       onRecord([questPerk(PHASMA, 2)]);
       onLantern();

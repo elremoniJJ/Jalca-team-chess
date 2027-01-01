@@ -167,7 +167,7 @@ function TugButton({ onDown, onUp, onCancel }: { onDown: () => void; onUp: () =>
 }
 
 /** A two-way pad: hold the top half or the bottom half. */
-function Pad2({ label, upLabel, downLabel, upText, downText, onChange, ocid }: { label: string; upLabel: string; downLabel: string; upText: string; downText: string; onChange: (v: -1 | 0 | 1) => void; ocid: string }) {
+export function Pad2({ label, upLabel, downLabel, upText, downText, onChange, ocid }: { label: string; upLabel: string; downLabel: string; upText: string; downText: string; onChange: (v: -1 | 0 | 1) => void; ocid: string }) {
   const [v, setV] = useState<-1 | 0 | 1>(0);
   const set = (n: -1 | 0 | 1) => {
     setV(n);

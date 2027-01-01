@@ -32,6 +32,10 @@ interface CanyonRoadProps {
   onDied?: () => void;
   /** How far the Dionysus quest has got (3: Freddy beaten, 4: cowlevel and Spoon freed). */
   dionysusStep: number;
+  /** How far Phasma's quest has got (9 or more: the way down into the boxa is open). */
+  phasmaStep?: number;
+  /** A step of Phasma's quest happened in the boxa. */
+  onPhasma?: (perks: string[]) => void;
   /** The Snake Plain reached a step of the Dionysus quest. */
   onDionysus: (n: 3 | 4) => void;
   /** The hero has read the signpost at the crossroads (the Waifu will remember it). */
@@ -100,7 +104,7 @@ function Vista({ mode, onStare, onCrowDone }: { mode: "view" | "down" | "crow"; 
  * (south) to the edge of the massive canyon. Walks like the town: tap the path to go there. At the edge: a view of
  * the canyon, and, with Henry's rope, the way down.
  */
-export function CanyonRoad({ tod, onBack, onEdge, onBottom, onFound, hasRope, spikesLeft, onSpikes, hasChair, onDied, dionysusStep, onDionysus, onRead, startAtCross }: CanyonRoadProps) {
+export function CanyonRoad({ tod, onBack, onEdge, onBottom, onFound, hasRope, spikesLeft, onSpikes, hasChair, onDied, dionysusStep, phasmaStep, onPhasma, onDionysus, onRead, startAtCross }: CanyonRoadProps) {
   const [climbing, setClimbing] = useState(false);
   const [floor, setFloor] = useState(false);
   // The Snake Plain, north of the crossroads.
@@ -461,6 +465,8 @@ export function CanyonRoad({ tod, onBack, onEdge, onBottom, onFound, hasRope, sp
           tod={tod}
           step={dionysusStep}
           onStep={onDionysus}
+          phasmaStep={phasmaStep}
+          onPhasma={onPhasma}
           onLeave={() => {
             const s = sceneRef.current;
             if (s) {

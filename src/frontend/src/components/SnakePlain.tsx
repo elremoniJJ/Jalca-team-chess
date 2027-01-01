@@ -14,11 +14,17 @@ import { heroWord } from "../lib/quest/hero-gender";
 import { useDragLook } from "./useDragLook";
 import { CanyonFrame, FrameBottom, FrameBubble, FrameCard, personBox, type PicBox, FrameTop, frameBtn, frameGold } from "./CanyonFrame";
 import { HeartRow } from "./Hearts";
+import { QuestBoxa } from "./QuestBoxa";
+import { questPerk } from "../lib/quest/forum/errands";
+import { BOXA_CARD_STEP, BOXA_HINT_STEP, PHASMA } from "../lib/quest/forum/phasma";
 
 interface SnakePlainProps {
   tod: TimeOfDay;
   /** How far the Dionysus quest has got: 3 = Freddy beaten, 4 = cowlevel and Spoon freed. Read once, when the plain is entered. */
   step: number;
+  /** How far Phasma's quest has got (9 or more: there is a hatch down into the boxa). */
+  phasmaStep?: number;
+  onPhasma?: (perks: string[]) => void;
   /** A step of the quest has been reached. */
   onStep: (n: 3 | 4) => void;
   /** The hero walked back out of the plain (south edge). */
@@ -113,7 +119,7 @@ function PlainVista() {
  * At the far end stands a locked box, and Freddy Longarms. Beat him, and the five locks ask five questions.
  * Caught by him, you are put in the box, and the way out is the Waifu, or the folding chair and the clock.
  */
-export function SnakePlain({ tod, step, onStep, onLeave, onFled, onDied }: SnakePlainProps) {
+export function SnakePlain({ tod, step, phasmaStep = 0, onPhasma, onStep, onLeave, onFled, onDied }: SnakePlainProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const sceneRef = useRef<PlainScene | null>(null);
   const [carrySeen, setCarrySeen] = useState(0);
@@ -124,6 +130,8 @@ export function SnakePlain({ tod, step, onStep, onLeave, onFled, onDied }: Snake
   const todRef = useRef(tod);
   todRef.current = tod;
   const stepRef = useRef(step);
+  const [boxa, setBoxa] = useState(false);
+  const [gotCard, setGotCard] = useState(false);
   const [started, setStarted] = useState(false);
   const startedRef = useRef(false);
   const doneRef = useRef(false);
@@ -330,6 +338,7 @@ export function SnakePlain({ tod, step, onStep, onLeave, onFled, onDied }: Snake
   const pct = Math.round((hud.courage / COURAGE_TIME) * 100);
   const fighting = hud.freddyHp !== null;
   const inBox = hud.phase === "boxed" && !rel;
+  const hatch = hud.phase === "box" && hud.boxOpen && phasmaStep >= BOXA_HINT_STEP && !rel && !boxa;
   const q = LOCKS[Math.min(lock, LOCKS.length - 1)];
   const todLabel = TIME_LABEL[TIMES_OF_DAY[todI]];
   const line = rel ? rel[Math.min(relI, rel.length - 1)] : null;
@@ -545,6 +554,21 @@ export function SnakePlain({ tod, step, onStep, onLeave, onFled, onDied }: Snake
           </FrameCard>
         )}
 
+        {hatch && (
+          <FrameCard ocid="quest.plain.hatch">
+            <p className="text-xs font-medium text-amber-100">A hatch in the dust</p>
+            <p className="text-xs leading-relaxed">At the foot of the box lies an old trapdoor with an iron ring. Cold air comes up from below, and a smell of damp wood.</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setBoxa(true)} data-ocid="quest.plain.hatch_down" className={frameGold}>
+                Climb down the hatch
+              </button>
+              <button type="button" onClick={() => sceneRef.current?.leaveBox()} data-ocid="quest.plain.hatch_back" className={frameGold}>
+                Step back
+              </button>
+            </div>
+          </FrameCard>
+        )}
+
         {hud.phase === "box" && !rel && !hud.boxOpen && hud.freddyDone && (
           <FrameCard ocid="quest.plain.locks">
             <p className="text-xs font-medium text-amber-100">{q.title}</p>
@@ -659,6 +683,16 @@ export function SnakePlain({ tod, step, onStep, onLeave, onFled, onDied }: Snake
           </FrameCard>
         )}
       </FrameBottom>
+      {boxa && (
+        <QuestBoxa
+          card={phasmaStep < BOXA_CARD_STEP && !gotCard}
+          onCard={() => {
+            setGotCard(true);
+            onPhasma?.([questPerk(PHASMA, BOXA_CARD_STEP)]);
+          }}
+          onLeave={() => setBoxa(false)}
+        />
+      )}
     </CanyonFrame>
   );
 }

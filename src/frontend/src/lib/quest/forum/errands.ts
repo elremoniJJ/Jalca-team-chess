@@ -57,6 +57,8 @@ const DONE_STEP: Record<string, number> = { dionysus: 4, utregg: 3, lorimer: 4, 
 /** True once this person's errand is finished. */
 export function errandDone(perks: string[], npc: string): boolean {
   if (npc === "jerry") return perks.includes(questPerk("utregg", 3));
+  // While Phasma's last card is being fetched from the boxa, Dionysus is open again (he lends another horn).
+  if (npc === "dionysus" && boxaTrip(perks)) return false;
   const n = DONE_STEP[npc];
   return n !== undefined && errandStep(perks, npc) >= n;
 }
@@ -67,6 +69,13 @@ export function errandStep(perks: string[], npc: string): number {
   for (let i = 1; i <= 12; i++) if (perks.includes(questPerk(npc, i))) n = i;
   return n;
 }
+
+/** Phasma's last card is in the boxa: the player must cross the Snake Plain again, so Dionysus lends another horn if it was lost. */
+const boxaTrip = (perks: string[]): boolean => {
+  let n = 0;
+  for (let i = 1; i <= 12; i++) if (perks.includes(questPerk("phasma", i))) n = i;
+  return n >= 9 && n < 12;
+};
 
 export const ERRANDS: Record<string, Errand> = {
   webtree: {
@@ -100,7 +109,7 @@ export const ERRANDS: Record<string, Errand> = {
   dionysus: {
     start: "start",
     remind: "remind",
-    entry: (_owned, step, bag) => (step >= 4 ? "done" : step === 3 ? "freddy" : step >= 2 ? (bag.includes("horn") ? "remind" : "spare") : step === 1 ? "again" : null),
+    entry: (owned, step, bag) => (step >= 4 && !bag.includes("horn") && boxaTrip(owned) ? "spare" : step >= 4 ? "done" : step === 3 ? "freddy" : step >= 2 ? (bag.includes("horn") ? "remind" : "spare") : step === 1 ? "again" : null),
     nodes: {
       start: {
         say: "Do you see these two? This is cowlevel, and this is Spoon. They are just dummies. They are not real.",

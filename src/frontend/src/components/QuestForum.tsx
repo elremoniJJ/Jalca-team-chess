@@ -105,6 +105,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const [phasma, setPhasma] = useState<"window" | "house" | null>(null);
   const [phasmaCut, setPhasmaCut] = useState(false);
   const [lanternAgain, setLanternAgain] = useState(false);
+  const [boxaHint, setBoxaHint] = useState(false);
   // Someone who follows the hero has been tapped.
   const [followerTalk, setFollowerTalk] = useState<string | null>(null);
   const followerTalkRef = useRef<string | null>(null);
@@ -279,6 +280,12 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   }, [tod]);
 
   const arrive = (scene: ForumScene, want: Target) => {
+    if (want.type === "npc" && want.npc.id === "cow" && phasmaStep(ownedRef.current) === 8) {
+      // All three cards are in Phasma's hands: cowlevel and Spoon say where the last one is.
+      scene.path = [];
+      setBoxaHint(true);
+      return;
+    }
     if (want.type === "npc" && want.npc.id === "cow") {
       // The lantern was lost (a full bag, a reload): cowlevel has another.
       const o = ownedRef.current;
@@ -1132,6 +1139,13 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
           </DockContext.Provider>
         </HostContext.Provider>
       )}
+      {boxaHint && scene && mapEl && (
+        <HostContext.Provider value={mapEl}>
+          <DockContext.Provider value={portrait ? dockEl : null}>
+            <PhasmaCut hint scene={scene} boxAt={boxAt} onRecord={(p) => record(p)} onLantern={() => giveItems(["lantern"], true)} onDone={() => setBoxaHint(false)} />
+          </DockContext.Provider>
+        </HostContext.Provider>
+      )}
       {lanternAgain && scene && mapEl && (
         <HostContext.Provider value={mapEl}>
           <DockContext.Provider value={portrait ? dockEl : null}>
@@ -1228,6 +1242,8 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
             if (p) record([p]);
             if (left <= 0) loseItems(["spikes"]);
           }}
+          phasmaStep={phasmaStep(owned)}
+          onPhasma={(perks) => record(perks)}
           dionysusStep={errandStep(owned, "dionysus")}
           onDionysus={(n) => {
             if (errandStep(ownedRef.current, "dionysus") < n) record([questPerk("dionysus", n)]);

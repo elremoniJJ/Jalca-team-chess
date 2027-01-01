@@ -51,7 +51,11 @@ export function QuestPhasma({ mode, owned, freed, held = null, onRecord, onCut, 
   // With the lantern taken: cards in the hero's pocket are handed over first, else Phasma says how many are missing.
   const first =
     mode === "house"
-      ? step0 >= 2
+      ? step0 >= 10
+        ? "p10"
+        : step0 >= 9
+          ? "p9"
+          : step0 >= 2
         ? found0 > given0
           ? `g${found0}`
           : given0 === 0
