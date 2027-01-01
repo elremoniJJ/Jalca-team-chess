@@ -110,11 +110,11 @@ export const TALKS: Record<string, NpcTalk> = {
     Object.entries(EGG_TALKS).map(([id, t]) => [id, { meet: t.meet, greet: t.greet, right: "", wrong: "", won: "", hints: {}, chat: t.chat } as NpcTalk]),
   ),
   cow: {
-    meet: "Moo! It is you, our adventuring hero! You opened the box! I dreamed of sandwiches the whole time in there. Thank you, thank you. I am so hungry. Do you have anything to eat?",
-    greet: "Hello again, hero! I can smell food somewhere. Is it you?",
+    meet: "Moo! It is you, our adventuring player! You opened the box! I dreamed of sandwiches the whole time in there. Thank you, thank you. I am so hungry. Do you have anything to eat?",
+    greet: "Hello again, player! I can smell food somewhere. Is it you?",
     right: "Moo! Well done.",
     wrong: "Moo. Not quite.",
-    won: "I have nothing more to ask today, hero.",
+    won: "I have nothing more to ask today, player.",
     hints: {},
     chat: [
       "Dionysus says I think about food too much. I say I think about it exactly enough.",
@@ -123,11 +123,11 @@ export const TALKS: Record<string, NpcTalk> = {
     ],
   },
   spoon: {
-    meet: "How do you do, dear hero! I am Spoon, at your service. We never properly thanked you for the box. If you ever have a little money, I am told Doxa is very cheap today. No pressure at all, of course.",
-    greet: "Welcome back, dear hero. A polite reminder that Doxa is still very cheap. Only if you wish, of course.",
+    meet: "How do you do, dear player! I am Spoon, at your service. We never properly thanked you for the box. If you ever have a little money, I am told Doxa is very cheap today. No pressure at all, of course.",
+    greet: "Welcome back, dear player. A polite reminder that Doxa is still very cheap. Only if you wish, of course.",
     right: "Splendid.",
     wrong: "Perhaps not.",
-    won: "I have nothing more to ask today, dear hero.",
+    won: "I have nothing more to ask today, dear player.",
     hints: {},
     chat: [
       "Doxa is available at a very fair price, and one should always be polite about it.",

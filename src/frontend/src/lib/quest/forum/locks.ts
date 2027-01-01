@@ -92,7 +92,7 @@ export const BOX_TALK = {
 /** What is said when the box is opened, by the locks or by Dionysus. */
 export const RELEASE_LINES: { who: string; text: string }[] = [
   { who: "cowlevel", text: "I'm hungry." },
-  { who: "Spoon", text: "Let's first thank our adventuring hero, then get back to town." },
+  { who: "Spoon", text: "Let's first thank our adventuring player, then get back to town." },
   { who: "cowlevel", text: "Thanks advent churner!" },
   { who: "Spoon", text: "Thanks for your help! Hope to see you around town, soon!" },
   { who: "cowlevel", text: "He's my flavor-right advent-churner, but you know what, Spoon? You're still my flavor-right fry-end." },

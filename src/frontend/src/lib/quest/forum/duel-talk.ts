@@ -41,7 +41,7 @@ export const DUEL_TALK: Record<string, DuelTalk> = {
       "The big one. Moo!",
     ],
     win: [
-      "Two spells for my hero! Do you think there is any cake in town?",
+      "Two spells for the player! Do you think there is any cake in town?",
       "Four spells! Thank you again, I mean it.",
       "Seven spells. And I hardly looked at the snack bar. Much.",
       "Ten spells! You are the best. Come and eat with us some time.",
@@ -58,7 +58,7 @@ export const DUEL_TALK: Record<string, DuelTalk> = {
   },
   spoon: {
     offer: [
-      "How do you do, kind hero? Might I interest you in a game of spell chess? Beat me, and two spells are yours. And perhaps a little Doxa afterwards, at a very fair price. No? Another time, then.",
+      "How do you do, kind player? Might I interest you in a game of spell chess? Beat me, and two spells are yours. And perhaps a little Doxa afterwards, at a very fair price. No? Another time, then.",
       "A most elegant game. Another, at Tricky? Four spells if you win. Doxa is still on offer, naturally.",
       "You play beautifully. Challenging, if you would be so kind: seven spells for the winner. And Doxa for everybody, should you ever be tempted.",
       "One last game, Nightmarish, if I may. Ten spells for you, if you win. I will bow very politely either way.",
@@ -79,7 +79,7 @@ export const DUEL_TALK: Record<string, DuelTalk> = {
     draw: "A draw. Perfectly polite. Another game?",
     notNow: "Of course, of course. Whenever you are ready.",
     refuse: "Quite understandable. The offer stands.",
-    quest: "Before you go, dear hero: cowlevel and I will have a small favour to ask of you one day. Not yet. May I tell you?",
+    quest: "Before you go, dear player: cowlevel and I will have a small favour to ask of you one day. Not yet. May I tell you?",
     questMore: "We have not quite decided what to ask. cowlevel thinks it involves a bakery. Do come back after the next update, and I shall explain it properly.",
     projects: "Might I show you what we have been working on? It is not much, but we are proud of it.",
     showing: "Here is what we have been working on. Do take a look.",

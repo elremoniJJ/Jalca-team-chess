@@ -88,16 +88,16 @@ export const HENN_PLAN = {
 /** What each of the six says when the player has beaten them at Nightmarish, and the answers the player can give. */
 export const RESPECT: Record<EggRecruit, string> = {
   dionysus:
-    "Shh. Spoon says you play like a storm. cowlevel says it was luck. Spoon is right, as he usually is. You have my respect, hero. And Henn's eggs? Spoon wants in, and so do I.",
+    "Shh. Spoon says you play like a storm. cowlevel says it was luck. Spoon is right, as he usually is. You have my respect, player. And Henn's eggs? Spoon wants in, and so do I.",
   webtree:
     "Hm. I have not lost a game like that in many years. Very well. You have earned my respect, and my help with Henn's eggs. That mansion has had it coming.",
   lorimer:
     "Ha! That was a hammer on a hot blade, friend! You have my respect, and my arm besides. I will throw eggs at that mansion with you.",
   zackds:
     "Well, I'll be. I cast my line for a quiet evening and caught a champion instead. You have my respect. Henn's egging? Count me in. Quietly.",
-  cow: "Moo. That is a word of great respect where I come from. I will help throw the eggs, hero. As long as there is cake at the end.",
+  cow: "Moo. That is a word of great respect where I come from. I will help throw the eggs, player. As long as there is cake at the end.",
   spoon:
-    "Splendid! Quite splendid, dear hero. You have my respect, and cowlevel's too, though cowlevel will not say so. We shall help with Henn's eggs, politely.",
+    "Splendid! Quite splendid, dear player. You have my respect, and cowlevel's too, though cowlevel will not say so. We shall help with Henn's eggs, politely.",
 };
 export const RESPECT_CHOICES = {
   later: "Thanks, I'll come back for you when we march.",
@@ -110,24 +110,24 @@ export const RESPECT_REPLY: Record<"later" | "join", Record<EggRecruit, string>>
     lorimer: "Aye. The forge will be hot when you need me.",
     zackds: "No hurry. The fish aren't going anywhere.",
     cow: "Okay! I will wait. Moo.",
-    spoon: "Of course, dear hero. Whenever you are ready.",
+    spoon: "Of course, dear player. Whenever you are ready.",
   },
   join: {
-    dionysus: "Then lead on, hero. We follow.",
+    dionysus: "Then lead on, player. We follow.",
     webtree: "Then lead on. I am right behind you.",
     lorimer: "Now we are talking! Lead the way.",
     zackds: "Lead on, then. I'll bring my rod, just in case.",
     cow: "Yay! I am coming! Which way is the cake?",
-    spoon: "Delightful! Lead on, dear hero.",
+    spoon: "Delightful! Lead on, dear player.",
   },
 };
 export const READY_ASK: Record<EggRecruit, string> = {
-  dionysus: "Are you ready for us to join you, hero?",
+  dionysus: "Are you ready for us to join you, player?",
   webtree: "Is it time? Do you want me with you now?",
   lorimer: "Ready for me to come along now, friend?",
   zackds: "Want me along now?",
   cow: "Is it time? Can I come now?",
-  spoon: "Is it time, dear hero? Shall we come along?",
+  spoon: "Is it time, dear player? Shall we come along?",
 };
 /** What they say before the player has beaten them at the hardest game, once Henn's plan is known. */
 export const NEED_NIGHTMARISH: Record<EggRecruit, string> = {
@@ -136,7 +136,7 @@ export const NEED_NIGHTMARISH: Record<EggRecruit, string> = {
   lorimer: "Henn has been at it again, has he? If you want my arm for it, beat me at my very hardest game, friend.",
   zackds: "Henn talks and talks. If you want me along, win my hardest game, and then we'll see.",
   cow: "Henn says there are eggs. I like eggs. Beat me at the hardest game, and I will come.",
-  spoon: "Henn has a plan, I hear. Beat me at my very hardest game, dear hero, and we shall discuss it politely.",
+  spoon: "Henn has a plan, I hear. Beat me at my very hardest game, dear player, and we shall discuss it politely.",
 };
 
 /** The people who only talk: a few words each (never about anything but the town). */
@@ -204,7 +204,7 @@ export const FOLLOW_ASK = {
 export const FOLLOW_TALK: Record<EggRecruit, { ideas: string; space: string; how: string }> = {
   dionysus: {
     ideas: "Nothing yet. Spoon says I think too loudly to have any.",
-    space: "Of course, hero. Spoon and I will be right where you found us.",
+    space: "Of course, player. Spoon and I will be right where you found us.",
     how: "Quiet, thank you. The quiet ones always see the most.",
   },
   webtree: {
@@ -228,8 +228,8 @@ export const FOLLOW_TALK: Record<EggRecruit, { ideas: string; space: string; how
     how: "Good! I like walking. It is nice to be out.",
   },
   spoon: {
-    ideas: "Nothing at the moment, dear hero. I shall think it over, politely.",
-    space: "Of course, dear hero. Do take all the space you need.",
-    how: "Splendid, dear hero. Quite splendid. And yourself?",
+    ideas: "Nothing at the moment, dear player. I shall think it over, politely.",
+    space: "Of course, dear player. Do take all the space you need.",
+    how: "Splendid, dear player. Quite splendid. And yourself?",
   },
 };

@@ -47,7 +47,7 @@ const REL_STEPS: RelStep[] = [
   { k: "say", who: "spoon", text: "That's okay. I think we've been freed. Let's climb out." },
   { k: "climb", dur: 3.8 },
   { k: "say", who: "cow", text: "I'm hungry." },
-  { k: "say", who: "spoon", text: "Let's first thank our adventuring hero, then get back to town." },
+  { k: "say", who: "spoon", text: "Let's first thank our adventuring player, then get back to town." },
   { k: "say", who: "cow", text: "Thanks advent churner!" },
   { k: "say", who: "spoon", text: "Thanks for your help! Hope to see you around town, soon!" },
   { k: "say", who: "cow", text: "He's my flavor-right advent-churner, but you know what, Spoon? You're still my flavor-right fry-end." },
