@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { LOOKS } from "../lib/quest/forum/art";
 import { questPerk } from "../lib/quest/forum/errands";
 import {
   CH,
   CW,
-  FLOOR_Y,
   NAME,
   PHASMA,
   SCRIPT,
@@ -16,15 +14,13 @@ import {
   spotFound,
   WINDOW_SECS,
   type Who,
-  drawActor,
   drawGlass,
-  drawHouse,
-  drawPhasma,
   drawScare,
   drawWindow,
   drawWindowGhost,
   phasmaStep,
 } from "../lib/quest/forum/phasma";
+import { HERO_START, ISO_H, ISO_SPOTS, ISO_W, P, drawIsoHouse, isFree, route, unproject } from "../lib/quest/forum/phasma-iso";
 import { CanyonFrame, FrameBottom, frameBtn, personBox, type PicBox } from "./CanyonFrame";
 import { CardHunt } from "./CardHunt";
 import { ComicBubble, ComicChoices } from "./ComicBubble";
@@ -72,12 +68,15 @@ export function QuestPhasma({ mode, owned, freed, held = null, onRecord, onCut, 
   litRef.current = lit;
   const [hunt, setHunt] = useState<SpotId | null>(null);
   const [walking, setWalking] = useState<SpotId | null>(null);
-  const walkRef = useRef<{ id: SpotId; x: number } | null>(null);
+  const walkRef = useRef<{ id: SpotId | null; path: [number, number][] } | null>(null);
   const [speaking, setSpeaking] = useState(true);
   const [node, setNode] = useState<string>(first);
   const [, force] = useState(0);
-  const hero = useRef({ x: 46, y: FLOOR_Y });
-  const phasma = useRef({ x: 170, y: FLOOR_Y - 4, tx: 170, face: -1 });
+  // In the house everything is in floor tiles (the isometric room); the window scene uses the flat picture.
+  const VW = mode === "house" ? ISO_W : CW;
+  const VH = mode === "house" ? ISO_H : CH;
+  const hero = useRef({ x: HERO_START.x, y: HERO_START.y, face: 1 });
+  const phasma = useRef({ x: 5, y: 1.6, face: -1 });
   const t0 = useRef(performance.now());
   const [wDone, setWDone] = useState(false);
   const [wLine, setWLine] = useState(false);
@@ -130,8 +129,19 @@ export function QuestPhasma({ mode, owned, freed, held = null, onRecord, onCut, 
   const search = (id: SpotId) => {
     const sp = SPOTS.find((x) => x.id === id);
     if (!sp || walkRef.current || hunt) return;
-    walkRef.current = { id, x: sp.hx };
+    const sp2 = ISO_SPOTS[id];
+    const path = route(hero.current.x, hero.current.y, sp2.sx, sp2.sy);
+    walkRef.current = { id, path: path.length ? path : [[sp2.sx, sp2.sy]] };
     setWalking(id);
+  };
+  // A tap on the floor walks the hero there.
+  const tapFloor = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (mode !== "house" || speaking || walkRef.current || hunt) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const [tx, ty] = unproject(((e.clientX - r.left) / r.width) * ISO_W, ((e.clientY - r.top) / r.height) * ISO_H);
+    if (!isFree(tx, ty)) return;
+    const path = route(hero.current.x, hero.current.y, tx, ty);
+    if (path.length) walkRef.current = { id: null, path };
   };
   const cardFound = (id: SpotId) => {
     const sp = SPOTS.find((x) => x.id === id);
@@ -158,7 +168,7 @@ export function QuestPhasma({ mode, owned, freed, held = null, onRecord, onCut, 
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const t = (now - t0.current) / 1000;
-      g.clearRect(0, 0, CW, CH);
+      g.clearRect(0, 0, VW, VH);
       if (mode === "window") {
         drawWindow(g, t);
         const [l0, l1] = WINDOW_SECS.ltr;
@@ -186,39 +196,45 @@ export function QuestPhasma({ mode, owned, freed, held = null, onRecord, onCut, 
         const p = phasma.current;
         const n = SCRIPT[node];
         const talking = n?.who === "phasma" || n?.who === "hero";
-        p.tx = talking ? 150 : 110 + 100 * (0.5 + 0.5 * Math.sin(t * 0.5));
-        const d = p.tx - p.x;
-        if (Math.abs(d) > 0.5) {
-          p.x += Math.sign(d) * Math.min(Math.abs(d), 22 * dt);
-          p.face = d < 0 ? -1 : 1;
+        const tx = talking ? 4.6 : 4 + 2 * Math.sin(t * 0.3);
+        const ty = talking ? 1.7 : 1.5 + 0.6 * Math.cos(t * 0.23);
+        const dx = tx - p.x;
+        const dy = ty - p.y;
+        const dl = Math.hypot(dx, dy);
+        if (dl > 0.03) {
+          const m = Math.min(dl, 0.9 * dt);
+          p.x += (dx / dl) * m;
+          p.y += (dy / dl) * m;
+          p.face = dx - dy < 0 ? -1 : 1;
         }
-        // The hero walks to a hiding place that was tapped, and starts to search it.
+        // The hero walks along a route round the furniture, to a tapped spot or a hiding place.
         const wk = walkRef.current;
+        let stepping = 0;
         if (wk) {
-          const dx = wk.x - hero.current.x;
-          if (Math.abs(dx) > 1) hero.current.x += Math.sign(dx) * Math.min(Math.abs(dx), 80 * dt);
-          else {
+          const next = wk.path[0];
+          if (!next) {
             walkRef.current = null;
             setWalking(null);
-            setHunt(wk.id);
-          }
-        }
-        drawHouse(g, t, litRef.current, { x: hero.current.x + 8, y: FLOOR_Y });
-        // Little arrows to the hiding places, shown only in the lantern's light.
-        if (litRef.current && !walkRef.current) {
-          for (const sp of SPOTS) {
-            if (spotFound(ownedRef.current, sp.id) || speakingRef.current) continue;
-            const bob = Math.round(Math.sin(t * 5 + sp.x) * 2);
-            g.fillStyle = "#f6d24a";
-            for (let i = 0; i < 4; i++) {
-              g.fillRect(sp.x - 3 + i, sp.y - 12 + bob + i, 1, 2);
-              g.fillRect(sp.x + 3 - i, sp.y - 12 + bob + i, 1, 2);
+            if (wk.id) setHunt(wk.id);
+          } else {
+            const ex = next[0] - hero.current.x;
+            const ey = next[1] - hero.current.y;
+            const el = Math.hypot(ex, ey);
+            const m = 2.2 * dt;
+            if (el <= m) {
+              hero.current.x = next[0];
+              hero.current.y = next[1];
+              wk.path.shift();
+            } else {
+              hero.current.x += (ex / el) * m;
+              hero.current.y += (ey / el) * m;
             }
-            g.fillRect(sp.x, sp.y - 18 + bob, 1, 6);
+            hero.current.face = ex - ey < 0 ? -1 : 1;
+            stepping = 1 + (Math.floor(t * 8) % 2);
           }
         }
-        drawActor(g, LOOKS.hero, hero.current.x, hero.current.y, 1, 0);
-        drawPhasma(g, p.x, p.y, p.face, t);
+        const arrows = litRef.current && !walkRef.current && !speakingRef.current ? SPOTS.filter((sp) => !spotFound(ownedRef.current, sp.id)).map((sp) => sp.id) : [];
+        drawIsoHouse(g, t, litRef.current, { hero: { ...hero.current, step: stepping }, phasma: p }, arrows);
       }
       // Keep the bubbles on the people who walk about.
       if (Math.floor(t * 10) !== Math.floor((t - dt) * 10)) force((v) => v + 1);
@@ -230,14 +246,20 @@ export function QuestPhasma({ mode, owned, freed, held = null, onRecord, onCut, 
 
   const box = (who: Who): PicBox => {
     const a = who === "hero" ? hero.current : phasma.current;
-    return personBox((a.x / CW) * 100, (a.y / CH) * 100, 30, 45, CW, CH);
+    const [px, py] = P(a.x, a.y);
+    return personBox((px / ISO_W) * 100, (py / ISO_H) * 100, 12, 20, ISO_W, ISO_H);
   };
 
+  const spotBox = (id: SpotId) => {
+    const a = ISO_SPOTS[id];
+    const [px, py] = P(a.ax, a.ay, a.az);
+    return { left: `${((px - 12) / ISO_W) * 100}%`, top: `${((py - 18) / ISO_H) * 100}%`, width: `${(24 / ISO_W) * 100}%`, height: `${(30 / ISO_H) * 100}%` };
+  };
   const n = SCRIPT[node];
   const showLine = mode === "house" && !!n && speaking;
   return (
-    <CanyonFrame ratio={CW / CH} z={70} ocid="quest.phasma">
-      <canvas ref={cv} width={CW} height={CH} className="block w-full" style={{ imageRendering: "pixelated", aspectRatio: `${CW} / ${CH}` }} aria-label="Phasma's house" data-ocid="quest.phasma.canvas" />
+    <CanyonFrame ratio={VW / VH} z={70} ocid="quest.phasma">
+      <canvas ref={cv} width={VW} height={VH} onClick={tapFloor} className="block w-full" style={{ imageRendering: "pixelated", aspectRatio: `${VW} / ${VH}` }} aria-label="Phasma's house" data-ocid="quest.phasma.canvas" />
       {mode === "window" && wLine && (
         <div className="pointer-events-none absolute inset-x-0 z-10 flex justify-center" style={{ top: "50%" }} data-ocid="quest.phasma.shout">
           <style>{`
@@ -291,7 +313,7 @@ export function QuestPhasma({ mode, owned, freed, held = null, onRecord, onCut, 
             type="button"
             aria-label={`Search ${sp.label}`}
             className="absolute z-20 rounded-full"
-            style={{ left: `${((sp.x - 14) / CW) * 100}%`, top: `${((sp.y - 22) / CH) * 100}%`, width: `${(28 / CW) * 100}%`, height: `${(34 / CH) * 100}%` }}
+            style={spotBox(sp.id)}
             onClick={() => search(sp.id)}
             data-ocid={`quest.phasma.spot.${sp.id}`}
           />
