@@ -81,6 +81,16 @@ export const QUESTS: QuestDef[] = [
     items: [],
   },
   {
+    id: "phasma-cards",
+    name: "Phasma's three cards",
+    giver: "Phasma",
+    npc: "phasma",
+    // Steps 1-2: met, lantern taken. 3-5: cards found. 6-8: cards given. 9: the whole quest (boxa, Solana) is over.
+    lastStep: 9,
+    needs: [],
+    items: ["lantern"],
+  },
+  {
     id: "henn-eggs",
     name: "Egg the Mayor's mansion",
     giver: "Henn91",
