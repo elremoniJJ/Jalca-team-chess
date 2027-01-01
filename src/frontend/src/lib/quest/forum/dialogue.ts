@@ -102,6 +102,7 @@ export interface NpcTalk {
   chat?: string[];
 }
 
+import { cowDeep } from "./cow-speech";
 import { EGG_TALKS } from "./egg";
 
 export const TALKS: Record<string, NpcTalk> = {
@@ -109,7 +110,7 @@ export const TALKS: Record<string, NpcTalk> = {
   ...Object.fromEntries(
     Object.entries(EGG_TALKS).map(([id, t]) => [id, { meet: t.meet, greet: t.greet, right: "", wrong: "", won: "", hints: {}, chat: t.chat } as NpcTalk]),
   ),
-  cow: {
+  cow: cowDeep({
     meet: "Moo! It is you, our adventuring player! You opened the box! I dreamed of sandwiches the whole time in there. Thank you, thank you. I am so hungry. Do you have anything to eat?",
     greet: "Hello again, player! I can smell food somewhere. Is it you?",
     right: "Moo! Well done.",
@@ -121,7 +122,7 @@ export const TALKS: Record<string, NpcTalk> = {
       "The box was dark, and it smelled of old wood. I would rather smell a bakery.",
       "I am hungry. Did I say that already? I am hungry.",
     ],
-  },
+  }),
   spoon: {
     meet: "How do you do, dear player! I am Spoon, at your service. We never properly thanked you for the box. If you ever have a little money, I am told Doxa is very cheap today. No pressure at all, of course.",
     greet: "Welcome back, dear player. A polite reminder that Doxa is still very cheap. Only if you wish, of course.",

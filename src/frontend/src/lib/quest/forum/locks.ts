@@ -1,3 +1,4 @@
+import { cowTalk } from "./cow-speech";
 /**
  * The five padlocks on the big box. Each one wants a sensible answer to a question a careful buyer asks before putting
  * money into a crypto project (a little compact DYOR: do your own research). Wrong answers keep the lock shut, explain
@@ -85,7 +86,7 @@ export const LOCKS: LockQuestion[] = [
 
 /** cowlevel and Spoon in the box: the only thing they ever offer. */
 export const BOX_TALK = {
-  cow: { ask: "Want to buy some Doxa?", answer: "I have no money.", after: "Then I cannot help you. Moo." },
+  cow: { ask: cowTalk("Want to buy some Doxa?"), answer: "I have no money.", after: cowTalk("Then I cannot help you. Moo.") },
   spoon: { ask: "Doxa is very cheap today. Honest.", answer: "I have no money.", after: "Come back when you do. Clink." },
 };
 

@@ -1,3 +1,4 @@
+import { cowDeep } from "./cow-speech";
 /**
  * What the eight people say around their games of spell chess: the offer after a right answer, the
  * rematches, how they take a win or a loss, and the small errand and the projects they offer afterwards.
@@ -27,7 +28,7 @@ export interface DuelTalk {
 }
 
 export const DUEL_TALK: Record<string, DuelTalk> = {
-  cow: {
+  cow: cowDeep({
     offer: [
       "Moo! You saved us, so I will go easy. Fancy a game of spell chess? Beat me, and I will give you two spells. Then I am going to find a snack.",
       "A fine game! I was thinking about sandwiches the whole time. Another go, at Tricky? Win, and four spells are yours.",
@@ -55,7 +56,7 @@ export const DUEL_TALK: Record<string, DuelTalk> = {
     projects: "Do you want to see what we have been up to? There is a lot of snacking in it.",
     showing: "Here is what we have been doing. Mostly snacks.",
     none: "Nothing to show yet, I am afraid. We are still recovering.",
-  },
+  }),
   spoon: {
     offer: [
       "How do you do, kind player? Might I interest you in a game of spell chess? Beat me, and two spells are yours. And perhaps a little Doxa afterwards, at a very fair price. No? Another time, then.",

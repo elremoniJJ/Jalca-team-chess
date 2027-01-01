@@ -1,5 +1,7 @@
 import type { Npc } from "./world";
 
+import { cowDeep, cowTalk } from "./cow-speech";
+
 /**
  * Henn's quest: the egging of the mayor's mansion. The player must win over six townsfolk (by beating each at
  * Nightmarish spell chess), and then they all go to the mansion together.
@@ -95,7 +97,7 @@ export const RESPECT: Record<EggRecruit, string> = {
     "Ha! That was a hammer on a hot blade, friend! You have my respect, and my arm besides. I will throw eggs at that mansion with you.",
   zackds:
     "Well, I'll be. I cast my line for a quiet evening and caught a champion instead. You have my respect. Henn's egging? Count me in. Quietly.",
-  cow: "Moo. That is a word of great respect where I come from. I will help throw the eggs, player. As long as there is cake at the end.",
+  cow: cowTalk("Moo. That is a word of great respect where I come from. I will help throw the eggs, player. As long as there is cake at the end."),
   spoon:
     "Splendid! Quite splendid, dear player. You have my respect, and cowlevel's too, though cowlevel will not say so. We shall help with Henn's eggs, politely.",
 };
@@ -109,7 +111,7 @@ export const RESPECT_REPLY: Record<"later" | "join", Record<EggRecruit, string>>
     webtree: "Very well. Come to me when you are ready.",
     lorimer: "Aye. The forge will be hot when you need me.",
     zackds: "No hurry. The fish aren't going anywhere.",
-    cow: "Okay! I will wait. Moo.",
+    cow: cowTalk("Okay! I will wait. Moo."),
     spoon: "Of course, dear player. Whenever you are ready.",
   },
   join: {
@@ -117,7 +119,7 @@ export const RESPECT_REPLY: Record<"later" | "join", Record<EggRecruit, string>>
     webtree: "Then lead on. I am right behind you.",
     lorimer: "Now we are talking! Lead the way.",
     zackds: "Lead on, then. I'll bring my rod, just in case.",
-    cow: "Yay! I am coming! Which way is the cake?",
+    cow: cowTalk("Yay! I am coming! Which way is the cake?"),
     spoon: "Delightful! Lead on, dear player.",
   },
 };
@@ -126,7 +128,7 @@ export const READY_ASK: Record<EggRecruit, string> = {
   webtree: "Is it time? Do you want me with you now?",
   lorimer: "Ready for me to come along now, friend?",
   zackds: "Want me along now?",
-  cow: "Is it time? Can I come now?",
+  cow: cowTalk("Is it time? Can I come now?"),
   spoon: "Is it time, dear player? Shall we come along?",
 };
 /** What they say before the player has beaten them at the hardest game, once Henn's plan is known. */
@@ -135,7 +137,7 @@ export const NEED_NIGHTMARISH: Record<EggRecruit, string> = {
   webtree: "Henn has been muttering about the mansion again. If you want my help, beat me at my hardest game first.",
   lorimer: "Henn has been at it again, has he? If you want my arm for it, beat me at my very hardest game, friend.",
   zackds: "Henn talks and talks. If you want me along, win my hardest game, and then we'll see.",
-  cow: "Henn says there are eggs. I like eggs. Beat me at the hardest game, and I will come.",
+  cow: cowTalk("Henn says there are eggs. I like eggs. Beat me at the hardest game, and I will come."),
   spoon: "Henn has a plan, I hear. Beat me at my very hardest game, dear player, and we shall discuss it politely.",
 };
 
@@ -222,11 +224,11 @@ export const FOLLOW_TALK: Record<EggRecruit, { ideas: string; space: string; how
     space: "Sure thing. I'll be down by the water if you need me.",
     how: "Can't complain. It's a good evening for it. Quiet.",
   },
-  cow: {
+  cow: cowDeep({
     ideas: "Nothing yet. Moo. Is there cake?",
     space: "Okay! Moo. I will go and see if the cake has come.",
     how: "Good! I like walking. It is nice to be out.",
-  },
+  }),
   spoon: {
     ideas: "Nothing at the moment, dear player. I shall think it over, politely.",
     space: "Of course, dear player. Do take all the space you need.",

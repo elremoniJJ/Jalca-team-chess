@@ -7,6 +7,7 @@
  *   6,7,8  Phasma has been given one / two / all three of those cards
  * (stage C adds the last card in the box in the river).
  */
+import { cowTalk } from "./cow-speech";
 import { type Look, drawPersonRaw } from "./art";
 import { errandStep, questPerk } from "./errands";
 
@@ -550,3 +551,5 @@ export const SCRIPT: Record<string, Node> = {
   sq21: { who: "cow", text: "Good luck. Mind the dark.", act: "lantern", next: "end2" },
 };
 
+// cowlevel spells some words the way they sound.
+for (const n of Object.values(SCRIPT)) if (n.who === "cow" && n.text.length > 3) n.text = cowTalk(n.text);
