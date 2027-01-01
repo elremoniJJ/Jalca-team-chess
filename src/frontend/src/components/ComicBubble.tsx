@@ -159,6 +159,13 @@ export function ComicBubble({
     }
   }
   const [bl, bt] = best;
+  // On a wide (landscape) picture the tail does not cover the speaker's face: it points at the side of the head,
+  // on the side the bubble is on.
+  if (W > H && bt < sp.y + sp.h - 4) {
+    const spc = sp.x + sp.w / 2;
+    const dirx = bl + bw / 2 >= spc ? 1 : -1;
+    tip.x = spc + dirx * (sp.w / 2 + 1);
+  }
   {
     // Tell the picture where this bubble is, and wake the later ones when it has moved.
     let m = placed.get(host);
