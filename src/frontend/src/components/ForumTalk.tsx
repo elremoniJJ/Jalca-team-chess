@@ -106,9 +106,12 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
   const [view, setView] = useState<View>(opening && ERRANDS[npc.id] ? { t: "questmore" } : { t: "menu" });
   const [, bump] = useState(0);
   const qs = useMemo(() => QUESTIONS.filter((q) => q.npc === npc.id), [npc.id]);
-  const current = qs.find((q) => !won.has(q.id));
-  const chatLine = useMemo(() => (talk.chat ? talk.chat[Math.floor(Math.random() * talk.chat.length)] : ""), [talk]);
+  // Each person asks their special question once. After it is answered right (perk fa-<id>, or a game already
+  // played in an older save) it is never asked again, and only then do the games and the person's own quest open.
   const beaten = tiersBeaten(owned, npc.id);
+  const questionDone = owned.includes(answeredPerk(npc.id)) || beaten >= 1;
+  const current = questionDone ? undefined : qs.find((q) => !won.has(q.id));
+  const chatLine = useMemo(() => (talk.chat ? talk.chat[Math.floor(Math.random() * talk.chat.length)] : ""), [talk]);
   const col = collectionFromPerks(owned);
   const haveSpell = col.spells.length + col.shields.length > 0;
   // The people only play spell chess with someone who has answered their question correctly.
