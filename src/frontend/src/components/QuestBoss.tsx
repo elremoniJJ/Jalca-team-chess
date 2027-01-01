@@ -100,6 +100,8 @@ export interface FightConfig {
   onEnd?: (result: "won" | "lost" | "draw", unused: PlayerSpell[]) => void;
   /** Called when a game ends with the extraSpells that were cast in it: they are spent, and stay gone in a rematch. */
   onSpent?: (spent: PlayerSpell[]) => void;
+  /** A picture for the panel under the board once the game is over (the dance of the winner, the sulk of the loser). */
+  resultArt?: (result: "won" | "lost" | "draw") => ReactNode;
 }
 
 interface QuestBossProps {
@@ -1149,6 +1151,7 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
         </div>
         {result !== null && hasEndScene && !endShown && (
           <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-card px-3 py-2" data-ocid="quest.boss_fight.end_prompt">
+            {fight?.resultArt?.(result)}
             <p className="text-sm">
               {result === "won" ? "You won." : result === "lost" ? "You lost." : "The game is a draw."} Look through the game below, or carry on.
             </p>

@@ -6,6 +6,7 @@ import { DUEL_TALK } from "../lib/quest/forum/duel-talk";
 import { spendSpells } from "../lib/quest/forum/spend";
 import { PERSONAS, TIER_KEYS, TIER_NAMES, ownedPlayerSpells } from "../lib/quest/forum/duel";
 import type { Npc } from "../lib/quest/forum/world";
+import { DuelResultArt } from "./DuelResultArt";
 import { QuestBoss } from "./QuestBoss";
 import { bagItems } from "../lib/quest/inventory";
 import type { BossSceneButton } from "./QuestBossScene";
@@ -55,6 +56,7 @@ export function ForumDuel({ npc, tier, perks, onWin, onLeave }: ForumDuelProps) 
       tier: TIER_KEYS[tier],
       extraSpells,
       onSpent: spendSpells,
+      resultArt: (r: "won" | "lost" | "draw") => <DuelResultArt result={r} opponent={npc.id} />,
       horn: bagItems(perks).includes("horn"),
       hex: carried(perks) === "lust",
       sprite: `forum-${npc.id}`,
