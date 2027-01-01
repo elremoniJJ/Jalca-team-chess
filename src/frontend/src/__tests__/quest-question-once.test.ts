@@ -10,3 +10,9 @@ describe("special question asked once", () => {
     expect(src).toContain("const current = questionDone ? undefined : qs.find");
   });
 });
+
+describe("no leftover riddle chatter", () => {
+  it("does not say there are no more riddles", () => {
+    expect(src).not.toContain("talk.won");
+  });
+});

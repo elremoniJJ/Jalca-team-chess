@@ -242,7 +242,6 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
               </button>
             </div>
           )}
-          {qs.length > 0 && !current && <p className="text-sm leading-relaxed text-white/80">{talk.won}</p>}
           {current && (
             <>
               <p className="text-sm leading-relaxed text-amber-100">{talk.hints[current.id]}</p>
