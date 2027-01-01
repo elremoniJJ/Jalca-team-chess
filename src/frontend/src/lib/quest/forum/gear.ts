@@ -9,13 +9,11 @@ export const GEAR: Record<string, ItemId[]> = {
   henrysuso: ["torch", "hammer", "waifu", "chair"],
 };
 
-const earned = (owned: string[], id: ItemId): boolean => owned.includes(`fi-${id}`) || itemState(owned, id).gen > 0;
-
-/** The things this person can hand back to the player: earned before, and not in the bag now. Empty before the highest level is beaten. */
+/** The things this person can hand back to the player: not in the bag now (winning at the highest level earns them all, even ones the player never had). Empty before the highest level is beaten. */
 export function gearOwed(owned: string[], npc: string): ItemId[] {
   const list = GEAR[npc];
   if (!list || !owned.includes(`fd-${npc}-4`)) return [];
-  return list.filter((id) => earned(owned, id) && itemState(owned, id).where.at !== "bag");
+  return list.filter((id) => itemState(owned, id).where.at !== "bag");
 }
 
 export const gearNames = (ids: ItemId[]): string => {

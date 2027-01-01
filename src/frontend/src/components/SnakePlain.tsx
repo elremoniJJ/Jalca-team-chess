@@ -15,6 +15,7 @@ import { useDragLook } from "./useDragLook";
 import { CanyonFrame, FrameBottom, FrameBubble, FrameCard, personBox, type PicBox, FrameTop, frameBtn, frameGold } from "./CanyonFrame";
 import { HeartRow } from "./Hearts";
 import { QuestBoxa } from "./QuestBoxa";
+import { partyStool } from "../lib/quest/forum/party-jobs";
 import { questPerk } from "../lib/quest/forum/errands";
 import { BOXA_CARD_STEP, BOXA_HINT_STEP, PHASMA, PHASMA_DONE_STEP } from "../lib/quest/forum/phasma";
 
@@ -143,7 +144,7 @@ export function SnakePlain({ tod, step, phasmaStep = 0, onPhasma, onDoxa, onStep
   stepCb.current = onStep;
   const [hud, setHud] = useState<Hud>({ hp: HERO_MAX, courage: 0, phase: "play", banner: null, strikeOpen: false, diving: false, snakeReady: false, afraid: true, hasWeapon: false, fleeDone: false, carried: 0, terror: 0, freddyHp: null, boxOpen: step >= 4, freddyDone: step >= 3, relWho: "", relName: "", relText: "", relX: 0.5, relY: 0.3 });
   const hasHorn = !!inv?.items.includes("horn");
-  const hasChair = !!inv?.items.includes("chair");
+  const hasChair = !!inv?.items.includes("chair") || partyStool();
 
   // The locks, the release, and the inside of the box.
   const [lock, setLock] = useState(0);

@@ -19,7 +19,8 @@ import { drinkParty, stopParty } from "../lib/quest/party";
 import { ForumDuel } from "./ForumDuel";
 import { CrocRematch, ZackQuest } from "./QuestZack";
 import { CROC_REMATCH, ZACK_DONE, crocRematch, zackDone, zackOn } from "../lib/quest/forum/zack";
-import { eggNews, jobOn, partyOf } from "../lib/quest/forum/egg";
+import { setPartyStool } from "../lib/quest/forum/party-jobs";
+import { eggNews, inParty, jobOn, partyOf } from "../lib/quest/forum/egg";
 import { QuestEggScene } from "./QuestEggScene";
 import { QuestPhasma } from "./QuestPhasma";
 import { PhasmaCut } from "./PhasmaCut";
@@ -109,8 +110,15 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   // Dionysus blows the Orc horn for the whole party for as long as he has been asked to (and walks with the player).
   useEffect(() => {
     setPartyCourage(jobOn(owned, "dionysus"));
+    setPartyStool(inParty(owned, "henrysuso"));
   }, [owned]);
-  useEffect(() => () => setPartyCourage(false), []);
+  useEffect(
+    () => () => {
+      setPartyCourage(false);
+      setPartyStool(false);
+    },
+    [],
+  );
   // Someone who follows the hero has been tapped.
   const [followerTalk, setFollowerTalk] = useState<string | null>(null);
   const followerTalkRef = useRef<string | null>(null);
@@ -916,8 +924,9 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
   const heroX = scene0 ? (scene0.hx * TS - scene0.cam.x) / VIEW_W : 0.5;
   const heroY = scene0 ? (scene0.hy * TS - 6 - scene0.cam.y) / VIEW_H : 0.5;
   const packProps = {
-    hasChair: items.includes("chair"),
-    hasWaifu: items.includes("waifu"),
+    // Henry_Suso in the party brings a stool for everyone and the Waifu pillow.
+    hasChair: items.includes("chair") || inParty(owned, "henrysuso"),
+    hasWaifu: items.includes("waifu") || inParty(owned, "henrysuso"),
     sitting,
     onSit: toggleSit,
     readIds: sceneRef.current ? [...sceneRef.current.read] : [],
@@ -1144,7 +1153,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       {followerTalk && scene && mapEl && (
         <HostContext.Provider value={mapEl}>
           <DockContext.Provider value={portrait ? dockEl : null}>
-            <FollowerTalk id={followerTalk} owned={owned} scene={scene} boxAt={boxAt} onRecord={(p) => record(p)} onGive={(ids) => giveItems(ids, true)} onDone={() => setFollowerTalk(null)} />
+            <FollowerTalk id={followerTalk} owned={owned} scene={scene} boxAt={boxAt} onRecord={(p) => record(p)} onGive={(ids) => giveItems(ids, true)} onSit={() => toggleSit()} onWaifu={() => setWaifuOpen(true)} onDone={() => setFollowerTalk(null)} />
           </DockContext.Provider>
         </HostContext.Provider>
       )}
@@ -1528,7 +1537,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
           mode={phasma}
           owned={owned}
           freed={errandStep(owned, "dionysus") >= 4}
-          held={held}
+          held={held ?? (jobOn(owned, "henrysuso", "torch") ? "torch" : null)}
           onRecord={(p) => record(p)}
           onCut={() => {
             setPhasma(null);
@@ -1543,7 +1552,7 @@ export function QuestForum({ signedIn, onExit, onDied }: QuestForumProps) {
       )}
       {eggScene && (
         <QuestEggScene
-          party={eggScene.test ? ["dionysus", "webtree", "lorimer", "zackds", "cow", "spoon"] : partyOf(owned)}
+          party={eggScene.test ? ["dionysus", "webtree", "lorimer", "zackds", "cow", "spoon", "henrysuso"] : partyOf(owned)}
           heldName={eggScene.held}
           onStash={() => hold(null)}
           onDone={(done) => {

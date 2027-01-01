@@ -3,7 +3,7 @@ import type { Npc } from "./world";
 import { cowDeep, cowTalk } from "./cow-speech";
 
 /**
- * Henn's quest: the egging of the mayor's mansion. The player must win over six townsfolk (by beating each at
+ * Henn's quest: the egging of the mayor's mansion. The player must win over seven townsfolk (by beating each at
  * Nightmarish spell chess), and then they all go to the mansion together.
  *
  * Progress is kept in the account's perks:
@@ -12,11 +12,11 @@ import { cowDeep, cowTalk } from "./cow-speech";
  *   fe-in-<id>   the person has joined the player's party.
  *   fe-done      the egging has happened (reserved for the second half of the quest).
  */
-export const EGG_RECRUITS = ["dionysus", "webtree", "lorimer", "zackds", "cow", "spoon"] as const;
+export const EGG_RECRUITS = ["dionysus", "webtree", "lorimer", "zackds", "cow", "spoon", "henrysuso"] as const;
 export type EggRecruit = (typeof EGG_RECRUITS)[number];
 
 /** The crowd already angry at the mayor: they walk to the mansion with Henn. */
-export const EGG_CROWD = ["roboklop", "tmin", "jaxopaxo", "henrysuso", "georgia", "charm", "agnostic", "mechanisus"] as const;
+export const EGG_CROWD = ["roboklop", "tmin", "jaxopaxo", "georgia", "charm", "agnostic", "mechanisus"] as const;
 
 export const eggOn = (owned: string[]) => owned.includes("fe-on");
 export const eggDone = (owned: string[]) => owned.includes("fe-done");
@@ -64,10 +64,17 @@ const jobN = (owned: string[], id: string, kind: "on" | "off"): number => {
   }
   return n;
 };
-export const jobOn = (owned: string[], id: string): boolean => inParty(owned, id) && jobN(owned, id, "on") > jobN(owned, id, "off");
+/** `job` names one of several jobs a person does ("torch"); the first job of a person has no name. */
+const jobKey = (id: string, job: string) => (job ? `${id}_${job}` : id);
+export const jobOn = (owned: string[], id: string, job = ""): boolean => {
+  const k = jobKey(id, job);
+  return inParty(owned, id) && jobN(owned, k, "on") > jobN(owned, k, "off");
+};
 /** The marker that switches the job on (when it is off) or off (when it is on). */
-export const jobToggle = (owned: string[], id: string): string =>
-  `fh-${jobOn(owned, id) ? "off" : "on"}-${id}-${Math.max(jobN(owned, id, "on"), jobN(owned, id, "off")) + 1}`;
+export const jobToggle = (owned: string[], id: string, job = ""): string => {
+  const k = jobKey(id, job);
+  return `fh-${jobOn(owned, id, job) ? "off" : "on"}-${k}-${Math.max(jobN(owned, k, "on"), jobN(owned, k, "off")) + 1}`;
+};
 export const partyOf = (owned: string[]): string[] => EGG_RECRUITS.filter((id) => owned.includes(eggInPerk(id)));
 export const allJoined = (owned: string[]) => partyOf(owned).length === EGG_RECRUITS.length;
 export const missingNames = (owned: string[]): string[] =>
@@ -80,6 +87,7 @@ export const EGG_NAMES: Record<EggRecruit, string> = {
   zackds: "ZackDS",
   cow: "cowlevel",
   spoon: "Spoon",
+  henrysuso: "Henry_Suso",
 };
 
 /** Four more angry townsfolk, standing in the town centre. They only talk. */
@@ -99,11 +107,11 @@ export const HENN_PLAN = {
   how: "The others will not follow a stranger. But I hear you have become quite good at spell chess. Beat each of them at their very hardest game, the Nightmarish one, and they will respect you enough to join us. Dionysus, WebTree, Lorimer, ZackDS, cowlevel and Spoon. All six. Then come back to me.",
   waiting: (names: string[]) => `Not yet. We need everyone for this egging. Still missing: ${names.join(", ")}.`,
   ready:
-    "All six! You did it! Ha! Now we have a crowd, and it is a day to remember. The others are waiting in the town centre and will follow us. Shall we march on the mansion?",
+    "All seven! You did it! Ha! Now we have a crowd, and it is a day to remember. The others are waiting in the town centre and will follow us. Shall we march on the mansion?",
   after: "Ah, the day we egged the mansion. Best day this town ever had. Don't tell the agents I said so.",
 };
 
-/** What each of the six says when the player has beaten them at Nightmarish, and the answers the player can give. */
+/** What each of the seven says when the player has beaten them at Nightmarish, and the answers the player can give. */
 export const RESPECT: Record<EggRecruit, string> = {
   dionysus:
     "Shh. Spoon says you play like a storm. cowlevel says it was luck. Spoon is right, as he usually is. You have my respect, player. And Henn's eggs? Spoon wants in, and so do I.",
@@ -116,6 +124,8 @@ export const RESPECT: Record<EggRecruit, string> = {
   cow: cowTalk("Moo. That is a word of great respect where I come from. I will help throw the eggs, player. As long as there is cake at the end."),
   spoon:
     "Splendid! Quite splendid, dear player. You have my respect, and cowlevel's too, though cowlevel will not say so. We shall help with Henn's eggs, politely.",
+  henrysuso:
+    "Well, I'll be. Out-thought at my own bench. You have my respect, and a good pair of hands besides. That mansion could do with a few eggs. I will bring my torch, so we can see where they land.",
 };
 export const RESPECT_CHOICES = {
   later: "Thanks, I'll come back for you when we march.",
@@ -129,6 +139,7 @@ export const RESPECT_REPLY: Record<"later" | "join", Record<EggRecruit, string>>
     zackds: "No hurry. The fish aren't going anywhere.",
     cow: cowTalk("Okay! I will wait. Moo."),
     spoon: "Of course, dear player. Whenever you are ready.",
+    henrysuso: "Right you are. I will be at the workshop, sanding something.",
   },
   join: {
     dionysus: "Then lead on, player. We follow.",
@@ -137,6 +148,7 @@ export const RESPECT_REPLY: Record<"later" | "join", Record<EggRecruit, string>>
     zackds: "Lead on, then. I'll bring my rod, just in case.",
     cow: cowTalk("Yay! I am coming! Which way is the cake?"),
     spoon: "Delightful! Lead on, dear player.",
+    henrysuso: "Then lead on. Let me fetch the torch.",
   },
 };
 export const READY_ASK: Record<EggRecruit, string> = {
@@ -146,6 +158,7 @@ export const READY_ASK: Record<EggRecruit, string> = {
   zackds: "Want me along now?",
   cow: cowTalk("Is it time? Can I come now?"),
   spoon: "Is it time, dear player? Shall we come along?",
+  henrysuso: "Want me along now? The torch is ready.",
 };
 /** What they say before the player has beaten them at the hardest game, once Henn's plan is known. */
 export const NEED_NIGHTMARISH: Record<EggRecruit, string> = {
@@ -155,6 +168,7 @@ export const NEED_NIGHTMARISH: Record<EggRecruit, string> = {
   zackds: "Henn talks and talks. If you want me along, win my hardest game, and then we'll see.",
   cow: cowTalk("Henn says there are eggs. I like eggs. Beat me at the hardest game, and I will come."),
   spoon: "Henn has a plan, I hear. Beat me at my very hardest game, dear player, and we shall discuss it politely.",
+  henrysuso: "Henn has been ranting about the mansion again. If you want me along, beat me at my hardest game first. I am a fair carpenter, and a fair player.",
 };
 
 /** The people who only talk: a few words each (never about anything but the town). */
@@ -249,5 +263,10 @@ export const FOLLOW_TALK: Record<EggRecruit, { ideas: string; space: string; how
     ideas: "Nothing at the moment, dear player. I shall think it over, politely.",
     space: "Of course, dear player. Do take all the space you need.",
     how: "Splendid, dear player. Quite splendid. And yourself?",
+  },
+  henrysuso: {
+    ideas: "Nothing yet. If the mansion had a loose board, I would have an idea. Or a hammer.",
+    space: "Aye. Back to the workshop, then. Sawdust will not sweep itself.",
+    how: "Sound as a well-seasoned beam. All this walking is good for the knees.",
   },
 };
