@@ -705,15 +705,12 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
     later(() => setBusy(false), reducedMotion() ? 0 : FX_MS);
   };
 
-  // Let the final position sink in before the picture comes up.
+  // The picture at the end of a game only comes up when the player asks for it, so they can first look
+  // through how the game went (the review panel under the board) and see how it ended.
   useEffect(() => {
-    if (result === null || (art === null && fight?.scene === undefined)) {
-      setEndShown(false);
-      return;
-    }
-    const id = window.setTimeout(() => setEndShown(true), 1600);
-    return () => window.clearTimeout(id);
-  }, [result, art, fight?.scene]);
+    if (result === null) setEndShown(false);
+  }, [result]);
+  const hasEndScene = art !== null || fight?.scene !== undefined;
 
   const resign = () => {
     if (busy || result) return;
@@ -1127,6 +1124,21 @@ export function QuestBoss({ level, held, fight, onWin, onLeave }: QuestBossProps
             ))}
           <QuestSpellBanner banner={banner} />
         </div>
+        {result !== null && hasEndScene && !endShown && (
+          <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-card px-3 py-2" data-ocid="quest.boss_fight.end_prompt">
+            <p className="text-sm">
+              {result === "won" ? "You won." : result === "lost" ? "You lost." : "The game is a draw."} Look through the game below, or carry on.
+            </p>
+            <button
+              type="button"
+              onClick={() => setEndShown(true)}
+              data-ocid="quest.boss_fight.end_continue"
+              className="rounded-lg bg-primary px-3 py-2 text-primary-foreground hover:opacity-90"
+            >
+              Continue
+            </button>
+          </div>
+        )}
         {result !== null && hist.length > 1 && (
           <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-card px-3 py-2" data-ocid="quest.boss_fight.review">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Look through the game</p>
