@@ -51,6 +51,16 @@ export function henryPrize(owned: string[]): "chair" | "waifu" | null {
   return null;
 }
 
+/** The step at which a person's errand is finished (they know it, and stop asking how it is going). */
+const DONE_STEP: Record<string, number> = { dionysus: 4, utregg: 3, lorimer: 4, henrysuso: 5 };
+
+/** True once this person's errand is finished. */
+export function errandDone(perks: string[], npc: string): boolean {
+  if (npc === "jerry") return perks.includes(questPerk("utregg", 3));
+  const n = DONE_STEP[npc];
+  return n !== undefined && errandStep(perks, npc) >= n;
+}
+
 /** The furthest step of this person's errand the player has reached (0 = not started). */
 export function errandStep(perks: string[], npc: string): number {
   let n = 0;

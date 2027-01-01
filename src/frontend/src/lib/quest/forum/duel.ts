@@ -101,7 +101,7 @@ const ALL_SCHOOLS: School[] = ["Necromancy", "Conjuring", "Elemental", "Hex"];
 /**
  * `count` rewards, using the usual odds. Spells the player does not have yet come first, from the
  * person's own schools. When nothing new is left there, the spell comes from any other school; when
- * the whole book is owned, a Subao Ve shield of a power not yet owned, and only then a repeat.
+ * the whole book is owned, a repeat chosen by the usual odds, never the same thing twice in one batch.
  */
 export function rollMany(npcId: string, count: number, perks: string[], rnd: () => number = Math.random): Reward[] {
   const schools = SCHOOLS[npcId] ?? [];
@@ -136,10 +136,19 @@ export function rollMany(npcId: string, count: number, perks: string[], rnd: () 
       }
       if (!got) got = pick(ALL_SCHOOLS);
     }
-    // 3. A shield of a new power, then a repeat.
+    // 3. Everything is owned: a repeat, but never the same thing twice in one batch. The usual odds pick it
+    //    (so shields are only one roll in five), from any school.
     if (!got) {
-      const free = [2, 3, 4, 5, 6].filter((p) => !have.has(`fs-subao-ve-${p}`));
-      got = { kind: "shield", power: free.length ? free[Math.min(free.length - 1, Math.floor(rnd() * free.length))] : 2 + Math.floor(rnd() * 5) };
+      const inBatch = new Set(out.map(rewardPerk));
+      for (let t = 0; t < 60 && !got; t++) {
+        const r = rollFrom(ALL_SCHOOLS, rnd);
+        if (r && !inBatch.has(rewardPerk(r))) got = r;
+      }
+      if (!got) {
+        const rest = POOL.filter((s) => !inBatch.has(rewardPerk({ kind: "spell", ...s })));
+        const s = rest.length ? rest[Math.min(rest.length - 1, Math.floor(rnd() * rest.length))] : POOL[0];
+        got = { kind: "spell", name: s.name, school: s.school, level: s.level };
+      }
     }
     take(got);
   }

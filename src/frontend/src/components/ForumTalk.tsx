@@ -4,7 +4,7 @@ import { DUEL_TALK, PROJECTS } from "../lib/quest/forum/duel-talk";
 import { type DuelResult, REWARD_COUNTS, TIER_NAMES, tiersBeaten } from "../lib/quest/forum/duel";
 import { READINGS } from "../lib/quest/forum/readings";
 import { CUPS_TALK } from "../lib/quest/forum/cups-talk";
-import { ERRANDS, errandStep, henryPrize } from "../lib/quest/forum/errands";
+import { ERRANDS, errandDone, errandStep, henryPrize } from "../lib/quest/forum/errands";
 import { ForumErrand } from "./ForumErrand";
 import { ZACK_ON, ZACK_TEXT, zackDone, zackOn } from "../lib/quest/forum/zack";
 import { POOL, SCHOOLS, type Reward, answeredPerk, collectionFromPerks, ownsItem, rewardPerk, rollReward } from "../lib/quest/forum/rewards";
@@ -172,7 +172,8 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
     </>
   );
 
-  const questBlock = (refused: boolean) => (
+  const questBlock = (refused: boolean) =>
+    errandDone(owned, npc.id) && npc.id !== "henrysuso" ? null : (
     <>
       {refused && <p className="text-sm leading-relaxed text-white/80">{duel.refuse}</p>}
       <p className="text-sm leading-relaxed">
@@ -276,7 +277,7 @@ export function ForumTalk({ npc, first, readNow, won, owned, onReward, onBuy, on
                   {beaten === 0 ? "Spell chess" : `Spell chess: ${TIER_NAMES[beaten]}`}
                 </button>
               )}
-              {beaten >= 1 && (
+              {beaten >= 1 && !(errandDone(owned, npc.id) && npc.id !== "henrysuso") && (
                 <button
                   type="button"
                   onClick={() => setView(npc.id === "webtree" ? { t: "questmore" } : { t: "quest", refused: false })}
