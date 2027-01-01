@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { QuestSpeedBoard, SpeedTimes, StageSpeed } from "./QuestSpeedBoard";
+import { SpeedRunBadge } from "./SpeedRunBadge";
 import { STAGE2_GROUP, levelKey, useSpeedBoard, useSpeedRun } from "../lib/quest/speed-run";
 import { RAT_KING, type Persona } from "../lib/quest/boss/jalca";
 import { type PlayerSpell, rollHiddenSpell, rollTierSpell } from "../lib/quest/boss/player-spells";
@@ -270,14 +271,20 @@ export function QuestStage2({ signedIn, onExit }: QuestStage2Props) {
   }), [skySpells]);
 
   if (step === null) {
-    return <Select
-      beaten={beaten}
-      onPick={pick}
-      onBack={() => {
-        setGroup(null);
-        onExit();
-      }}
-    />;
+    return (
+      <>
+        <Select
+          beaten={beaten}
+          onPick={pick}
+          onBack={() => {
+            setGroup(null);
+            onExit();
+          }}
+        />
+        {/* The speed run switch and clock show on this selection screen only, never inside a level. */}
+        <SpeedRunBadge />
+      </>
+    );
   }
   if (step === 0) {
     return (

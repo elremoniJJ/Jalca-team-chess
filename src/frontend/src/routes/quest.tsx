@@ -978,10 +978,7 @@ function QuestRoute() {
   // Each visit to Quest mode is counted once (for the owner's window).
   useRecordQuestEntry();
   return (
-    <>
-      <QuestRouteInner />
-      <SpeedRunBadge />
-    </>
+    <QuestRouteInner />
   );
 }
 
@@ -1009,8 +1006,9 @@ function QuestRouteInner() {
           onBack={() => navigate({ to: "/" })}
           startInLog={fell}
         />
-        {/* The owner's player counts show on this menu screen only, never while a quest is being played. */}
+        {/* The owner's player counts and the speed run switch show on the selection screens only, never while a quest is being played. */}
         <QuestStatsWindow />
+        <SpeedRunBadge />
       </>
     );
   }
@@ -1032,11 +1030,14 @@ function QuestRouteInner() {
   const beaten = levelsBeaten(realm);
   if (startAt === null && beaten > 0) {
     return (
-      <QuestLevelSelect
-        beaten={beaten}
-        onPick={(n) => setStartAt(n as LevelId)}
-        onBack={() => setRealm(null)}
-      />
+      <>
+        <QuestLevelSelect
+          beaten={beaten}
+          onPick={(n) => setStartAt(n as LevelId)}
+          onBack={() => setRealm(null)}
+        />
+        <SpeedRunBadge />
+      </>
     );
   }
   return (
