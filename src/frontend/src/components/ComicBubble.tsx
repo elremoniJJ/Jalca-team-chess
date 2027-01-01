@@ -159,37 +159,25 @@ export function ComicBubble({
     }
   }
   const [bl, bt] = best;
-  // On a wide (landscape) picture the tail does not cover the speaker's face: it points at the side of the head,
-  // on the side the bubble is on.
+  // On a wide (landscape) picture the tail does not cover the speaker's face: it starts above the speaker and curves
+  // down to the side of the head, on the side that has no neighbour (so it never seems to point at someone else).
+  let wideDir = 0;
+  let baseX: number | null = null;
   if (W > H && bt < sp.y + sp.h - 4) {
     const spc = sp.x + sp.w / 2;
-    const dirx = bl + bw / 2 >= spc ? 1 : -1;
-    tip.x = spc + dirx * (sp.w / 2 + 1);
-  }
-  {
-    // Tell the picture where this bubble is, and wake the later ones when it has moved.
-    let m = placed.get(host);
-    if (!m) {
-      m = new Map();
-      placed.set(host, m);
-    }
-    const old = m.get(order.current);
-    // Where there is no room at all (a small picture), the bubble sits over the earlier ones and they step aside.
-    const covers = earlierOrders
-      .filter((e) => {
-        const ox = Math.min(bl + bw, e.rect.x + e.rect.w) - Math.max(bl, e.rect.x);
-        const oy = Math.min(bt + bh, e.rect.y + e.rect.h) - Math.max(bt, e.rect.y);
-        return ox > 0 && oy > 0 && ox * oy > 0.08 * Math.min(bw * bh, e.rect.w * e.rect.h);
-      })
-      .map((e) => e.order);
-    const coversChanged = !old || old.covers.join() !== covers.join();
-    const moved = coversChanged || Math.abs(old.rect.x - bl) > 1 || Math.abs(old.rect.y - bt) > 1 || Math.abs(old.rect.w - bw) > 1 || Math.abs(old.rect.h - bh) > 1;
-    m.set(order.current, { order: order.current, rect: { x: bl, y: bt, w: bw, h: bh }, poke: () => force((n) => n + 1), covers });
-    if (moved) {
-      const mine = order.current;
-      const later = [...m.values()].filter((o) => o.order !== mine);
-      if (later.length) queueMicrotask(() => later.forEach((o) => o.poke()));
-    }
+    let dirx = bl + bw / 2 >= spc ? 1 : -1;
+    const crowd = (d: number) =>
+      avoid
+        .map(px)
+        .filter((o) => o.y < sp.y + sp.h && o.y + o.h > sp.y + sp.h * 0.2)
+        .reduce((m, o) => {
+          const gapX = d > 0 ? o.x - (sp.x + sp.w) : sp.x - (o.x + o.w);
+          return gapX > -o.w && gapX < 60 ? Math.min(m, Math.max(0, gapX)) : m;
+        }, 999);
+    if (crowd(dirx) < crowd(-dirx)) dirx = -dirx;
+    wideDir = dirx;
+    baseX = spc;
+    tip.x = spc + dirx * (sp.w / 2 - 3);
   }
   // A bubble below the speaker points at the lower body (not through the head); otherwise at the head.
   if (bt > sp.y + sp.h - 4) tip.y = sp.y + sp.h * 0.75;
@@ -207,7 +195,7 @@ export function ComicBubble({
     const c2 = [(p2[0] + tip.x) / 2 + bend[0], (p2[1] + tip.y) / 2 + bend[1]];
     return `L${f(p1[0])},${f(p1[1])} Q${f(c1[0])},${f(c1[1])} ${f(tip.x)},${f(tip.y)} Q${f(c2[0])},${f(c2[1])} ${f(p2[0])},${f(p2[1])} `;
   };
-  const ex = clampX(tip.x);
+  const ex = clampX(baseX ?? tip.x);
   const ey = clampY(tip.y);
   const L = R.l, T = R.t, Rr = R.l + R.w, B = R.t + R.h;
   const path =
@@ -216,7 +204,7 @@ export function ComicBubble({
     `L${f(Rr - r)},${f(T)} Q${f(Rr)},${f(T)} ${f(Rr)},${f(T + r)} ` +
     (side === "right" ? tail([Rr, ey - half], [Rr, ey + half], [0, 6]) : "") +
     `L${f(Rr)},${f(B - r)} Q${f(Rr)},${f(B)} ${f(Rr - r)},${f(B)} ` +
-    (side === "bottom" ? tail([ex + half, B], [ex - half, B], [-6, 0]) : "") +
+    (side === "bottom" ? tail([ex + half, B], [ex - half, B], [wideDir ? -wideDir * 9 : -6, 0]) : "") +
     `L${f(L + r)},${f(B)} Q${f(L)},${f(B)} ${f(L)},${f(B - r)} ` +
     (side === "left" ? tail([L, ey + half], [L, ey - half], [0, -6]) : "") +
     `L${f(L)},${f(T + r)} Q${f(L)},${f(T)} ${f(L + r)},${f(T)} Z`;
