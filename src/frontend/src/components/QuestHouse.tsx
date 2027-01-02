@@ -26,8 +26,8 @@ const SPEED = 80;
 const OWNER_WALK = 44;
 /** The owner stops and accuses from about this far (pixels): the distance a fight starts from. */
 const ACCUSE_DIST = 44;
-/** "More than 2 squares from the door" is 32 logical pixels. */
-const LEAVE_LIMIT = 32;
+/** Wandering further than a fight's distance (44 px) from the nearest point to the door started the fight. */
+const LEAVE_LIMIT = 44;
 
 interface Box {
   x0: number;
@@ -131,6 +131,8 @@ export function QuestHouse(p: QuestHouseProps) {
     fade: number;
     hitT: number;
     chase: number;
+    /** The closest the player has got to the door since told to leave. */
+    leaveBest: number;
   } | null>(null);
   const lastResult = useRef<"win" | "lose" | null>(null);
   const layoutRef = useRef(roomLayout(p.house));
@@ -153,6 +155,7 @@ export function QuestHouse(p: QuestHouseProps) {
       fade: 0,
       hitT: 0,
       chase: 0,
+      leaveBest: 9999,
     };
   }
 
@@ -223,6 +226,7 @@ export function QuestHouse(p: QuestHouseProps) {
                     label: "Go",
                     pick: () => {
                       (sim.current as NonNullable<typeof sim.current>).phase = "leave";
+                    (sim.current as NonNullable<typeof sim.current>).leaveBest = 9999;
                       setUi({ speaker: name, you: r.say, line: r.answer });
                     },
                   },
@@ -287,7 +291,13 @@ export function QuestHouse(p: QuestHouseProps) {
           }
         }
         // Stay inside two squares of the door, or the fight begins.
-        if (s.phase === "leave" && Math.hypot(s.px - DOOR_MID, s.py - 252) > LEAVE_LIMIT) {
+        // The player is told to leave and may walk out. Only wandering off (further than a fight's distance away from
+        // the door, measured from the nearest they have got to it) starts the fight.
+        if (s.phase === "leave") {
+          const dd = Math.hypot(s.px - DOOR_MID, s.py - 252);
+          if (dd < s.leaveBest) s.leaveBest = dd;
+        }
+        if (s.phase === "leave" && Math.hypot(s.px - DOOR_MID, s.py - 252) > s.leaveBest + LEAVE_LIMIT) {
           s.phase = "fightwarn";
           s.hitT = 0;
           setUi({ speaker: h.owner?.name ?? "Owner", line: "No you won't! Time to fight!" });
