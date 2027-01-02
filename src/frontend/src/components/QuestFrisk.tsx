@@ -2,100 +2,293 @@ import { useEffect, useRef, useState } from "react";
 import { paintFolk } from "../lib/quest/draw";
 import { heroIsFemale } from "../lib/quest/hero-gender";
 
-const W = 200;
-const H = 104;
-const S = 4;
-const FRISK_TICKS = 34;
+const W = 960;
+const H = 540;
+/** One pixel of a person is F canvas pixels, so the people are big and have no gaps. */
+const F = 12;
+const FEET = 500;
+const PX0 = 140;
+const PX1 = 380;
+const GX_IDLE = 680;
+const GX_CALL = 620;
+const GX_FRISK = 548;
+const WALK_MS = 1100;
+const PAT_MS = 1200;
+const SWEEP_MS = 1200;
+const SCROLL_MS = 1500;
+const FRISK_MS = WALK_MS + PAT_MS + SWEEP_MS + SCROLL_MS;
 
 type Step = "ask" | "come" | "frisk" | "clean";
 
+const ease = (u: number) => {
+  const v = Math.max(0, Math.min(1, u));
+  return v < 0.5 ? 2 * v * v : 1 - (2 - 2 * v) ** 2 / 2;
+};
+const lerp = (a: number, b: number, u: number) => Math.round(a + (b - a) * u);
+
+/** A town: sky, hills, houses, a well, a guard post and a cobbled street. Drawn once per frame from fixed numbers. */
+function paintTown(c: CanvasRenderingContext2D) {
+  const sky = ["#7fb9e3", "#8cc3e8", "#9accec", "#a9d5f0", "#b9def2", "#c9e7f5"];
+  sky.forEach((col, i) => {
+    c.fillStyle = col;
+    c.fillRect(0, i * 40, W, 40);
+  });
+  // Clouds.
+  c.fillStyle = "#f4f9fc";
+  for (const [x, y, w] of [[120, 40, 110], [520, 70, 150], [800, 30, 90]]) {
+    c.fillRect(x, y, w, 18);
+    c.fillRect(x + 18, y - 12, w - 40, 12);
+  }
+  // Far hills, in steps.
+  c.fillStyle = "#86b48a";
+  for (let x = 0; x < W; x += 24) c.fillRect(x, 190 - Math.round(Math.sin(x / 150) * 22 + Math.sin(x / 57) * 8), 24, 120);
+  c.fillStyle = "#6f9f77";
+  for (let x = 0; x < W; x += 24) c.fillRect(x, 230 - Math.round(Math.sin(x / 110 + 2) * 16), 24, 100);
+  // Houses.
+  const house = (x: number, w: number, h: number, wall: string, roof: string, door: number) => {
+    const top = 340 - h;
+    c.fillStyle = "#0b0b10";
+    c.fillRect(x - 6, top - 6, w + 12, h + 6);
+    c.fillStyle = wall;
+    c.fillRect(x, top, w, h);
+    c.fillStyle = "rgba(0,0,0,.12)";
+    c.fillRect(x, 340 - 12, w, 12);
+    // Stepped roof.
+    for (let i = 0; i * 12 < w / 2 + 12; i++) {
+      c.fillStyle = "#0b0b10";
+      c.fillRect(x - 18 + i * 12, top - 24 - i * 12 + 0, w + 36 - i * 24, 12);
+      c.fillStyle = i % 2 ? roof : "#8d3b28";
+      c.fillRect(x - 12 + i * 12, top - 18 - i * 12, w + 24 - i * 24, 12);
+    }
+    // Door and windows.
+    c.fillStyle = "#4a2f18";
+    c.fillRect(x + door, 340 - 54, 30, 54);
+    c.fillStyle = "#e0b63a";
+    c.fillRect(x + door + 22, 340 - 28, 4, 4);
+    c.fillStyle = "#0b0b10";
+    for (const wx of [x + 12, x + w - 42]) {
+      if (Math.abs(wx - (x + door)) < 40) continue;
+      c.fillRect(wx - 3, top + 17, 36, 36);
+      c.fillStyle = "#f2d56a";
+      c.fillRect(wx, top + 20, 30, 30);
+      c.fillStyle = "#0b0b10";
+      c.fillRect(wx + 13, top + 20, 4, 30);
+      c.fillRect(wx, top + 33, 30, 4);
+    }
+  };
+  house(30, 150, 120, "#d9c7a3", "#b5513a", 60);
+  house(210, 120, 96, "#c9b08a", "#a3452f", 30);
+  house(360, 160, 130, "#dccdae", "#b5513a", 100);
+  // The well.
+  c.fillStyle = "#0b0b10";
+  c.fillRect(566, 284, 92, 62);
+  c.fillStyle = "#8f8f96";
+  c.fillRect(572, 296, 80, 44);
+  c.fillStyle = "#6e6e76";
+  for (let i = 0; i < 6; i++) c.fillRect(572 + i * 14, 296 + (i % 2) * 12, 12, 10);
+  c.fillStyle = "#4a2f18";
+  c.fillRect(572, 256, 6, 42);
+  c.fillRect(646, 256, 6, 42);
+  c.fillStyle = "#a3452f";
+  c.fillRect(564, 244, 96, 14);
+  // The guard post.
+  c.fillStyle = "#0b0b10";
+  c.fillRect(738, 236, 198, 110);
+  c.fillStyle = "#7d7f88";
+  c.fillRect(744, 260, 186, 80);
+  c.fillStyle = "#6a6c75";
+  for (let i = 0; i < 7; i++) c.fillRect(744 + i * 26 + (i % 2) * 6, 270 + (i % 3) * 22, 20, 12);
+  c.fillStyle = "#a33a2c";
+  for (let i = 0; i < 6; i++) c.fillRect(738 + i * 34, 236, 17, 26);
+  c.fillStyle = "#e8e8ea";
+  for (let i = 0; i < 6; i++) c.fillRect(755 + i * 34, 236, 17, 26);
+  c.fillStyle = "#3a2a1a";
+  c.fillRect(812, 286, 40, 54);
+  // Flag pole.
+  c.fillStyle = "#4a2f18";
+  c.fillRect(900, 150, 6, 100);
+  c.fillStyle = "#a33a2c";
+  c.fillRect(906, 154, 40, 26);
+  // Grass verge with flowers and a fence.
+  c.fillStyle = "#4b7f45";
+  c.fillRect(0, 340, W, 50);
+  for (let i = 0; i < 70; i++) {
+    c.fillStyle = i % 3 ? "#3e6e3a" : "#5b9152";
+    c.fillRect((i * 67) % W, 344 + ((i * 29) % 40), 6, 6);
+  }
+  for (let i = 0; i < 16; i++) {
+    c.fillStyle = i % 2 ? "#e8c84a" : "#e87a9a";
+    c.fillRect(20 + i * 59, 360 + ((i * 7) % 22), 6, 6);
+  }
+  c.fillStyle = "#6a4a2a";
+  for (let x = 0; x < W; x += 48) c.fillRect(x + 6, 348, 8, 30);
+  c.fillRect(0, 356, W, 6);
+  // Street.
+  c.fillStyle = "#b39a70";
+  c.fillRect(0, 390, W, H - 390);
+  for (let row = 0; row < 9; row++) {
+    for (let i = 0; i < 24; i++) {
+      const x = i * 42 + (row % 2) * 21 - 10;
+      c.fillStyle = (i + row) % 3 === 0 ? "#a58c63" : (i * row) % 5 === 1 ? "#c2aa80" : "#ad946a";
+      c.fillRect(x, 396 + row * 16, 36, 10);
+    }
+  }
+  // Trees at the edges.
+  for (const tx of [6, 905]) {
+    c.fillStyle = "#4a2f18";
+    c.fillRect(tx + 22, 290, 14, 64);
+    c.fillStyle = "#0b0b10";
+    c.fillRect(tx - 4, 200, 74, 100);
+    c.fillStyle = "#3f7a3a";
+    c.fillRect(tx, 204, 66, 90);
+    c.fillStyle = "#54934a";
+    c.fillRect(tx + 8, 212, 24, 22);
+    c.fillRect(tx + 34, 240, 20, 20);
+  }
+}
+
+/** An arm as a chain of whole-pixel blocks from the shoulder to the hand: sleeve first, the hand in skin. */
+function paintArm(c: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number) {
+  const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / (F / 2)));
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= n; i++) pts.push([Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n)]);
+  c.fillStyle = "#0b0b10";
+  for (const [x, y] of pts) c.fillRect(x - 3, y - 3, F * 0.75 + 6, F * 0.75 + 6);
+  pts.forEach(([x, y], i) => {
+    c.fillStyle = i > n - 3 ? "#e8b98a" : "#7a7f88";
+    c.fillRect(x, y, F * 0.75, F * 0.75);
+  });
+}
+
+function paintScroll(c: CanvasRenderingContext2D, x: number, y: number) {
+  c.fillStyle = "#0b0b10";
+  c.fillRect(x - 3, y - 3, 42, 24);
+  c.fillStyle = "#efe3bd";
+  c.fillRect(x, y, 36, 18);
+  c.fillStyle = "#b98a4e";
+  c.fillRect(x, y, 6, 18);
+  c.fillRect(x + 30, y, 6, 18);
+  c.fillStyle = "#c9b98a";
+  c.fillRect(x + 10, y + 5, 16, 3);
+  c.fillRect(x + 10, y + 11, 12, 3);
+}
+
 /**
  * The level-1 guard meets the player for the first time: the same talk whether or not any spell is in the bag, a
- * short frisking scene, and then he takes whatever spells there are. `onDone` is called when the scene ends.
+ * frisking scene, and then he takes whatever spells there are. `onDone` is called when the scene ends.
  */
 export function QuestFrisk({ spellCount, onDone }: { spellCount: number; onDone: () => void }) {
   const [step, setStep] = useState<Step>("ask");
   const [asked, setAsked] = useState<string | null>(null);
-  const [t, setT] = useState(0);
   const cv = useRef<HTMLCanvasElement | null>(null);
   const done = useRef(onDone);
   done.current = onDone;
+  const stepRef = useRef<Step>("ask");
+  const t0 = useRef(performance.now());
+  const spellsRef = useRef(spellCount);
+  spellsRef.current = spellCount;
 
-  // The scene runs by itself once the guard has said "Come here!" and the player has answered.
-  useEffect(() => {
-    if (step !== "frisk") return;
-    setT(0);
-    const id = window.setInterval(() => setT((v) => v + 1), 100);
-    return () => window.clearInterval(id);
-  }, [step]);
-  useEffect(() => {
-    if (step === "frisk" && t >= FRISK_TICKS) setStep("clean");
-  }, [step, t]);
+  const go = (s: Step) => {
+    stepRef.current = s;
+    t0.current = performance.now();
+    setStep(s);
+  };
 
+  // One smooth loop draws the whole scene, so the motion is not in ticks.
   useEffect(() => {
     const c = cv.current?.getContext("2d");
     if (!c) return;
     c.imageSmoothingEnabled = false;
-    // Path and grass.
-    c.fillStyle = "#3f6a3a";
-    c.fillRect(0, 0, W * S, H * S);
-    for (let i = 0; i < 90; i++) {
-      c.fillStyle = i % 3 ? "#35592f" : "#4c7b44";
-      c.fillRect(((i * 37) % W) * S, ((i * 53) % H) * S, S, S);
-    }
-    c.fillStyle = "#b39a70";
-    c.fillRect(0, 62 * S, W * S, 30 * S);
-    c.fillStyle = "#9c8560";
-    for (let i = 0; i < 60; i++) c.fillRect(((i * 41) % W) * S, (64 + ((i * 17) % 26)) * S, S, S);
     const female = heroIsFemale();
-    const feet = 90;
-    const px = 52;
-    const gx = step === "ask" ? 128 : 84 + Math.max(0, 6 - t);
-    // Shadows, then the two people (whole-number positions only).
-    c.fillStyle = "rgba(0,0,0,.28)";
-    c.fillRect((px + 3) * S, (feet - 2) * S, 8 * S, 2 * S);
-    c.fillRect((gx + 3) * S, (feet - 2) * S, 8 * S, 2 * S);
-    paintFolk(c, px * S, (feet - 16) * S, S, "#2b6cc4", "#f1c9a0", female ? "#2a1a14" : "#3a2416", female ? "female" : "male");
-    paintFolk(c, gx * S, (feet - 16) * S, S, "#7a7f88", "#e8b98a", "#222222", 0);
-    // The guard's helmet.
-    c.fillStyle = "#9a9fa8";
-    c.fillRect((gx + 4) * S, (feet - 16) * S, 6 * S, 2 * S);
-    c.fillStyle = "#c0392b";
-    c.fillRect((gx + 6) * S, (feet - 17) * S, 2 * S, 2 * S);
-    // The frisk: his hands pat the player's chest, then down the sides.
-    if (step === "frisk") {
-      const sweep = t % 8;
-      const hy = feet - 12 + (sweep < 4 ? sweep : 8 - sweep);
-      const hx = px + 12 - (t % 4 < 2 ? 0 : 1);
-      for (const [x, y] of [[hx, hy], [hx - 2, hy + 3]] as [number, number][]) {
-        c.fillStyle = "#0b0b10";
-        c.fillRect((x - 1) * S, (y - 1) * S, 4 * S, 4 * S);
-        c.fillStyle = "#e8b98a";
-        c.fillRect(x * S, y * S, 2 * S, 2 * S);
+    let raf = 0;
+    let ended = false;
+    const frame = (now: number) => {
+      const st = stepRef.current;
+      const e = now - t0.current;
+      paintTown(c);
+      const breathe = (ph: number) => (((now / 520 + ph) | 0) % 2 ? -F / 2 : 0);
+      let px = PX0;
+      let gx = GX_IDLE;
+      let pBob = breathe(0);
+      let gBob = breathe(1);
+      let pDx = 0;
+      if (st === "come") gx = lerp(GX_IDLE, GX_CALL, ease(e / 600));
+      if (st === "frisk" || st === "clean") {
+        const u = st === "frisk" ? ease(e / WALK_MS) : 1;
+        px = lerp(PX0, PX1, u);
+        gx = lerp(GX_CALL, GX_FRISK, u);
+        if (st === "frisk" && e < WALK_MS) {
+          const step = ((e / 150) | 0) % 2 ? -F / 2 : 0;
+          pBob = step;
+          gBob = step;
+        }
+        if (st === "frisk" && e >= WALK_MS && e < FRISK_MS) pDx = ((e / 90) | 0) % 2 ? 3 : -3;
       }
-      // Pat marks.
-      if (t % 4 === 0) {
-        c.fillStyle = "#f2e7c2";
-        c.fillRect((px + 7) * S, (feet - 14) * S, S, S);
-        c.fillRect((px + 9) * S, (feet - 13) * S, S, S);
+      const py = FEET - 16 * F + pBob;
+      const gy = FEET - 16 * F + gBob;
+      // Shadows, then the two people.
+      c.fillStyle = "rgba(0,0,0,.3)";
+      c.fillRect(px + pDx + F, FEET - 2, 12 * F, 10);
+      c.fillRect(gx + F, FEET - 2, 12 * F, 10);
+      paintFolk(c, px + pDx, py, F, "#2b6cc4", "#f1c9a0", female ? "#2a1a14" : "#3a2416", female ? "female" : "male");
+      paintFolk(c, gx, gy, F, "#7a7f88", "#e8b98a", "#222222", 0);
+      // The guard's helmet and plume.
+      c.fillStyle = "#9a9fa8";
+      c.fillRect(gx + 4 * F, gy, 6 * F, 2 * F);
+      c.fillStyle = "#c0392b";
+      c.fillRect(gx + 6 * F, gy - F, 2 * F, 2 * F);
+      // His arms.
+      const sx = gx + F;
+      const sy = gy + 7 * F;
+      if (st === "come") {
+        // "Come here!": the near arm waves him towards the guard.
+        const w = Math.sin(now / 140);
+        paintArm(c, sx, sy, sx - 2 * F, sy - 3 * F - Math.round(w * F));
       }
-      // The spells he finds go up to him, one scroll each.
-      if (t > 20) {
-        for (let i = 0; i < Math.min(spellCount, 6); i++) {
-          const u = Math.min(1, (t - 20 - i) / 10);
-          if (u <= 0) continue;
-          const sx = Math.round(px + 6 + (gx + 4 - px - 6) * u);
-          const sy = Math.round(feet - 10 - Math.sin(u * Math.PI) * 14 - u * 4);
-          c.fillStyle = "#0b0b10";
-          c.fillRect((sx - 1) * S, (sy - 1) * S, 6 * S, 4 * S);
-          c.fillStyle = "#efe3bd";
-          c.fillRect(sx * S, sy * S, 4 * S, 2 * S);
-          c.fillStyle = "#b98a4e";
-          c.fillRect(sx * S, sy * S, S, 2 * S);
+      if (st === "frisk") {
+        const f = e - WALK_MS;
+        if (f < 0) {
+          paintArm(c, sx, sy, sx - 2 * F, sy + 2 * F);
+        } else if (f < PAT_MS) {
+          // Patting the chest, one hand then the other.
+          const a = Math.sin(f / 110);
+          paintArm(c, sx, sy, px + 9 * F - Math.round(a * F * 0.6), gy + 7 * F + Math.round(Math.abs(a) * F));
+          paintArm(c, sx + F, sy + F, px + 8 * F + Math.round(a * F * 0.6), gy + 9 * F - Math.round(Math.abs(a) * F));
+        } else if (f < PAT_MS + SWEEP_MS) {
+          // Down the middle and across the waist.
+          const u = ease((f - PAT_MS) / SWEEP_MS);
+          paintArm(c, sx, sy, px + 10 * F - Math.round(u * 7 * F), gy + 10 * F);
+          paintArm(c, sx + F, sy + F, px + 9 * F - Math.round(u * 6 * F), gy + 12 * F);
+        } else {
+          // The hand goes into the pouch, and the scrolls come out.
+          const g = f - PAT_MS - SWEEP_MS;
+          const rum = Math.round(Math.sin(g / 100) * F * 0.4);
+          paintArm(c, sx, sy, px + 10 * F, gy + 10 * F + rum);
+          paintArm(c, sx + F, sy + F, gx - F, gy + 9 * F);
+          const n = Math.min(spellsRef.current, 6);
+          for (let i = 0; i < n; i++) {
+            const u = (g - 100 - i * Math.min(160, 700 / Math.max(1, n))) / 700;
+            if (u <= 0 || u >= 1) continue;
+            const v = ease(u);
+            const sx0 = px + 10 * F;
+            const sy0 = gy + 10 * F;
+            const tx = gx - 2 * F;
+            const ty = gy + 9 * F;
+            c.save();
+            paintScroll(c, Math.round(sx0 + (tx - sx0) * v), Math.round(sy0 + (ty - sy0) * v - Math.sin(v * Math.PI) * 5 * F));
+            c.restore();
+          }
+        }
+        if (e >= FRISK_MS && !ended) {
+          ended = true;
+          go("clean");
         }
       }
-    }
-  }, [step, t, spellCount]);
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, []);
 
   const box = "w-full rounded-lg border border-border px-3 py-2 text-left hover:bg-muted/60";
   return (
@@ -103,8 +296,8 @@ export function QuestFrisk({ spellCount, onDone }: { spellCount: number; onDone:
       <div className="w-full max-w-[820px] space-y-3 rounded-xl border border-border bg-card p-3 shadow-2xl">
         <canvas
           ref={cv}
-          width={W * S}
-          height={H * S}
+          width={W}
+          height={H}
           aria-label="The guard frisks you"
           className="block w-full rounded-lg"
           style={{ imageRendering: "pixelated" }}
@@ -122,7 +315,7 @@ export function QuestFrisk({ spellCount, onDone }: { spellCount: number; onDone:
                     type="button"
                     onClick={() => {
                       setAsked(a);
-                      setStep("come");
+                      go("come");
                     }}
                     data-ocid={`quest.frisk.answer.${a === "I sure do." ? 1 : 2}`}
                     className={box}
@@ -141,7 +334,7 @@ export function QuestFrisk({ spellCount, onDone }: { spellCount: number; onDone:
               <p>
                 <span className="font-semibold">Guard:</span> “Planning to battle m'lord Peon Jalca, eh? Come here!”
               </p>
-              <button type="button" onClick={() => setStep("frisk")} data-ocid="quest.frisk.come" className={box}>
+              <button type="button" onClick={() => go("frisk")} data-ocid="quest.frisk.come" className={box}>
                 Step forward
               </button>
             </>
