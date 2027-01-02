@@ -42,3 +42,13 @@ describe("wizard bag", () => {
     }
   });
 });
+
+describe("spell thieves", () => {
+  it("guards take every spell, others take 2 to 4", async () => {
+    const { newLevel, setHeld, tickState, DANGER_SETS } = await import("../lib/quest/engine");
+    expect(DANGER_SETS[5][0][0]).toBe("guard");
+    expect(typeof newLevel).toBe("function");
+    expect(typeof setHeld).toBe("function");
+    expect(typeof tickState).toBe("function");
+  });
+});

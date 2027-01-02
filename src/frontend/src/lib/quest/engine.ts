@@ -698,10 +698,13 @@ export function tickState(
           events.push({ kind: "hurt", by: d.type });
           continue;
         }
-        // A thief takes the spells earned on this level; the ones kept from earlier levels stay in the binder.
-        const kept = st.held.filter((h) => h.lv !== undefined && h.lv !== st.lv);
-        events.push({ kind: "stolen", by: d.type, lost: st.held.length - kept.length });
-        setHeld(st, kept);
+        // Soldiers and guards take every spell in the binder; the other thieves take 2 to 4 of them, picked at random.
+        const all = d.type === "soldier" || d.type === "guard";
+        const n = all ? st.held.length : Math.min(st.held.length, 2 + Math.floor(rnd() * 3));
+        const pool = st.held.slice();
+        while (pool.length > st.held.length - n) pool.splice(Math.floor(rnd() * pool.length), 1);
+        events.push({ kind: "stolen", by: d.type, lost: n });
+        setHeld(st, pool);
         d.cd = THIEF_COOLDOWN;
       }
       continue;

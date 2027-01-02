@@ -1015,16 +1015,15 @@ function QuestPlay({
       )}
       {friskRef.current && (
         <QuestFrisk
-          spellCount={st.held.filter((h) => (h.lv ?? LEVEL) === LEVEL).length}
+          spellCount={st.held.length}
           onDone={() => {
             // The guard takes whatever spells were earned here, and lets the player go.
             friskRef.current = false;
             friskDone.current = true;
-            const kept = stRef.current.held.filter((h) => h.lv !== undefined && h.lv !== LEVEL);
-            setHeld(stRef.current, kept);
+            setHeld(stRef.current, []);
             persist();
             stRef.current.frozen = false;
-            say({ body: "The guard took your spells. Earn them again, and keep away from the soldiers.", tone: "danger" });
+            say({ body: "The guard took all your spells. Earn them again, and keep away from the soldiers.", tone: "danger" });
             redraw();
           }}
         />
