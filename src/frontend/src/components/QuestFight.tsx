@@ -48,7 +48,7 @@ export function QuestFight({ house, onResult }: { house: HouseDef; onResult: (r:
     const st: FightState = newFight();
     const brain: Brain = newBrain();
     const female = heroIsFemale();
-    const me: FighterLook = { tunic: "#2b6cc4", skin: "#f1c9a0", hair: female ? "#2a1a14" : "#3a2416" };
+    const me: FighterLook = { tunic: "#2b6cc4", skin: "#f1c9a0", hair: female ? "#2a1a14" : "#3a2416", bow: female ? "#d85a8a" : undefined };
     const them: FighterLook = { tunic: foe.body, skin: "#e8b98a", hair: foe.hair };
     let raf = 0;
     let last = performance.now();

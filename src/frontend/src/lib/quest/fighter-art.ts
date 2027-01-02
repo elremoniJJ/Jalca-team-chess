@@ -5,6 +5,8 @@ export interface FighterLook {
   tunic: string;
   skin: string;
   hair: string;
+  /** The heroine's little bow (a colour), or nothing. */
+  bow?: string;
 }
 
 type Part = [x0: number, x1: number, y0: number, y1: number, key: keyof Colors];
@@ -12,6 +14,7 @@ interface Colors {
   tunic: string;
   skin: string;
   hair: string;
+  bow: string;
   pants: string;
   boots: string;
   belt: string;
@@ -26,12 +29,13 @@ const shade = (c: string, a: number): string => {
 };
 
 /** A side view of one person, built from whole-unit blocks so it never shows gaps. Facing right; x is 0 at the middle. */
-function partsOf(pose: string, walkFrame: number, female: boolean): Part[] {
+function partsOf(pose: string, walkFrame: number, female: boolean, bow: boolean): Part[] {
   const head = (dy: number, dx = 0): Part[] => [
     [-3 + dx, 3 + dx, 9 + dy, 14 + dy, "skin"],
     [-3 + dx, 3 + dx, 13 + dy, 14 + dy, "hair"],
     [-3 + dx, -2 + dx, 10 + dy, 13 + dy, "hair"],
     ...(female ? ([[-3 + dx, -2 + dx, 7 + dy, 10 + dy, "hair"]] as Part[]) : []),
+    ...(bow ? ([[-4 + dx, -1 + dx, 13 + dy, 16 + dy, "bow"]] as Part[]) : []),
   ];
   const eyes = (dy: number, dx = 0): Part[] => [
     [-1 + dx, 0 + dx, 11 + dy, 12 + dy, "eye"],
@@ -104,6 +108,7 @@ function partsOf(pose: string, walkFrame: number, female: boolean): Part[] {
         [-3, 3, 6, 7, "hair"],
         [-3, -2, 3, 6, "hair"],
         ...(female ? ([[-3, -2, 1, 3, "hair"]] as Part[]) : []),
+        ...(bow ? ([[-4, -1, 6, 9, "bow"]] as Part[]) : []),
         [-1, 0, 4, 5, "eye"],
         [2, 3, 4, 5, "eye"],
         [-4, -3, 2, 4, "tunic"],
@@ -180,12 +185,13 @@ export function paintFighter(
     tunic: look.tunic,
     skin: look.skin,
     hair: look.hair,
+    bow: look.bow ?? "#d85a8a",
     pants: "#2c2c3c",
     boots: "#4a2e18",
     belt: shade(look.tunic, 0.35),
     eye: "#0b0b10",
   };
-  const parts = partsOf(pose, (tick >> 3) & 1, female);
+  const parts = partsOf(pose, (tick >> 3) & 1, female, !!look.bow);
   const lift = Math.round(f.y * u);
   const px = Math.round(cx);
   const rect = (p: Part, grow: number) => {

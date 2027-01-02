@@ -259,7 +259,7 @@ function SpellsTab({ bossName, casts, shield, spells, instruments, onCast }: Que
  * The spell-binder in the fight: the same leather book and aged scrolls as in the bag, one scroll per page, turned
  * with the arrows. Casting burns the scroll up.
  */
-function FightBinder({ spells, onCast }: { spells: PanelSpell[]; onCast: (index: number) => void }) {
+export function FightBinder({ spells, onCast, practice = false }: { spells: PanelSpell[]; onCast: (index: number) => void; /** Practice scrolls are not used up. */ practice?: boolean }) {
   const [i, setI] = useState(0);
   const [ghost, setGhost] = useState<ScrollPage | null>(null);
   const n = spells.length;
@@ -299,7 +299,7 @@ function FightBinder({ spells, onCast }: { spells: PanelSpell[]; onCast: (index:
           disabled={sp.disabled}
           title={sp.hint ?? sp.blurb}
           onClick={() => {
-            setGhost(pageOf(sp));
+            if (!practice) setGhost(pageOf(sp));
             onCast(sp.index);
           }}
           data-ocid={`quest.boss_fight.spell.${sp.index + 1}`}

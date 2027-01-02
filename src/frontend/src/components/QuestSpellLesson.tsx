@@ -1,5 +1,7 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { PieceType, Team } from "../backend";
+import { spellTypeLevel } from "../lib/spell-type-level";
+import { FightBinder } from "./QuestBossPanel";
 import { writeLessonDone } from "../lib/quest/lesson-flag";
 import {
   type FxPiece,
@@ -384,22 +386,14 @@ export function QuestSpellLesson(props: QuestSpellLessonProps) {
           )}
 
           {!over && step.expect !== "next" && readyStep === lesson.step && (
-            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-              {LESSON_SPELLS.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => cast(s.id)}
-                  data-ocid={`quest.lesson.spell.${s.id}`}
-                  className="rounded-lg border border-border bg-background px-3 py-2 text-left hover:bg-muted/60"
-                >
-                  <span className="block font-medium">{s.name}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {s.blurb}
-                  </span>
-                </button>
-              ))}
-            </div>
+            <FightBinder
+              practice
+              spells={LESSON_SPELLS.map((s, index) => {
+                const [, tier = "Basic"] = (spellTypeLevel(s.name) ?? "").split(" · ");
+                return { index, name: s.name, tierName: tier, blurb: s.blurb, disabled: false };
+              })}
+              onCast={(index) => cast(LESSON_SPELLS[index].id)}
+            />
           )}
 
           {over && (
