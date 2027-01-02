@@ -16,7 +16,7 @@ export function BinderIcon({ className = "" }: { className?: string }) {
 }
 
 /**
- * The bag: a small, well-worn brown backpack with six slots in two rows of three. The last slot always holds the
+ * The bag: a small, well-worn brown leather satchel on a shoulder strap with six slots in two rows of three. The last slot always holds the
  * spell-binder; the other five hold whatever the player carries. Opening it pauses the game (the screen that opens
  * it freezes the world).
  */
@@ -49,26 +49,24 @@ export function QuestBag({
               <stop offset="1" stopColor="#56341a" />
             </linearGradient>
           </defs>
-          {/* handle */}
-          <path d="M104 40C104 6 196 6 196 40" fill="none" stroke="#3a2210" strokeWidth="12" strokeLinecap="round" />
-          <path d="M104 40C104 10 196 10 196 40" fill="none" stroke="#7a4d26" strokeWidth="6" strokeLinecap="round" />
-          {/* side pockets */}
-          <path d="M22 200c-16 4-18 60-4 100l34 4V206z" fill="#5f3b1c" stroke="#2a190b" strokeWidth="4" />
-          <path d="M278 200c16 4 18 60 4 100l-34 4V206z" fill="#5f3b1c" stroke="#2a190b" strokeWidth="4" />
-          {/* body */}
-          <path d="M52 52c0-14 196-14 196 0l26 40c8 64 6 150-2 230-2 14-18 16-30 16H58c-12 0-28-2-30-16-8-80-10-166-2-230z" fill="url(#bag-leather)" stroke="#2a190b" strokeWidth="5" />
-          <path d="M52 52c0-14 196-14 196 0l26 40c8 64 6 150-2 230-2 14-18 16-30 16H58c-12 0-28-2-30-16-8-80-10-166-2-230z" fill="#000" filter="url(#bag-wear)" opacity=".85" />
-          {/* top flap */}
-          <path d="M40 92c30-20 190-20 220 0l-14 48H54z" fill="#6a4020" stroke="#2a190b" strokeWidth="4" />
-          <path d="M54 126h192" stroke="#c49a5e" strokeWidth="2" strokeDasharray="6 5" />
-          <rect x="138" y="118" width="24" height="34" rx="4" fill="#4a2a12" stroke="#2a190b" strokeWidth="3" />
-          <circle cx="150" cy="140" r="5" fill="#d8a832" stroke="#6a4a10" strokeWidth="1.5" />
-          {/* stitching, scuffs and patches */}
-          <path d="M44 300h212" stroke="#c49a5e" strokeWidth="2" strokeDasharray="6 5" opacity=".8" />
-          <path d="M70 180l12 10M214 250l14 8M90 286l10-6M236 168l6 12" stroke="#3a2210" strokeWidth="2" opacity=".55" />
-          <path d="M214 270h26v22h-26z" fill="#4e5a3a" stroke="#2a190b" strokeWidth="2" strokeDasharray="4 3" />
+          {/* shoulder strap */}
+          <path d="M40 120C20 20 280 20 260 120" fill="none" stroke="#2a190b" strokeWidth="16" strokeLinecap="round" />
+          <path d="M40 120C20 24 280 24 260 120" fill="none" stroke="#7a4d26" strokeWidth="9" strokeLinecap="round" />
+          <path d="M52 100C48 60 252 60 248 100" fill="none" stroke="#a9773f" strokeWidth="1.6" strokeDasharray="5 5" opacity=".7" />
+          {/* body of the satchel */}
+          <path d="M22 118h256c8 0 12 6 12 14l-6 178c0 14-8 22-22 22H38c-14 0-22-8-22-22l-6-178c0-8 4-14 12-14z" fill="url(#bag-leather)" stroke="#2a190b" strokeWidth="5" />
+          <path d="M22 118h256c8 0 12 6 12 14l-6 178c0 14-8 22-22 22H38c-14 0-22-8-22-22l-6-178c0-8 4-14 12-14z" fill="#000" filter="url(#bag-wear)" opacity=".85" />
+          {/* the flap, folded back over the top */}
+          <path d="M14 126c0-14 24-22 136-22s136 8 136 22l-8 30c-40 10-216 10-256 0z" fill="#6a4020" stroke="#2a190b" strokeWidth="4" />
+          <path d="M28 140c40 8 204 8 244 0" stroke="#c49a5e" strokeWidth="2" strokeDasharray="6 5" fill="none" />
+          <rect x="136" y="134" width="28" height="38" rx="5" fill="#4a2a12" stroke="#2a190b" strokeWidth="3" />
+          <rect x="143" y="146" width="14" height="10" rx="2" fill="#d8a832" stroke="#6a4a10" strokeWidth="1.5" />
+          {/* stitching, scuffs and a patch */}
+          <path d="M30 316h240" stroke="#c49a5e" strokeWidth="2" strokeDasharray="6 5" opacity=".8" />
+          <path d="M34 200l12 10M252 240l14 8M70 292l10-6M258 178l6 12" stroke="#3a2210" strokeWidth="2" opacity=".55" />
+          <path d="M236 284h34v26h-34z" fill="#4e5a3a" stroke="#2a190b" strokeWidth="2" strokeDasharray="4 3" />
         </svg>
-        <div className="relative px-9 pb-10 pt-[148px]">
+        <div className="relative px-8 pb-10 pt-[186px]">
           <div className="grid grid-cols-3 grid-rows-2 gap-2" data-ocid="quest.bag.slots">
             {five.map((s, i) => (
               <div
