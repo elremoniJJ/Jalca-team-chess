@@ -1049,7 +1049,7 @@ function QuestPlay({
           pages={st.held.map((h): ScrollPage => {
             const ps = playerSpell(h.sprite, h.tier);
             const name = ps?.name ?? "Spell";
-            return { name, image: spellImageFor(name) };
+            return { name, image: spellImageFor(name), blurb: ps ? `${TIER_NAMES[h.tier]}: ${ps.blurb}` : undefined };
           })}
           onClose={() => {
             bagRef.current = "bag";

@@ -5,6 +5,8 @@ export interface ScrollPage {
   name: string;
   /** The spell's picture (the one from the arena's spell list), or null when it has none. */
   image: string | null;
+  /** A short line about what the spell does, e.g. "Skilled: summons a bishop". */
+  blurb?: string;
 }
 
 /** Old paper, not one flat colour: stains and fibres over a yellow-white base, darker towards the edges. */
@@ -18,7 +20,7 @@ export const PAPER_STYLE = {
   backgroundImage: `${BLOTCH}, ${NOISE}, radial-gradient(ellipse at 50% 45%, rgba(255,250,225,0.95) 0%, rgba(240,225,180,0.7) 55%, rgba(170,125,60,0.55) 100%)`,
 } as const;
 
-/** A single unrolled scroll: the spell's picture on the top half, its name on the bottom half. */
+/** A single unrolled scroll: the spell's picture on the top half, its name and a short line about it on the bottom half. */
 export function Scroll({ page, burning = false, onBurned }: { page: ScrollPage; burning?: boolean; onBurned?: () => void }) {
   const done = useRef(onBurned);
   done.current = onBurned;
@@ -49,10 +51,11 @@ export function Scroll({ page, burning = false, onBurned }: { page: ScrollPage; 
             </span>
           )}
         </div>
-        <div className="flex h-1/2 items-center justify-center px-1 text-center">
+        <div className="flex h-1/2 flex-col items-center justify-center gap-1 px-1 text-center">
           <p className="font-serif text-2xl font-semibold leading-tight text-[#3a2410]" style={{ textShadow: "0 1px 0 rgba(255,245,200,.6)" }}>
             {page.name}
           </p>
+          {page.blurb && <p className="font-serif text-sm leading-snug text-[#4a3214]">{page.blurb}</p>}
         </div>
         {burning && (
           <div

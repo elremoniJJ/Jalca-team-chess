@@ -6,6 +6,8 @@ import { PieceType, Team } from "../backend";
 import { PIECE_VALUE, type Pc } from "../lib/quest/boss/chess";
 import { MedievalPiece } from "./MedievalPieces";
 import { Sprite } from "./Sprite";
+import { Scroll, type ScrollPage } from "./QuestBinder";
+import { spellImageFor } from "./WalletConnectionWindow";
 
 /**
  * The tabbed window under the board in a boss fight. It follows the arena's
@@ -239,33 +241,74 @@ function SpellsTab({ bossName, casts, shield, spells, instruments, onCast }: Que
       )}
       <div className="flex flex-col gap-1.5">
         <h4 className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">
-          Your spells: one per turn, each once
+          Your spell-binder: one spell per turn, each once
         </h4>
         {spells.length === 0 ? (
           <p className="text-xs text-muted-foreground" data-ocid="quest.boss_panel.no_spells">
             No spells left.
           </p>
         ) : (
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {spells.map((sp) => (
-              <button
-                key={`${sp.index}-${sp.name}`}
-                type="button"
-                disabled={sp.disabled}
-                onClick={() => onCast(sp.index)}
-                title={sp.hint ?? sp.blurb}
-                data-ocid={`quest.boss_fight.spell.${sp.index + 1}`}
-                className="rounded-lg border border-border px-2 py-2 text-left text-sm hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <span className="block font-medium">{sp.name}</span>
-                <span className="block text-xs text-muted-foreground">
-                  {sp.tierName}: {sp.blurb}
-                </span>
-              </button>
-            ))}
-          </div>
+          <FightBinder spells={spells} onCast={onCast} />
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * The spell-binder in the fight: the same leather book and aged scrolls as in the bag, one scroll per page, turned
+ * with the arrows. Casting burns the scroll up.
+ */
+function FightBinder({ spells, onCast }: { spells: PanelSpell[]; onCast: (index: number) => void }) {
+  const [i, setI] = useState(0);
+  const [ghost, setGhost] = useState<ScrollPage | null>(null);
+  const n = spells.length;
+  useEffect(() => {
+    if (i > n - 1) setI(Math.max(0, n - 1));
+  }, [n, i]);
+  const sp = spells[Math.min(i, n - 1)];
+  const pageOf = (x: PanelSpell): ScrollPage => ({ name: x.name, image: spellImageFor(x.name), blurb: `${x.tierName}: ${x.blurb}` });
+  const arrow = "flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-[#c7a26a] bg-black/25 text-xl text-[#f1dcae] disabled:opacity-30";
+  return (
+    <div
+      className="rounded-xl border-4 border-[#3b2412] p-2"
+      style={{ background: "linear-gradient(135deg,#6b4423,#4a2e16 55%,#5a3a1c)", boxShadow: "inset 0 0 0 2px #8a5a2a, inset 0 0 24px rgba(0,0,0,.5)" }}
+      data-ocid="quest.boss_panel.binder"
+    >
+      <div className="flex items-center gap-1">
+        <button type="button" aria-label="Previous scroll" disabled={i <= 0 || !!ghost} onClick={() => setI(i - 1)} data-ocid="quest.boss_panel.binder.prev" className={arrow}>
+          ◀
+        </button>
+        <div className="min-w-0 flex-1 py-1">
+          {ghost ? (
+            <Scroll key="ghost" page={ghost} burning onBurned={() => setGhost(null)} />
+          ) : sp ? (
+            <Scroll key={`${sp.index}-${sp.name}`} page={pageOf(sp)} />
+          ) : null}
+        </div>
+        <button type="button" aria-label="Next scroll" disabled={i >= n - 1 || !!ghost} onClick={() => setI(i + 1)} data-ocid="quest.boss_panel.binder.next" className={arrow}>
+          ▶
+        </button>
+      </div>
+      <p className="mt-1 text-center text-xs text-[#f1dcae]">
+        {Math.min(i, n - 1) + 1} of {n}
+      </p>
+      {sp && !ghost && (
+        <button
+          type="button"
+          disabled={sp.disabled}
+          title={sp.hint ?? sp.blurb}
+          onClick={() => {
+            setGhost(pageOf(sp));
+            onCast(sp.index);
+          }}
+          data-ocid={`quest.boss_fight.spell.${sp.index + 1}`}
+          className="mt-2 w-full rounded-lg border-2 border-[#c7a26a] bg-[#3b2412] px-3 py-2 text-sm font-semibold text-[#f1dcae] hover:bg-[#4a2e16] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Cast {sp.name}
+        </button>
+      )}
+      {sp?.disabled && sp.hint && !ghost && <p className="mt-1 text-center text-xs text-[#f1dcae]/80">{sp.hint}</p>}
     </div>
   );
 }
