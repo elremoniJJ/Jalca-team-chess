@@ -608,7 +608,7 @@ function QuestPlay({
     bump();
   }, []);
 
-  /** Tapping is for doing things: talk to someone beside you, open the bag on yourself, try the gate. It never walks. */
+  /** Tapping is for doing things: talk to someone beside you, or open the bag on yourself. It never walks. Only the gate works by walking into it. */
   const onCanvasClick = (e: MouseEvent<HTMLCanvasElement>) => {
     const st = stRef.current;
     const rect = e.currentTarget.getBoundingClientRect();
@@ -625,16 +625,21 @@ function QuestPlay({
       meet(spriteNumber(ch));
       return;
     }
-    if (ch === "G" && Math.abs(r - st.pl.r) <= 1 && Math.abs(c - st.pl.c) <= 1) openGate();
   };
 
   const move = useCallback(
     (dr: number, dc: number) => {
+      // Walking into the boss gate, from the side it is entered, asks to go through. Nothing else starts by walking.
+      const cur = stRef.current;
+      if (!cur.frozen && cur.map[cur.pl.r + dr]?.[cur.pl.c + dc] === "G") {
+        openGate();
+        return;
+      }
       // Bumping into someone does nothing: a talk starts only when the player taps them.
-      stepPlayer(stRef.current, dr, dc);
+      stepPlayer(cur, dr, dc);
       redraw();
     },
-    [redraw],
+    [redraw, openGate],
   );
   moveRef.current = move;
 
@@ -741,7 +746,7 @@ function QuestPlay({
             width={256}
             height={256}
             tabIndex={0}
-            aria-label="Quest map. Use the walking pad or the arrow keys to walk. Tap a person next to you to talk, or tap yourself to open the bag."
+            aria-label="Quest map. Use the walking pad or the arrow keys to walk. Tap a person next to you to talk, or tap yourself to open the bag. Walk into the boss gate to go through it."
             onClick={onCanvasClick}
             onKeyDown={onKeyDown}
             data-ocid="quest.canvas"
