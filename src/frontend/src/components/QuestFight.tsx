@@ -10,16 +10,16 @@ import {
   newFight,
   stepFight,
 } from "../lib/quest/fight-engine";
-import { type FighterLook, paintFighter, paintRoom, paintShadow } from "../lib/quest/fighter-art";
+import { type FighterLook, paintFighter, paintShadow } from "../lib/quest/fighter-art";
+import { paintHouseRoom } from "../lib/quest/house-art";
 import { heroIsFemale } from "../lib/quest/hero-gender";
-import type { HouseOwner } from "../lib/quest/houses";
+import type { HouseDef } from "../lib/quest/houses";
 import { MovePad, type PadVector } from "./MovePad";
 
 const W = 960;
 const H = 540;
 /** One unit of a fighter is U canvas pixels. */
 const U = 10;
-const FLOOR = 440;
 const FEET = 492;
 const OVER_FRAMES = 84;
 const STEP_MS = 1000 / 60;
@@ -31,15 +31,8 @@ const unitX = (x: number) => 20 + x * U;
  * (down); the three buttons on the right punch, kick and block. Each fighter has 2 health points, and the player must
  * get close to land a blow.
  */
-export function QuestFight({
-  foe,
-  forest,
-  onResult,
-}: {
-  foe: HouseOwner;
-  forest: boolean;
-  onResult: (r: "win" | "lose") => void;
-}) {
+export function QuestFight({ house, onResult }: { house: HouseDef; onResult: (r: "win" | "lose") => void }) {
+  const foe = house.owner as NonNullable<HouseDef["owner"]>;
   const cv = useRef<HTMLCanvasElement | null>(null);
   const pad = useRef<PadVector>({ x: 0, y: 0 });
   const keys = useRef({ left: false, right: false, up: false, down: false, block: false });
@@ -115,8 +108,15 @@ export function QuestFight({
       }
     };
 
+    // The room behind the fight is the room of the house itself, drawn at four times its size.
+    const room = document.createElement("canvas");
+    room.width = 256;
+    room.height = 256;
+    const rc = room.getContext("2d") as CanvasRenderingContext2D;
     const draw = (now: number) => {
-      paintRoom(c, W, H, forest, FLOOR);
+      paintHouseRoom(rc, house, now);
+      c.imageSmoothingEnabled = false;
+      c.drawImage(room, 8, 0, 240, 135, 0, 0, W, H);
       paintShadow(c, st.a, unitX(st.a.x), FEET, U);
       paintShadow(c, st.b, unitX(st.b.x), FEET, U);
       paintFighter(c, st.a, unitX(st.a.x), FEET, U, me, female, st.tick);
@@ -187,7 +187,7 @@ export function QuestFight({
       window.removeEventListener("keydown", kd);
       window.removeEventListener("keyup", ku);
     };
-  }, [foe, forest]);
+  }, [foe, house]);
 
   const round =
     "flex size-[84px] touch-none select-none items-center justify-center rounded-full border-4 border-[#0b0b10] text-base font-bold shadow-lg active:scale-95";

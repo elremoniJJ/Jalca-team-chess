@@ -1095,8 +1095,7 @@ function QuestPlay({
       )}
       {houseFightRef.current && houseRef.current?.owner && (
         <QuestFight
-          foe={houseRef.current.owner}
-          forest={houseRef.current.forest}
+          house={houseRef.current}
           onResult={(r) => {
             houseFightRef.current = false;
             setHouseResult(r);

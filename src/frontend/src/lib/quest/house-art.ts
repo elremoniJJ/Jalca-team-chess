@@ -1,0 +1,579 @@
+import type { HouseDef } from "./houses";
+
+/** The room is 256 x 256 logical pixels; every piece is drawn at that size with outlines, shading and highlights. */
+export const ROOM = 256;
+export const ROOM_WALL = 80;
+export const DOOR_X0 = 112;
+export const DOOR_X1 = 144;
+
+type C = CanvasRenderingContext2D;
+const INK = "#0b0b10";
+
+const r = (c: C, x: number, y: number, w: number, h: number, col: string) => {
+  c.fillStyle = col;
+  c.fillRect(Math.round(x), Math.round(y), w, h);
+};
+/** A solid piece with a dark outline all round it. */
+const solid = (c: C, x: number, y: number, w: number, h: number, col: string, hi?: string, lo?: string) => {
+  r(c, x - 1, y - 1, w + 2, h + 2, INK);
+  r(c, x, y, w, h, col);
+  if (hi) r(c, x, y, w, 1, hi);
+  if (lo) r(c, x, y + h - 1, w, 1, lo);
+};
+const hash = (x: number, y: number, s = 0): number => {
+  const n = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453;
+  return n - Math.floor(n);
+};
+const shadow = (c: C, x: number, y: number, w: number, h: number, a = 0.28) => r(c, x, y, w, h, `rgba(0,0,0,${a})`);
+
+// ---------------------------------------------------------------- walls and floor
+
+function villageWall(c: C): void {
+  r(c, 0, 0, ROOM, ROOM_WALL, "#dccaa6");
+  for (let y = 0; y < ROOM_WALL; y += 2) for (let x = 0; x < ROOM; x += 2) if (hash(x, y) > 0.82) r(c, x, y, 2, 2, hash(x, y, 1) > 0.5 ? "#e6d6b4" : "#cdb994");
+  // Timber framing: posts, a rail and the crown beam.
+  for (const x of [0, 126, 250]) {
+    r(c, x, 0, 6, ROOM_WALL, "#5a3a1c");
+    r(c, x, 0, 1, ROOM_WALL, "#7a5228");
+    r(c, x + 5, 0, 1, ROOM_WALL, "#3a2410");
+  }
+  r(c, 0, 0, ROOM, 7, "#5a3a1c");
+  r(c, 0, 0, ROOM, 1, "#8a6236");
+  r(c, 0, 6, ROOM, 1, "#3a2410");
+  // Wainscot: boards on the lower wall.
+  r(c, 0, 56, ROOM, 24, "#7a5430");
+  for (let x = 0; x < ROOM; x += 8) {
+    r(c, x, 58, 1, 22, "#5e3f22");
+    r(c, x + 1, 58, 1, 22, "#8c6438");
+  }
+  r(c, 0, 54, ROOM, 4, "#4a2e16");
+  r(c, 0, 54, ROOM, 1, "#8a6236");
+  r(c, 0, 75, ROOM, 5, "#3a2410");
+  r(c, 0, 75, ROOM, 1, "#5a3a1c");
+}
+
+function forestWall(c: C): void {
+  for (let y = 0; y < ROOM_WALL; y += 10) {
+    r(c, 0, y, ROOM, 10, "#6b4423");
+    r(c, 0, y, ROOM, 2, "#8a5e30");
+    r(c, 0, y + 2, ROOM, 1, "#9a6e3c");
+    r(c, 0, y + 7, ROOM, 2, "#4a2e16");
+    r(c, 0, y + 9, ROOM, 1, "#2e1c0c");
+    for (let x = ((y / 10) % 2) * 17; x < ROOM; x += 34) {
+      r(c, x, y + 3, 9, 1, "#5a3818");
+      r(c, x + 3, y + 5, 6, 1, "#7a5228");
+    }
+    // Moss in the chinks, and the knots.
+    for (let x = 0; x < ROOM; x += 5) if (hash(x, y, 3) > 0.9) r(c, x, y + 8, 5, 2, "#4a7a3a");
+    for (let x = 0; x < ROOM; x += 11) if (hash(x, y, 5) > 0.93) {
+      r(c, x, y + 3, 4, 4, "#3a2410");
+      r(c, x + 1, y + 4, 2, 2, "#5a3a1c");
+    }
+  }
+  // Log ends at the corners.
+  for (const x of [0, 248]) for (let y = 0; y < ROOM_WALL; y += 10) {
+    r(c, x, y, 8, 10, "#4a2e16");
+    r(c, x + 1, y + 1, 6, 8, "#b08a50");
+    r(c, x + 3, y + 3, 2, 4, "#8a6432");
+  }
+  // Roof beam.
+  r(c, 0, 0, ROOM, 6, "#3a2410");
+  r(c, 0, 5, ROOM, 1, "#1c1208");
+  r(c, 0, 0, ROOM, 1, "#5a3a1c");
+  // A plank skirting along the floor line.
+  r(c, 0, 74, ROOM, 6, "#3a2410");
+  r(c, 0, 74, ROOM, 1, "#5a3a1c");
+}
+
+function floor(c: C, forest: boolean): void {
+  const base = forest ? ["#5e3c1e", "#68441f", "#56361a", "#63401f"] : ["#8e6c3a", "#9a7640", "#846434", "#927038"];
+  const line = forest ? "#3e2612" : "#6a4e26";
+  for (let y = ROOM_WALL, row = 0; y < ROOM; y += 14, row++) {
+    for (let x = -((row % 3) * 22); x < ROOM; x += 66) {
+      const w = 66;
+      r(c, x, y, w, 14, base[Math.floor(hash(x, y, 9) * 4)]);
+      r(c, x, y, w, 1, forest ? "#74502a" : "#a88448");
+      r(c, x, y + 13, w, 1, line);
+      r(c, x, y, 1, 14, line);
+      // Grain and a nail at each end.
+      for (let g = 0; g < 3; g++) r(c, x + 6 + Math.floor(hash(x, y, g) * 46), y + 3 + g * 3, 8 + Math.floor(hash(y, x, g) * 14), 1, forest ? "#4e3016" : "#7c5c2e");
+      r(c, x + 3, y + 6, 1, 1, "#2a1c0c");
+      r(c, x + w - 4, y + 6, 1, 1, "#2a1c0c");
+    }
+  }
+  // Shade beside the walls.
+  r(c, 0, ROOM_WALL, ROOM, 5, "rgba(0,0,0,.28)");
+  r(c, 0, ROOM_WALL + 5, ROOM, 3, "rgba(0,0,0,.12)");
+  r(c, 0, ROOM_WALL, 5, ROOM - ROOM_WALL, "rgba(0,0,0,.2)");
+  r(c, ROOM - 5, ROOM_WALL, 5, ROOM - ROOM_WALL, "rgba(0,0,0,.2)");
+}
+
+function frontWall(c: C, forest: boolean): void {
+  const col = forest ? "#3a2410" : "#4a3018";
+  r(c, 0, 246, DOOR_X0 - 4, 10, col);
+  r(c, DOOR_X1 + 4, 246, ROOM - DOOR_X1 - 4, 10, col);
+  r(c, 0, 246, DOOR_X0 - 4, 1, "#6a4a28");
+  r(c, DOOR_X1 + 4, 246, ROOM - DOOR_X1 - 4, 1, "#6a4a28");
+  // The doorway: daylight and grass outside, a frame and a step.
+  r(c, DOOR_X0, 246, DOOR_X1 - DOOR_X0, 10, "#8ccb66");
+  r(c, DOOR_X0 + 3, 250, 6, 2, "#6aa03e");
+  r(c, DOOR_X1 - 10, 252, 6, 2, "#6aa03e");
+  r(c, DOOR_X0 - 4, 240, 4, 16, "#5a3a1c");
+  r(c, DOOR_X1, 240, 4, 16, "#5a3a1c");
+  r(c, DOOR_X0 - 4, 238, DOOR_X1 - DOOR_X0 + 8, 4, "#6b4423");
+  r(c, DOOR_X0 - 4, 238, DOOR_X1 - DOOR_X0 + 8, 1, "#8a6236");
+  r(c, DOOR_X0 + 2, 236, 28, 3, "#c79a44");
+  // The doormat.
+  solid(c, DOOR_X0 + 3, 228, 26, 9, "#a04a3a", "#c06a52", "#7a3426");
+  for (let x = DOOR_X0 + 6; x < DOOR_X0 + 28; x += 4) r(c, x, 231, 2, 1, "#e0b63a");
+}
+
+// ---------------------------------------------------------------- the things in a room
+
+function window_(c: C, x: number, y: number, forest: boolean, t: number): void {
+  // The frame, the glass with a tree and a cloud, the sill and curtains.
+  solid(c, x, y, 34, 40, "#8cc3e8");
+  r(c, x + 1, y + 1, 32, 38, forest ? "#8acfa8" : "#9ccdee");
+  r(c, x + 1, y + 24, 32, 15, forest ? "#4f9a4a" : "#78b858");
+  r(c, x + 8, y + 10, 10, 3, "#f4f9fc");
+  r(c, x + 10, y + 8, 7, 2, "#f4f9fc");
+  r(c, x + 22, y + 14, 6, 10, "#2f7d3a");
+  r(c, x + 24, y + 24, 2, 5, "#5a3b1e");
+  r(c, x + 16, y + 1, 2, 38, "#5a3a1c");
+  r(c, x + 1, y + 19, 32, 2, "#5a3a1c");
+  r(c, x + 3, y + 3, 1, 8, "rgba(255,255,255,.5)");
+  solid(c, x - 3, y + 39, 40, 4, "#7a5430", "#a07a44");
+  r(c, x + 4, y + 35, 6, 4, "#a33a2c");
+  r(c, x + 5, y + 31, 4, 4, "#4f9a4a");
+  r(c, x + 6, y + 29, 2, 3, "#e87a9a");
+  // Curtains.
+  r(c, x - 5, y - 3, 44, 3, "#6a2a2a");
+  for (const [cx, cw] of [[x - 4, 7], [x + 31, 7]] as [number, number][]) {
+    r(c, cx, y - 1, cw, 38, "#a33a3a");
+    for (let i = 0; i < cw; i += 2) r(c, cx + i, y - 1, 1, 38, "#8a2c2c");
+    r(c, cx, y + 20, cw, 2, "#e0b63a");
+  }
+  void t;
+  // Light falling on the floor.
+  c.fillStyle = "rgba(255,244,200,.16)";
+  c.beginPath();
+  c.moveTo(x + 2, ROOM_WALL + 4);
+  c.lineTo(x + 32, ROOM_WALL + 4);
+  c.lineTo(x + 58, ROOM_WALL + 70);
+  c.lineTo(x + 20, ROOM_WALL + 70);
+  c.closePath();
+  c.fill();
+}
+
+function bed(c: C, x: number, y: number, forest: boolean): void {
+  // A wooden bed seen from the front: headboard at the back, a mattress, a folded blanket, a pillow.
+  shadow(c, x - 2, y + 40, 66, 6);
+  solid(c, x, y, 62, 12, "#5a3a1c", "#8a6236");
+  r(c, x + 2, y + 2, 58, 2, "#7a5228");
+  for (const px of [x + 2, x + 54]) solid(c, px, y + 36, 6, 8, "#4a2e16");
+  solid(c, x + 2, y + 10, 58, 30, forest ? "#d8c8a0" : "#f0e8d6", "#ffffff", "#c8bca0");
+  // Pillows.
+  solid(c, x + 6, y + 13, 22, 10, "#fdfbf4", "#ffffff", "#d8d0c0");
+  solid(c, x + 34, y + 13, 22, 10, "#fdfbf4", "#ffffff", "#d8d0c0");
+  r(c, x + 9, y + 16, 16, 1, "#e6ded0");
+  r(c, x + 37, y + 16, 16, 1, "#e6ded0");
+  // The blanket, with stripes and a turned-down edge.
+  const a = forest ? "#4a6a8a" : "#b23a3a";
+  const b = forest ? "#6a8aaa" : "#d24a4a";
+  r(c, x + 3, y + 24, 56, 15, a);
+  for (let i = 0; i < 56; i += 8) r(c, x + 3 + i, y + 24, 4, 15, b);
+  r(c, x + 3, y + 24, 56, 3, forest ? "#e8e0d0" : "#f6efe0");
+  r(c, x + 3, y + 26, 56, 1, "rgba(0,0,0,.25)");
+  r(c, x + 3, y + 38, 56, 1, "rgba(0,0,0,.3)");
+  if (forest) {
+    r(c, x + 40, y + 28, 16, 8, "#8a6a4a");
+    r(c, x + 42, y + 30, 12, 4, "#a8865e");
+  }
+}
+
+function table(c: C, x: number, y: number, t: number): void {
+  shadow(c, x, y + 26, 60, 5);
+  for (const px of [x + 3, x + 49]) solid(c, px, y + 12, 5, 14, "#5a3a1c", "#7a5228");
+  solid(c, x, y, 58, 14, "#a26f38", "#c8924c", "#6a4622");
+  r(c, x + 1, y + 2, 56, 1, "#8a5c2c");
+  // A checked cloth with a loaf, a jug, a bowl and a candle.
+  r(c, x + 8, y + 1, 42, 10, "#f2ecdc");
+  for (let i = 0; i < 42; i += 6) for (let j = 0; j < 10; j += 4) if (((i / 6) | 0) % 2 === ((j / 4) | 0) % 2) r(c, x + 8 + i, y + 1 + j, 6, 2, "#d23a3a");
+  solid(c, x + 12, y - 5, 12, 6, "#c9893a", "#e0a858");
+  r(c, x + 15, y - 4, 1, 3, "#a26a26");
+  r(c, x + 19, y - 4, 1, 3, "#a26a26");
+  solid(c, x + 30, y - 7, 6, 9, "#3a7ab0", "#6aa6d8");
+  r(c, x + 36, y - 5, 2, 4, "#3a7ab0");
+  solid(c, x + 40, y - 2, 8, 4, "#e8e0d0", "#ffffff", "#b8b0a0");
+  r(c, x + 53, y - 4, 2, 5, "#e8dcb4");
+  r(c, x + 53, y - 7 - (Math.floor(t / 150) % 2), 2, 3, "#ffcf3a");
+  r(c, x + 53, y - 6, 2, 1, "#ff8a2a");
+  // Stools.
+  for (const sx of [x - 12, x + 62]) {
+    solid(c, sx, y + 12, 10, 4, "#7a5228", "#a07a44");
+    solid(c, sx + 2, y + 16, 2, 9, "#4a2e16");
+    solid(c, sx + 6, y + 16, 2, 9, "#4a2e16");
+  }
+}
+
+function hearth(c: C, x: number, t: number, forest: boolean): void {
+  // A stone fireplace in the back wall with a mantel, logs and a living fire.
+  const y = 22;
+  solid(c, x - 6, y, 58, 64, forest ? "#6a6a6a" : "#7a7a82");
+  for (let row = 0; row < 7; row++) for (let i = 0; i < 6; i++) {
+    const sx = x - 5 + i * 10 + (row % 2) * 5;
+    if (sx > x + 44) continue;
+    const tone = ["#8a8a92", "#7a7a82", "#9a9aa2", "#70707a"][Math.floor(hash(i, row, 2) * 4)];
+    r(c, sx, y + 2 + row * 9, Math.min(9, x + 50 - sx), 8, tone);
+    r(c, sx, y + 2 + row * 9, Math.min(9, x + 50 - sx), 1, "rgba(255,255,255,.18)");
+  }
+  solid(c, x + 2, y + 22, 38, 44, "#1c1410");
+  r(c, x + 3, y + 23, 36, 8, "#0c0906");
+  // Logs and flames.
+  solid(c, x + 6, y + 58, 30, 5, "#5a3a1c", "#7a5228");
+  solid(c, x + 10, y + 53, 22, 5, "#6a4622", "#8a6236");
+  const f = Math.floor(t / 130) % 4;
+  r(c, x + 11, y + 41 - f, 20, 12 + f, "#d2551a");
+  r(c, x + 14, y + 36 - f, 14, 17 + f, "#f08a2a");
+  r(c, x + 17, y + 32 - (f % 2) * 2, 8, 18, "#ffcf3a");
+  r(c, x + 19, y + 42, 4, 10, "#fff2a0");
+  // The mantel shelf, candlesticks and a clock.
+  solid(c, x - 9, y - 3, 64, 6, "#7a5228", "#a07a44", "#4a2e16");
+  solid(c, x + 1, y - 13, 4, 10, "#e8dcb4");
+  r(c, x + 2, y - 16 - (f % 2), 2, 3, "#ffcf3a");
+  solid(c, x + 43, y - 13, 4, 10, "#e8dcb4");
+  r(c, x + 44, y - 16 - ((f + 1) % 2), 2, 3, "#ffcf3a");
+  solid(c, x + 14, y - 16, 18, 13, "#8a5a2a", "#b98a4e");
+  r(c, x + 17, y - 14, 12, 9, "#f2ecdc");
+  r(c, x + 23, y - 13, 1, 5, INK);
+  r(c, x + 23, y - 9, 4, 1, INK);
+  // Warm light on the floor.
+  const g = c.createRadialGradient(x + 20, 100, 4, x + 20, 100, 60);
+  g.addColorStop(0, "rgba(255,170,70,.28)");
+  g.addColorStop(1, "rgba(255,170,70,0)");
+  c.fillStyle = g;
+  c.fillRect(x - 40, ROOM_WALL, 120, 70);
+}
+
+function chest(c: C, x: number, y: number): void {
+  shadow(c, x - 1, y + 24, 38, 4);
+  solid(c, x, y + 8, 36, 17, "#8a5a2a", "#b98a4e", "#5a3a1c");
+  solid(c, x, y, 36, 10, "#9a6a34", "#c8924c");
+  for (const px of [x + 3, x + 30]) r(c, px, y, 3, 25, "#3a3a44");
+  r(c, x + 16, y + 6, 5, 7, "#e0b63a");
+  r(c, x + 18, y + 8, 1, 3, INK);
+}
+
+function plant(c: C, x: number, y: number): void {
+  solid(c, x, y + 10, 12, 10, "#a2543a", "#c8745a", "#7a3a26");
+  r(c, x + 1, y + 12, 10, 1, "#7a3a26");
+  for (const [dx, dy, w, h, col] of [[1, 0, 4, 11, "#3f8a4a"], [4, -4, 4, 13, "#4fa05a"], [7, 1, 4, 10, "#3f8a4a"], [-2, 4, 5, 6, "#4fa05a"], [9, 5, 5, 5, "#4fa05a"]] as [number, number, number, number, string][]) {
+    r(c, x + dx, y + dy, w, h, col);
+    r(c, x + dx, y + dy, 1, h, "#6ac070");
+  }
+}
+
+function bookshelf(c: C, x: number, y: number): void {
+  solid(c, x, y, 70, 64, "#5a3a1c");
+  r(c, x + 2, y + 2, 66, 60, "#2e1c0c");
+  const cols = ["#a33a2c", "#3a6ab0", "#7a4bb8", "#e0b63a", "#3f8a4a", "#c0562a", "#2a8a8a"];
+  for (let row = 0; row < 3; row++) {
+    const by = y + 2 + row * 20;
+    let bx = x + 3;
+    let i = 0;
+    while (bx < x + 64) {
+      const w = 3 + Math.floor(hash(i, row, 4) * 4);
+      const h = 12 + Math.floor(hash(i, row, 6) * 6);
+      const col = cols[Math.floor(hash(i, row, 8) * cols.length)];
+      r(c, bx, by + 17 - h, w, h, col);
+      r(c, bx, by + 17 - h, 1, h, "rgba(255,255,255,.25)");
+      r(c, bx + 1, by + 17 - h + 3, w - 2, 1, "#e8d8a0");
+      bx += w + 1;
+      i++;
+      if (hash(i, row, 3) > 0.9) bx += 5;
+    }
+    r(c, x + 2, by + 17, 66, 3, "#7a5228");
+    r(c, x + 2, by + 17, 66, 1, "#a07a44");
+  }
+}
+
+function cauldron(c: C, x: number, y: number, t: number): void {
+  shadow(c, x - 2, y + 30, 46, 6);
+  // Fire under it, three legs, the pot, its rim and the bubbling green brew.
+  const f = Math.floor(t / 120) % 3;
+  r(c, x + 10, y + 26 - f, 6, 7 + f, "#f08a2a");
+  r(c, x + 20, y + 25, 6, 8, "#ffcf3a");
+  r(c, x + 28, y + 27 - f, 5, 6 + f, "#d2551a");
+  for (const lx of [x + 4, x + 20, x + 36]) solid(c, lx, y + 24, 4, 9, "#2a2a32");
+  solid(c, x + 1, y + 8, 40, 20, "#2c2c34", "#5a5a66", "#17171c");
+  r(c, x + 5, y + 12, 5, 10, "rgba(255,255,255,.12)");
+  solid(c, x - 2, y + 4, 46, 7, "#4a4a54", "#7a7a88", "#2a2a32");
+  r(c, x + 2, y + 5, 38, 4, "#63c24a");
+  r(c, x + 4, y + 5, 34, 1, "#a6e08a");
+  const b = Math.floor(t / 260) % 4;
+  for (let i = 0; i < 3; i++) {
+    const bx = x + 8 + i * 12 + (b + i) % 3 * 2;
+    r(c, bx, y + 2 - ((b + i) % 2) * 2, 4, 4, "#a6e08a");
+    r(c, bx + 1, y + 3 - ((b + i) % 2) * 2, 2, 2, "#e6ffd0");
+  }
+  // Steam.
+  for (let i = 0; i < 3; i++) {
+    const sy = y - 6 - ((t / 60 + i * 9) % 22);
+    c.fillStyle = `rgba(210,240,200,${0.35 - ((t / 60 + i * 9) % 22) / 80})`;
+    c.fillRect(Math.round(x + 10 + i * 10 + Math.sin(t / 400 + i) * 2), Math.round(sy), 6, 4);
+  }
+  // A ladle.
+  r(c, x + 36, y - 6, 2, 20, "#5a3a1c");
+  r(c, x + 34, y + 10, 6, 4, "#9a9aa4");
+}
+
+function potions(c: C, x: number, y: number): void {
+  // A potion table: a long wooden table with bottles, a skull, a mortar.
+  shadow(c, x - 1, y + 28, 54, 5);
+  solid(c, x + 2, y + 14, 5, 15, "#4a2e16");
+  solid(c, x + 43, y + 14, 5, 15, "#4a2e16");
+  solid(c, x, y + 10, 52, 8, "#7a5228", "#a07a44", "#4a2e16");
+  const bottle = (bx: number, h: number, col: string, wide: number) => {
+    solid(c, bx, y + 10 - h, wide, h, col);
+    r(c, bx + 1, y + 10 - h + 1, 1, h - 2, "rgba(255,255,255,.45)");
+    solid(c, bx + Math.floor(wide / 2) - 1, y + 10 - h - 4, 3, 4, "#b98a4e");
+  };
+  bottle(x + 3, 12, "#7a4bb8", 7);
+  bottle(x + 13, 16, "#3f9a4a", 6);
+  bottle(x + 22, 10, "#d23a3a", 8);
+  solid(c, x + 34, y + 3, 7, 7, "#efe6cf", "#ffffff", "#b8b0a0");
+  r(c, x + 35, y + 5, 2, 2, INK);
+  r(c, x + 38, y + 5, 2, 2, INK);
+  solid(c, x + 43, y + 4, 8, 6, "#8a8a94", "#b0b0bc");
+}
+
+function broom(c: C, x: number, y: number): void {
+  solid(c, x, y, 3, 40, "#7a5228", "#a07a44");
+  solid(c, x - 4, y + 34, 11, 10, "#c79a44", "#e8c068", "#8a6a2a");
+  for (let i = 0; i < 11; i += 2) r(c, x - 4 + i, y + 38, 1, 6, "#8a6a2a");
+  r(c, x - 4, y + 34, 11, 2, "#5a3a1c");
+}
+
+function rug(c: C, x: number, y: number, w: number, h: number, a: string, b: string, trim: string, motif: "star" | "clover" | "stripes"): void {
+  solid(c, x, y, w, h, a);
+  r(c, x + 2, y + 2, w - 4, h - 4, b);
+  r(c, x + 2, y + 2, w - 4, 1, trim);
+  r(c, x + 2, y + h - 3, w - 4, 1, trim);
+  r(c, x + 2, y + 2, 1, h - 4, trim);
+  r(c, x + w - 3, y + 2, 1, h - 4, trim);
+  for (let i = 0; i < w; i += 3) {
+    r(c, x + i, y - 2, 1, 2, trim);
+    r(c, x + i, y + h, 1, 2, trim);
+  }
+  const mx = x + Math.floor(w / 2);
+  const my = y + Math.floor(h / 2);
+  if (motif === "star") {
+    r(c, mx - 1, my - 6, 3, 12, trim);
+    r(c, mx - 6, my - 1, 12, 3, trim);
+    r(c, mx - 3, my - 3, 7, 7, a);
+    r(c, mx - 1, my - 1, 3, 3, trim);
+  } else if (motif === "clover") {
+    for (const [dx, dy] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) {
+      r(c, mx + dx - 2, my + dy - 2, 5, 5, trim);
+      r(c, mx + dx - 1, my + dy - 1, 3, 3, b);
+    }
+    r(c, mx, my + 5, 2, 7, trim);
+  } else {
+    for (let i = 6; i < w - 6; i += 6) r(c, x + i, y + 4, 2, h - 8, trim);
+  }
+}
+
+function potOfGold(c: C, x: number, y: number, t: number): void {
+  shadow(c, x - 1, y + 32, 50, 6);
+  solid(c, x + 2, y + 10, 42, 24, "#24242c", "#4a4a56", "#101014");
+  r(c, x + 7, y + 14, 6, 14, "rgba(255,255,255,.12)");
+  solid(c, x, y + 6, 46, 6, "#34343e", "#5a5a66");
+  for (const lx of [x + 6, x + 34]) solid(c, lx, y + 32, 6, 5, "#24242c");
+  // Coins heaped over the rim.
+  const coins: [number, number][] = [[6, 0], [14, -3], [22, -5], [30, -2], [38, 1], [10, 2], [26, -1], [18, 1]];
+  coins.forEach(([dx, dy], i) => {
+    solid(c, x + dx, y + dy, 7, 5, i % 2 ? "#f4c430" : "#e0a800", "#ffe88a", "#a87800");
+  });
+  const s = Math.floor(t / 200) % 4;
+  const [sx, sy] = [[20, -9], [32, -6], [10, -6], [26, -10]][s];
+  r(c, x + sx, y + sy, 1, 5, "#ffffff");
+  r(c, x + sx - 2, y + sy + 2, 5, 1, "#ffffff");
+}
+
+function workbench(c: C, x: number, y: number): void {
+  // A cobbler's bench: a shoe on a last, a hammer, little tools on the wall behind.
+  shadow(c, x - 1, y + 34, 64, 5);
+  for (const px of [x + 3, x + 50]) solid(c, px, y + 16, 6, 19, "#4a2e16", "#6a4622");
+  solid(c, x, y + 10, 60, 10, "#a26f38", "#c8924c", "#6a4622");
+  solid(c, x + 6, y + 1, 16, 10, "#3a2a1a", "#5a4228");
+  solid(c, x + 5, y + 7, 18, 4, "#1c120a");
+  solid(c, x + 26, y + 6, 9, 5, "#7a7a84", "#a8a8b4");
+  solid(c, x + 35, y + 2, 3, 9, "#7a5228");
+  solid(c, x + 42, y + 4, 12, 6, "#3a7a3a", "#5aa05a");
+  r(c, x + 46, y + 3, 4, 2, "#f4c430");
+  // Tools hanging above.
+  r(c, x + 2, y - 24, 56, 3, "#5a3a1c");
+  for (const [dx, h, col] of [[6, 14, "#a8a8b4"], [16, 12, "#b98a4e"], [28, 16, "#a8a8b4"], [40, 11, "#b98a4e"], [50, 15, "#a8a8b4"]] as [number, number, string][]) {
+    r(c, x + dx, y - 21, 2, h, col);
+    r(c, x + dx - 1, y - 21 + h, 4, 3, "#5a3a1c");
+  }
+}
+
+function barrel(c: C, x: number, y: number): void {
+  shadow(c, x - 1, y + 25, 28, 4);
+  solid(c, x, y, 26, 26, "#8a5a2a", "#b98a4e", "#5a3a1c");
+  for (const by of [y + 5, y + 19]) {
+    r(c, x, by, 26, 3, "#3a3a44");
+    r(c, x, by, 26, 1, "#6a6a78");
+  }
+  for (let i = 5; i < 26; i += 6) r(c, x + i, y, 1, 26, "#6a4622");
+  r(c, x + 3, y + 9, 1, 8, "rgba(255,255,255,.2)");
+}
+
+function rainbow(c: C, cx: number, cy: number): void {
+  const bands = ["#d23a3a", "#e8892c", "#f4c430", "#3f9a4a", "#3a6ab0", "#7a4bb8"];
+  bands.forEach((col, i) => {
+    const rad = 30 - i * 3;
+    c.fillStyle = col;
+    for (let a = Math.PI; a <= Math.PI * 2 + 0.001; a += 0.04) {
+      c.fillRect(Math.round(cx + Math.cos(a) * rad), Math.round(cy + Math.sin(a) * rad), 3, 3);
+    }
+  });
+}
+
+function hangings(c: C, forest: boolean, kind: HouseDef["kind"]): void {
+  if (kind === "leprechaun") {
+    rainbow(c, 74, 60);
+    // Shamrock bunting.
+    for (let i = 0; i < 8; i++) {
+      const bx = 130 + i * 15;
+      const by = 16 + Math.abs(i - 3.5) * 1.2;
+      r(c, bx - 1, by - 2, 16, 1, "#4a2e16");
+      r(c, bx + 3, by, 8, 6, "#3f9a4a");
+      r(c, bx + 5, by + 6, 4, 3, "#2e7a3a");
+      r(c, bx + 6, by + 1, 2, 3, "#8ad88a");
+    }
+  } else if (kind === "teacher") {
+    // Stars and a moon painted on the wall, herbs hanging from the beam.
+    for (const [sx, sy] of [[104, 18], [170, 26], [232, 30], [130, 44]]) {
+      r(c, sx, sy - 3, 1, 7, "#f4c430");
+      r(c, sx - 3, sy, 7, 1, "#f4c430");
+    }
+    r(c, 110, 40, 12, 12, "#f4e6a0");
+    r(c, 114, 40, 10, 12, forest ? "#6b4423" : "#dccaa6");
+    for (const [hx, col] of [[96, "#5a9a4a"], [104, "#c0a040"], [112, "#7aaa5a"], [212, "#a55a8a"], [222, "#5a9a4a"]] as [number, string][]) {
+      r(c, hx, 7, 1, 10, "#4a2e16");
+      r(c, hx - 3, 17, 7, 13, col);
+      r(c, hx - 2, 30, 5, 3, col);
+    }
+  } else if (forest) {
+    // Antlers, a pelt and dried herbs.
+    solid(c, 236, 22, 14, 14, "#7a4a26");
+    for (const [ax, ay] of [[232, 16], [250, 16]]) {
+      r(c, ax, ay, 2, 10, "#e8dcb4");
+      r(c, ax - 3, ay, 3, 2, "#e8dcb4");
+      r(c, ax + 2, ay + 2, 3, 2, "#e8dcb4");
+    }
+    solid(c, 18, 18, 28, 32, "#9a6a3a", "#b88a54");
+    r(c, 24, 24, 16, 20, "#84582e");
+    for (const [hx, col] of [[64, "#5a9a4a"], [72, "#c0a040"], [80, "#7aaa5a"]] as [number, string][]) {
+      r(c, hx, 7, 1, 8, "#4a2e16");
+      r(c, hx - 3, 15, 7, 12, col);
+    }
+  } else {
+    // A framed picture and a shelf of jars.
+    solid(c, 20, 16, 34, 28, "#c9a06a", "#e8c88a", "#7a5228");
+    r(c, 24, 20, 26, 20, "#8cc3e8");
+    r(c, 24, 32, 26, 8, "#78b858");
+    r(c, 36, 24, 8, 8, "#f4c430");
+    solid(c, 64, 36, 44, 5, "#7a5228", "#a07a44");
+    for (const [jx, col] of [[68, "#a33a2c"], [80, "#e0b63a"], [92, "#5a9a4a"]] as [number, string][]) {
+      solid(c, jx, 24, 9, 12, col, "rgba(255,255,255,.4)");
+      solid(c, jx + 1, 21, 7, 3, "#b98a4e");
+    }
+  }
+}
+
+/** Light and shade laid over the whole room: darker corners and a lamp-lit middle. */
+function ambience(c: C): void {
+  const g = c.createRadialGradient(128, 150, 60, 128, 150, 190);
+  g.addColorStop(0, "rgba(0,0,0,0)");
+  g.addColorStop(1, "rgba(10,5,0,.42)");
+  c.fillStyle = g;
+  c.fillRect(0, 0, ROOM, ROOM);
+}
+
+/** The whole room, furniture and all, for one house. `t` is the time in milliseconds (flames and bubbles move). */
+export function paintHouseRoom(c: C, h: HouseDef, t: number): void {
+  c.imageSmoothingEnabled = false;
+  if (h.forest) forestWall(c);
+  else villageWall(c);
+  floor(c, h.forest);
+  hangings(c, h.forest, h.kind);
+  if (h.kind === "teacher") {
+    bookshelf(c, 22, 8);
+    window_(c, 190, 17, h.forest, t);
+    rug(c, 96, 150, 64, 40, "#3a2060", "#5a3590", "#e0b63a", "star");
+    potions(c, 18, 96);
+    cauldron(c, 172, 94, t);
+    broom(c, 226, 150);
+    plant(c, 226, 100);
+  } else if (h.kind === "leprechaun") {
+    window_(c, 190, 17, h.forest, t);
+    rug(c, 92, 150, 72, 42, "#1b5e25", "#2e8b3a", "#f4c430", "clover");
+    potOfGold(c, 24, 98, t);
+    workbench(c, 172, 96);
+    barrel(c, 200, 172);
+    barrel(c, 172, 180);
+    for (const [mx, my] of [[60, 190], [76, 200], [44, 206]] as [number, number][]) {
+      solid(c, mx, my, 12, 5, "#d23a3a", "#f06a5a");
+      r(c, mx + 3, my + 1, 2, 2, "#ffffff");
+      r(c, mx + 8, my + 2, 2, 2, "#ffffff");
+      solid(c, mx + 4, my + 5, 5, 7, "#f4f4f0");
+    }
+  } else {
+    hearth(c, 112, t, h.forest);
+    window_(c, 190, 17, h.forest, t);
+    bed(c, 16, 84, h.forest);
+    rug(c, 84, 150, 70, 40, h.forest ? "#4a2e16" : "#5a2a2a", h.forest ? "#7a5a3a" : "#8a3a3a", "#e0b63a", "stripes");
+    table(c, 168, 146, t);
+    chest(c, 204, 92);
+    plant(c, 88, 100);
+  }
+  frontWall(c, h.forest);
+  ambience(c);
+}
+
+/** Solid furniture (feet boxes) and where the person of the house stands, for each kind. */
+export function roomLayout(h: HouseDef): { solid: { x0: number; y0: number; x1: number; y1: number }[]; occ: { x: number; y: number } } {
+  if (h.kind === "teacher") {
+    return {
+      solid: [
+        { x0: 170, y0: 100, x1: 216, y1: 128 },
+        { x0: 16, y0: 104, x1: 72, y1: 126 },
+        { x0: 220, y0: 100, x1: 240, y1: 120 },
+      ],
+      occ: { x: 128, y: 124 },
+    };
+  }
+  if (h.kind === "leprechaun") {
+    return {
+      solid: [
+        { x0: 22, y0: 104, x1: 72, y1: 130 },
+        { x0: 170, y0: 104, x1: 234, y1: 128 },
+        { x0: 198, y0: 176, x1: 228, y1: 198 },
+        { x0: 170, y0: 184, x1: 200, y1: 206 },
+      ],
+      occ: { x: 128, y: 122 },
+    };
+  }
+  return {
+    solid: [
+      { x0: 14, y0: 96, x1: 80, y1: 128 },
+      { x0: 156, y0: 158, x1: 236, y1: 176 },
+      { x0: 202, y0: 100, x1: 242, y1: 116 },
+      { x0: 86, y0: 108, x1: 102, y1: 118 },
+    ],
+    occ: { x: 146, y: 116 },
+  };
+}
