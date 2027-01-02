@@ -182,7 +182,8 @@ export function ComicBubble({
   // A bubble below the speaker points at the lower body (not through the head); otherwise at the head.
   if (bt > sp.y + sp.h - 4) tip.y = sp.y + sp.h * 0.75;
   // One outline for bubble and tail together: a big rounded shape with a soft, curved tail, like in a comic.
-  const r = Math.max(14, Math.min(bh / 2, 30));
+  // Keep a straight stretch of edge long enough to hold the tail, even on a small bubble.
+  const r = Math.max(8, Math.min(bh / 2 - 14, 30));
   const R = { l: bl, t: bt, w: bw, h: bh };
   const clampX = (v: number) => Math.max(R.l + r + 12, Math.min(R.l + R.w - r - 12, v));
   const clampY = (v: number) => Math.max(R.t + r + 12, Math.min(R.t + R.h - r - 12, v));
