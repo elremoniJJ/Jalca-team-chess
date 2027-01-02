@@ -1250,7 +1250,7 @@ function QuestPlay({
         <QuestPrologue onDone={endPrologue} />
       )}
       {wizTalkRef.current && (
-        <QuestWizardBox start={wizTalkRef.current} onEnd={endWizardTalk} />
+        <QuestWizardBox start={wizTalkRef.current} onEnd={endWizardTalk} level={lvRef.current} />
       )}
     </div>
   );

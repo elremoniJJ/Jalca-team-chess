@@ -34,6 +34,19 @@ export interface WizardNode {
   choices?: WizardChoice[];
   /** Next node when there are no choices; "@end" finishes the talk. */
   next?: string;
+  /** Said only on level 1 (the witch who teaches spell chess lives there and nowhere else); skipped on other levels. */
+  onlyLevel1?: boolean;
+}
+
+/** The node to go to after `id`, skipping the lines that belong to level 1 alone when the player is on another level. */
+export function wizardTarget(nodes: Record<string, WizardNode>, id: string, level: number): string {
+  let cur = id;
+  for (let i = 0; i < 8; i++) {
+    const n = nodes[cur];
+    if (!n || !n.onlyLevel1 || level === 1) return cur;
+    cur = n.next ?? "@end";
+  }
+  return cur;
 }
 
 export const WIZARD_START = "start";
@@ -74,6 +87,7 @@ export const WIZARD_NODES: Record<string, WizardNode> = {
   },
   plainHomes1: {
     say: "The witch who teaches spell chess is at home, in one of these houses. I don't know which one.",
+    onlyLevel1: true,
     next: "plainHomes2",
   },
   plainHomes2: {
@@ -97,6 +111,7 @@ export const WIZARD_NODES: Record<string, WizardNode> = {
   },
   plainGHomes1: {
     say: "The witch who teaches spell chess is at home, in one of these houses. I don't know which one.",
+    onlyLevel1: true,
     next: "plainGHomes2",
   },
   plainGHomes2: {
@@ -276,6 +291,7 @@ export const WIZARD_NODES: Record<string, WizardNode> = {
   // The witch who teaches spell chess, and why homes are private.
   homes1: {
     say: "The witch who teaches spell chess is at home, in one of these houses. I don't know which one.",
+    onlyLevel1: true,
     next: "homes2",
   },
   homes2: {

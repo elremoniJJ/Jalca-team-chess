@@ -8,6 +8,7 @@ import {
 import {
   WIZARD_END,
   WIZARD_NODES,
+  wizardTarget,
   type WizardNode,
 } from "../lib/quest/intro-script";
 
@@ -23,6 +24,8 @@ export interface QuestWizardBoxProps {
   start: string;
   /** Called when the talk finishes or the player skips it. */
   onEnd: () => void;
+  /** The level being played; lines about the witch are said on level 1 only. */
+  level?: number;
 }
 
 const FONT_LINK_ID = "wizard-tour-fonts";
@@ -163,6 +166,7 @@ function Ink({ text, finishNonce, onDone }: InkProps): ReactElement {
 export function QuestWizardBox({
   start,
   onEnd,
+  level = 1,
 }: QuestWizardBoxProps): ReactElement | null {
   const [nodeId, setNodeId] = useState(start);
   const [lineDone, setLineDone] = useState(false);
@@ -181,7 +185,8 @@ export function QuestWizardBox({
     document.head.appendChild(link);
   }, []);
 
-  const go = (target: string) => {
+  const go = (raw: string) => {
+    const target = wizardTarget(WIZARD_NODES, raw, level);
     if (target === WIZARD_END || !WIZARD_NODES[target]) {
       onEndRef.current();
       return;
