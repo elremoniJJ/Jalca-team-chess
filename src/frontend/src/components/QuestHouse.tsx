@@ -11,6 +11,8 @@ import {
 import { paintHouseRoom, roomLayout } from "../lib/quest/house-art";
 import { LEPRECHAUN } from "../lib/quest/leprechaun-art";
 import { SPRITES, type SpriteDef } from "../lib/sprites";
+import { HostContext, type PicBox, personBox } from "./CanyonFrame";
+import { ComicBubble, ComicChoices } from "./ComicBubble";
 import type { PadVector } from "./MovePad";
 
 /** The room is 256 x 256 logical pixels (like the map); the canvas shows it at twice the size. */
@@ -103,6 +105,14 @@ type Phase = "approach" | "accuse" | "answer" | "leave" | "fightwarn" | "fight" 
 export function QuestHouse(p: QuestHouseProps) {
   const cv = useRef<HTMLCanvasElement | null>(null);
   const [ui, setUi] = useState<Ui | null>(null);
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const [, tickView] = useState(0);
+  // Keep the bubbles on the people while they walk.
+  useEffect(() => {
+    if (!ui) return;
+    const id = window.setInterval(() => tickView((v) => v + 1), 100);
+    return () => window.clearInterval(id);
+  }, [ui]);
   const props = useRef(p);
   props.current = p;
   const sim = useRef<{
@@ -391,9 +401,8 @@ export function QuestHouse(p: QuestHouseProps) {
     }
   };
 
-  const btn = "w-full rounded-md border border-white/40 bg-black/60 px-3 py-1.5 text-left text-sm text-white hover:bg-black/80";
   return (
-    <div className="absolute inset-0" data-ocid="quest.house">
+    <div ref={setHost} className="absolute inset-0" data-ocid="quest.house">
       <canvas
         ref={cv}
         width={S}
@@ -403,36 +412,27 @@ export function QuestHouse(p: QuestHouseProps) {
         className="block h-full w-full rounded-lg border border-border"
         style={{ imageRendering: "pixelated" }}
       />
-      {ui && (
-        <div className="pointer-events-none absolute left-2 right-2 top-2 space-y-1" data-ocid="quest.house.bubble">
-          <div className="pointer-events-auto rounded-lg border border-white/30 bg-black/75 px-3 py-2 text-sm text-white">
-            {ui.you && (
-              <p>
-                <span className="font-semibold">You:</span> “{ui.you}”
-              </p>
+      <HostContext.Provider value={host}>
+      {ui && sim.current && (() => {
+        const sm = sim.current;
+        const heroBox: PicBox = personBox((sm.px / S) * 100, (sm.py / S) * 100, 12, 20, S, S);
+        const ownerBox: PicBox = personBox((sm.ox / S) * 100, (sm.oy / S) * 100, 12, 20, S, S);
+        const opts = ui.choices ? ui.choices.map((ch, i) => ({ label: ch.label, onPick: ch.pick, ocid: `quest.house.reply.${i + 1}` })) : ui.button ? [{ label: ui.button.label, onPick: ui.button.pick, ocid: "quest.house.go" }] : null;
+        return (
+          <>
+            <ComicBubble key={`o${ui.line}`} speaker={ownerBox} avoid={[heroBox]} name={ui.speaker} ocid="quest.house.bubble">
+              {ui.line}
+            </ComicBubble>
+            {ui.you && !opts && (
+              <ComicBubble key={`y${ui.you}`} speaker={heroBox} avoid={[ownerBox]} name="You" variant="hero">
+                {ui.you}
+              </ComicBubble>
             )}
-            <p>
-              <span className="font-semibold">{ui.speaker}:</span> “{ui.line}”
-            </p>
-          </div>
-          {ui.choices && (
-            <div className="pointer-events-auto space-y-1">
-              {ui.choices.map((ch, i) => (
-                <button key={ch.label} type="button" onClick={ch.pick} data-ocid={`quest.house.reply.${i + 1}`} className={btn}>
-                  {ch.label}
-                </button>
-              ))}
-            </div>
-          )}
-          {ui.button && (
-            <div className="pointer-events-auto">
-              <button type="button" onClick={ui.button.pick} data-ocid="quest.house.go" className={btn}>
-                {ui.button.label}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+            {opts && <ComicChoices key={`c${ui.line}`} hero={heroBox} avoid={[ownerBox]} options={opts} />}
+          </>
+        );
+      })()}
+      </HostContext.Provider>
     </div>
   );
 }
