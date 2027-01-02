@@ -160,6 +160,40 @@ function paintArm(c: CanvasRenderingContext2D, x0: number, y0: number, x1: numbe
   });
 }
 
+/** The player's bag, worn at the hip on a strap: a rustic brown satchel whose flap can be open. */
+function paintBag(c: CanvasRenderingContext2D, px: number, py: number, open: boolean) {
+  // Strap from the shoulder.
+  c.fillStyle = "#0b0b10";
+  for (let i = 0; i < 6; i++) c.fillRect(px + 4 * F + i * F * 1.0 - 3, py + 7 * F + i * 6 - 3, F * 0.75 + 6, F * 0.75 + 6);
+  c.fillStyle = "#6b4423";
+  for (let i = 0; i < 6; i++) c.fillRect(Math.round(px + 4 * F + i * F), py + 7 * F + i * 6, F * 0.75, F * 0.75);
+  const x = px + 9 * F;
+  const y = py + 9 * F;
+  c.fillStyle = "#0b0b10";
+  c.fillRect(x - 4, y - 4, 4 * F + 8, 4 * F + 8);
+  c.fillStyle = "#8a5a2b";
+  c.fillRect(x, y, 4 * F, 4 * F);
+  c.fillStyle = "#6e4520";
+  c.fillRect(x, y + 3 * F, 4 * F, F);
+  c.fillRect(x, y, F / 2, 4 * F);
+  // Worn patch and stitches.
+  c.fillStyle = "#a9773f";
+  c.fillRect(x + F, y + 2 * F, F, F);
+  c.fillStyle = "#3a2410";
+  c.fillRect(x + 3 * F, y + 2 * F, 4, 4);
+  if (open) {
+    c.fillStyle = "#1c120a";
+    c.fillRect(x, y, 4 * F, F + 6);
+    c.fillStyle = "#b98a4e";
+    c.fillRect(x + F, y - F, 2 * F, F);
+  } else {
+    c.fillStyle = "#6e4520";
+    c.fillRect(x, y, 4 * F, F + 6);
+    c.fillStyle = "#d8b048";
+    c.fillRect(x + 2 * F - 4, y + F - 2, 8, 10);
+  }
+}
+
 function paintScroll(c: CanvasRenderingContext2D, x: number, y: number) {
   c.fillStyle = "#0b0b10";
   c.fillRect(x - 3, y - 3, 42, 24);
@@ -237,6 +271,7 @@ export function QuestFrisk({ spellCount, onDone }: { spellCount: number; onDone:
       c.fillRect(gx + 4 * F, gy, 6 * F, 2 * F);
       c.fillStyle = "#c0392b";
       c.fillRect(gx + 6 * F, gy - F, 2 * F, 2 * F);
+      paintBag(c, px + pDx, py, st === "frisk" && e >= WALK_MS + PAT_MS + SWEEP_MS);
       // His arms.
       const sx = gx + F;
       const sy = gy + 7 * F;
@@ -263,15 +298,18 @@ export function QuestFrisk({ spellCount, onDone }: { spellCount: number; onDone:
           // The hand goes into the pouch, and the scrolls come out.
           const g = f - PAT_MS - SWEEP_MS;
           const rum = Math.round(Math.sin(g / 100) * F * 0.4);
-          paintArm(c, sx, sy, px + 10 * F, gy + 10 * F + rum);
-          paintArm(c, sx + F, sy + F, gx - F, gy + 9 * F);
           const n = Math.min(spellsRef.current, 6);
+          // With spells he digs in the bag, then holds out a hand for them; with none he digs briefly and gives up.
+          if (n > 0 || g < 800) {
+            paintArm(c, sx, sy, px + 10 * F, gy + 9 * F + rum);
+            paintArm(c, sx + F, sy + F, gx - F, gy + 9 * F);
+          }
           for (let i = 0; i < n; i++) {
             const u = (g - 100 - i * Math.min(160, 700 / Math.max(1, n))) / 700;
             if (u <= 0 || u >= 1) continue;
             const v = ease(u);
             const sx0 = px + 10 * F;
-            const sy0 = gy + 10 * F;
+            const sy0 = gy + 9 * F;
             const tx = gx - 2 * F;
             const ty = gy + 9 * F;
             c.save();
@@ -343,7 +381,8 @@ export function QuestFrisk({ spellCount, onDone }: { spellCount: number; onDone:
           {step === "clean" && (
             <>
               <p>
-                <span className="font-semibold">Guard:</span> “Alright, you're clean. For now.”
+                <span className="font-semibold">Guard:</span>{" "}
+                {spellCount > 0 ? "“Alright, you're clean. For now.”" : "“Good, no spells. Keep it that way.”"}
               </p>
               <button type="button" onClick={() => done.current()} data-ocid="quest.frisk.done" className={box}>
                 Continue
