@@ -67,6 +67,9 @@ export interface QuestState {
   lv: LevelId;
   map: string[];
   pl: Pos;
+  /** The player's exact place on the map, in pixels (centre of the body). Kept in step with `pl`, the tile under it. */
+  fx?: number;
+  fy?: number;
   path: Pos[];
   dangers: Danger[];
   spells: number;
@@ -639,10 +642,111 @@ export function stepPlayer(st: QuestState, dr: number, dc: number): number {
   return 0;
 }
 
+/** Pixels in a map tile. */
+export const TILE = 16;
+/** How close (centre to centre, in pixels) counts as "next to" someone: a tile away, or just across a corner. */
+export const NEAR_PX = 20;
+/** Half the size of the box at the player's feet that bumps into things. */
+const HALF = 5;
+/** Walking speed at full push of the pad, in pixels a second. */
+export const WALK_PX = 70;
+
+/** A tile the player was pushing into and could not enter; `dr`/`dc` is the way they were pushing. */
+export interface Bump {
+  r: number;
+  c: number;
+  dr: number;
+  dc: number;
+}
+
+function solidTile(st: QuestState, r: number, c: number): boolean {
+  if (r < 0 || c < 0 || r > 15 || c > 15) return true;
+  const ch = st.map[r][c];
+  // The boss gate is walked into (the screen asks to go through), never walked over.
+  return ch === "G" || !WALKABLE.includes(ch);
+}
+
+/** The solid tiles a box at (x, y) overlaps. */
+function solidsAt(st: QuestState, x: number, y: number): Pos[] {
+  const out: Pos[] = [];
+  const c0 = Math.floor((x - HALF) / TILE);
+  const c1 = Math.floor((x + HALF - 0.001) / TILE);
+  const r0 = Math.floor((y - HALF) / TILE);
+  const r1 = Math.floor((y + HALF - 0.001) / TILE);
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (solidTile(st, r, c)) out.push({ r, c });
+  return out;
+}
+
+/** Put the exact position on the tile the player is on (first use, or after the tile was changed from outside). */
+export function snapPlayer(st: QuestState): void {
+  st.fx = st.pl.c * TILE + TILE / 2;
+  st.fy = st.pl.r * TILE + TILE / 2;
+}
+
+/**
+ * Walk the player smoothly for `dt` seconds. (vx, vy) is the push on the pad (-1 to 1 each way; a lighter push is a
+ * slower walk, diagonals work). Rocks, water and houses stop the player, who slides along them. Returns the tiles that
+ * were pushed into and blocked, so the screen can tell a door or the boss gate from a wall.
+ */
+export function glide(st: QuestState, vx: number, vy: number, dt: number, speed = WALK_PX): Bump[] {
+  if (st.frozen) return [];
+  if (st.fx === undefined || st.fy === undefined || Math.floor(st.fx / TILE) !== st.pl.c || Math.floor(st.fy / TILE) !== st.pl.r) snapPlayer(st);
+  const len = Math.hypot(vx, vy);
+  if (len < 0.12) return [];
+  const k = (Math.min(1, len) * speed * dt) / len;
+  const dx = vx * k;
+  const dy = vy * k;
+  const bumps: Bump[] = [];
+  let x = st.fx as number;
+  let y = st.fy as number;
+  if (dx) {
+    const hit = solidsAt(st, x + dx, y);
+    if (!hit.length) x += dx;
+    else {
+      const sgn = dx > 0 ? 1 : -1;
+      const near = hit.reduce((m, t) => (sgn > 0 ? Math.min(m, t.c) : Math.max(m, t.c)), sgn > 0 ? 99 : -99);
+      x = sgn > 0 ? near * TILE - HALF - 0.01 : (near + 1) * TILE + HALF + 0.01;
+      for (const t of hit) bumps.push({ r: t.r, c: t.c, dr: 0, dc: sgn });
+      // Slide round a corner: only a sliver of the box is against the wall.
+      const rows = new Set(hit.map((t) => t.r));
+      const top = Math.floor((y - HALF) / TILE);
+      const bot = Math.floor((y + HALF - 0.001) / TILE);
+      if (top !== bot && rows.size === 1) y += (rows.has(top) ? 1 : -1) * Math.min(Math.abs(dx), speed * dt) * 0.8;
+    }
+  }
+  if (dy) {
+    const hit = solidsAt(st, x, y + dy);
+    if (!hit.length) y += dy;
+    else {
+      const sgn = dy > 0 ? 1 : -1;
+      const near = hit.reduce((m, t) => (sgn > 0 ? Math.min(m, t.r) : Math.max(m, t.r)), sgn > 0 ? 99 : -99);
+      y = sgn > 0 ? near * TILE - HALF - 0.01 : (near + 1) * TILE + HALF + 0.01;
+      for (const t of hit) bumps.push({ r: t.r, c: t.c, dr: sgn, dc: 0 });
+      const cols = new Set(hit.map((t) => t.c));
+      const left = Math.floor((x - HALF) / TILE);
+      const right = Math.floor((x + HALF - 0.001) / TILE);
+      if (left !== right && cols.size === 1) x += (cols.has(left) ? 1 : -1) * Math.min(Math.abs(dy), speed * dt) * 0.8;
+    }
+  }
+  st.fx = x;
+  st.fy = y;
+  const r = Math.floor(y / TILE);
+  const c = Math.floor(x / TILE);
+  if (r !== st.pl.r || c !== st.pl.c) {
+    st.pl = { r, c };
+    st.path = [];
+    remember(st);
+  }
+  return bumps;
+}
+
 /** Is the player next to (or on) sprite number i? */
 export function nextToSprite(st: QuestState, i: number): boolean {
   const p = findTile(st.map, tileOf(i));
   if (!p) return false;
+  if (st.fx !== undefined && st.fy !== undefined) {
+    return Math.hypot(p.c * TILE + TILE / 2 - st.fx, p.r * TILE + TILE / 2 - st.fy) <= NEAR_PX + 2;
+  }
   return Math.abs(p.r - st.pl.r) + Math.abs(p.c - st.pl.c) <= 1;
 }
 
@@ -651,6 +755,7 @@ function walk(st: QuestState): void {
   const next = st.path.shift();
   if (next) {
     st.pl = next;
+    snapPlayer(st);
     remember(st);
   }
 }
@@ -669,7 +774,11 @@ export function tickState(
     const man = Math.abs(d.r - st.pl.r) + Math.abs(d.c - st.pl.c);
     if (d.kind === "kill" && man <= 3 && !seeing(st, d.r, d.c)) st.cue = true;
     if (d.cd > 0) d.cd--;
-    const live = man <= 1 && !(d.cd > 0);
+    const close =
+      st.fx !== undefined && st.fy !== undefined
+        ? Math.hypot(d.c * TILE + TILE / 2 - st.fx, d.r * TILE + TILE / 2 - st.fy) <= NEAR_PX
+        : man <= 1;
+    const live = close && !(d.cd > 0);
     if (live) {
       if (st.frisk && d.kind === "steal") {
         // The first meeting is a scene of its own; the screen takes the spells when it is over.

@@ -1,4 +1,5 @@
 import type { HouseDef } from "./houses";
+import type { Glow, TimeOfDay } from "./tod";
 
 /** The room is 256 x 256 logical pixels; every piece is drawn at that size with outlines, shading and highlights. */
 export const ROOM = 256;
@@ -115,9 +116,9 @@ function frontWall(c: C, forest: boolean): void {
   r(c, 0, 246, DOOR_X0 - 4, 1, "#6a4a28");
   r(c, DOOR_X1 + 4, 246, ROOM - DOOR_X1 - 4, 1, "#6a4a28");
   // The doorway: daylight and grass outside, a frame and a step.
-  r(c, DOOR_X0, 246, DOOR_X1 - DOOR_X0, 10, "#8ccb66");
-  r(c, DOOR_X0 + 3, 250, 6, 2, "#6aa03e");
-  r(c, DOOR_X1 - 10, 252, 6, 2, "#6aa03e");
+  r(c, DOOR_X0, 246, DOOR_X1 - DOOR_X0, 10, VIEW[todNow].door);
+  r(c, DOOR_X0 + 3, 250, 6, 2, VIEW[todNow].doorDk);
+  r(c, DOOR_X1 - 10, 252, 6, 2, VIEW[todNow].doorDk);
   r(c, DOOR_X0 - 4, 240, 4, 16, "#5a3a1c");
   r(c, DOOR_X1, 240, 4, 16, "#5a3a1c");
   r(c, DOOR_X0 - 4, 238, DOOR_X1 - DOOR_X0 + 8, 4, "#6b4423");
@@ -128,16 +129,38 @@ function frontWall(c: C, forest: boolean): void {
   for (let x = DOOR_X0 + 6; x < DOOR_X0 + 28; x += 4) r(c, x, 231, 2, 1, "#e0b63a");
 }
 
+// ---------------------------------------------------------------- the time of day outside
+
+/** What the windows and the doorway show, and the light that falls through them, at each time of day. */
+const VIEW: Record<TimeOfDay, { sky: string; skyF: string; skyTop: string; glow: string; sun: string; ground: string; groundF: string; tree: string; beam: string; door: string; doorDk: string }> = {
+  midday: { sky: "#9ccdee", skyF: "#8acfa8", skyTop: "#9ccdee", glow: "#9ccdee", sun: "#fff0a0", ground: "#78b858", groundF: "#4f9a4a", tree: "#2f7d3a", beam: "rgba(255,244,200,.16)", door: "#8ccb66", doorDk: "#6aa03e" },
+  dawn: { sky: "#f4b8a0", skyF: "#e8b8a0", skyTop: "#8aa4d8", glow: "#fbd3a0", sun: "#fff0b0", ground: "#6a9a58", groundF: "#447a46", tree: "#2a6a38", beam: "rgba(255,190,170,.15)", door: "#78b068", doorDk: "#5a9048" },
+  dusk: { sky: "#e8905a", skyF: "#d88a60", skyTop: "#7a5a9a", glow: "#f0a060", sun: "#ffcf70", ground: "#4f7a40", groundF: "#33603a", tree: "#204a2c", beam: "rgba(255,150,80,.18)", door: "#587a44", doorDk: "#456a38" },
+  night: { sky: "#1a2048", skyF: "#18244a", skyTop: "#0e1230", glow: "#1a2048", sun: "#1a2048", ground: "#1e3a2a", groundF: "#162e22", tree: "#0e2818", beam: "rgba(150,170,230,.10)", door: "#1f3a2a", doorDk: "#17301f" },
+};
+let todNow: TimeOfDay = "midday";
+
 // ---------------------------------------------------------------- the things in a room
 
 function window_(c: C, x: number, y: number, forest: boolean, t: number): void {
   // The frame, the glass with a tree and a cloud, the sill and curtains.
+  const V = VIEW[todNow];
   solid(c, x, y, 34, 40, "#8cc3e8");
-  r(c, x + 1, y + 1, 32, 38, forest ? "#8acfa8" : "#9ccdee");
-  r(c, x + 1, y + 24, 32, 15, forest ? "#4f9a4a" : "#78b858");
-  r(c, x + 8, y + 10, 10, 3, "#f4f9fc");
-  r(c, x + 10, y + 8, 7, 2, "#f4f9fc");
-  r(c, x + 22, y + 14, 6, 10, "#2f7d3a");
+  r(c, x + 1, y + 1, 32, 38, forest ? V.skyF : V.sky);
+  r(c, x + 1, y + 1, 32, 12, V.skyTop);
+  if (todNow === "night") {
+    for (const [sx, sy] of [[5, 4], [12, 9], [20, 3], [27, 8], [9, 15], [25, 16]] as [number, number][]) r(c, x + sx, y + sy, 1, 1, "#f4f0d0");
+    r(c, x + 24, y + 4, 5, 5, "#f0ecc8");
+    r(c, x + 26, y + 4, 3, 4, V.skyTop);
+  } else if (todNow === "dusk" || todNow === "dawn") {
+    r(c, x + 1, y + 18, 32, 6, V.glow);
+    r(c, x + 5, y + 16, 8, 8, V.sun);
+  } else {
+    r(c, x + 8, y + 10, 10, 3, "#f4f9fc");
+    r(c, x + 10, y + 8, 7, 2, "#f4f9fc");
+  }
+  r(c, x + 1, y + 24, 32, 15, forest ? V.groundF : V.ground);
+  r(c, x + 22, y + 14, 6, 10, V.tree);
   r(c, x + 24, y + 24, 2, 5, "#5a3b1e");
   r(c, x + 16, y + 1, 2, 38, "#5a3a1c");
   r(c, x + 1, y + 19, 32, 2, "#5a3a1c");
@@ -155,7 +178,7 @@ function window_(c: C, x: number, y: number, forest: boolean, t: number): void {
   }
   void t;
   // Light falling on the floor.
-  c.fillStyle = "rgba(255,244,200,.16)";
+  c.fillStyle = V.beam;
   c.beginPath();
   c.moveTo(x + 2, ROOM_WALL + 4);
   c.lineTo(x + 32, ROOM_WALL + 4);
@@ -504,7 +527,8 @@ function ambience(c: C): void {
 }
 
 /** The whole room, furniture and all, for one house. `t` is the time in milliseconds (flames and bubbles move). */
-export function paintHouseRoom(c: C, h: HouseDef, t: number): void {
+export function paintHouseRoom(c: C, h: HouseDef, t: number, tod: TimeOfDay = "midday"): void {
+  todNow = tod;
   c.imageSmoothingEnabled = false;
   if (h.forest) forestWall(c);
   else villageWall(c);
@@ -576,4 +600,12 @@ export function roomLayout(h: HouseDef): { solid: { x0: number; y0: number; x1: 
     ],
     occ: { x: 146, y: 116 },
   };
+}
+
+/** The lights of a room that glow when it is dim outside: the fire, the candles, the cauldron, the pot of gold, the window. */
+export function roomGlows(h: HouseDef): Glow[] {
+  const win: Glow = { x: 207, y: 38, r: 46, color: "rgba(120,150,230,.32)" };
+  if (h.kind === "teacher") return [win, { x: 186, y: 112, r: 52, color: "rgba(90,230,120,.40)" }, { x: 30, y: 110, r: 34, color: "rgba(200,120,255,.25)" }];
+  if (h.kind === "leprechaun") return [win, { x: 38, y: 112, r: 54, color: "rgba(255,210,70,.45)" }];
+  return [win, { x: 132, y: 78, r: 84, color: "rgba(255,150,60,.5)" }, { x: 195, y: 150, r: 26, color: "rgba(255,200,90,.35)" }];
 }

@@ -11,7 +11,8 @@ import {
   stepFight,
 } from "../lib/quest/fight-engine";
 import { type FighterLook, paintFighter, paintShadow } from "../lib/quest/fighter-art";
-import { paintHouseRoom } from "../lib/quest/house-art";
+import { paintHouseRoom, roomGlows } from "../lib/quest/house-art";
+import { paintTone, questTod } from "../lib/quest/tod";
 import { heroIsFemale } from "../lib/quest/hero-gender";
 import type { HouseDef } from "../lib/quest/houses";
 import { MovePad, type PadVector } from "./MovePad";
@@ -113,8 +114,10 @@ export function QuestFight({ house, onResult }: { house: HouseDef; onResult: (r:
     room.width = 256;
     room.height = 256;
     const rc = room.getContext("2d") as CanvasRenderingContext2D;
+    const tod = questTod();
     const draw = (now: number) => {
-      paintHouseRoom(rc, house, now);
+      paintHouseRoom(rc, house, now, tod);
+      paintTone(rc, tod, now / 140, tod === "midday" ? [] : roomGlows(house), 256, 0.7);
       c.imageSmoothingEnabled = false;
       c.drawImage(room, 8, 0, 240, 135, 0, 0, W, H);
       paintShadow(c, st.a, unitX(st.a.x), FEET, U);

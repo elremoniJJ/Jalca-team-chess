@@ -8,7 +8,8 @@ import {
   type HouseDef,
   OWNER_ACCUSES,
 } from "../lib/quest/houses";
-import { paintHouseRoom, roomLayout } from "../lib/quest/house-art";
+import { paintHouseRoom, roomGlows, roomLayout } from "../lib/quest/house-art";
+import { paintTone, questTod } from "../lib/quest/tod";
 import { LEPRECHAUN } from "../lib/quest/leprechaun-art";
 import { SPRITES, type SpriteDef } from "../lib/sprites";
 import { HostContext, type PicBox, personBox } from "./CanyonFrame";
@@ -130,6 +131,7 @@ export function QuestHouse(p: QuestHouseProps) {
   } | null>(null);
   const lastResult = useRef<"win" | "lose" | null>(null);
   const layoutRef = useRef(roomLayout(p.house));
+  const todRef = useRef(questTod());
 
   // The first moments: where everyone stands.
   if (sim.current === null) {
@@ -308,7 +310,7 @@ export function QuestHouse(p: QuestHouseProps) {
 
       // ---- drawing ----
       const t = now;
-      paintHouseRoom(c, h, t);
+      paintHouseRoom(c, h, t, todRef.current);
       const bob = (Math.floor(walkT * 6) % 2) as 0 | 1;
       const moving = Math.abs(props.current.padRef.current.x) + Math.abs(props.current.padRef.current.y) > 0.2;
       const drawOwner = () => {
@@ -368,6 +370,8 @@ export function QuestHouse(p: QuestHouseProps) {
       drawables.sort((x, y) => x[0] - y[0]);
       const order = drawables.map((d) => d[1]);
       for (const f of order) f();
+      // Indoors the time of day shows softly; fire and candles glow when it is dim outside.
+      paintTone(c, todRef.current, t / 140, todRef.current === "midday" ? [] : roomGlows(h), S, 0.6);
       if (s.phase === "exit" || s.fade > 0) {
         c.fillStyle = `rgba(0,0,0,${Math.min(1, s.fade)})`;
         c.fillRect(0, 0, S, S);

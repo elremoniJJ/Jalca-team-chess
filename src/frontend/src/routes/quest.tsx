@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { MovePad, type PadVector, padStep } from "../components/MovePad";
+import { MovePad, type PadVector } from "../components/MovePad";
 import { QuestFight } from "../components/QuestFight";
 import { QuestHouse } from "../components/QuestHouse";
 import { type HouseDef, houseAtDoor } from "../lib/quest/houses";
@@ -30,6 +30,7 @@ import { readGuidePref } from "../lib/guide-preference";
 import { QuestWizardBox } from "../components/QuestWizardBox";
 import type { DeathCause } from "../lib/quest/death-art";
 import { drawScene } from "../lib/quest/draw";
+import { questTod } from "../lib/quest/tod";
 import {
   DANGER_NAMES,
   type QuestEvent,
@@ -39,10 +40,10 @@ import {
   findTile,
   healPlayer,
   newLevel,
+  glide,
   nextToSprite,
   removeLeprechaun,
   setHeld,
-  stepPlayer,
   tickState,
 } from "../lib/quest/engine";
 import { chefFor } from "../lib/quest/chef";
@@ -180,6 +181,8 @@ function QuestPlay({
   const houseFightRef = useRef(false);
   const [houseResult, setHouseResult] = useState<"win" | "lose" | null>(null);
   const nudgeRef = useRef({ x: 0, y: 0, until: 0 });
+  const todRef = useRef(questTod());
+  const enterRef = useRef<(h: HouseDef) => void>(() => {});
   const leprGoneRef = useRef(false);
   const [boardHost, setBoardHost] = useState<HTMLElement | null>(null);
   const lines = levelQuestions(LEVEL).sprites;
@@ -235,6 +238,7 @@ function QuestPlay({
         beacon: false,
         wizard: wizRef.current,
         teacher: { id: teacherRef.current, always: guideRef.current },
+        tod: todRef.current,
       });
     }
   }, []);
@@ -403,6 +407,40 @@ function QuestPlay({
     bump();
   }, []);
 
+  // Walking: the pad moves the player smoothly, every frame, not a step at a time.
+  useEffect(() => {
+    let raf = 0;
+    let last = performance.now();
+    const frame = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      raf = requestAnimationFrame(frame);
+      const st = stRef.current;
+      if (document.hidden || introRef.current === "prologue" || bagRef.current !== "closed" || houseRef.current || st.frozen) return;
+      const nd = nudgeRef.current;
+      const v = now < nd.until ? { x: nd.x, y: nd.y } : padRef.current;
+      if (Math.hypot(v.x, v.y) < 0.12) return;
+      const bumps = glide(st, v.x, v.y, dt);
+      for (const b of bumps) {
+        // The boss gate and the house doors are entered by walking into them, the right way.
+        if (st.map[b.r]?.[b.c] === "G") {
+          openGate();
+          return;
+        }
+        if (b.dr === -1 && v.y < -0.3 && Math.floor((st.fx ?? 0) / 16) === b.c) {
+          const door = houseAtDoor(st.lv, b.r, b.c);
+          if (door) {
+            enterRef.current(door);
+            return;
+          }
+        }
+      }
+      redraw();
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [redraw, openGate]);
+
   useEffect(() => {
     const id = window.setInterval(() => {
       if (document.hidden) return;
@@ -411,9 +449,6 @@ function QuestPlay({
       if (bagRef.current !== "closed") return;
       // Indoors the map and its dangers wait.
       if (houseRef.current) return;
-      // The walking pad: one step a tick in the direction held.
-      const stepDir = padStep(padRef.current);
-      if (stepDir && !stRef.current.frozen) moveRef.current(stepDir[0], stepDir[1]);
       const events = tickState(stRef.current);
       const wiz = wizRef.current;
       if (wiz) {
@@ -660,34 +695,12 @@ function QuestPlay({
     }
   };
 
-  const move = useCallback(
-    (dr: number, dc: number) => {
-      // Walking into the boss gate, from the side it is entered, asks to go through. Nothing else starts by walking.
-      const cur = stRef.current;
-      // Inside a house the arrow keys steer the room instead.
-      if (houseRef.current) {
-        nudgeRef.current = { x: dc, y: dr, until: performance.now() + 170 };
-        return;
-      }
-      // Walking up into a door goes in (only from the tile below the door).
-      if (!cur.frozen && dr === -1 && dc === 0) {
-        const door = houseAtDoor(cur.lv, cur.pl.r - 1, cur.pl.c);
-        if (door) {
-          enterHouse(door);
-          return;
-        }
-      }
-      if (!cur.frozen && cur.map[cur.pl.r + dr]?.[cur.pl.c + dc] === "G") {
-        openGate();
-        return;
-      }
-      // Bumping into someone does nothing: a talk starts only when the player taps them.
-      stepPlayer(cur, dr, dc);
-      redraw();
-    },
-    [redraw, openGate],
-  );
+  const move = useCallback((dr: number, dc: number) => {
+    // An arrow key pushes like the pad does, for a moment (in a house it steers the room).
+    nudgeRef.current = { x: dc, y: dr, until: performance.now() + 170 };
+  }, []);
   moveRef.current = move;
+  enterRef.current = enterHouse;
 
   const onKeyDown = (e: KeyboardEvent<HTMLCanvasElement>) => {
     const dirs: Record<string, [number, number]> = {

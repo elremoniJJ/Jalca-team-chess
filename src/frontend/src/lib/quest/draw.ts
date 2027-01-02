@@ -3,6 +3,7 @@
  * 16 px) onto a canvas context: terrain for each level, sprites, dangers,
  * the shroud, the boss-gate beacon and the red warning edge.
  */
+import { paintTone, type TimeOfDay, windowSpots } from "./tod";
 import type { Danger, DangerType, QuestState } from "./engine";
 import { LEPRECHAUN } from "./leprechaun-art";
 import { findTile, seeing } from "./engine";
@@ -27,12 +28,14 @@ function water(ox: number, oy: number, r: number, c: number, a: string, b: strin
 function bridge(ox: number, oy: number, vert: boolean, wood: string, dk: string): void{R(ox,oy,0,0,16,16,wood);for(let i=0;i<16;i+=4){vert?R(ox,oy,0,i,16,1,dk):R(ox,oy,i,0,1,16,dk)}vert?(R(ox,oy,0,0,2,16,dk),R(ox,oy,14,0,2,16,dk)):(R(ox,oy,0,0,16,2,dk),R(ox,oy,0,14,16,2,dk))}
 function tree(ox: number, oy: number, _r: number, _c: number, k: string, dk: string, lt: string, trunk: string): void{R(ox,oy,5,13,6,2,'rgba(0,0,0,.18)');R(ox,oy,7,9,2,5,trunk);R(ox,oy,3,2,10,8,k);R(ox,oy,4,1,8,2,k);R(ox,oy,2,4,12,4,k);R(ox,oy,4,3,3,2,lt);R(ox,oy,9,6,4,3,dk);R(ox,oy,5,8,5,2,dk)}
 function peak(ox: number, oy: number, r: number, c: number, base: string, shade: string, snow: string, dk: string): void{R(ox,oy,0,0,16,16,dk);const px=4+Math.floor(hs(r,c,1)*8);for(let y=0;y<16;y++){const w=Math.floor(y*0.9)+1;R(ox,oy,px-w,y,w*2,1,base);R(ox,oy,px,y,w,1,shade)}for(let y=0;y<5;y++){const w=Math.floor(y*0.9)+1;R(ox,oy,px-w,y,w*2,1,snow)}}
+/** Windows glow at dusk and at night. */
+let winLit=false;
 function house(ox: number, oy: number, r: number, c: number, big: boolean): void{const top=at(r-1,c)!=='H',bot=at(r+1,c)!=='H',l=at(r,c-1)!=='H',rt=at(r,c+1)!=='H';
  if(!big){if(top){R(ox,oy,0,0,16,16,'#c0513b');for(let y=2;y<16;y+=4)R(ox,oy,0,y,16,1,'#8f3a2a');if(l)R(ox,oy,0,0,1,16,'#8f3a2a');if(rt)R(ox,oy,15,0,1,16,'#8f3a2a')}
  else{R(ox,oy,0,0,16,16,'#efe3c8');R(ox,oy,0,0,16,1,'#a58f66');if(l)R(ox,oy,0,0,1,16,'#c9b88e');if(rt)R(ox,oy,15,0,1,16,'#c9b88e');if(bot){R(ox,oy,0,15,16,1,'#a58f66');
  if(l){R(ox,oy,1,1,14,2,'#a58f66');R(ox,oy,1,1,14,1,'#c9b88e');R(ox,oy,2,3,12,13,'#4a2e16');R(ox,oy,3,4,10,12,'#8f5f2e');R(ox,oy,3,4,10,1,'#a87a42');R(ox,oy,6,4,1,12,'#6a4220');R(ox,oy,9,4,1,12,'#6a4220');R(ox,oy,3,7,10,1,'#3a3a44');R(ox,oy,3,12,10,1,'#3a3a44');R(ox,oy,10,9,2,2,'#f2d56a');R(ox,oy,10,9,2,1,'#fff3b8');R(ox,oy,1,14,14,2,'#b8b0a0');R(ox,oy,1,14,14,1,'#d8d0c0');R(ox,oy,0,15,16,1,'#8a8478')}
- else{R(ox,oy,0,3,3,9,'#3f7a3a');R(ox,oy,13,3,3,9,'#3f7a3a');R(ox,oy,1,4,1,7,'#2a5a2a');R(ox,oy,14,4,1,7,'#2a5a2a');R(ox,oy,3,2,10,11,'#6a4524');R(ox,oy,4,3,8,9,'#8fc0e8');R(ox,oy,4,3,3,3,'#c8e4f8');R(ox,oy,7,3,2,9,'#6a4524');R(ox,oy,4,7,8,1,'#6a4524');R(ox,oy,2,12,12,2,'#7a4a24');R(ox,oy,3,11,2,2,'#e87a9a');R(ox,oy,7,11,2,2,'#f4c430');R(ox,oy,11,11,2,2,'#e87a9a')}}
- else{R(ox,oy,3,3,10,9,'#6a4524');R(ox,oy,4,4,8,7,'#8fc0e8');R(ox,oy,7,4,2,7,'#6a4524');R(ox,oy,4,7,8,1,'#6a4524')}}return}
+ else{R(ox,oy,0,3,3,9,'#3f7a3a');R(ox,oy,13,3,3,9,'#3f7a3a');R(ox,oy,1,4,1,7,'#2a5a2a');R(ox,oy,14,4,1,7,'#2a5a2a');R(ox,oy,3,2,10,11,'#6a4524');R(ox,oy,4,3,8,9,(winLit?'#ffc95a':'#8fc0e8'));R(ox,oy,4,3,3,3,(winLit?'#fff0a8':'#c8e4f8'));R(ox,oy,7,3,2,9,'#6a4524');R(ox,oy,4,7,8,1,'#6a4524');R(ox,oy,2,12,12,2,'#7a4a24');R(ox,oy,3,11,2,2,'#e87a9a');R(ox,oy,7,11,2,2,'#f4c430');R(ox,oy,11,11,2,2,'#e87a9a')}}
+ else{R(ox,oy,3,3,10,9,'#6a4524');R(ox,oy,4,4,8,7,(winLit?'#ffc95a':'#8fc0e8'));R(ox,oy,7,4,2,7,'#6a4524');R(ox,oy,4,7,8,1,'#6a4524')}}return}
  if(top){R(ox,oy,0,0,16,16,'#e0b63a');for(let y=2;y<16;y+=4)R(ox,oy,0,y,16,1,'#b38a1c');R(ox,oy,0,0,16,1,'#fff3b8');if(l)R(ox,oy,0,0,2,16,'#fff3b8');if(rt)R(ox,oy,14,0,2,16,'#b38a1c')}
  else{R(ox,oy,0,0,16,16,'#fbf9f2');R(ox,oy,0,0,16,1,'#c9a02a');if(l)R(ox,oy,0,0,2,16,'#e6dfcb');if(rt)R(ox,oy,14,0,2,16,'#e6dfcb');if(bot){R(ox,oy,0,14,16,2,'#c9a02a');if(!l&&!rt){R(ox,oy,4,3,8,11,'#7a5a2b');R(ox,oy,7,3,2,11,'#5b4220')}}else if(!l&&!rt){R(ox,oy,5,4,6,6,'#9fd0ee');R(ox,oy,5,4,6,1,'#c9a02a')}}}
 function tile(r: number, c: number): void{tile0(r,c);const ch=map[r][c],ox=c*16,oy=r*16;if(ch==='G')gate(ox,oy);if(ch==='@')arrow(ox,oy,'#f2d56a',0)}
@@ -144,6 +147,8 @@ export interface DrawOptions {
   teacher?: { id: string; always: boolean } | null;
   /** The wizard, drawn even in the dark so the player can see him coming. */
   wizard?: WizardState | null;
+  /** The time of day: colours the whole map and lights the windows of the houses at dusk and night. */
+  tod?: TimeOfDay;
 }
 
 const WIZ_PAL: Record<string, string> = {
@@ -340,6 +345,7 @@ export function drawScene(
   sel = st.sel;
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, 256, 256);
+  winLit = opts.tod === "dusk" || opts.tod === "night";
   const { shroud, beacon } = opts;
   const pl = st.pl;
   for (let r = 0; r < 16; r++) {
@@ -387,10 +393,14 @@ export function drawScene(
     R(g.c * 16, g.r * 16, 6, 5, 4, 6, `rgba(255,120,100,${k})`);
   }
   const bob = (tick >> 1) % 4 < 2 ? 0 : -1;
+  // Where the player stands: the exact pixel place when walking freely, else the middle of the tile.
+  const pcx = st.fx !== undefined ? Math.round(st.fx - 8) / 16 : pl.c;
+  const pcy = st.fy !== undefined ? Math.round(st.fy - 8) / 16 : pl.r;
   ctx.fillStyle = "rgba(80,160,255,.35)";
-  ctx.fillRect(pl.c * 16 + 1, pl.r * 16 + 14, 14, 2);
+  ctx.fillRect(pcx * 16 + 1, pcy * 16 + 14, 14, 2);
   const fem = heroIsFemale();
-  person(pl.c, pl.r, "#2b6cc4", "#f1c9a0", fem ? "#2a1a14" : "#3a2416", true, bob, fem ? "female" : "male");
+  person(pcx, pcy, "#2b6cc4", "#f1c9a0", fem ? "#2a1a14" : "#3a2416", true, bob, fem ? "female" : "male");
+  if (opts.tod) paintTone(ctx, opts.tod, st.tick, windowSpots(st.map, st.lv));
   if (shroud && st.cue) {
     ctx.strokeStyle = `rgba(224,69,58,${0.35 + (0.3 * (tick % 3)) / 2})`;
     ctx.lineWidth = 3;
