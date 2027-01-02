@@ -1,4 +1,4 @@
-import type { HouseDef } from "./houses";
+import { type HouseDef, type HouseTheme, houseTheme } from "./houses";
 import type { Glow, TimeOfDay } from "./tod";
 
 /** The room is 256 x 256 logical pixels; every piece is drawn at that size with outlines, shading and highlights. */
@@ -87,6 +87,10 @@ function forestWall(c: C): void {
 }
 
 function floor(c: C, forest: boolean): void {
+  if (themedFloor(c)) {
+    floorShade(c);
+    return;
+  }
   const base = forest ? ["#5e3c1e", "#68441f", "#56361a", "#63401f"] : ["#8e6c3a", "#9a7640", "#846434", "#927038"];
   const line = forest ? "#3e2612" : "#6a4e26";
   for (let y = ROOM_WALL, row = 0; y < ROOM; y += 14, row++) {
@@ -110,15 +114,17 @@ function floor(c: C, forest: boolean): void {
 }
 
 function frontWall(c: C, forest: boolean): void {
-  const col = forest ? "#3a2410" : "#4a3018";
+  const col = themeNow === "delta" ? "#3a2a1c" : themeNow === "cave" ? "#4a443e" : themeNow === "palace" ? "#c9a02a" : themeNow === "cell" ? "#3a3744" : forest ? "#3a2410" : "#4a3018";
   r(c, 0, 246, DOOR_X0 - 4, 10, col);
   r(c, DOOR_X1 + 4, 246, ROOM - DOOR_X1 - 4, 10, col);
   r(c, 0, 246, DOOR_X0 - 4, 1, "#6a4a28");
   r(c, DOOR_X1 + 4, 246, ROOM - DOOR_X1 - 4, 1, "#6a4a28");
   // The doorway: daylight and grass outside, a frame and a step.
-  r(c, DOOR_X0, 246, DOOR_X1 - DOOR_X0, 10, VIEW[todNow].door);
-  r(c, DOOR_X0 + 3, 250, 6, 2, VIEW[todNow].doorDk);
-  r(c, DOOR_X1 - 10, 252, 6, 2, VIEW[todNow].doorDk);
+  if (themeNow === "village" || themeNow === "forest") {
+    r(c, DOOR_X0, 246, DOOR_X1 - DOOR_X0, 10, VIEW[todNow].door);
+    r(c, DOOR_X0 + 3, 250, 6, 2, VIEW[todNow].doorDk);
+    r(c, DOOR_X1 - 10, 252, 6, 2, VIEW[todNow].doorDk);
+  } else themedDoorway(c);
   r(c, DOOR_X0 - 4, 240, 4, 16, "#5a3a1c");
   r(c, DOOR_X1, 240, 4, 16, "#5a3a1c");
   r(c, DOOR_X0 - 4, 238, DOOR_X1 - DOOR_X0 + 8, 4, "#6b4423");
@@ -127,6 +133,257 @@ function frontWall(c: C, forest: boolean): void {
   // The doormat.
   solid(c, DOOR_X0 + 3, 228, 26, 9, "#a04a3a", "#c06a52", "#7a3426");
   for (let x = DOOR_X0 + 6; x < DOOR_X0 + 28; x += 4) r(c, x, 231, 2, 1, "#e0b63a");
+}
+
+// ---------------------------------------------------------------- the other homes of Stage 1
+
+/** A boat house: weathered planks, ship's ribs and a beam. */
+function deltaWall(c: C): void {
+  for (let y = 0; y < ROOM_WALL; y += 8) {
+    r(c, 0, y, ROOM, 8, (y / 8) % 2 ? "#587a82" : "#68888f");
+    r(c, 0, y, ROOM, 1, "#7aa0a8");
+    r(c, 0, y + 7, ROOM, 1, "#3e5a60");
+    for (let x = 6; x < ROOM; x += 24) r(c, x + ((y / 8) % 2) * 12, y + 3, 1, 1, "#2a3e44");
+  }
+  for (const x of [0, 126, 250]) {
+    r(c, x, 0, 6, ROOM_WALL, "#4a3522");
+    r(c, x, 0, 1, ROOM_WALL, "#6a4e34");
+    r(c, x + 5, 0, 1, ROOM_WALL, "#2a1c10");
+  }
+  r(c, 0, 0, ROOM, 7, "#3a2a1c");
+  r(c, 0, 0, ROOM, 1, "#6a4e34");
+  r(c, 0, 54, ROOM, 3, "#3a2a1c");
+  r(c, 0, 57, ROOM, 23, "#3a4e54");
+  for (let x = 0; x < ROOM; x += 10) r(c, x, 57, 1, 23, "#2a3a40");
+  r(c, 0, 75, ROOM, 5, "#2a1c10");
+}
+
+/** A cave home: rough rock, with stalactites along the roof. */
+function caveWall(c: C): void {
+  r(c, 0, 0, ROOM, ROOM_WALL, "#6a635c");
+  for (let y = 0; y < ROOM_WALL; y += 8) for (let x = (y / 8) % 2 ? -5 : 0; x < ROOM; x += 10) {
+    const k = hash(x, y, 4);
+    r(c, x, y, 10, 8, k > 0.66 ? "#756d65" : k > 0.33 ? "#645d56" : "#6e675f");
+    r(c, x, y, 10, 1, "#7f776f");
+    r(c, x, y + 7, 10, 1, "#4a443e");
+    r(c, x + 9, y, 1, 8, "#4a443e");
+  }
+  for (let x = 0; x < ROOM; x += 9) {
+    const h = 6 + Math.floor(hash(x, 1, 6) * 12);
+    for (let i = 0; i < h; i += 2) r(c, x + Math.floor(i / 4), i, Math.max(1, 8 - i), 2, "#4a443e");
+    r(c, x, 0, 8, 3, "#3a342e");
+  }
+  r(c, 0, 72, ROOM, 8, "#3a342e");
+  r(c, 0, 72, ROOM, 1, "#5a534c");
+}
+
+/** A lush house in a marble palace: veined marble, gold trim and pilasters. */
+function palaceWall(c: C): void {
+  r(c, 0, 0, ROOM, ROOM_WALL, "#efe8d6");
+  for (let x = 2; x < ROOM; x += 6) if (hash(x, 3) > 0.5) r(c, x, 8 + Math.floor(hash(x, 5) * 40), 1, 6 + Math.floor(hash(x, 7) * 16), "#d8cfb8");
+  r(c, 0, 0, ROOM, 7, "#e0b63a");
+  r(c, 0, 0, ROOM, 1, "#fff3b8");
+  r(c, 0, 6, ROOM, 1, "#a88420");
+  for (const x of [0, 118, 244]) {
+    r(c, x, 6, 12, ROOM_WALL - 6, "#fbf9f2");
+    r(c, x + 9, 6, 3, ROOM_WALL - 6, "#d8cfb8");
+    r(c, x - 1, 6, 14, 4, "#e0b63a");
+    r(c, x - 1, 66, 14, 4, "#e0b63a");
+  }
+  r(c, 0, 56, ROOM, 24, "#cdbd8e");
+  for (let x = 16; x < ROOM - 12; x += 44) {
+    r(c, x, 59, 36, 17, "#e0d2a4");
+    r(c, x, 59, 36, 1, "#e0b63a");
+    r(c, x, 75, 36, 1, "#a88420");
+  }
+  r(c, 0, 54, ROOM, 3, "#e0b63a");
+  r(c, 0, 75, ROOM, 5, "#8a6a28");
+}
+
+/** A cell that is somebody's home: damp stone bricks, moss and an iron ring. */
+function cellWall(c: C): void {
+  for (let y = 0; y < ROOM_WALL; y += 8) for (let x = (y / 8) % 2 ? -8 : 0; x < ROOM; x += 16) {
+    const k = hash(x, y, 2);
+    r(c, x, y, 16, 8, k > 0.6 ? "#625f70" : k > 0.3 ? "#5b5866" : "#54515f");
+    r(c, x, y, 16, 1, "#74718a");
+    r(c, x, y + 7, 16, 1, "#34313f");
+    r(c, x + 15, y, 1, 8, "#34313f");
+  }
+  for (const [mx, my, mw] of [[30, 48, 22], [150, 60, 30], [220, 40, 18]] as [number, number, number][]) {
+    r(c, mx, my, mw, 3, "#4a6a3a");
+    r(c, mx + 3, my + 3, mw - 8, 2, "#3a5a2e");
+  }
+  r(c, 88, 10, 3, 40, "rgba(40,60,90,.35)");
+  r(c, 0, 0, ROOM, 7, "#26222f");
+  r(c, 0, 70, ROOM, 10, "#3a3744");
+  r(c, 0, 70, ROOM, 1, "#5a5668");
+}
+
+/** Floors of the other homes. Returns false for the plain plank floors. */
+function themedFloor(c: C): boolean {
+  if (themeNow === "delta") {
+    const base = ["#6a4e34", "#735638", "#5e4530", "#684c32"];
+    for (let y = ROOM_WALL, row = 0; y < ROOM; y += 14, row++) {
+      for (let x = -((row % 3) * 22); x < ROOM; x += 66) {
+        r(c, x, y, 66, 12, base[Math.floor(hash(x, y, 9) * 4)]);
+        r(c, x, y, 66, 1, "#8a6a48");
+        r(c, x, y + 12, 66, 2, "#2c86c2");
+        r(c, x, y + 13, 66, 1, "#1a5a8a");
+        r(c, x, y, 1, 14, "#2a1c10");
+        for (let g = 0; g < 2; g++) r(c, x + 6 + Math.floor(hash(x, y, g) * 46), y + 4 + g * 3, 8 + Math.floor(hash(y, x, g) * 14), 1, "#4e3824");
+        r(c, x + 3, y + 5, 1, 1, "#1a1008");
+      }
+    }
+    return true;
+  }
+  if (themeNow === "cave") {
+    for (let y = ROOM_WALL, row = 0; y < ROOM; y += 14, row++) {
+      for (let x = -((row % 2) * 17); x < ROOM; x += 34) {
+        const k = hash(x, y, 3);
+        r(c, x, y, 34, 14, k > 0.6 ? "#666058" : k > 0.3 ? "#5d5650" : "#544e48");
+        r(c, x, y, 34, 1, "#756e66");
+        r(c, x, y + 13, 34, 1, "#3a342e");
+        r(c, x + 33, y, 1, 14, "#3a342e");
+        if (hash(x, y, 8) > 0.7) r(c, x + 8, y + 5, 10, 1, "#3a342e");
+      }
+    }
+    return true;
+  }
+  if (themeNow === "palace") {
+    for (let y = ROOM_WALL; y < ROOM; y += 16) for (let x = 0; x < ROOM; x += 16) {
+      const light = ((x + y) / 16) % 2 === 0;
+      r(c, x, y, 16, 16, light ? "#f2eee3" : "#3a3a44");
+      r(c, x, y, 16, 1, light ? "#ffffff" : "#54545e");
+      r(c, x, y + 15, 16, 1, light ? "#cdc6b0" : "#26262e");
+      if (light && hash(x, y, 2) > 0.7) r(c, x + 4, y + 5, 7, 1, "#d8d0bc");
+    }
+    return true;
+  }
+  if (themeNow === "cell") {
+    for (let y = ROOM_WALL, row = 0; y < ROOM; y += 14, row++) {
+      for (let x = -((row % 2) * 20); x < ROOM; x += 40) {
+        const k = hash(x, y, 5);
+        r(c, x, y, 40, 14, k > 0.6 ? "#555262" : k > 0.3 ? "#4e4b58" : "#47444f");
+        r(c, x, y, 40, 1, "#625f70");
+        r(c, x, y + 13, 40, 1, "#2c2838");
+        r(c, x + 39, y, 1, 14, "#2c2838");
+      }
+    }
+    for (let i = 0; i < 14; i++) r(c, 20 + Math.floor(hash(i, 2) * 200), ROOM_WALL + 12 + Math.floor(hash(i, 3) * 140), 6 + Math.floor(hash(i, 4) * 6), 1, "#c8a84a");
+    return true;
+  }
+  return false;
+}
+
+function floorShade(c: C): void {
+  r(c, 0, ROOM_WALL, ROOM, 5, "rgba(0,0,0,.28)");
+  r(c, 0, ROOM_WALL + 5, ROOM, 3, "rgba(0,0,0,.12)");
+  r(c, 0, ROOM_WALL, 5, ROOM - ROOM_WALL, "rgba(0,0,0,.2)");
+  r(c, ROOM - 5, ROOM_WALL, 5, ROOM - ROOM_WALL, "rgba(0,0,0,.2)");
+}
+
+/** What hangs on the walls of the other homes. */
+function themedHangings(c: C): void {
+  if (themeNow === "delta") {
+    // A fishing net, a lifebuoy, a lantern and fish drying on a line.
+    for (let i = 0; i < 6; i++) r(c, 18 + i * 7, 14, 1, 30, "#c8b890");
+    for (let j = 0; j < 5; j++) r(c, 18, 14 + j * 7, 36, 1, "#c8b890");
+    r(c, 16, 12, 40, 2, "#4a3522");
+    solid(c, 76, 20, 22, 22, "#f4f0e4");
+    r(c, 82, 26, 10, 10, "#5a7f86");
+    for (const [bx, by] of [[76, 30], [92, 30], [84, 20], [84, 36]] as [number, number][]) r(c, bx, by, 6, 6, "#c0392b");
+    r(c, 120, 12, 1, 10, "#3a2a1c");
+    solid(c, 116, 22, 9, 12, "#3a2a1c");
+    r(c, 118, 24, 5, 8, "#ffd870");
+    for (const fx of [140, 152, 164]) {
+      r(c, fx, 14, 1, 4, "#3a2a1c");
+      r(c, fx - 2, 18, 5, 10, "#9aa8b0");
+      r(c, fx - 3, 26, 7, 3, "#7a8890");
+    }
+    r(c, 136, 14, 36, 1, "#3a2a1c");
+  } else if (themeNow === "cave") {
+    // Antlers, a skull, furs and a glowing crystal.
+    for (const ax of [20, 42]) {
+      r(c, ax, 18, 2, 14, "#e8dcb4");
+      r(c, ax - 4, 18, 4, 2, "#e8dcb4");
+      r(c, ax + 2, 22, 4, 2, "#e8dcb4");
+    }
+    solid(c, 24, 30, 14, 10, "#e8dcb4");
+    r(c, 27, 33, 3, 3, INK);
+    r(c, 33, 33, 3, 3, INK);
+    solid(c, 62, 14, 30, 36, "#8a5a32", "#b0804c");
+    r(c, 68, 20, 18, 24, "#74482a");
+    for (const [kx, ky, kc] of [[106, 38, "#8ad8f0"], [114, 30, "#b8a0f0"], [122, 40, "#8ad8f0"]] as [number, number, string][]) {
+      r(c, kx, ky, 5, 14, kc);
+      r(c, kx + 1, ky - 4, 3, 5, "#fff");
+    }
+    r(c, 150, 10, 2, 8, "#3a2410");
+    solid(c, 146, 18, 10, 6, "#7a5228");
+    r(c, 148, 12, 6, 6, "#ff9a3c");
+    r(c, 150, 9, 2, 4, "#ffe27a");
+  } else if (themeNow === "palace") {
+    // Tapestries, a gilded mirror and a chandelier.
+    for (const tx of [14, 206]) {
+      solid(c, tx, 12, 34, 42, "#7a2a5a", "#e0b63a");
+      r(c, tx + 5, 18, 24, 30, "#a04a7a");
+      r(c, tx + 13, 24, 8, 18, "#e0b63a");
+      r(c, tx + 15, 20, 4, 4, "#e0b63a");
+    }
+    solid(c, 62, 16, 26, 34, "#e0b63a");
+    r(c, 65, 19, 20, 28, "#bfe0ee");
+    r(c, 68, 22, 3, 12, "#fff");
+    r(c, 124, 0, 2, 10, "#a88420");
+    for (let i = -2; i <= 2; i++) {
+      r(c, 121 + i * 7, 10 + Math.abs(i), 5, 3, "#e0b63a");
+      r(c, 123 + i * 7, 5 + Math.abs(i), 1, 5, "#ffe27a");
+    }
+  } else if (themeNow === "cell") {
+    // A chain and shackles, tally marks, a little picture somebody drew, a flower in a tin cup.
+    for (let i = 0; i < 6; i++) r(c, 20, 12 + i * 6, 3, 4, "#8d8aa0");
+    solid(c, 14, 48, 16, 5, "#5a5668", "#8d8aa0");
+    for (let i = 0; i < 4; i++) r(c, 54 + i * 5, 20, 1, 12, "#c8c4d8");
+    r(c, 52, 24, 22, 1, "#c8c4d8");
+    solid(c, 86, 16, 26, 20, "#e8dcb4");
+    r(c, 90, 20, 18, 12, "#8fc0e8");
+    r(c, 94, 26, 8, 6, "#78b858");
+    r(c, 100, 22, 4, 4, "#f4c430");
+    solid(c, 128, 34, 8, 8, "#8d8aa0", "#c8c4d8");
+    r(c, 131, 26, 2, 8, "#4f9a4a");
+    r(c, 129, 24, 6, 3, "#f08ab0");
+  }
+}
+
+/** The window of the other homes: what can be seen through it. */
+function themedView(c: C, x: number, y: number): void {
+  const V = VIEW[todNow];
+  if (themeNow === "delta") {
+    r(c, x + 1, y + 24, 32, 15, todNow === "night" ? "#17355a" : todNow === "dusk" ? "#3a6a8a" : "#2c86c2");
+    r(c, x + 3, y + 28, 8, 1, "rgba(255,255,255,.45)");
+    r(c, x + 18, y + 32, 10, 1, "rgba(255,255,255,.35)");
+    r(c, x + 22, y + 12, 1, 14, "#4a3522");
+    r(c, x + 22, y + 12, 8, 6, todNow === "night" ? "#8a90a8" : "#f4f0e4");
+  } else if (themeNow === "cave") {
+    r(c, x + 1, y + 24, 32, 15, todNow === "night" ? "#2a3a30" : "#7a7f87");
+    for (const [px, pw, ph] of [[2, 14, 16], [14, 16, 22], [24, 9, 12]] as [number, number, number][]) for (let i = 0; i < ph; i++) r(c, x + px + Math.floor(i / 2), y + 26 - i + 2, Math.max(1, pw - i), 1, i > ph - 5 ? "#f3f6fa" : "#8b909b");
+  } else if (themeNow === "palace") {
+    r(c, x + 1, y + 24, 32, 15, todNow === "night" ? "#1c3a2a" : "#4a9a5a");
+    r(c, x + 4, y + 28, 10, 8, "#2f7d3a");
+    r(c, x + 20, y + 26, 10, 10, "#2f7d3a");
+    r(c, x + 15, y + 22, 4, 16, "#f4f0e4");
+  } else if (themeNow === "cell") {
+    r(c, x + 1, y + 24, 32, 15, "#3a3744");
+    for (let bx = 6; bx < 32; bx += 7) r(c, x + bx, y + 1, 2, 38, "#1a1722");
+  }
+  void V;
+}
+
+/** The doorway view and shade for the homes that are not on grass. */
+function themedDoorway(c: C): void {
+  const col = themeNow === "delta" ? ["#2c86c2", "#4aa1d8"] : themeNow === "cave" ? ["#8f846a", "#a69a80"] : themeNow === "palace" ? ["#f2eee3", "#d8d0bc"] : ["#3a3547", "#443f55"];
+  r(c, DOOR_X0, 246, DOOR_X1 - DOOR_X0, 10, col[0]);
+  r(c, DOOR_X0 + 3, 250, 6, 2, col[1]);
+  r(c, DOOR_X1 - 10, 252, 6, 2, col[1]);
+  if (DARKEN[todNow] > 0 && (themeNow === "delta" || themeNow === "palace")) r(c, DOOR_X0, 246, DOOR_X1 - DOOR_X0, 10, `rgba(0,0,0,${DARKEN[todNow]})`);
 }
 
 // ---------------------------------------------------------------- the time of day outside
@@ -139,6 +396,8 @@ const VIEW: Record<TimeOfDay, { sky: string; skyF: string; skyTop: string; glow:
   night: { sky: "#1a2048", skyF: "#18244a", skyTop: "#0e1230", glow: "#1a2048", sun: "#1a2048", ground: "#1e3a2a", groundF: "#162e22", tree: "#0e2818", beam: "rgba(150,170,230,.10)", door: "#1f3a2a", doorDk: "#17301f" },
 };
 let todNow: TimeOfDay = "midday";
+let themeNow: HouseTheme = "village";
+const DARKEN: Record<TimeOfDay, number> = { midday: 0, dawn: 0.08, dusk: 0.26, night: 0.5 };
 
 // ---------------------------------------------------------------- the things in a room
 
@@ -169,11 +428,16 @@ function window_(c: C, x: number, y: number, forest: boolean, t: number): void {
   r(c, x + 4, y + 35, 6, 4, "#a33a2c");
   r(c, x + 5, y + 31, 4, 4, "#4f9a4a");
   r(c, x + 6, y + 29, 2, 3, "#e87a9a");
+  themedView(c, x, y);
+  if (themeNow === "cell") {
+    void t;
+    return;
+  }
   // Curtains.
-  r(c, x - 5, y - 3, 44, 3, "#6a2a2a");
+  r(c, x - 5, y - 3, 44, 3, themeNow === "palace" ? "#a88420" : themeNow === "delta" ? "#3a5a7a" : themeNow === "cave" ? "#4a3a2a" : "#6a2a2a");
   for (const [cx, cw] of [[x - 4, 7], [x + 31, 7]] as [number, number][]) {
-    r(c, cx, y - 1, cw, 38, "#a33a3a");
-    for (let i = 0; i < cw; i += 2) r(c, cx + i, y - 1, 1, 38, "#8a2c2c");
+    r(c, cx, y - 1, cw, 38, themeNow === "palace" ? "#7a2a5a" : themeNow === "delta" ? "#dcd8c8" : themeNow === "cave" ? "#8a6a4a" : "#a33a3a");
+    for (let i = 0; i < cw; i += 2) r(c, cx + i, y - 1, 1, 38, themeNow === "palace" ? "#5a1a44" : themeNow === "delta" ? "#b8b4a4" : themeNow === "cave" ? "#6a4a2a" : "#8a2c2c");
     r(c, cx, y + 20, cw, 2, "#e0b63a");
   }
   void t;
@@ -242,7 +506,7 @@ function table(c: C, x: number, y: number, t: number): void {
 function hearth(c: C, x: number, t: number, forest: boolean): void {
   // A stone fireplace in the back wall with a mantel, logs and a living fire.
   const y = 22;
-  solid(c, x - 6, y, 58, 64, forest ? "#6a6a6a" : "#7a7a82");
+  solid(c, x - 6, y, 58, 64, themeNow === "cave" ? "#5a544e" : themeNow === "palace" ? "#ebe3d0" : themeNow === "cell" ? "#4e4b58" : forest ? "#6a6a6a" : "#7a7a82");
   for (let row = 0; row < 7; row++) for (let i = 0; i < 6; i++) {
     const sx = x - 5 + i * 10 + (row % 2) * 5;
     if (sx > x + 44) continue;
@@ -489,6 +753,8 @@ function hangings(c: C, forest: boolean, kind: HouseDef["kind"]): void {
       r(c, hx - 3, 17, 7, 13, col);
       r(c, hx - 2, 30, 5, 3, col);
     }
+  } else if (themeNow !== "village" && themeNow !== "forest") {
+    themedHangings(c);
   } else if (forest) {
     // Antlers, a pelt and dried herbs.
     solid(c, 236, 22, 14, 14, "#7a4a26");
@@ -530,7 +796,12 @@ function ambience(c: C): void {
 export function paintHouseRoom(c: C, h: HouseDef, t: number, tod: TimeOfDay = "midday"): void {
   todNow = tod;
   c.imageSmoothingEnabled = false;
-  if (h.forest) forestWall(c);
+  themeNow = houseTheme(h);
+  if (themeNow === "delta") deltaWall(c);
+  else if (themeNow === "cave") caveWall(c);
+  else if (themeNow === "palace") palaceWall(c);
+  else if (themeNow === "cell") cellWall(c);
+  else if (h.forest) forestWall(c);
   else villageWall(c);
   floor(c, h.forest);
   hangings(c, h.forest, h.kind);
@@ -555,6 +826,21 @@ export function paintHouseRoom(c: C, h: HouseDef, t: number, tod: TimeOfDay = "m
       r(c, mx + 8, my + 2, 2, 2, "#ffffff");
       solid(c, mx + 4, my + 5, 5, 7, "#f4f4f0");
     }
+  } else if (h.kind === "cyclops") {
+    window_(c, 190, 17, h.forest, t);
+    bed(c, 16, 84, true);
+    rug(c, 92, 150, 72, 42, "#4a2e16", "#7a5a3a", "#e8dcb4", "stripes");
+    cauldron(c, 172, 94, t);
+    barrel(c, 200, 172);
+    barrel(c, 172, 180);
+    // Bones, and a club as big as a man.
+    for (const [bx, by] of [[60, 190], [84, 200], [48, 206]] as [number, number][]) {
+      solid(c, bx, by, 14, 4, "#e8dcb4", "#fff");
+      r(c, bx - 2, by - 1, 3, 6, "#e8dcb4");
+      r(c, bx + 13, by - 1, 3, 6, "#e8dcb4");
+    }
+    solid(c, 226, 128, 6, 50, "#6a4524", "#8a6236");
+    solid(c, 222, 120, 14, 16, "#5a3a1c", "#7a5228");
   } else {
     hearth(c, 112, t, h.forest);
     window_(c, 190, 17, h.forest, t);
@@ -591,6 +877,17 @@ export function roomLayout(h: HouseDef): { solid: { x0: number; y0: number; x1: 
       occ: { x: 128, y: 122 },
     };
   }
+  if (h.kind === "cyclops") {
+    return {
+      solid: [
+        { x0: 14, y0: 96, x1: 80, y1: 128 },
+        { x0: 170, y0: 100, x1: 216, y1: 128 },
+        { x0: 198, y0: 176, x1: 228, y1: 198 },
+        { x0: 170, y0: 184, x1: 200, y1: 206 },
+      ],
+      occ: { x: 128, y: 124 },
+    };
+  }
   return {
     solid: [
       { x0: 14, y0: 96, x1: 80, y1: 128 },
@@ -607,5 +904,6 @@ export function roomGlows(h: HouseDef): Glow[] {
   const win: Glow = { x: 207, y: 38, r: 46, color: "rgba(120,150,230,.32)" };
   if (h.kind === "teacher") return [win, { x: 186, y: 112, r: 52, color: "rgba(90,230,120,.40)" }, { x: 30, y: 110, r: 34, color: "rgba(200,120,255,.25)" }];
   if (h.kind === "leprechaun") return [win, { x: 38, y: 112, r: 54, color: "rgba(255,210,70,.45)" }];
+  if (h.kind === "cyclops") return [win, { x: 186, y: 112, r: 60, color: "rgba(255,130,50,.5)" }];
   return [win, { x: 132, y: 78, r: 84, color: "rgba(255,150,60,.5)" }, { x: 195, y: 150, r: 26, color: "rgba(255,200,90,.35)" }];
 }

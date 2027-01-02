@@ -11,6 +11,8 @@ interface QuestCyclopsProps {
   onTake: (spell: PlayerSpell) => void;
   onDrop: (name: string) => void;
   onClose: () => void;
+  /** Beaten in a fight, he is impressed: no secret is asked for. */
+  impressed?: boolean;
 }
 
 /** What the player has to type to be let in. */
@@ -28,8 +30,8 @@ const clean = (s: string) =>
  * ("eye do"), then lets the player pick any spell for the coming fight. The
  * spells are lost like every other: on death, robbery or the next level.
  */
-export function QuestCyclops({ taken, onTake, onDrop, onClose }: QuestCyclopsProps) {
-  const [phase, setPhase] = useState<"ask" | "list">(taken.length > 0 ? "list" : "ask");
+export function QuestCyclops({ taken, onTake, onDrop, onClose, impressed = false }: QuestCyclopsProps) {
+  const [phase, setPhase] = useState<"ask" | "list">(taken.length > 0 || impressed ? "list" : "ask");
   const [text, setText] = useState("");
   const [wrong, setWrong] = useState(false);
   const portrait = useRef<HTMLCanvasElement | null>(null);

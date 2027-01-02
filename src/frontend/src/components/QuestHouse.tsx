@@ -6,6 +6,8 @@ import { heroIsFemale } from "../lib/quest/hero-gender";
 import {
   BREAK_IN_REPLIES,
   type HouseDef,
+  CYCLOPS_ACCUSES,
+  CYCLOPS_IMPRESSED,
   OWNER_ACCUSES,
 } from "../lib/quest/houses";
 import { paintHouseRoom, roomGlows, roomLayout } from "../lib/quest/house-art";
@@ -87,7 +89,9 @@ export interface QuestHouseProps {
   downed: boolean;
   /** "win" or "lose" once the fight is over (null before and after). */
   result: "win" | "lose" | null;
-  onTalk: (kind: "teacher" | "leprechaun") => void;
+  onTalk: (kind: "teacher" | "leprechaun" | "cyclops") => void;
+  /** The cyclops, beaten, is impressed and makes his offering. */
+  onImpressed?: () => void;
   onBag: () => void;
   onHint: (text: string) => void;
   onFight: () => void;
@@ -130,6 +134,8 @@ export function QuestHouse(p: QuestHouseProps) {
     kickT: number;
     fade: number;
     hitT: number;
+    /** The cyclops has been beaten: he is calm and can be talked to. */
+    calm: boolean;
     chase: number;
     /** The closest the player has got to the door since told to leave. */
     leaveBest: number;
@@ -141,7 +147,7 @@ export function QuestHouse(p: QuestHouseProps) {
   // The first moments: where everyone stands.
   if (sim.current === null) {
     const lay = roomLayout(p.house);
-    const owner = p.house.kind === "owner";
+    const owner = p.house.kind === "owner" || p.house.kind === "cyclops";
     sim.current = {
       phase: owner && !p.downed ? "approach" : "free",
       px: DOOR_MID,
@@ -150,7 +156,8 @@ export function QuestHouse(p: QuestHouseProps) {
       oy: lay.occ.y,
       ofa: 1,
       pfa: 1,
-      down: owner && p.downed,
+      down: p.house.kind === "owner" && p.downed,
+      calm: p.house.kind === "cyclops" && p.downed,
       kickT: 0,
       fade: 0,
       hitT: 0,
@@ -164,7 +171,17 @@ export function QuestHouse(p: QuestHouseProps) {
     const s = sim.current;
     if (!s || p.result === null || p.result === lastResult.current) return;
     lastResult.current = p.result;
-    if (p.result === "win") {
+    if (p.result === "win" && p.house.kind === "cyclops") {
+      // He does not fall: he is impressed, and makes his offering.
+      s.calm = true;
+      s.phase = "free";
+      setUi({ speaker: p.house.owner?.name ?? "Cyclops", line: CYCLOPS_IMPRESSED });
+      props.current.onDowned();
+      window.setTimeout(() => {
+        setUi(null);
+        props.current.onImpressed?.();
+      }, 2200);
+    } else if (p.result === "win") {
       s.down = true;
       s.phase = "free";
       setUi(null);
@@ -194,7 +211,7 @@ export function QuestHouse(p: QuestHouseProps) {
       if (y > 258) return false;
       for (const f of lay.solid) if (b.x1 > f.x0 && b.x0 < f.x1 && b.y1 > f.y0 && b.y0 < f.y1) return true;
       const s = sim.current;
-      if (s && h.kind !== "owner" && !(h.kind === "leprechaun" && props.current.leprechaunGone)) {
+      if (s && (h.kind === "teacher" || h.kind === "leprechaun" || (h.kind === "cyclops" && s.calm)) && !(h.kind === "leprechaun" && props.current.leprechaunGone)) {
         if (b.x1 > s.ox - 6 && b.x0 < s.ox + 6 && b.y1 > s.oy - 4 && b.y0 < s.oy) return true;
       }
       return false;
@@ -207,7 +224,7 @@ export function QuestHouse(p: QuestHouseProps) {
       s.phase = "accuse";
       setUi({
         speaker: name,
-        line: OWNER_ACCUSES,
+        line: h.kind === "cyclops" ? CYCLOPS_ACCUSES : OWNER_ACCUSES,
         choices: BREAK_IN_REPLIES.map((r) => ({
           label: r.say,
           pick: () => {
@@ -332,7 +349,7 @@ export function QuestHouse(p: QuestHouseProps) {
         const owner = h.owner;
         if (!owner) return;
         const f: Fighter = newFighter(0, s.ofa);
-        const look = { tunic: owner.body, skin: "#e8b98a", hair: owner.hair };
+        const look = { tunic: owner.body, skin: owner.cyclops ? "#c9b87a" : "#e8b98a", hair: owner.hair, cyclops: owner.cyclops };
         c.fillStyle = "rgba(0,0,0,.3)";
         c.fillRect(Math.round(s.ox) - 6, Math.round(s.oy) - 1, 12, 2);
         if (s.down) {
@@ -341,6 +358,8 @@ export function QuestHouse(p: QuestHouseProps) {
         } else if (s.phase === "kick") {
           f.atk = { kind: "kick", low: false, t: 9, hit: false };
           paintFighter(c, f, s.ox, s.oy, 1, look, owner.female, 0);
+        } else if (h.kind === "cyclops") {
+          paintDef(c, SPRITES.cyclops, s.ox, s.oy, s.phase === "approach" ? -bob : 0);
         } else {
           paintFolk(c, Math.round(s.ox) - 7, Math.round(s.oy) - 16 - (s.phase === "approach" ? bob : 0), 1, owner.body, "#e8b98a", owner.hair, owner.female ? "female" : "male");
         }
@@ -380,7 +399,7 @@ export function QuestHouse(p: QuestHouseProps) {
       // Whoever is lower on the screen is in front.
       const drawables: [number, () => void][] = [
         [s.py, drawPlayer],
-        [h.kind === "owner" ? s.oy : lay.occ.y, h.kind === "owner" ? drawOwner : drawOccupant],
+        [h.kind === "owner" || h.kind === "cyclops" ? s.oy : lay.occ.y, h.kind === "owner" || h.kind === "cyclops" ? drawOwner : drawOccupant],
       ];
       drawables.sort((x, y) => x[0] - y[0]);
       const order = drawables.map((d) => d[1]);
@@ -408,14 +427,13 @@ export function QuestHouse(p: QuestHouseProps) {
       props.current.onBag();
       return;
     }
-    if (h.kind === "owner") return;
-    const lay = layoutRef.current;
-    if (Math.abs(x - lay.occ.x) < 12 && y > lay.occ.y - 20 && y < lay.occ.y + 3) {
+    if (h.kind === "owner" || (h.kind === "cyclops" && !s.calm)) return;
+    if (Math.abs(x - s.ox) < 12 && y > s.oy - 20 && y < s.oy + 3) {
       if (h.kind === "leprechaun" && props.current.leprechaunGone) return;
-      if (Math.hypot(s.px - lay.occ.x, s.py - lay.occ.y) <= 36) {
+      if (Math.hypot(s.px - s.ox, s.py - s.oy) <= 36) {
         props.current.onTalk(h.kind);
       } else {
-        props.current.onHint(h.kind === "teacher" ? "Walk up next to the witch, then tap her." : "Walk up next to the leprechaun, then tap him.");
+        props.current.onHint(h.kind === "teacher" ? "Walk up next to the witch, then tap her." : h.kind === "cyclops" ? "Walk up next to the cyclops, then tap him." : "Walk up next to the leprechaun, then tap him.");
       }
     }
   };

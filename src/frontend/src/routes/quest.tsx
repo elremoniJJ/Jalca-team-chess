@@ -184,6 +184,8 @@ function QuestPlay({
   const todRef = useRef(questTod());
   const enterRef = useRef<(h: HouseDef) => void>(() => {});
   const leprGoneRef = useRef(false);
+  /** The cyclops was beaten in his cave and made his offering: no secret is asked for any more. */
+  const cycImpressedRef = useRef(false);
   const [boardHost, setBoardHost] = useState<HTMLElement | null>(null);
   const lines = levelQuestions(LEVEL).sprites;
   // The boss gate screen, shown after "Leave now".
@@ -250,6 +252,7 @@ function QuestPlay({
       lvRef.current = back;
       metRef.current = [false, false, false, false, false, false];
       const keep = stRef.current.held;
+      leprGoneRef.current = false;
       stRef.current = newLevel(back);
       setHeld(stRef.current, keep);
       stRef.current.frisk = back === 1 && !friskDone.current;
@@ -764,6 +767,7 @@ function QuestPlay({
     talkRef.current = 0;
     metRef.current = [false, false, false, false, false, false];
     const keep = stRef.current.held;
+    leprGoneRef.current = false;
     stRef.current = newLevel(next);
     setHeld(stRef.current, keep);
     cyclopsRef.current = [];
@@ -811,7 +815,11 @@ function QuestPlay({
               result={houseResult}
               teacherId={teacherRef.current}
               leprechaunGone={leprGoneRef.current}
-              onTalk={(kind) => openTalk(kind === "teacher" ? 7 : 10)}
+              onTalk={(kind) => openTalk(kind === "teacher" ? 7 : kind === "cyclops" ? 9 : 10)}
+              onImpressed={() => {
+                cycImpressedRef.current = true;
+                openTalk(9);
+              }}
               onBag={openBag}
               onHint={(text) => say({ body: text, tone: "info" })}
               onFight={() => {
@@ -820,6 +828,7 @@ function QuestPlay({
               }}
               onDowned={() => {
                 if (houseRef.current) downedRef.current.add(houseRef.current.id);
+                if (houseRef.current?.kind === "cyclops") cycImpressedRef.current = true;
                 bump();
               }}
               onExit={leaveHouse}
@@ -945,6 +954,7 @@ function QuestPlay({
               <QuestCyclops
                 key="cyclops"
                 taken={cyclopsRef.current}
+                impressed={cycImpressedRef.current}
                 onTake={(s) => {
                   cyclopsRef.current = [...cyclopsRef.current, s];
                   bump();

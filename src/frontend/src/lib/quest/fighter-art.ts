@@ -7,6 +7,8 @@ export interface FighterLook {
   hair: string;
   /** The heroine's little bow (a colour), or nothing. */
   bow?: string;
+  /** The cyclops has one big eye. */
+  cyclops?: boolean;
 }
 
 type Part = [x0: number, x1: number, y0: number, y1: number, key: keyof Colors];
@@ -29,7 +31,7 @@ const shade = (c: string, a: number): string => {
 };
 
 /** A side view of one person, built from whole-unit blocks so it never shows gaps. Facing right; x is 0 at the middle. */
-function partsOf(pose: string, walkFrame: number, female: boolean, bow: boolean): Part[] {
+function partsOf(pose: string, walkFrame: number, female: boolean, bow: boolean, cyc = false): Part[] {
   const head = (dy: number, dx = 0): Part[] => [
     [-3 + dx, 3 + dx, 9 + dy, 14 + dy, "skin"],
     [-3 + dx, 3 + dx, 13 + dy, 14 + dy, "hair"],
@@ -37,7 +39,10 @@ function partsOf(pose: string, walkFrame: number, female: boolean, bow: boolean)
     ...(female ? ([[-3 + dx, -2 + dx, 7 + dy, 10 + dy, "hair"]] as Part[]) : []),
     ...(bow ? ([[-4 + dx, -1 + dx, 13 + dy, 16 + dy, "bow"]] as Part[]) : []),
   ];
-  const eyes = (dy: number, dx = 0): Part[] => [
+  const eyes = (dy: number, dx = 0): Part[] =>
+    cyc
+      ? [[1 + dx, 3 + dx, 10 + dy, 13 + dy, "eye"]]
+      : [
     [-1 + dx, 0 + dx, 11 + dy, 12 + dy, "eye"],
     [2 + dx, 3 + dx, 11 + dy, 12 + dy, "eye"],
   ];
@@ -109,8 +114,7 @@ function partsOf(pose: string, walkFrame: number, female: boolean, bow: boolean)
         [-3, -2, 3, 6, "hair"],
         ...(female ? ([[-3, -2, 1, 3, "hair"]] as Part[]) : []),
         ...(bow ? ([[-4, -1, 6, 9, "bow"]] as Part[]) : []),
-        [-1, 0, 4, 5, "eye"],
-        [2, 3, 4, 5, "eye"],
+        ...(cyc ? ([[1, 3, 3, 6, "eye"]] as Part[]) : ([[-1, 0, 4, 5, "eye"], [2, 3, 4, 5, "eye"]] as Part[])),
         [-4, -3, 2, 4, "tunic"],
       ];
       if (pose === "crouch-punch") return [...base, [3, 5, 2, 4, "tunic"], [5, 8, 2, 4, "skin"]];
@@ -191,7 +195,7 @@ export function paintFighter(
     belt: shade(look.tunic, 0.35),
     eye: "#0b0b10",
   };
-  const parts = partsOf(pose, (tick >> 3) & 1, female, !!look.bow);
+  const parts = partsOf(pose, (tick >> 3) & 1, female, !!look.bow, !!look.cyclops);
   const lift = Math.round(f.y * u);
   const px = Math.round(cx);
   const rect = (p: Part, grow: number) => {

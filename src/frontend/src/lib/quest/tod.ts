@@ -27,7 +27,11 @@ export interface Glow {
 /** Where the windows of the village houses are on a level map (pixels), so they can glow. */
 export function windowSpots(map: string[], lv: number): Glow[] {
   const out: Glow[] = [];
-  if (lv > 2) return out;
+  if (lv >= 3) {
+    // The doors of the homes: lanterns and candles glow when it is dim.
+    for (let r = 0; r < 16; r++) for (let c = 0; c < 16; c++) if (map[r][c] === "U") out.push({ x: c * 16 + 8, y: r * 16 + 9, r: 24, color: lv === 6 ? "rgba(255,150,60,.5)" : "rgba(255,200,100,.45)" });
+    return out;
+  }
   for (let r = 0; r < 16; r++) {
     for (let c = 0; c < 16; c++) {
       if (map[r][c] !== "H") continue;
@@ -43,7 +47,7 @@ export function windowSpots(map: string[], lv: number): Glow[] {
  * The colour of the time of day over a picture of `size` pixels, like the ghost town: veils, a little light in the day,
  * glowing lights at dusk and night, then a soft dark edge. `strength` 1 is outdoors; rooms take less.
  */
-export function paintTone(g: CanvasRenderingContext2D, tod: TimeOfDay, t: number, lights: Glow[], size = 256, strength = 1): void {
+export function paintTone(g: CanvasRenderingContext2D, tod: TimeOfDay, t: number, lights: Glow[], size = 256, strength = 1, lift = true): void {
   const tone = TONES[tod];
   g.save();
   g.globalAlpha = strength;
@@ -51,7 +55,7 @@ export function paintTone(g: CanvasRenderingContext2D, tod: TimeOfDay, t: number
     g.fillStyle = veil;
     g.fillRect(0, 0, size, size);
   }
-  if (tone.lift) {
+  if (tone.lift && lift) {
     g.globalCompositeOperation = "lighter";
     g.fillStyle = tone.lift;
     g.fillRect(0, 0, size, size);

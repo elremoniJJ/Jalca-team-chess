@@ -485,16 +485,17 @@ export function newLevel(
   lv: LevelId,
   rnd: () => number = Math.random,
 ): QuestState {
-  let map = MAPS[lv];
+  const map = MAPS[lv];
   const start = findTile(map, "@") as Pos;
   const dangers = placeDangers(lv, map);
   // Level 1 has the spell teacher, an extra person who gives no spell.
   // (Levels 1 and 2 keep the teacher and the leprechaun indoors, in houses of their own; see houses.ts.)
   void placeTeacher;
   // Level 4 has the cyclops, who lets the player pick spells for testing.
-  if (lv === 4) map = placeCyclops(map, dangers, rnd);
+  // The cyclops and the leprechaun live in houses now (see houses.ts), not on the map.
+  void placeCyclops;
   // Every level of Stage 1 has a leprechaun, who guards the secret question.
-  if (lv > 2) map = placeLeprechaun(map, dangers, rnd);
+  void placeLeprechaun;
   const st: QuestState = {
     lv,
     map,
