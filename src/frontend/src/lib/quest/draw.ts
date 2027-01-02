@@ -47,7 +47,8 @@ function tile0(r: number, c: number): void{const ch=map[r][c],ox=c*16,oy=r*16,u=
   if(u==='=')bridge(ox,oy,true,'#a0703c','#6f4a24');
   if(u==='G'){peak(ox,oy,r,c,'#8b909b','#6f7480','#f3f6fa','#7c818c');R(ox,oy,2,3,12,13,'#d9c27a');R(ox,oy,4,5,8,11,'#2d2a22');R(ox,oy,2,3,12,2,'#f2d56a')}
  }else if(lv===2){
-  if(u==='.'||u==='f'||u==='T'||u==='D'||u==='M'||u==='S')speck(ox,oy,r,c,'#3e7a3f','#356b36','#4f9150',6);
+  if(u==='.'||u==='f'||u==='T'||u==='D'||u==='M'||u==='S'||u==='U')speck(ox,oy,r,c,'#3e7a3f','#356b36','#4f9150',6);
+  if(u==='U'){R(ox,oy,2,7,12,9,'#6b4423');for(let y=8;y<16;y+=3)R(ox,oy,2,y,12,1,'#4a2e16');R(ox,oy,6,9,4,7,'#1c120a');R(ox,oy,7,10,2,6,'#3a2410');R(ox,oy,0,5,16,3,'#c79a44');R(ox,oy,1,3,14,3,'#b08a3a');R(ox,oy,3,1,10,3,'#9a7630');R(ox,oy,5,0,6,2,'#86652a');for(let x=1;x<15;x+=3)R(ox,oy,x,4+(x%2),1,3,'#7a5a20')}
   if(u==='p'){speck(ox,oy,r,c,'#9a7448','#85623a','#b08a5a',5)}
   if(u==='f'){R(ox,oy,5,9,1,3,'#e8e0c8');R(ox,oy,3,7,5,3,'#d04a3a');R(ox,oy,4,8,1,1,'#fff');R(ox,oy,10,11,3,2,'#f0d060')}
   if(u==='D'){R(ox,oy,0,0,16,16,'#17402a');R(ox,oy,1,2,8,7,'#1f5a35');R(ox,oy,7,5,8,8,'#1b4d2e');R(ox,oy,3,9,9,6,'#215f38');R(ox,oy,3,3,3,2,'#2d7a47')}

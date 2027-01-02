@@ -10,6 +10,9 @@ import {
   useState,
 } from "react";
 import { MovePad, type PadVector, padStep } from "../components/MovePad";
+import { QuestFight } from "../components/QuestFight";
+import { QuestHouse } from "../components/QuestHouse";
+import { type HouseDef, houseAtDoor } from "../lib/quest/houses";
 import { QuestBag } from "../components/QuestBag";
 import { QuestBinder, type ScrollPage } from "../components/QuestBinder";
 import { QuestFrisk } from "../components/QuestFrisk";
@@ -58,7 +61,6 @@ import { readLessonDone, writeLessonDone } from "../lib/quest/lesson-flag";
 import { LEVELS, type LevelId } from "../lib/quest/level-data";
 import {
   CAST_QUESTION,
-  pickTeacher,
   teacherTitle,
 } from "../lib/quest/spell-lesson";
 import {
@@ -172,6 +174,13 @@ function QuestPlay({
   // The spells left uncast when the last game ended (null while no game has ended).
   const unusedRef = useRef<PlayerSpell[] | null>(null);
   const moveRef = useRef<(dr: number, dc: number) => void>(() => {});
+  // The house the player is inside (levels 1 and 2), who was beaten there, and the break-in fight.
+  const houseRef = useRef<HouseDef | null>(null);
+  const downedRef = useRef<Set<string>>(new Set());
+  const houseFightRef = useRef(false);
+  const [houseResult, setHouseResult] = useState<"win" | "lose" | null>(null);
+  const nudgeRef = useRef({ x: 0, y: 0, until: 0 });
+  const leprGoneRef = useRef(false);
   const [boardHost, setBoardHost] = useState<HTMLElement | null>(null);
   const lines = levelQuestions(LEVEL).sprites;
   // The boss gate screen, shown after "Leave now".
@@ -197,7 +206,8 @@ function QuestPlay({
   const nudgedRef = useRef(false);
   // The spell teacher: any Battle arena character, chosen at random each visit.
   const teacherRef = useRef<string>("");
-  if (teacherRef.current === "") teacherRef.current = pickTeacher();
+  // The one who teaches spell chess is always the witch, at home in her own house.
+  if (teacherRef.current === "") teacherRef.current = "witch";
   const teacherName = teacherTitle(teacherRef.current);
   // "Do you know how to cast a spell?" is asked once, after the first spell.
   const askedRef = useRef(false);
@@ -342,6 +352,7 @@ function QuestPlay({
       wizRef.current ||
       talkRef.current ||
       deathRef.current ||
+      houseRef.current ||
       castPromptRef.current > 0 ||
       gateRef.current ||
       introRef.current !== "play"
@@ -398,6 +409,8 @@ function QuestPlay({
       if (introRef.current === "prologue") return;
       // The bag pauses the whole game.
       if (bagRef.current !== "closed") return;
+      // Indoors the map and its dangers wait.
+      if (houseRef.current) return;
       // The walking pad: one step a tick in the direction held.
       const stepDir = padStep(padRef.current);
       if (stepDir && !stRef.current.frozen) moveRef.current(stepDir[0], stepDir[1]);
@@ -548,7 +561,7 @@ function QuestPlay({
       guideRef.current = true;
       msgRef.current = {
         title: `Find the ${teacherName}.`,
-        body: "They will teach you spell-chess. Look for the gold ? on the map, or press the button below.",
+        body: "She will teach you spell-chess. She is at home, in one of the village houses: walk up to a door to go in, then tap her.",
         tone: "info",
       };
     }
@@ -571,6 +584,26 @@ function QuestPlay({
     });
     setHeld(stRef.current, kept);
     persist();
+  };
+
+  /** Go in through a door. */
+  const enterHouse = (h: HouseDef) => {
+    const st = stRef.current;
+    st.path = [];
+    padRef.current = { x: 0, y: 0 };
+    houseRef.current = h;
+    setHouseResult(null);
+    bump();
+  };
+
+  const leaveHouse = () => {
+    houseRef.current = null;
+    houseFightRef.current = false;
+    setHouseResult(null);
+    padRef.current = { x: 0, y: 0 };
+    say({ body: "Back in the village." , tone: "info" });
+    bump();
+    redraw();
   };
 
   /** The bag: tap yourself. It pauses the game until it is closed. */
@@ -631,6 +664,19 @@ function QuestPlay({
     (dr: number, dc: number) => {
       // Walking into the boss gate, from the side it is entered, asks to go through. Nothing else starts by walking.
       const cur = stRef.current;
+      // Inside a house the arrow keys steer the room instead.
+      if (houseRef.current) {
+        nudgeRef.current = { x: dc, y: dr, until: performance.now() + 170 };
+        return;
+      }
+      // Walking up into a door goes in (only from the tile below the door).
+      if (!cur.frozen && dr === -1 && dc === 0) {
+        const door = houseAtDoor(cur.lv, cur.pl.r - 1, cur.pl.c);
+        if (door) {
+          enterHouse(door);
+          return;
+        }
+      }
       if (!cur.frozen && cur.map[cur.pl.r + dr]?.[cur.pl.c + dc] === "G") {
         openGate();
         return;
@@ -741,6 +787,31 @@ function QuestPlay({
 
         <div className="flex flex-wrap items-start gap-4">
           <div ref={setBoardHost} className="relative w-[512px] max-w-full">
+          {houseRef.current && (
+            <QuestHouse
+              key={houseRef.current.id}
+              house={houseRef.current}
+              padRef={padRef}
+              nudgeRef={nudgeRef}
+              paused={talking > 0 || bagRef.current !== "closed" || houseFightRef.current}
+              downed={downedRef.current.has(houseRef.current.id)}
+              result={houseResult}
+              teacherId={teacherRef.current}
+              leprechaunGone={leprGoneRef.current}
+              onTalk={(kind) => openTalk(kind === "teacher" ? 7 : 10)}
+              onBag={openBag}
+              onHint={(text) => say({ body: text, tone: "info" })}
+              onFight={() => {
+                houseFightRef.current = true;
+                bump();
+              }}
+              onDowned={() => {
+                if (houseRef.current) downedRef.current.add(houseRef.current.id);
+                bump();
+              }}
+              onExit={leaveHouse}
+            />
+          )}
           <canvas
             ref={canvasRef}
             width={256}
@@ -750,7 +821,7 @@ function QuestPlay({
             onClick={onCanvasClick}
             onKeyDown={onKeyDown}
             data-ocid="quest.canvas"
-            className="block w-[512px] max-w-full cursor-pointer rounded-lg border border-border outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={`block w-[512px] max-w-full cursor-pointer rounded-lg border border-border outline-none focus-visible:ring-2 focus-visible:ring-ring ${houseRef.current ? "invisible" : ""}`}
             style={{ imageRendering: "pixelated" }}
           />
           </div>
@@ -847,7 +918,10 @@ function QuestPlay({
                   onSecret();
                 }}
                 onClose={(gone) => {
-                  if (gone) removeLeprechaun(stRef.current);
+                  if (gone) {
+                    removeLeprechaun(stRef.current);
+                    leprGoneRef.current = true;
+                  }
                   closeTalk();
                   redraw();
                 }}
@@ -971,7 +1045,7 @@ function QuestPlay({
                 <button
                   type="button"
                   onClick={() => summonWizard(WIZARD_TIPS)}
-                  disabled={wizRef.current !== null || gateRef.current}
+                  disabled={wizRef.current !== null || gateRef.current || houseRef.current !== null}
                   data-ocid="quest.help_button"
                   className="flex-1 rounded-lg border border-border bg-background px-3 py-2 hover:bg-muted/60 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-ring"
                 >
@@ -980,7 +1054,7 @@ function QuestPlay({
                 <button
                   type="button"
                   onClick={replayStory}
-                  disabled={wizRef.current !== null || gateRef.current}
+                  disabled={wizRef.current !== null || gateRef.current || houseRef.current !== null}
                   data-ocid="quest.story_button"
                   className="flex-1 rounded-lg border border-border bg-background px-3 py-2 hover:bg-muted/60 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-ring"
                 >
@@ -1014,8 +1088,20 @@ function QuestPlay({
             gateRef.current ||
             bagRef.current !== "closed" ||
             fightRef.current ||
+            houseFightRef.current ||
             friskRef.current
           }
+        />
+      )}
+      {houseFightRef.current && houseRef.current?.owner && (
+        <QuestFight
+          foe={houseRef.current.owner}
+          forest={houseRef.current.forest}
+          onResult={(r) => {
+            houseFightRef.current = false;
+            setHouseResult(r);
+            bump();
+          }}
         />
       )}
       {friskRef.current && (
