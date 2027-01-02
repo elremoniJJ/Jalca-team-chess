@@ -96,17 +96,23 @@ const HEROINE_ROWS = ["...rdddd....","..dddddddd..",".ddppppppdd.",".ddpkppkpdd.
 const LONG_HAIR = ["...dddddd...","..dddddddd..",".ddppppppdd.",".ddpkppkpdd.",".ddppppppdd.",".dd.pppp.dd.","..uuuuuuuu.."];
 const HAT = ["..dddddddd..",".dddddddddd.","..dppppppd..","..dpkppkpd..","..pppppppp..","...pppppp...","..uuuuuuuu.."];
 const shade=(c: string,a: number): string=>{const n=[1,3,5].map((i)=>parseInt(c.slice(i,i+2),16));return '#'+n.map((v)=>Math.round(v*(1-a)).toString(16).padStart(2,'0')).join('')};
-function person(x: number, y: number, body: string, skin: string, hair: string, _out: boolean, bob: number, look: number | 'male' | 'female' = 0): void{
+/**
+ * Paint one person of the map at any whole-number scale `s` (one sprite pixel is s x s canvas pixels, so the figure
+ * never shows gaps or lines between its pixels). (ox, oy) is the top left of the 14 x 16 figure with its outline.
+ */
+export function paintFolk(c: CanvasRenderingContext2D, ox: number, oy: number, s: number, body: string, skin: string, hair: string, look: number | 'male' | 'female' = 0): void{
  const female=look==='female';
  let rows=female?HEROINE_ROWS:HERO_ROWS;
  if(look===1||look===2){rows=look===1?LONG_HAIR.concat(HERO_ROWS.slice(7)):HAT.concat(HERO_ROWS.slice(7))}
  const pal: Record<string,string>={d:hair,p:skin,k:'#222222',u:body,n:shade(body,0.3),b:'#3a2a1a',r:'#d85a8a'};
+ const on=(i: number,j: number)=>{const ch=rows[j]?.[i];return !!ch&&ch!=='.'};
+ c.fillStyle='#0b0b10';
+ for(let j=-1;j<=rows.length;j++)for(let i=-1;i<=12;i++)if(!on(i,j)&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>on(i+a,j+b)))c.fillRect(ox+(i+1)*s,oy+(j+1)*s,s,s);
+ for(let j=0;j<rows.length;j++)for(let i=0;i<12;i++)if(on(i,j)){c.fillStyle=pal[rows[j][i]];c.fillRect(ox+(i+1)*s,oy+(j+1)*s,s,s)}}
+function person(x: number, y: number, body: string, skin: string, hair: string, _out: boolean, bob: number, look: number | 'male' | 'female' = 0): void{
  const ox=x*16+1,oy=y*16+bob;
  ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(ox+3,oy+14,8,2);
- const on=(i: number,j: number)=>{const ch=rows[j]?.[i];return !!ch&&ch!=='.'};
- ctx.fillStyle='#0b0b10';
- for(let j=-1;j<=rows.length;j++)for(let i=-1;i<=12;i++)if(!on(i,j)&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>on(i+a,j+b)))ctx.fillRect(ox+i+1,oy+j+1,1,1);
- for(let j=0;j<rows.length;j++)for(let i=0;i<12;i++)if(on(i,j)){ctx.fillStyle=pal[rows[j][i]];ctx.fillRect(ox+i+1,oy+j+1,1,1)}}
+ paintFolk(ctx,ox,oy,1,body,skin,hair,look)}
 function drawNpc(i: number, r: number, c: number): void{const b=BODY[lv][i-1],o=OUT[i-1];const bob=((tick>>1)+i)%4<2?0:-1;person(c,r,b,o[0],o[1],true,bob,i%3===2?1:i%3===0?2:0);
  const ox=c*16,oy=r*16-5+bob;R(ox,oy,5,0,7,7,'#fff');R(ox,oy,5,0,7,1,'#222');R(ox,oy,4,1,1,5,'#222');R(ox,oy,12,1,1,5,'#222');R(ox,oy,5,6,7,1,'#222');
  ctx.fillStyle=i===sel?'#c0392b':'#222';ctx.font='7px sans-serif';ctx.textAlign='center';ctx.fillText(String(i),c*16+8.5,r*16+bob+0.5)}

@@ -46,6 +46,12 @@ export const WIZARD_END = "@end";
 export const WIZARD_AGAIN = "again";
 /** The wizard's one-line hello when the Wizard tour switch is off. */
 export const WIZARD_PLAIN = "plain";
+/** The same short hello, when the bag has not been given yet: it ends by handing it over. */
+export const WIZARD_PLAIN_GIFT = "plainG";
+/** The hello for a returning player who has not been given the bag yet. */
+export const WIZARD_AGAIN_GIFT = "againG";
+/** Talks that end with the wizard handing over the bag. */
+export const WIZARD_GIVES_BAG = ["start", "plainG", "againG"];
 
 const SAVE_THEM = "Will you try to save them?";
 const GO_TALK =
@@ -67,6 +73,20 @@ export const WIZARD_NODES: Record<string, WizardNode> = {
     next: WIZARD_END,
   },
 
+  plainG: {
+    say: "Oh good, you're here. You'll help these poor plebs, won't you?",
+    choices: [
+      { text: "Of course.", next: "plainGYes" },
+      { text: "Maybe.", next: "plainGMaybe" },
+      { text: "Nah, I'm just visiting.", next: "plainGNo" },
+    ],
+  },
+  plainGYes: { say: "Super magic! Good luck, player!", next: "giftEnd" },
+  plainGMaybe: { say: "Ah, well, hopefully!", next: "giftEnd" },
+  plainGNo: {
+    say: "Do what you can, where you are, with what you have, for who you can, player!",
+    next: "giftEnd",
+  },
   start: {
     say: "You can move? Just like me! You must be new here.",
     choices: [
@@ -217,7 +237,7 @@ export const WIZARD_NODES: Record<string, WizardNode> = {
   },
   p3w: {
     say: "Just one warning: the soldiers who walk around can take your spells. Keep away from them! Good luck!",
-    next: WIZARD_END,
+    next: "giftEnd",
   },
 
   // The warning: every other path goes through here.
@@ -235,7 +255,21 @@ export const WIZARD_NODES: Record<string, WizardNode> = {
   },
   warn4: {
     say: "I cannot protect you while you walk. But when you talk with the people, everything stops, so you are safe then.",
+    next: "gift",
+  },
+
+  // The bag: every path that starts the journey goes through one of these.
+  gift: {
+    say: "One more thing. Take this bag. Inside is a spell-binder: keep every spell you earn in it, each on its own scroll. Tap yourself to open the bag.",
     next: "tipsAsk",
+  },
+  giftEnd: {
+    say: "Oh, and take this bag. Inside is a spell-binder: keep every spell you earn in it, each on its own scroll. Tap yourself to open the bag.",
+    next: WIZARD_END,
+  },
+  againG: {
+    say: "Welcome back, traveller! You forgot your bag. Inside is a spell-binder: keep every spell you earn in it, each on its own scroll. Tap yourself to open it.",
+    next: "again",
   },
 
   // How to play.

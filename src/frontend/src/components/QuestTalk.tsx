@@ -3,6 +3,7 @@ import { drawPortrait } from "../lib/quest/draw";
 import type { LevelId } from "../lib/quest/level-data";
 import { TIER_NAMES, type SpriteLines, tierCap } from "../lib/quest/quiz";
 import { type TalkPlan, planTalk, recordStep, type Step } from "../lib/quest/talk-plan";
+import { thiefWarning } from "../lib/quest/thief-warnings";
 import { QuestPuzzle } from "./QuestPuzzle";
 
 export interface TalkResult {
@@ -232,6 +233,9 @@ export function QuestTalk(props: QuestTalkProps) {
           {phase === "result" && (
             <>
               <p data-ocid="quest.talk.result">{failedAt ? lines.fail_line : lines.pass_line}</p>
+              {!failedAt && thiefWarning(level, spriteNumber) && (
+                <p data-ocid="quest.talk.warning">{thiefWarning(level, spriteNumber)}</p>
+              )}
               {failedAt ? (
                 <p className="text-xs text-muted-foreground">
                   {failedAt === "esl"

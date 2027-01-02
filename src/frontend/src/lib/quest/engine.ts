@@ -52,10 +52,14 @@ export interface HeldSpell {
   sprite: number;
   /** 0 Basic, 1 Skilled, 2 Advanced, 3 Mastery, 4 OP. */
   tier: number;
+  /** The level that villager lives on. Spells are kept from level to level; a spell without one belongs to the current level. */
+  lv?: number;
 }
 
 export type QuestEvent =
   | { kind: "stolen"; by: DangerType; lost: number }
+  /** The level-1 guard's first meeting with the player: the frisk scene plays, then he takes the spells. */
+  | { kind: "frisk"; by: DangerType }
   | { kind: "hurt"; by: DangerType }
   | { kind: "died"; by: DangerType };
 
@@ -79,6 +83,8 @@ export interface QuestState {
   sel: number;
   /** Health in halves: 2 is full, 1 is half. A killer's hit takes one half. */
   hp: number;
+  /** When true, the first thief to touch the player (the level-1 guard) frisks him first. Set by the screen, off by default. */
+  frisk?: boolean;
   /** The tile character the chef is standing on, or "" when no chef is out. */
   chefUnder: string;
 }
@@ -664,6 +670,17 @@ export function tickState(
     if (d.cd > 0) d.cd--;
     const live = man <= 1 && !(d.cd > 0);
     if (live) {
+      if (st.frisk && d.kind === "steal") {
+        // The first meeting is a scene of its own; the screen takes the spells when it is over.
+        st.frisk = false;
+        st.frozen = true;
+        st.path = [];
+        d.cd = THIEF_COOLDOWN;
+        d.fuse = 0;
+        d.warned = false;
+        events.push({ kind: "frisk", by: d.type });
+        return events;
+      }
       d.fuse++;
       d.warned = true;
       if (d.fuse >= FUSE_TICKS) {
@@ -681,9 +698,10 @@ export function tickState(
           events.push({ kind: "hurt", by: d.type });
           continue;
         }
-        events.push({ kind: "stolen", by: d.type, lost: st.spells });
-        st.spells = 0;
-        st.held = [];
+        // A thief takes the spells earned on this level; the ones kept from earlier levels stay in the binder.
+        const kept = st.held.filter((h) => h.lv !== undefined && h.lv !== st.lv);
+        events.push({ kind: "stolen", by: d.type, lost: st.held.length - kept.length });
+        setHeld(st, kept);
         d.cd = THIEF_COOLDOWN;
       }
       continue;

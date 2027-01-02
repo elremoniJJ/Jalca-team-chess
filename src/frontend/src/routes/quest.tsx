@@ -9,6 +9,12 @@ import {
   useRef,
   useState,
 } from "react";
+import { MovePad, type PadVector, padStep } from "../components/MovePad";
+import { QuestBag } from "../components/QuestBag";
+import { QuestBinder, type ScrollPage } from "../components/QuestBinder";
+import { QuestFrisk } from "../components/QuestFrisk";
+import { spellImageFor } from "../components/WalletConnectionWindow";
+import { hasBag, loadBinder, saveBinder, spellOf, writeBagGiven } from "../lib/quest/binder";
 import { QuestChef } from "../components/QuestChef";
 import { QuestForum } from "../components/QuestForum";
 import { QuestCyclops } from "../components/QuestCyclops";
@@ -25,7 +31,8 @@ import {
   DANGER_NAMES,
   type QuestEvent,
   type QuestState,
-  clickTile,
+  isSprite,
+  spriteNumber,
   findTile,
   healPlayer,
   newLevel,
@@ -40,7 +47,10 @@ import { readIntroSeen, writeIntroSeen } from "../lib/quest/intro-flag";
 import {
   WIZARD_AGAIN,
   WIZARD_NUDGE,
+  WIZARD_AGAIN_GIFT,
+  WIZARD_GIVES_BAG,
   WIZARD_PLAIN,
+  WIZARD_PLAIN_GIFT,
   WIZARD_START,
   WIZARD_TIPS,
 } from "../lib/quest/intro-script";
@@ -66,7 +76,7 @@ import {
   tickWizard,
 } from "../lib/quest/wizard";
 import { type FightConfig, QuestBoss } from "../components/QuestBoss";
-import type { PlayerSpell } from "../lib/quest/boss/player-spells";
+import { type PlayerSpell, playerSpell } from "../lib/quest/boss/player-spells";
 import { QuestLevelSelect } from "../components/QuestLevelSelect";
 import { SpeedRunBadge } from "../components/SpeedRunBadge";
 import { QuestStatsWindow } from "../components/QuestStatsWindow";
@@ -101,7 +111,7 @@ interface Message {
 }
 
 const WELCOME: Message = {
-  body: "Walk in from the left. Click a villager to meet them, and keep away from the soldiers: they take your spells. The boss gate is on the right.",
+  body: "Walk in from the left. Tap a villager next to you to talk, and keep away from the soldiers: they take your spells. The boss gate is on the right.",
   tone: "info",
 };
 
@@ -110,7 +120,7 @@ function levelWelcome(lv: LevelId): Message {
   const info = LEVELS[lv];
   return {
     title: `Level ${lv}: ${info.boss}, the ${info.area.toLowerCase()}`,
-    body: "You start with no spells. Meet the six people here, and keep away from the dangers: some take your spells, and some can hurt you. If you are hurt, look for a chef. The boss gate is on the right.",
+    body: "Meet the six people here, and keep away from the dangers: some take your spells, and some can hurt you. If you are hurt, look for a chef. The boss gate is on the right.",
     tone: "info",
   };
 }
@@ -142,16 +152,26 @@ function QuestPlay({
 
   const stRef = useRef<QuestState>(null as unknown as QuestState);
   if (stRef.current === null) {
-    // Every visit is a clean start: spells are never carried over, and any
-    // older saved copy from earlier versions is cleared.
+    // The spell-binder keeps every spell earned so far; any older saved copy from earlier versions is cleared.
     clearLevelProgress(LEVEL);
     stRef.current = newLevel(LEVEL);
+    setHeld(stRef.current, loadBinder());
+    stRef.current.frisk = LEVEL === 1;
     // The prologue plays first for a new player; keep the world still.
     if (!readIntroSeen()) stRef.current.frozen = true;
   }
   const metRef = useRef<boolean[]>([false, false, false, false, false, false]);
   const talkRef = useRef(0);
   const pendingRef = useRef(0);
+  // The bag, the binder, the guard's frisk and the walking pad.
+  const bagRef = useRef<"closed" | "bag" | "binder">("closed");
+  const bagWasFrozen = useRef(false);
+  const friskRef = useRef(false);
+  const friskDone = useRef(false);
+  const padRef = useRef<PadVector>({ x: 0, y: 0 });
+  // The spells left uncast when the last game ended (null while no game has ended).
+  const unusedRef = useRef<PlayerSpell[] | null>(null);
+  const moveRef = useRef<(dr: number, dc: number) => void>(() => {});
   const [boardHost, setBoardHost] = useState<HTMLElement | null>(null);
   const lines = levelQuestions(LEVEL).sprites;
   // The boss gate screen, shown after "Leave now".
@@ -194,16 +214,15 @@ function QuestPlay({
     bump();
   }, []);
 
-  // Spells live only for the current visit; nothing is saved yet. Saving the
-  // level a signed-in player has reached comes with account progress.
-  const persist = useCallback(() => {}, []);
+  // The binder is kept in this browser, from level to level.
+  const persist = useCallback(() => saveBinder(stRef.current.held), []);
 
   const redraw = useCallback(() => {
     const ctx = canvasRef.current?.getContext("2d");
     if (ctx) {
       drawScene(ctx, stRef.current, {
-        shroud: true,
-        beacon: true,
+        shroud: false,
+        beacon: false,
         wizard: wizRef.current,
         teacher: { id: teacherRef.current, always: guideRef.current },
       });
@@ -216,14 +235,17 @@ function QuestPlay({
       const back = Math.max(1, lvRef.current - 1) as LevelId;
       lvRef.current = back;
       metRef.current = [false, false, false, false, false, false];
+      const keep = stRef.current.held;
       stRef.current = newLevel(back);
+      setHeld(stRef.current, keep);
+      stRef.current.frisk = back === 1 && !friskDone.current;
       cyclopsRef.current = [];
       talkRef.current = 0;
       pendingRef.current = 0;
       persist();
       say({
         title,
-        body: "You are back at the start of the previous level, and your spells are gone.",
+        body: "You are back at the start of the previous level. The spells in your binder are safe.",
         tone: "danger",
       });
     },
@@ -245,7 +267,10 @@ function QuestPlay({
     (events: QuestEvent[]) => {
       for (const ev of events) {
         const name = DANGER_NAMES[ev.by];
-        if (ev.kind === "hurt") {
+        if (ev.kind === "frisk") {
+          friskRef.current = true;
+          bump();
+        } else if (ev.kind === "hurt") {
           say({
             title: `The ${name} hurt you!`,
             body: "You are at half health. A chef is waiting for you: look for the glowing + on the map. Another hit sends you back.",
@@ -270,16 +295,15 @@ function QuestPlay({
     [say, persist, showDeath],
   );
 
-  // Gate check: standing on the boss gate asks before leaving.
-  const checkGate = useCallback(() => {
+  // The boss gate asks before leaving, but only when the player taps it.
+  const checkGate = useCallback(() => {}, []);
+  const openGate = useCallback(() => {
     const st = stRef.current;
-    const gate = findTile(st.map, "G");
-    if (gate && !gateRef.current && st.pl.r === gate.r && st.pl.c === gate.c) {
-      gateRef.current = true;
-      st.frozen = true;
-      st.path = [];
-      bump();
-    }
+    if (gateRef.current) return;
+    gateRef.current = true;
+    st.frozen = true;
+    st.path = [];
+    bump();
   }, []);
 
   const openTalk = useCallback(
@@ -336,10 +360,18 @@ function QuestPlay({
     const w = wizRef.current;
     const script = wizTalkRef.current;
     wizTalkRef.current = null;
-    if (script === WIZARD_START || script === WIZARD_AGAIN || script === WIZARD_PLAIN) {
+    if (
+      script === WIZARD_START ||
+      script === WIZARD_AGAIN ||
+      script === WIZARD_PLAIN ||
+      script === WIZARD_PLAIN_GIFT ||
+      script === WIZARD_AGAIN_GIFT
+    ) {
       wizPendingRef.current = false;
       writeIntroSeen();
     }
+    // The wizard hands over the bag, with the spell-binder in it.
+    if (script && WIZARD_GIVES_BAG.includes(script)) writeBagGiven();
     if (w) startPoof(w);
     bump();
   }, []);
@@ -364,6 +396,11 @@ function QuestPlay({
     const id = window.setInterval(() => {
       if (document.hidden) return;
       if (introRef.current === "prologue") return;
+      // The bag pauses the whole game.
+      if (bagRef.current !== "closed") return;
+      // The walking pad: one step a tick in the direction held.
+      const stepDir = padStep(padRef.current);
+      if (stepDir && !stRef.current.frozen) moveRef.current(stepDir[0], stepDir[1]);
       const events = tickState(stRef.current);
       const wiz = wizRef.current;
       if (wiz) {
@@ -386,47 +423,50 @@ function QuestPlay({
         const p = stRef.current.pl;
         if (p.r !== startPos.current.r || p.c !== startPos.current.c) {
           summonWizard(
-            !readGuidePref() ? WIZARD_PLAIN : seenAtLoad.current ? WIZARD_AGAIN : WIZARD_START,
+            !readGuidePref()
+              ? hasBag()
+                ? WIZARD_PLAIN
+                : WIZARD_PLAIN_GIFT
+              : seenAtLoad.current
+                ? hasBag()
+                  ? WIZARD_AGAIN
+                  : WIZARD_AGAIN_GIFT
+                : WIZARD_START,
           );
         } else {
           idleRef.current += 1;
           if (!nudgedRef.current && idleRef.current > IDLE_TICKS) {
             nudgedRef.current = true;
             summonWizard(
-              !readGuidePref() ? WIZARD_PLAIN : seenAtLoad.current ? WIZARD_AGAIN : WIZARD_NUDGE,
+              !readGuidePref()
+                ? hasBag()
+                  ? WIZARD_PLAIN
+                  : WIZARD_PLAIN_GIFT
+                : seenAtLoad.current
+                  ? hasBag()
+                    ? WIZARD_AGAIN
+                    : WIZARD_AGAIN_GIFT
+                  : WIZARD_NUDGE,
             );
           }
         }
       }
       if (events.length) handleEvents(events);
       checkGate();
-      const want = pendingRef.current;
-      const cur = stRef.current;
-      if (
-        want > 0 &&
-        talkRef.current === 0 &&
-        cur.path.length === 0 &&
-        nextToSprite(cur, want)
-      ) {
-        pendingRef.current = 0;
-        openTalk(want);
-      }
       redraw();
     }, TICK_MS);
     redraw();
     return () => window.clearInterval(id);
   }, [handleEvents, checkGate, redraw, openTalk, summonWizard]);
 
-  /** Meet sprite i: talk now if next to them, otherwise talk on arrival. */
+  /** Tap on sprite i: talk only when standing next to them. Walking up to someone never starts a talk. */
   const meet = useCallback(
     (i: number) => {
       const st = stRef.current;
       if (i <= 6) st.sel = i;
       if (nextToSprite(st, i)) {
-        pendingRef.current = 0;
         openTalk(i);
       } else {
-        pendingRef.current = i;
         const who =
           i === 10
             ? "the leprechaun"
@@ -437,7 +477,7 @@ function QuestPlay({
             : i === 8
               ? (chefFor(lvRef.current)?.name ?? "the chef")
               : info.sprites[i - 1].name;
-        say({ body: `Walking over to ${who}...`, tone: "info" });
+        say({ body: `Walk up next to ${who}, then tap them.`, tone: "info" });
       }
     },
     [info, say, openTalk, teacherName],
@@ -448,12 +488,13 @@ function QuestPlay({
       const st = stRef.current;
       const i = talkRef.current;
       metRef.current = metRef.current.map((m, j) => (j === i - 1 ? true : m));
-      const mine = st.held.find((h) => h.sprite === i);
+      const lvNow = lvRef.current;
+      const mine = spellOf(st.held, lvNow, i);
       const before = mine ? mine.tier : -1;
       if (r.tier > before) {
         setHeld(st, [
-          ...st.held.filter((h) => h.sprite !== i),
-          { sprite: i, tier: r.tier },
+          ...st.held.filter((h) => !(h.sprite === i && (h.lv ?? lvNow) === lvNow)),
+          { sprite: i, tier: r.tier, lv: lvNow },
         ]);
       }
       if (r.tier >= 0 && !askedRef.current && !readLessonDone()) {
@@ -516,37 +557,86 @@ function QuestPlay({
     redraw();
   };
 
-  const walkToSprite = useCallback(
-    (i: number) => {
-      const st = stRef.current;
-      const p = findTile(st.map, String(i));
-      if (!p) return;
-      const hit = clickTile(st, p.r, p.c);
-      if (hit) meet(hit);
-    },
-    [meet],
-  );
+  /** The fight is over: the spells that were cast are used up; the rest stay in the binder. */
+  const spendCast = () => {
+    const unused = unusedRef.current;
+    unusedRef.current = null;
+    if (!unused) return;
+    const left = unused.map((u) => `${u.sprite}-${u.tier}`);
+    const kept = stRef.current.held.filter((h) => {
+      const i = left.indexOf(`${h.sprite}-${h.tier}`);
+      if (i < 0) return false;
+      left.splice(i, 1);
+      return true;
+    });
+    setHeld(stRef.current, kept);
+    persist();
+  };
 
+  /** The bag: tap yourself. It pauses the game until it is closed. */
+  const openBag = useCallback(() => {
+    const st = stRef.current;
+    if (
+      bagRef.current !== "closed" ||
+      talkRef.current ||
+      gateRef.current ||
+      deathRef.current ||
+      fightRef.current ||
+      friskRef.current ||
+      wizRef.current ||
+      wizTalkRef.current ||
+      castPromptRef.current > 0 ||
+      introRef.current !== "play"
+    ) {
+      return;
+    }
+    if (!hasBag()) {
+      say({ body: "You have no bag yet. The wizard has one for you.", tone: "info" });
+      return;
+    }
+    bagWasFrozen.current = st.frozen;
+    st.frozen = true;
+    st.path = [];
+    padRef.current = { x: 0, y: 0 };
+    bagRef.current = "bag";
+    bump();
+  }, [say]);
+
+  const closeBag = useCallback(() => {
+    bagRef.current = "closed";
+    stRef.current.frozen = bagWasFrozen.current;
+    bump();
+  }, []);
+
+  /** Tapping is for doing things: talk to someone beside you, open the bag on yourself, try the gate. It never walks. */
   const onCanvasClick = (e: MouseEvent<HTMLCanvasElement>) => {
+    const st = stRef.current;
     const rect = e.currentTarget.getBoundingClientRect();
     const c = Math.floor(((e.clientX - rect.left) / rect.width) * 16);
     const r = Math.floor(((e.clientY - rect.top) / rect.height) * 16);
-    const hit = clickTile(stRef.current, r, c);
-    if (hit) meet(hit);
-    else pendingRef.current = 0;
     e.currentTarget.focus();
+    if (st.frozen || r < 0 || c < 0 || r > 15 || c > 15) return;
+    if (r === st.pl.r && c === st.pl.c) {
+      openBag();
+      return;
+    }
+    const ch = st.map[r][c];
+    if (isSprite(ch)) {
+      meet(spriteNumber(ch));
+      return;
+    }
+    if (ch === "G" && Math.abs(r - st.pl.r) <= 1 && Math.abs(c - st.pl.c) <= 1) openGate();
   };
 
   const move = useCallback(
     (dr: number, dc: number) => {
-      pendingRef.current = 0;
-      const hit = stepPlayer(stRef.current, dr, dc);
-      if (hit) meet(hit);
-      checkGate();
+      // Bumping into someone does nothing: a talk starts only when the player taps them.
+      stepPlayer(stRef.current, dr, dc);
       redraw();
     },
-    [meet, checkGate, redraw],
+    [redraw],
   );
+  moveRef.current = move;
 
   const onKeyDown = (e: KeyboardEvent<HTMLCanvasElement>) => {
     const dirs: Record<string, [number, number]> = {
@@ -580,13 +670,14 @@ function QuestPlay({
     const st = stRef.current;
     bossRef.current = false;
     gateRef.current = false;
-    st.pl = { r: st.pl.r, c: st.pl.c - 1 };
+    const gate = findTile(st.map, "G");
+    if (gate && st.pl.r === gate.r && st.pl.c === gate.c) st.pl = { r: st.pl.r, c: st.pl.c - 1 };
     st.frozen = false;
     say({ body: "Take your time. The gate will wait.", tone: "info" });
     redraw();
   };
 
-  /** Continue past the boss gate: spells do not carry over. */
+  /** Continue past the boss gate: the binder comes along. */
   const nextLevel = () => {
     void speed.finish();
     // The boss is beaten: remember the level (in this browser, and in the
@@ -608,7 +699,9 @@ function QuestPlay({
     pendingRef.current = 0;
     talkRef.current = 0;
     metRef.current = [false, false, false, false, false, false];
+    const keep = stRef.current.held;
     stRef.current = newLevel(next);
+    setHeld(stRef.current, keep);
     cyclopsRef.current = [];
     fightCfgRef.current = undefined;
     msgRef.current = levelWelcome(next);
@@ -620,9 +713,7 @@ function QuestPlay({
   const st = stRef.current;
   const talking = talkRef.current;
   // A tick means the player holds a spell from that villager right now.
-  const gotSpell = info.sprites.map((_, i) =>
-    st.held.some((h) => h.sprite === i + 1),
-  );
+  const gotSpell = info.sprites.map((_, i) => !!spellOf(st.held, LEVEL, i + 1));
   const metCount = gotSpell.filter(Boolean).length;
 
   return (
@@ -650,7 +741,7 @@ function QuestPlay({
             width={256}
             height={256}
             tabIndex={0}
-            aria-label="Quest map. Tap or click a tile to walk there. Arrow keys also work."
+            aria-label="Quest map. Use the walking pad or the arrow keys to walk. Tap a person next to you to talk, or tap yourself to open the bag."
             onClick={onCanvasClick}
             onKeyDown={onKeyDown}
             data-ocid="quest.canvas"
@@ -694,7 +785,7 @@ function QuestPlay({
               {st.held.length > 0 && (
                 <p className="text-xs text-muted-foreground">
                   {st.held
-                    .map((h) => `${TIER_NAMES[h.tier]} (${info.sprites[h.sprite - 1].name})`)
+                    .map((h) => `${TIER_NAMES[h.tier]} (${LEVELS[(h.lv ?? LEVEL) as LevelId].sprites[h.sprite - 1].name})`)
                     .join(", ")}
                 </p>
               )}
@@ -709,63 +800,21 @@ function QuestPlay({
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {info.sprites.map((s, i) => (
-                      <button
+                      <span
                         key={s.name}
-                        type="button"
-                        onClick={() => walkToSprite(i + 1)}
                         title={`${s.name}, ${s.profession.toLowerCase()}`}
                         aria-label={`${s.name}, ${s.profession.toLowerCase()}${gotSpell[i] ? ", gave you a spell" : ""}`}
                         data-ocid={`quest.sprite.${i + 1}`}
-                        className={`inline-flex size-9 items-center justify-center rounded-full border text-sm hover:bg-muted/60 ${
+                        className={`inline-flex size-9 items-center justify-center rounded-full border text-sm ${
                           st.sel === i + 1
                             ? "border-primary font-medium"
                             : "border-border"
                         } ${gotSpell[i] ? "bg-emerald-500/15" : "bg-background"}`}
                       >
                         {gotSpell[i] ? "✓" : i + 1}
-                      </button>
+                      </span>
                     ))}
                   </div>
-                  {findTile(st.map, "8") && (
-                    <button
-                      type="button"
-                      onClick={() => walkToSprite(8)}
-                      data-ocid="quest.chef_button"
-                      className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs hover:bg-muted/60"
-                    >
-                      Chef: {chefFor(LEVEL)?.name}
-                    </button>
-                  )}
-                  {findTile(st.map, "9") && (
-                    <button
-                      type="button"
-                      onClick={() => walkToSprite(9)}
-                      data-ocid="quest.cyclops_button"
-                      className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs hover:bg-muted/60"
-                    >
-                      Cyclops
-                    </button>
-                  )}
-                  {findTile(st.map, "L") && (
-                    <button
-                      type="button"
-                      onClick={() => walkToSprite(10)}
-                      data-ocid="quest.leprechaun_button"
-                      className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs hover:bg-muted/60"
-                    >
-                      Leprechaun
-                    </button>
-                  )}
-                  {askedRef.current && LEVEL === 1 && (
-                    <button
-                      type="button"
-                      onClick={() => walkToSprite(7)}
-                      data-ocid="quest.teacher_button"
-                      className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs hover:bg-muted/60"
-                    >
-                      Spell teacher: {teacherName}
-                    </button>
-                  )}
                   {st.sel > 0 && (
                     <p className="text-xs">
                       {st.sel}. {info.sprites[st.sel - 1].name},{" "}
@@ -830,9 +879,7 @@ function QuestPlay({
                 level={LEVEL}
                 spriteNumber={talking}
                 lines={lines[talking - 1]}
-                heldTier={
-                  st.held.find((h) => h.sprite === talking)?.tier ?? -1
-                }
+                heldTier={spellOf(st.held, LEVEL, talking)?.tier ?? -1}
                 boardHost={boardHost}
                 onResult={onTalkResult}
                 onClose={closeTalk}
@@ -950,6 +997,62 @@ function QuestPlay({
           </div>
         </div>
       </div>
+      {introRef.current === "play" && (
+        <MovePad
+          id={`stage1-${LEVEL}`}
+          onVector={(v) => {
+            padRef.current = v;
+          }}
+          disabled={
+            st.frozen ||
+            talking > 0 ||
+            gateRef.current ||
+            bagRef.current !== "closed" ||
+            fightRef.current ||
+            friskRef.current
+          }
+        />
+      )}
+      {friskRef.current && (
+        <QuestFrisk
+          spellCount={st.held.filter((h) => (h.lv ?? LEVEL) === LEVEL).length}
+          onDone={() => {
+            // The guard takes whatever spells were earned here, and lets the player go.
+            friskRef.current = false;
+            friskDone.current = true;
+            const kept = stRef.current.held.filter((h) => h.lv !== undefined && h.lv !== LEVEL);
+            setHeld(stRef.current, kept);
+            persist();
+            stRef.current.frozen = false;
+            say({ body: "The guard took your spells. Earn them again, and keep away from the soldiers.", tone: "danger" });
+            redraw();
+          }}
+        />
+      )}
+      {bagRef.current === "bag" && (
+        <QuestBag
+          slots={[]}
+          spellCount={st.held.length}
+          onBinder={() => {
+            bagRef.current = "binder";
+            bump();
+          }}
+          onClose={closeBag}
+        />
+      )}
+      {bagRef.current === "binder" && (
+        <QuestBinder
+          pages={st.held.map((h): ScrollPage => {
+            const ps = playerSpell(h.sprite, h.tier);
+            const name = ps?.name ?? "Spell";
+            return { name, image: spellImageFor(name) };
+          })}
+          onClose={() => {
+            bagRef.current = "bag";
+            bump();
+          }}
+        />
+      )}
       {deathRef.current && (
         <QuestDeath
           cause={deathRef.current.cause}
@@ -961,9 +1064,13 @@ function QuestPlay({
         <QuestBoss
           level={LEVEL}
           held={st.held}
-          fight={fightCfgRef.current}
-          onWin={nextLevel}
+          fight={{ ...fightCfgRef.current, onEnd: (_r, unused) => (unusedRef.current = unused) }}
+          onWin={() => {
+            spendCast();
+            nextLevel();
+          }}
           onLeave={() => {
+            spendCast();
             fightRef.current = false;
             bossRef.current = false;
             bump();
