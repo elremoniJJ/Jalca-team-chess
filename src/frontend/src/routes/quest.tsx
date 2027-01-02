@@ -11,6 +11,8 @@ import {
 } from "react";
 import { MovePad, type PadVector } from "../components/MovePad";
 import { QuestFight } from "../components/QuestFight";
+import { type MishapKind, QuestMishap } from "../components/QuestMishap";
+import { l4OnChasm } from "../lib/quest/l4-art";
 import { QuestHouse } from "../components/QuestHouse";
 import { type HouseDef, houseAtDoor } from "../lib/quest/houses";
 import { QuestBag } from "../components/QuestBag";
@@ -41,6 +43,11 @@ import {
   healPlayer,
   newLevel,
   glide,
+  SWIM_PX,
+  WALK_PX,
+  respawnAtStart,
+  sinkCroc,
+  swimTick,
   nextToSprite,
   removeLeprechaun,
   setHeld,
@@ -179,6 +186,10 @@ function QuestPlay({
   const houseRef = useRef<HouseDef | null>(null);
   const downedRef = useRef<Set<string>>(new Set());
   const houseFightRef = useRef(false);
+  /** The short scene on screen (a fall, a crocodile attack, a punch on the nose) and what happens when it ends. */
+  const mishapRef = useRef<{ kind: MishapKind; after: () => void } | null>(null);
+  /** The crocodile that has caught the swimming player (its id), while the fight is on. */
+  const crocFightRef = useRef(0);
   const [houseResult, setHouseResult] = useState<"win" | "lose" | null>(null);
   const nudgeRef = useRef({ x: 0, y: 0, until: 0 });
   const todRef = useRef(questTod());
@@ -420,10 +431,28 @@ function QuestPlay({
       raf = requestAnimationFrame(frame);
       const st = stRef.current;
       if (document.hidden || introRef.current === "prologue" || bagRef.current !== "closed" || houseRef.current || st.frozen) return;
+      // The river: crocodiles come for a swimmer, even one who stands still, and the one that arrives starts a fight.
+      const caught = swimTick(st, dt);
+      if (caught) {
+        st.frozen = true;
+        crocFightRef.current = caught;
+        bump();
+        return;
+      }
       const nd = nudgeRef.current;
       const v = now < nd.until ? { x: nd.x, y: nd.y } : padRef.current;
-      if (Math.hypot(v.x, v.y) < 0.12) return;
-      const bumps = glide(st, v.x, v.y, dt);
+      if (Math.hypot(v.x, v.y) < 0.12) {
+        if (st.swim || st.crocs?.length) redraw();
+        return;
+      }
+      const bumps = glide(st, v.x, v.y, dt, st.swim ? SWIM_PX : WALK_PX);
+      // The chasms of level 4: one step too far and the player falls.
+      if (st.lv === 4 && st.fx !== undefined && st.fy !== undefined && l4OnChasm(st.map, st.fx, st.fy)) {
+        st.frozen = true;
+        mishapRef.current = { kind: "fall", after: () => respawnAtStart(stRef.current) };
+        bump();
+        return;
+      }
       for (const b of bumps) {
         // The boss gate and the house doors are entered by walking into them, the right way.
         if (st.map[b.r]?.[b.c] === "G") {
@@ -1114,6 +1143,34 @@ function QuestPlay({
             houseFightRef.current ||
             friskRef.current
           }
+        />
+      )}
+      {crocFightRef.current > 0 && !mishapRef.current && (
+        <QuestFight
+          croc
+          onResult={(r) => {
+            const id = crocFightRef.current;
+            crocFightRef.current = 0;
+            if (r === "win") {
+              sinkCroc(stRef.current, id);
+              mishapRef.current = { kind: "punch", after: () => { stRef.current.frozen = false; } };
+            } else {
+              mishapRef.current = { kind: "shred", after: () => respawnAtStart(stRef.current) };
+            }
+            bump();
+          }}
+        />
+      )}
+      {mishapRef.current && (
+        <QuestMishap
+          kind={mishapRef.current.kind}
+          onDone={() => {
+            const m = mishapRef.current;
+            mishapRef.current = null;
+            m?.after();
+            bump();
+            redraw();
+          }}
         />
       )}
       {houseFightRef.current && houseRef.current?.owner && (

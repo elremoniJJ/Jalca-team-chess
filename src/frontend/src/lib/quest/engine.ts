@@ -90,6 +90,27 @@ export interface QuestState {
   frisk?: boolean;
   /** The tile character the chef is standing on, or "" when no chef is out. */
   chefUnder: string;
+  /** Level 3: the player is in the river, swimming slowly, and crocodiles come for them. */
+  swim?: boolean;
+  crocs?: Croc[];
+  /** Seconds spent in the water this swim. */
+  swimT?: number;
+  /** Seconds until the next crocodile may appear. */
+  crocNext?: number;
+  /** Seconds since the player last stood in the water. */
+  dry?: number;
+  crocSeq?: number;
+}
+
+/** A river crocodile hunting the swimming player, at an exact place in pixels. */
+export interface Croc {
+  id: number;
+  x: number;
+  y: number;
+  face: 1 | -1;
+  /** The water tiles still to swim through to reach the player, refreshed every so often. */
+  path?: Pos[];
+  re?: number;
 }
 
 /** Full health, in halves of a life. */
@@ -111,7 +132,6 @@ export const DANGER_SETS: Record<LevelId, [DangerType, number, DangerKind][]> = 
     ["monkey", 1, "steal"],
   ],
   3: [
-    ["croc", 1, "kill"],
     ["pirate", 2, "steal"],
   ],
   4: [
@@ -664,7 +684,11 @@ function solidTile(st: QuestState, r: number, c: number): boolean {
   if (r < 0 || c < 0 || r > 15 || c > 15) return true;
   const ch = st.map[r][c];
   // The boss gate is walked into (the screen asks to go through), never walked over.
-  return ch === "G" || !WALKABLE.includes(ch);
+  if (ch === "G") return true;
+  // The river of level 3 can be swum, and the chasms of level 4 can be walked into (and fallen into).
+  if (st.lv === 3 && ch === "~") return false;
+  if (st.lv === 4 && ch === "^") return false;
+  return !WALKABLE.includes(ch);
 }
 
 /** The solid tiles a box at (x, y) overlaps. */
@@ -849,4 +873,169 @@ export function levelTitle(lv: LevelId): string {
 export function setHeld(st: QuestState, held: HeldSpell[]): void {
   st.held = held;
   st.spells = held.length;
+}
+
+/** Swimming speed in pixels a second at full push: well under the walking speed. */
+export const SWIM_PX = 36;
+/** A crocodile's speed in the water: faster than the player can swim. */
+export const CROC_PX = 58;
+/** A crocodile this close (pixels, centre to centre) has the player, and the fight starts. */
+export const CROC_BITE_PX = 13;
+/** Seconds in the water before the third crocodile comes. */
+export const THIRD_CROC_AFTER = 9;
+
+const isWaterCh = (ch: string | undefined): boolean => ch === "~" || ch === "=";
+
+/** Is the player's body in the river of level 3 (not on a bridge)? */
+export function inWater(st: QuestState): boolean {
+  if (st.lv !== 3 || st.fx === undefined || st.fy === undefined) return false;
+  return st.map[Math.floor(st.fy / TILE)]?.[Math.floor(st.fx / TILE)] === "~";
+}
+
+function crocBoxOk(st: QuestState, x: number, y: number): boolean {
+  for (const [dx, dy] of [[-4, -3], [4, -3], [-4, 3], [4, 3]]) {
+    if (!isWaterCh(st.map[Math.floor((y + dy) / TILE)]?.[Math.floor((x + dx) / TILE)])) return false;
+  }
+  return true;
+}
+
+/** Water tiles joined to the player's by water, so a new crocodile can really swim to them. */
+function connectedWater(st: QuestState): Pos[] {
+  const out: Pos[] = [];
+  const seen = new Set<number>();
+  const q: Pos[] = [{ r: Math.floor((st.fy as number) / TILE), c: Math.floor((st.fx as number) / TILE) }];
+  seen.add(q[0].r * 16 + q[0].c);
+  while (q.length) {
+    const t = q.pop() as Pos;
+    out.push(t);
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const r = t.r + a;
+      const c = t.c + b;
+      if (r < 0 || c < 0 || r > 15 || c > 15 || seen.has(r * 16 + c) || !isWaterCh(st.map[r][c])) continue;
+      seen.add(r * 16 + c);
+      q.push({ r, c });
+    }
+  }
+  return out;
+}
+
+/** The water tiles (including bridges) from `from` to `to`, by the shortest way, or just [to] when there is none. */
+function waterPath(st: QuestState, from: Pos, to: Pos): Pos[] {
+  const prev = new Map<number, number>();
+  const start = from.r * 16 + from.c;
+  const goal = to.r * 16 + to.c;
+  prev.set(start, -1);
+  const q = [start];
+  for (let i = 0; i < q.length && !prev.has(goal); i++) {
+    const cur = q[i];
+    const r = (cur / 16) | 0;
+    const c = cur % 16;
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nr = r + a;
+      const nc = c + b;
+      const n = nr * 16 + nc;
+      if (nr < 0 || nc < 0 || nr > 15 || nc > 15 || prev.has(n) || !isWaterCh(st.map[nr][nc])) continue;
+      prev.set(n, cur);
+      q.push(n);
+    }
+  }
+  if (!prev.has(goal)) return [to];
+  const out: Pos[] = [];
+  for (let n = goal; n !== -1; n = prev.get(n) as number) out.push({ r: (n / 16) | 0, c: n % 16 });
+  return out.reverse();
+}
+
+/**
+ * Advance the swim by `dt` seconds (level 3 only). Two crocodiles come for a swimmer, a third after a while; each is
+ * faster than the swimmer. Returns the id of a crocodile that has reached the player (a fight), or 0. Leaving the
+ * water for a moment makes them all sink away.
+ */
+export function swimTick(st: QuestState, dt: number, rnd: () => number = Math.random): number {
+  if (st.lv !== 3 || st.fx === undefined || st.fy === undefined) return 0;
+  const crocs = st.crocs ?? (st.crocs = []);
+  if (!inWater(st)) {
+    st.swim = false;
+    st.dry = (st.dry ?? 0) + dt;
+    if (st.dry > 0.8 && (crocs.length || st.swimT)) {
+      st.crocs = [];
+      st.swimT = 0;
+      st.crocNext = undefined;
+    }
+    return 0;
+  }
+  st.swim = true;
+  st.dry = 0;
+  st.swimT = (st.swimT ?? 0) + dt;
+  const want = st.swimT >= THIRD_CROC_AFTER ? 3 : 2;
+  st.crocNext = (st.crocNext ?? 1.4) - dt;
+  if (crocs.length < want && st.crocNext <= 0) {
+    const px = st.fx;
+    const py = st.fy;
+    const pool = connectedWater(st).filter((t) => {
+      const d = Math.hypot(t.c * TILE + 8 - px, t.r * TILE + 8 - py);
+      return d >= 64 && d <= 170;
+    });
+    if (pool.length) {
+      const t = pool[Math.floor(rnd() * pool.length)];
+      st.crocSeq = (st.crocSeq ?? 0) + 1;
+      crocs.push({ id: st.crocSeq, x: t.c * TILE + 8, y: t.r * TILE + 8, face: t.c * TILE + 8 < px ? 1 : -1 });
+      st.crocNext = 3.2;
+    } else st.crocNext = 0.5;
+  }
+  let bite = 0;
+  const pr = Math.floor(st.fy / TILE);
+  const pc = Math.floor(st.fx / TILE);
+  for (const k of crocs) {
+    const d = Math.hypot(st.fx - k.x, st.fy - k.y);
+    if (d <= CROC_BITE_PX) {
+      bite = bite || k.id;
+      continue;
+    }
+    k.re = (k.re ?? 0) - dt;
+    if (!k.path || k.re <= 0) {
+      k.path = waterPath(st, { r: Math.floor(k.y / TILE), c: Math.floor(k.x / TILE) }, { r: pr, c: pc });
+      k.re = 0.3;
+    }
+    // Swim to the middle of the next water tile, or straight at the player once in the same or the next tile.
+    while (k.path.length > 1 && Math.hypot(k.path[0].c * TILE + 8 - k.x, k.path[0].r * TILE + 8 - k.y) < 2) k.path.shift();
+    const near = k.path.length <= 1;
+    const tx = near ? st.fx : k.path[0].c * TILE + 8;
+    const ty = near ? st.fy : k.path[0].r * TILE + 8;
+    const vx = tx - k.x;
+    const vy = ty - k.y;
+    const dd = Math.hypot(vx, vy) || 1;
+    const step = Math.min(dd, CROC_PX * dt);
+    const nx = k.x + (vx / dd) * step;
+    const ny = k.y + (vy / dd) * step;
+    if (!near || crocBoxOk(st, nx, ny)) {
+      k.x = nx;
+      k.y = ny;
+    }
+    if (Math.abs(vx) > 1) k.face = vx > 0 ? 1 : -1;
+    if (Math.hypot(st.fx - k.x, st.fy - k.y) <= CROC_BITE_PX) bite = bite || k.id;
+  }
+  return bite;
+}
+
+/** A crocodile lost the fight and sinks away; the next one comes after a pause. */
+export function sinkCroc(st: QuestState, id: number): void {
+  st.crocs = (st.crocs ?? []).filter((k) => k.id !== id);
+  st.crocNext = 4;
+}
+
+/** Back to the start of this level with full health; spells, dangers and the rest stay as they are. */
+export function respawnAtStart(st: QuestState): void {
+  const start = findTile(st.map, "@") as Pos;
+  st.pl = { r: start.r, c: start.c };
+  snapPlayer(st);
+  st.path = [];
+  st.hp = FULL_HP;
+  st.chefUnder = "";
+  st.crocs = [];
+  st.swim = false;
+  st.swimT = 0;
+  st.crocNext = undefined;
+  st.dry = 0;
+  st.frozen = false;
+  remember(st);
 }

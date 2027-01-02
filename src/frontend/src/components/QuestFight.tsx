@@ -13,6 +13,7 @@ import {
 import { type FighterLook, paintFighter, paintShadow } from "../lib/quest/fighter-art";
 import { paintHouseRoom, roomGlows } from "../lib/quest/house-art";
 import { paintTone, questTod } from "../lib/quest/tod";
+import { crocLookOf, paintCroc, paintRiverBackdrop, paintWaterFront } from "../lib/quest/croc-art";
 import { heroIsFemale } from "../lib/quest/hero-gender";
 import type { HouseDef } from "../lib/quest/houses";
 import { MovePad, type PadVector } from "./MovePad";
@@ -32,8 +33,12 @@ const unitX = (x: number) => 20 + x * U;
  * (down); the three buttons on the right punch, kick and block. Each fighter has 2 health points, and the player must
  * get close to land a blow.
  */
-export function QuestFight({ house, onResult }: { house: HouseDef; onResult: (r: "win" | "lose") => void }) {
-  const foe = house.owner as NonNullable<HouseDef["owner"]>;
+/** The river crocodile has five health points to the player's two, and is faster in the water. */
+export const CROC_HP = 5;
+const CROC_FOE = { name: "Crocodile", body: "#3f6b3a", hair: "#3f6b3a", female: false, cyclops: false } as unknown as NonNullable<HouseDef["owner"]>;
+
+export function QuestFight({ house, croc, onResult }: { house?: HouseDef; croc?: boolean; onResult: (r: "win" | "lose") => void }) {
+  const foe = croc ? CROC_FOE : (house?.owner as NonNullable<HouseDef["owner"]>);
   const cv = useRef<HTMLCanvasElement | null>(null);
   const pad = useRef<PadVector>({ x: 0, y: 0 });
   const keys = useRef({ left: false, right: false, up: false, down: false, block: false });
@@ -47,6 +52,11 @@ export function QuestFight({ house, onResult }: { house: HouseDef; onResult: (r:
     c.imageSmoothingEnabled = false;
     const st: FightState = newFight();
     const brain: Brain = newBrain();
+    if (croc) {
+      st.b.hp = CROC_HP;
+      st.b.h = 9;
+      st.b.spd = 1.35;
+    }
     const female = heroIsFemale();
     const me: FighterLook = { tunic: "#2b6cc4", skin: "#f1c9a0", hair: female ? "#2a1a14" : "#3a2416", bow: female ? "#d85a8a" : undefined };
     const them: FighterLook = { tunic: foe.body, skin: foe.cyclops ? "#c9b87a" : "#e8b98a", hair: foe.hair, cyclops: foe.cyclops };
@@ -95,8 +105,8 @@ export function QuestFight({ house, onResult }: { house: HouseDef; onResult: (r:
       return inp;
     };
 
-    const hearts = (x: number, n: number, rtl: boolean) => {
-      for (let i = 0; i < START_HP; i++) {
+    const hearts = (x: number, n: number, rtl: boolean, max = START_HP) => {
+      for (let i = 0; i < max; i++) {
         const hx = rtl ? x - i * 44 : x + i * 44;
         c.fillStyle = "#0b0b10";
         c.fillRect(hx - 4, 64, 40, 36);
@@ -116,14 +126,21 @@ export function QuestFight({ house, onResult }: { house: HouseDef; onResult: (r:
     const rc = room.getContext("2d") as CanvasRenderingContext2D;
     const tod = questTod();
     const draw = (now: number) => {
-      paintHouseRoom(rc, house, now, tod);
-      paintTone(rc, tod, now / 140, tod === "midday" ? [] : roomGlows(house), 256, 0.7);
       c.imageSmoothingEnabled = false;
-      c.drawImage(room, 8, 0, 240, 135, 0, 0, W, H);
-      paintShadow(c, st.a, unitX(st.a.x), FEET, U);
-      paintShadow(c, st.b, unitX(st.b.x), FEET, U);
-      paintFighter(c, st.a, unitX(st.a.x), FEET, U, me, female, st.tick);
-      paintFighter(c, st.b, unitX(st.b.x), FEET, U, them, foe.female, st.tick + 3);
+      if (croc) {
+        paintRiverBackdrop(c, W, H, now);
+        paintFighter(c, st.a, unitX(st.a.x), FEET, U, me, female, st.tick);
+        paintCroc(c, unitX(st.b.x) - st.b.face * 7 * U, FEET - 15, st.b.face, U, crocLookOf(st.b, st.tick));
+        paintWaterFront(c, W, FEET - 28, H, now);
+      } else {
+        paintHouseRoom(rc, house as HouseDef, now, tod);
+        paintTone(rc, tod, now / 140, tod === "midday" ? [] : roomGlows(house as HouseDef), 256, 0.7);
+        c.drawImage(room, 8, 0, 240, 135, 0, 0, W, H);
+        paintShadow(c, st.a, unitX(st.a.x), FEET, U);
+        paintShadow(c, st.b, unitX(st.b.x), FEET, U);
+        paintFighter(c, st.a, unitX(st.a.x), FEET, U, me, female, st.tick);
+        paintFighter(c, st.b, unitX(st.b.x), FEET, U, them, foe.female, st.tick + 3);
+      }
       for (const s of st.sparks) {
         const r = (14 - s.life) * 2 + 6;
         c.fillStyle = s.blocked ? "#9fd0ee" : "#ffe27a";
@@ -144,7 +161,7 @@ export function QuestFight({ house, onResult }: { house: HouseDef; onResult: (r:
       c.fillText("You", 24, 20);
       c.fillText(foe.name, W - 28 - c.measureText(foe.name).width, 20);
       hearts(24, st.a.hp, false);
-      hearts(W - 56, st.b.hp, true);
+      hearts(W - 56, st.b.hp, true, croc ? CROC_HP : START_HP);
       if (st.tick < 70) {
         c.font = "bold 84px sans-serif";
         c.textAlign = "center";
@@ -190,7 +207,7 @@ export function QuestFight({ house, onResult }: { house: HouseDef; onResult: (r:
       window.removeEventListener("keydown", kd);
       window.removeEventListener("keyup", ku);
     };
-  }, [foe, house]);
+  }, [foe, house, croc]);
 
   const round =
     "flex size-[84px] touch-none select-none items-center justify-center rounded-full border-4 border-[#0b0b10] text-base font-bold shadow-lg active:scale-95";

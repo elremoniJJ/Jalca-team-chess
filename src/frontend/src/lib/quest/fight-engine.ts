@@ -39,6 +39,10 @@ export interface Fighter {
   walk: number;
   /** Frames since the last step, for the walking animation. */
   moved: boolean;
+  /** A fixed body height in units (the crocodile rears only this high), instead of standing or crouching. */
+  h?: number;
+  /** A walking-speed multiplier (the crocodile is faster than the player). */
+  spd?: number;
 }
 
 export interface Input {
@@ -89,7 +93,7 @@ export function newFight(): FightState {
   return { a: newFighter(30, 1), b: newFighter(66, -1), sparks: [], over: 0, winner: null, tick: 0 };
 }
 
-export const heightOf = (f: Fighter): number => (f.crouch && f.y === 0 ? CROUCH_H : STAND_H);
+export const heightOf = (f: Fighter): number => f.h ?? (f.crouch && f.y === 0 ? CROUCH_H : STAND_H);
 
 export function poseOf(f: Fighter): Pose {
   if (f.hp <= 0) return "ko";
@@ -152,7 +156,7 @@ function stepFighter(f: Fighter, other: Fighter, inp: Input): void {
       f.atk = { kind: inp.kick ? "kick" : "punch", low: f.crouch, t: 0, hit: false };
     }
     if (!f.block && !f.crouch && !(f.atk && ground)) {
-      const sp = ground ? SPEED : AIR_SPEED;
+      const sp = (ground ? SPEED : AIR_SPEED) * (f.spd ?? 1);
       if (inp.dx !== 0) {
         f.x += Math.sign(inp.dx) * sp;
         f.moved = ground;

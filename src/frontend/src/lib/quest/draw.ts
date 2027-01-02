@@ -11,6 +11,7 @@ import { SPRITES, type SpriteDef } from "../sprites";
 import type { WizardState } from "./wizard";
 import { POOF_TICKS } from "./wizard";
 import { heroIsFemale } from "./hero-gender";
+import { l4Blit } from "./l4-art";
 
 let ctx: CanvasRenderingContext2D;
 let lv = 1;
@@ -76,15 +77,8 @@ function tile0(r: number, c: number): void{const ch=map[r][c],ox=c*16,oy=r*16,u=
    R(ox,oy,12,5,2,3,'#4a2e16');R(ox,oy,12,6,2,1,(winLit?'#fff0a8':'#e8d8a0'))}
   if(u==='G'){speck(ox,oy,r,c,'#e8d8a0','#d2c088','#f4ead0',5);R(ox,oy,1,2,3,14,'#b23a2a');R(ox,oy,12,2,3,14,'#b23a2a');R(ox,oy,0,2,16,3,'#d24a38');R(ox,oy,2,6,12,2,'#8a2a1e');R(ox,oy,5,8,6,8,'#f2d56a')}
  }else if(lv===4){
-  if(u==='.'||u==='f'||u==='C'||u==='G'||u==='S'){speck(ox,oy,r,c,'#a69a80','#8f846a','#bbb094',7);if(hs(r,c,5)>.85){R(ox,oy,3,9,4,3,'#6d8f5a');R(ox,oy,4,8,2,1,'#86aa70')}}
-  if(u==='p'){speck(ox,oy,r,c,'#cbb386','#b69f72','#dcc99c',5)}
-  if(u==='M')peak(ox,oy,r,c,'#7b7f87','#5e626a','#f3f6fa','#50545c');
-  if(u==='^'){R(ox,oy,0,0,16,16,'#14111f');R(ox,oy,0,0,16,3,'#2c2740');R(ox,oy,0,3,16,3,'#201c33');if(hs(r,c,2)>.5)R(ox,oy,3+(tick>>2)%8,10,5,1,'#3a3556')}
-  if(u==='U'){R(ox,oy,0,0,16,16,'#7b7f87');R(ox,oy,0,0,16,4,'#5e626a');R(ox,oy,1,2,14,14,'#50545c');R(ox,oy,2,3,12,13,'#241f2b');R(ox,oy,4,3,8,1,'#241f2b');
-   R(ox,oy,3,5,10,11,'#5a3a1c');R(ox,oy,4,6,8,10,'#8f5f2e');R(ox,oy,7,6,2,10,'#6a4220');R(ox,oy,4,10,8,1,'#3a3a44');R(ox,oy,10,11,1,2,'#f2d56a');
-   R(ox,oy,1,6,2,3,'#3a2a1a');R(ox,oy,1,7,2,1,(winLit?'#ffd870':'#e8c060'));R(ox,oy,0,15,16,1,'#a69a80');R(ox,oy,14,8,1,1,'#fff')}
-  if(u==='C'){R(ox,oy,0,0,16,16,'#7b7f87');R(ox,oy,0,0,16,4,'#5e626a');R(ox,oy,3,4,10,12,'#241f2b');R(ox,oy,5,3,6,2,'#241f2b');R(ox,oy,4,4,1,1,'#5e626a');R(ox,oy,6,9,4,5,'#3a3240')}
-  if(u==='='){const v=at(r-1,c)==='=';R(ox,oy,0,0,16,16,'#14111f');R(ox,oy,0,0,16,3,'#2c2740');bridge(ox,oy,v,'#b08a4a','#7c5c2a')}
+  l4Blit(ctx,map,ox,oy);
+  if(u==='='){const v=at(r-1,c)==='=';bridge(ox,oy,v,'#b08a4a','#7c5c2a')}
   if(u==='G'){R(ox,oy,0,0,16,16,'#50545c');R(ox,oy,2,3,12,13,'#d9c27a');R(ox,oy,4,5,8,11,'#2d2a22');R(ox,oy,2,3,12,2,'#f2d56a')}
  }else if(lv===5){
   const chk=(r+c)%2===0;
@@ -411,16 +405,54 @@ export function drawScene(
   // Where the player stands: the exact pixel place when walking freely, else the middle of the tile.
   const pcx = st.fx !== undefined ? Math.round(st.fx - 8) / 16 : pl.c;
   const pcy = st.fy !== undefined ? Math.round(st.fy - 8) / 16 : pl.r;
-  ctx.fillStyle = "rgba(80,160,255,.35)";
-  ctx.fillRect(pcx * 16 + 1, pcy * 16 + 14, 14, 2);
+  for (const k of st.crocs ?? []) drawCroc(k.x, k.y, k.face, tick);
+  if (!st.swim) {
+    ctx.fillStyle = "rgba(80,160,255,.35)";
+    ctx.fillRect(pcx * 16 + 1, pcy * 16 + 14, 14, 2);
+  }
   const fem = heroIsFemale();
-  person(pcx, pcy, "#2b6cc4", "#f1c9a0", fem ? "#2a1a14" : "#3a2416", true, bob, fem ? "female" : "male");
+  person(pcx, pcy, "#2b6cc4", "#f1c9a0", fem ? "#2a1a14" : "#3a2416", true, st.swim ? 0 : bob, fem ? "female" : "male");
+  if (st.swim) {
+    // Waist deep: water over the legs, a ripple ring round the swimmer.
+    const wx = Math.round(pcx * 16), wy = Math.round(pcy * 16);
+    ctx.fillStyle = "rgba(44,134,194,.78)";
+    ctx.fillRect(wx, wy + 9, 16, 7);
+    ctx.fillStyle = "rgba(226,244,255,.85)";
+    ctx.fillRect(wx + 1, wy + 9, 14, 1);
+    const ph = (tick >> 1) % 3;
+    ctx.fillStyle = "rgba(255,255,255,.5)";
+    ctx.fillRect(wx - 1 - ph, wy + 12, 2, 1);
+    ctx.fillRect(wx + 15 + ph, wy + 12, 2, 1);
+  }
   if (opts.tod) paintTone(ctx, opts.tod, st.tick, windowSpots(st.map, st.lv), 256, 1, st.lv !== 3 && st.lv !== 5);
   if (shroud && st.cue) {
     ctx.strokeStyle = `rgba(224,69,58,${0.35 + (0.3 * (tick % 3)) / 2})`;
     ctx.lineWidth = 3;
     ctx.strokeRect(1.5, 1.5, 253, 253);
   }
+}
+
+/** A crocodile on the river: the snout, eyes and ridged back just above the water, with a wake behind it. */
+function drawCroc(x: number, y: number, face: 1 | -1, t: number): void {
+  const X = Math.round(x), Y = Math.round(y);
+  const F = (dx: number, dy: number, w: number, h: number, c: string) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(face === 1 ? X + dx : X - dx - w, Y + dy, w, h);
+  };
+  const ph = (t >> 1) % 3;
+  F(-12 - ph, 2, 4, 1, "rgba(255,255,255,.55)");
+  F(-9, 3, 5, 1, "rgba(255,255,255,.4)");
+  F(-8, -1, 9, 4, "#2f5a30");
+  F(-10, 0, 3, 2, "#2f5a30");
+  F(-7, -2, 1, 1, "#1d3a1e");
+  F(-4, -2, 1, 1, "#1d3a1e");
+  F(-1, -2, 1, 1, "#1d3a1e");
+  F(1, -1, 7, 3, "#3f6b3a");
+  F(6, 0, 3, 2, "#4d7f46");
+  F(2, -2, 2, 1, "#e8d040");
+  F(3, -2, 1, 1, "#141a10");
+  F(8, -1, 1, 1, "#1d3a1e");
+  F(-8, 3, 9, 1, "rgba(38,128,190,.7)");
 }
 
 /** Draw sprite number i of a level as a 16x16 portrait (for the talk panel). */
