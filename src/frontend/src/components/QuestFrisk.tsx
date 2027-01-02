@@ -219,14 +219,21 @@ export function QuestFrisk({ spellCount, onDone }: { spellCount: number; onDone:
   done.current = onDone;
   const stepRef = useRef<Step>("ask");
   const t0 = useRef(performance.now());
+  // Fixed when the scene starts: the drawing and the words both go by what the player really had then.
   const spellsRef = useRef(spellCount);
-  spellsRef.current = spellCount;
 
   const go = (s: Step) => {
     stepRef.current = s;
     t0.current = performance.now();
     setStep(s);
   };
+
+  // "Come here!" runs on into the walk and the frisk by itself: one flow, no button.
+  useEffect(() => {
+    if (step !== "come") return;
+    const id = window.setTimeout(() => go("frisk"), 1700);
+    return () => window.clearTimeout(id);
+  }, [step]);
 
   // One smooth loop draws the whole scene, so the motion is not in ticks.
   useEffect(() => {
@@ -265,25 +272,33 @@ export function QuestFrisk({ spellCount, onDone }: { spellCount: number; onDone:
       c.fillRect(px + pDx + F, FEET - 2, 12 * F, 10);
       c.fillRect(gx + F, FEET - 2, 12 * F, 10);
       paintFolk(c, px + pDx, py, F, "#2b6cc4", "#f1c9a0", female ? "#2a1a14" : "#3a2416", female ? "female" : "male");
-      paintFolk(c, gx, gy, F, "#7a7f88", "#e8b98a", "#222222", 0);
+      paintFolk(c, gx, gy, F, "#7a7f88", "#e8b98a", "#222222", 0, st !== "ask");
       // The guard's helmet and plume.
       c.fillStyle = "#9a9fa8";
       c.fillRect(gx + 4 * F, gy, 6 * F, 2 * F);
       c.fillStyle = "#c0392b";
       c.fillRect(gx + 6 * F, gy - F, 2 * F, 2 * F);
       paintBag(c, px + pDx, py, st === "frisk" && e >= WALK_MS + PAT_MS + SWEEP_MS);
-      // His arms.
+      // His arms (his own are hidden while these are drawn).
+      const hangL = () => paintArm(c, gx + F, gy + 8 * F, gx + F, gy + 11 * F);
+      const hangR = () => paintArm(c, gx + 10 * F + F / 2, gy + 8 * F, gx + 10 * F + F / 2, gy + 11 * F);
       const sx = gx + F;
       const sy = gy + 7 * F;
+      if (st === "clean") {
+        hangL();
+        hangR();
+      }
       if (st === "come") {
         // "Come here!": the near arm waves him towards the guard.
         const w = Math.sin(now / 140);
         paintArm(c, sx, sy, sx - 2 * F, sy - 3 * F - Math.round(w * F));
+        hangR();
       }
       if (st === "frisk") {
         const f = e - WALK_MS;
         if (f < 0) {
-          paintArm(c, sx, sy, sx - 2 * F, sy + 2 * F);
+          hangL();
+          hangR();
         } else if (f < PAT_MS) {
           // Patting the chest, one hand then the other.
           const a = Math.sin(f / 110);
@@ -303,6 +318,9 @@ export function QuestFrisk({ spellCount, onDone }: { spellCount: number; onDone:
           if (n > 0 || g < 800) {
             paintArm(c, sx, sy, px + 10 * F, gy + 9 * F + rum);
             paintArm(c, sx + F, sy + F, gx - F, gy + 9 * F);
+          } else {
+            hangL();
+            hangR();
           }
           for (let i = 0; i < n; i++) {
             const u = (g - 100 - i * Math.min(160, 700 / Math.max(1, n))) / 700;
@@ -372,9 +390,6 @@ export function QuestFrisk({ spellCount, onDone }: { spellCount: number; onDone:
               <p>
                 <span className="font-semibold">Guard:</span> “Planning to battle m'lord Peon Jalca, eh? Come here!”
               </p>
-              <button type="button" onClick={() => go("frisk")} data-ocid="quest.frisk.come" className={box}>
-                Step forward
-              </button>
             </>
           )}
           {step === "frisk" && <p className="text-muted-foreground">The guard pats you down...</p>}
@@ -382,7 +397,7 @@ export function QuestFrisk({ spellCount, onDone }: { spellCount: number; onDone:
             <>
               <p>
                 <span className="font-semibold">Guard:</span>{" "}
-                {spellCount > 0 ? "“Alright, you're clean. For now.”" : "“Good, no spells. Keep it that way.”"}
+                {spellsRef.current > 0 ? "“Alright, you're clean. For now.”" : "“Good, no spells. Keep it that way.”"}
               </p>
               <button type="button" onClick={() => done.current()} data-ocid="quest.frisk.done" className={box}>
                 Continue

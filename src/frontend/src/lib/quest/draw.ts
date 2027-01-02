@@ -100,10 +100,11 @@ const shade=(c: string,a: number): string=>{const n=[1,3,5].map((i)=>parseInt(c.
  * Paint one person of the map at any whole-number scale `s` (one sprite pixel is s x s canvas pixels, so the figure
  * never shows gaps or lines between its pixels). (ox, oy) is the top left of the 14 x 16 figure with its outline.
  */
-export function paintFolk(c: CanvasRenderingContext2D, ox: number, oy: number, s: number, body: string, skin: string, hair: string, look: number | 'male' | 'female' = 0): void{
+export function paintFolk(c: CanvasRenderingContext2D, ox: number, oy: number, s: number, body: string, skin: string, hair: string, look: number | 'male' | 'female' = 0, hideArms = false): void{
  const female=look==='female';
  let rows=female?HEROINE_ROWS:HERO_ROWS;
  if(look===1||look===2){rows=look===1?LONG_HAIR.concat(HERO_ROWS.slice(7)):HAT.concat(HERO_ROWS.slice(7))}
+ if(hideArms)rows=rows.map((row,j)=>j>=7&&j<=9?row.split('').map((ch,i)=>i<=1||i>=10?'.':ch).join(''):row);
  const pal: Record<string,string>={d:hair,p:skin,k:'#222222',u:body,n:shade(body,0.3),b:'#3a2a1a',r:'#d85a8a'};
  const on=(i: number,j: number)=>{const ch=rows[j]?.[i];return !!ch&&ch!=='.'};
  c.fillStyle='#0b0b10';

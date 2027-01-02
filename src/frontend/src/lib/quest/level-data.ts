@@ -29,7 +29,7 @@ export const MAPS: Record<LevelId, string[]> = {
     "MMMMMMMMMMMMMMMM",
     "MMM.T..pp.....MM",
     "MM.HH.fpp.HH..TM",
-    "M..HH..pp1.HH.2M",
+    "M..HH..pp1HH..2M",
     "M.pppppppppppp.M",
     "M.p.T..pp..f.p.M",
     "M.p.HH.pp.HH.p3M",
