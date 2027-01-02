@@ -143,6 +143,9 @@ export function ComicBubble({
     [tip.x - bw * 0.2, sp.y - gap - bh],
     [sp.x + sp.w + 14, sp.y + sp.h / 2 - bh / 2],
     [sp.x - 14 - bw, sp.y + sp.h / 2 - bh / 2],
+    // Beside, but lower, so it does not cover someone standing just above the speaker.
+    [sp.x + sp.w + 14, sp.y + sp.h * 0.1],
+    [sp.x - 14 - bw, sp.y + sp.h * 0.1],
     [tip.x - bw / 2, sp.y + sp.h + gap],
     [tip.x - bw * 0.8, sp.y + sp.h + gap],
     [tip.x - bw * 0.2, sp.y + sp.h + gap],

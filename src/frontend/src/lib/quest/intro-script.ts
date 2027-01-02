@@ -66,10 +66,18 @@ export const WIZARD_NODES: Record<string, WizardNode> = {
       { text: "Nah, I'm just visiting.", next: "plainNo" },
     ],
   },
-  plainYes: { say: "Super magic! Good luck, player!", next: WIZARD_END },
-  plainMaybe: { say: "Ah, well, hopefully!", next: WIZARD_END },
+  plainYes: { say: "Super magic! Good luck, player!", next: "plainHomes1" },
+  plainMaybe: { say: "Ah, well, hopefully!", next: "plainHomes1" },
   plainNo: {
     say: "Do what you can, where you are, with what you have, for who you can, player!",
+    next: "plainHomes1",
+  },
+  plainHomes1: {
+    say: "The witch who teaches spell chess is at home, in one of these houses. I don't know which one.",
+    next: "plainHomes2",
+  },
+  plainHomes2: {
+    say: "Tread carefully. The Jalca have taken everything except people's homes, so they guard them fiercely. Walk into the wrong house and expect a fight.",
     next: WIZARD_END,
   },
 
@@ -81,10 +89,18 @@ export const WIZARD_NODES: Record<string, WizardNode> = {
       { text: "Nah, I'm just visiting.", next: "plainGNo" },
     ],
   },
-  plainGYes: { say: "Super magic! Good luck, player!", next: "giftEnd" },
-  plainGMaybe: { say: "Ah, well, hopefully!", next: "giftEnd" },
+  plainGYes: { say: "Super magic! Good luck, player!", next: "plainGHomes1" },
+  plainGMaybe: { say: "Ah, well, hopefully!", next: "plainGHomes1" },
   plainGNo: {
     say: "Do what you can, where you are, with what you have, for who you can, player!",
+    next: "plainGHomes1",
+  },
+  plainGHomes1: {
+    say: "The witch who teaches spell chess is at home, in one of these houses. I don't know which one.",
+    next: "plainGHomes2",
+  },
+  plainGHomes2: {
+    say: "Tread carefully. The Jalca have taken everything except people's homes, so they guard them fiercely. Walk into the wrong house and expect a fight.",
     next: "giftEnd",
   },
   start: {
@@ -255,6 +271,15 @@ export const WIZARD_NODES: Record<string, WizardNode> = {
   },
   warn4: {
     say: "I cannot protect you while you walk. But when you talk with the people, everything stops, so you are safe then.",
+    next: "homes1",
+  },
+  // The witch who teaches spell chess, and why homes are private.
+  homes1: {
+    say: "The witch who teaches spell chess is at home, in one of these houses. I don't know which one.",
+    next: "homes2",
+  },
+  homes2: {
+    say: "Tread carefully. The Jalca have taken everything except people's homes, so they guard them fiercely. Walk into the wrong house and expect a fight.",
     next: "gift",
   },
 

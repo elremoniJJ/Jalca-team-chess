@@ -23,7 +23,9 @@ const DOOR_X0 = 112;
 const DOOR_X1 = 144;
 const DOOR_MID = 128;
 const SPEED = 80;
-const OWNER_WALK = 34;
+const OWNER_WALK = 44;
+/** The owner stops and accuses from about this far (pixels): the distance a fight starts from. */
+const ACCUSE_DIST = 44;
 /** "More than 2 squares from the door" is 32 logical pixels. */
 const LEAVE_LIMIT = 32;
 
@@ -128,6 +130,7 @@ export function QuestHouse(p: QuestHouseProps) {
     kickT: number;
     fade: number;
     hitT: number;
+    chase: number;
   } | null>(null);
   const lastResult = useRef<"win" | "lose" | null>(null);
   const layoutRef = useRef(roomLayout(p.house));
@@ -149,6 +152,7 @@ export function QuestHouse(p: QuestHouseProps) {
       kickT: 0,
       fade: 0,
       hitT: 0,
+      chase: 0,
     };
   }
 
@@ -251,7 +255,7 @@ export function QuestHouse(p: QuestHouseProps) {
           vx = nud.x;
           vy = nud.y;
         }
-        const canMove = s.phase === "free" || s.phase === "leave";
+        const canMove = s.phase === "free" || s.phase === "leave" || s.phase === "approach";
         if (canMove && (vx !== 0 || vy !== 0)) {
           const len = Math.hypot(vx, vy);
           const k = Math.min(1, len);
@@ -266,19 +270,20 @@ export function QuestHouse(p: QuestHouseProps) {
             s.fade = 0;
           }
         }
-        // The owner comes over and accuses.
+        // The owner comes after the player (a little chase round the furniture) and accuses once close enough.
         if (s.phase === "approach") {
-          const tx = s.px;
-          const ty = s.py - 26;
-          const ddx = tx - s.ox;
-          const ddy = ty - s.oy;
+          s.chase += dt;
+          const ddx = s.px - s.ox;
+          const ddy = s.py - 12 - s.oy;
           const d = Math.hypot(ddx, ddy);
-          if (d > 3) {
-            s.ox += (ddx / d) * OWNER_WALK * dt;
-            s.oy += (ddy / d) * OWNER_WALK * dt;
-            s.ofa = ddx >= 0 ? 1 : -1;
-          } else {
+          if (d <= ACCUSE_DIST || s.chase > 14) {
             ask();
+          } else {
+            const sx = (ddx / d) * OWNER_WALK * dt;
+            const sy = (ddy / d) * OWNER_WALK * dt;
+            if (!blocked(s.ox + sx, s.oy)) s.ox += sx;
+            if (!blocked(s.ox, s.oy + sy)) s.oy += sy;
+            if (Math.abs(ddx) > 1) s.ofa = ddx >= 0 ? 1 : -1;
           }
         }
         // Stay inside two squares of the door, or the fight begins.
@@ -421,6 +426,11 @@ export function QuestHouse(p: QuestHouseProps) {
         const sm = sim.current;
         const heroBox: PicBox = personBox((sm.px / S) * 100, (sm.py / S) * 100, 12, 20, S, S);
         const ownerBox: PicBox = personBox((sm.ox / S) * 100, (sm.oy / S) * 100, 12, 20, S, S);
+        // The owner's own bubble sits above the owner: the player's bubble keeps off that patch too.
+        const ownerTalk: PicBox = { x: ownerBox.x + ownerBox.w / 2 - 24, y: ownerBox.y - 24, w: 48, h: 24 };
+        // Not under the player either: a tail there would cross the body.
+        const belowHero: PicBox = { x: heroBox.x - 3, y: heroBox.y + heroBox.h, w: heroBox.w + 6, h: 40 };
+        const ownerPad: PicBox = { x: ownerBox.x, y: ownerBox.y, w: ownerBox.w, h: ownerBox.h + 2 };
         const opts = ui.choices ? ui.choices.map((ch, i) => ({ label: ch.label, onPick: ch.pick, ocid: `quest.house.reply.${i + 1}` })) : ui.button ? [{ label: ui.button.label, onPick: ui.button.pick, ocid: "quest.house.go" }] : null;
         return (
           <>
@@ -428,11 +438,11 @@ export function QuestHouse(p: QuestHouseProps) {
               {ui.line}
             </ComicBubble>
             {ui.you && !opts && (
-              <ComicBubble key={`y${ui.you}`} speaker={heroBox} avoid={[ownerBox]} name="You" variant="hero">
+              <ComicBubble key={`y${ui.you}`} speaker={heroBox} avoid={[ownerPad, ownerTalk, belowHero]} name="You" variant="hero">
                 {ui.you}
               </ComicBubble>
             )}
-            {opts && <ComicChoices key={`c${ui.line}`} hero={heroBox} avoid={[ownerBox]} options={opts} />}
+            {opts && <ComicChoices key={`c${ui.line}`} hero={heroBox} avoid={[ownerPad, ownerTalk, belowHero]} options={opts} />}
           </>
         );
       })()}
