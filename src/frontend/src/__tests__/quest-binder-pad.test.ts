@@ -34,7 +34,7 @@ describe("wizard bag", () => {
       const said: string[] = [];
       let guard = 0;
       while (id && id !== WIZARD_END && guard++ < 60) {
-        const n = WIZARD_NODES[id];
+        const n: { say: string; next?: string; choices?: { next: string }[] } = WIZARD_NODES[id];
         said.push(n.say);
         id = n.next ?? n.choices?.[0]?.next;
       }
